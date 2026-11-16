@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 对局引导与操作清晰化方案</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --paper: #f8f2e3;
+    --ink: #26333a;
+    --muted: #6f6553;
+    --line: rgba(38,51,58,.18);
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #a3832f;
+    --green: #4f7a58;
+  }
+  body { margin: 0; background: #14181a; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 1350px; padding: 40px 56px 56px; }
+  h1 { font-size: 28px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; line-height: 1.7; }
+  .sub em { font-style: normal; color: #6fc3e0; }
+  .stage { display: grid; grid-template-columns: repeat(3, 390px); gap: 34px 40px; margin-top: 30px; }
+  .item { width: 390px; }
+  .cap { margin-top: 12px; font-size: 12px; color: #93a0a8; line-height: 1.7; min-height: 70px; }
+  .cap b { color: #cfdde4; font-size: 14px; letter-spacing: 1px; }
+  .cap em { font-style: normal; color: #6fc3e0; }
+
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; color: var(--ink); font-size: 10px; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); }
+
+  .m-top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 0; font-size: 9px; color: var(--muted); }
+  .m-top b { color: var(--ink); }
+  .m-seats { display: flex; gap: 8px; padding: 9px 14px 0; }
+  .m-seat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; box-shadow: 0 6px 14px rgba(60,45,20,.14); }
+  .m-seat__top { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; }
+  .m-seat__meta { font-size: 7.5px; color: var(--muted); margin-top: 1px; }
+  .m-seat__hand { display: flex; margin-top: 4px; }
+  .m-seat__hand .card { --w: 13px; margin-left: -5px; box-shadow: none; border-radius: 2px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+
+  .coach { position: absolute; left: 14px; right: 14px; top: 119px; background: rgba(250,246,234,.95); border: 1px solid var(--line); border-left: 3px solid var(--seal); border-radius: 4px; padding: 8px 10px 9px; box-shadow: 0 8px 18px rgba(60,45,20,.16); }
+  .coach__row { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+  .coach__step { background: var(--seal); color: #fff; border-radius: 2px; padding: 1px 5px; letter-spacing: 1px; }
+  .coach__title { font-family: var(--serif); font-size: 12px; letter-spacing: 1px; color: var(--ink); font-weight: 700; }
+  .coach__dots { margin-left: auto; display: flex; gap: 3px; }
+  .coach__dots i { width: 13px; height: 3px; border-radius: 2px; background: rgba(38,51,58,.15); }
+  .coach__dots i.on { background: var(--seal); }
+  .coach__text { font-size: 9px; line-height: 1.6; color: var(--muted); margin-top: 4px; }
+  .coach__text b { color: var(--ink); }
+  .coach__text .gold { color: var(--gold); font-weight: 700; }
+
+  .mine { position: absolute; left: 14px; right: 14px; top: 196px; display: flex; align-items: center; gap: 5px; padding: 5px 8px; background: rgba(250,246,234,.78); border: 1px dashed var(--line); border-radius: 3px; font-size: 8px; color: var(--muted); }
+  .mine b { font-family: var(--serif); font-size: 9.5px; color: var(--ink); letter-spacing: 1px; white-space: nowrap; }
+  .mine .mini { display: flex; }
+  .mine .mini .card { --w: 19px; margin-left: -4px; box-shadow: none; }
+  .mine .mini .card:first-child { margin-left: 0; }
+  .mine .more { margin-left: auto; color: var(--gold); white-space: nowrap; }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 248px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .m-pairs { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+  .m-pairs .pair { display: flex; }
+  .m-pairs .pair .card { --w: 22px; }
+  .m-pairs .pair .card + .card { margin-left: 2px; }
+  .m-piles { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap2 { font-family: var(--serif); font-size: 8px; color: var(--muted); margin-top: 5px; }
+  .deck-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 15px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-family: var(--serif); font-size: 8px; display: flex; align-items: center; justify-content: center; }
+
+  .ring { outline: 2px dashed var(--gold); outline-offset: 4px; border-radius: 5px; }
+  .ring-tag { position: absolute; left: 50%; top: -19px; transform: translateX(-50%); background: var(--gold); color: #fff; font-size: 7px; letter-spacing: 1px; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
+  .ring-tag.sea { background: var(--sea); }
+
+  .m-status { position: absolute; left: 15px; right: 15px; bottom: 200px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9px; color: var(--muted); }
+  .m-status .turn { color: var(--ink); font-family: var(--serif); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .m-status .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-status .score b { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+
+  .m-hand { position: absolute; left: 0; right: 0; bottom: 112px; display: flex; justify-content: center; align-items: flex-end; min-height: 110px; }
+  .m-hand .grp { display: flex; align-items: flex-end; }
+  .m-hand .grp + .grp { margin-left: 6px; }
+  .m-hand .item2 { flex: 0 0 auto; border: 0; background: none; padding: 0; position: relative; }
+  .m-hand .item2 + .item2 { margin-left: -18px; }
+  .m-hand .item2:nth-child(odd) { transform: rotate(-2.5deg) translateY(4px); }
+  .m-hand .item2:nth-child(even) { transform: rotate(2.5deg); }
+  .m-hand .item2 .card { --w: 76px; }
+  .m-hand .item2.sel .card { outline: 2.5px solid var(--seal); outline-offset: 2px; }
+  .m-hand .item2.suggest .card { outline: 2.5px solid var(--gold); outline-offset: 2px; }
+  .m-hand .item2 .pair-tag { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); background: var(--gold); color: #fff; font-size: 7px; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
+
+  .m-hintbar { position: absolute; left: 14px; right: 14px; bottom: 18px; min-height: 26px; padding: 6px 9px; background: rgba(250,245,232,.72); border: 1px dashed var(--line); border-radius: 3px; font-size: 8.5px; color: var(--muted); line-height: 1.5; }
+  .m-info { position: absolute; left: 14px; right: 14px; bottom: 78px; min-height: 26px; padding: 5px 9px; background: rgba(250,245,232,.86); border: 1px dashed var(--line); border-radius: 3px; font-size: 8.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .m-info b { color: var(--ink); font-family: var(--serif); letter-spacing: 1px; }
+  .m-info .more { margin-left: auto; color: var(--gold); }
+
+  .m-actions { position: absolute; left: 14px; right: 14px; bottom: 16px; display: flex; gap: 7px; }
+  .m-btn { flex: 1; height: 40px; border-radius: 5px; border: 1px solid rgba(20,42,48,.55); background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #f7f1e3; font-family: var(--serif); font-size: 11px; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; }
+  .m-btn.ghost { background: rgba(250,245,232,.6); color: var(--ink); border-color: rgba(60,52,36,.35); }
+  .m-btn.seal { flex: 0 0 84px; background: linear-gradient(180deg,#c06a4a,#a94f33); border-color: rgba(120,50,30,.6); color: #fff; }
+  .m-btn.faded { opacity: .38; }
+  .m-btn.glow { box-shadow: 0 0 0 2px #f3dfa4, 0 0 0 5px rgba(163,131,47,.25); }
+
+  .card { width: var(--w); height: calc(var(--w) * 1.4); flex: 0 0 auto; background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 4px; box-shadow: 0 2px 3px rgba(60,45,20,.18), 0 10px 20px rgba(60,45,20,.2); display: flex; flex-direction: column; overflow: hidden; }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--w) * .045); flex: 0 0 auto; }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tapeink); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); display: block; }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 2px; color: #223038; line-height: 1.15; }
+  .card .en { font-size: calc(var(--w) * .042); color: #8a7f6a; letter-spacing: 1.4px; margin-top: 1px; }
+  .card .badge { margin: calc(var(--w) * .025) auto calc(var(--w) * .045); font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .035); border: 1px solid rgba(47,95,110,.3); border-radius: 999px; background: rgba(47,95,110,.06); color: #2f5f6e; white-space: nowrap; }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+  .card .back-art { position: absolute; inset: 0; color: rgba(255,255,255,.15); }
+  .card.back { position: relative; }
+  .card .back-art svg { width: 100%; height: 100%; }
+  .card .back-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: calc(var(--w) * .075); letter-spacing: 2px; color: rgba(255,255,255,.55); }
+
+  /* 拿牌二选一弹层 */
+  .dim { position: absolute; inset: 0; background: rgba(10,16,20,.5); backdrop-filter: blur(2px); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 14px 14px 0 0; padding: 14px 14px 18px; box-shadow: 0 -20px 40px rgba(0,0,0,.3); }
+  .sheet-head { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+  .sheet-step { background: var(--sea); color: #fff; border-radius: 2px; padding: 1px 5px; letter-spacing: 1px; }
+  .sheet h3 { font-family: var(--serif); font-size: 15px; letter-spacing: 2px; margin: 5px 0 3px; color: #1f2c33; }
+  .sheet-sub { font-size: 8.5px; color: var(--muted); line-height: 1.6; }
+  .pick-row { display: flex; justify-content: center; gap: 26px; margin: 12px 0 6px; }
+  .pick { width: 112px; text-align: center; position: relative; }
+  .pick .card { width: 112px; }
+  .pick-tag { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--green); color: #fff; font-size: 8px; letter-spacing: 1px; padding: 1px 7px; border-radius: 9px; white-space: nowrap; z-index: 2; }
+  .pick.discard .card { opacity: .55; filter: grayscale(.25); }
+  .pick.discard .pick-tag { background: var(--seal); }
+  .pick.discard::after { content: "将弃掉"; position: absolute; left: 8px; right: 8px; top: 42%; transform: rotate(-12deg); border: 1.5px solid var(--seal); color: var(--seal); font-family: var(--serif); font-size: 13px; letter-spacing: 3px; padding: 3px 0; background: rgba(248,242,227,.7); }
+  .pick-label { font-size: 8px; color: var(--muted); margin-top: 6px; }
+  .pick-label b { color: var(--ink); font-family: var(--serif); }
+  .keep-summary { margin: 10px 0 4px; background: rgba(47,95,110,.07); border: 1px solid rgba(47,95,110,.22); border-radius: 4px; padding: 6px 9px; font-size: 8.5px; color: var(--ink); text-align: center; }
+  .keep-summary b { font-family: var(--serif); letter-spacing: 1px; }
+  .pile-choice { display: flex; align-items: center; gap: 7px; width: 100%; border: 1px solid rgba(47,95,110,.4); background: rgba(255,255,255,.45); border-radius: 5px; padding: 7px 9px; text-align: left; color: var(--ink); font-size: 9px; margin-top: 7px; }
+  .pile-choice .mini { display: flex; }
+  .pile-choice .mini .card { --w: 24px; box-shadow: none; }
+  .pile-choice b { font-family: var(--serif); font-size: 10.5px; display: block; }
+  .pile-choice small { display: block; font-size: 7.5px; color: var(--muted); margin-top: 1px; }
+  .pile-choice .badge2 { margin-left: auto; background: var(--gold); color: #fff; font-size: 7px; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
+  .pile-choice.primary { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(163,131,47,.18); }
+  .pile-choice:disabled { opacity: .38; }
+  .sheet-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 8px; color: var(--muted); }
+  .sheet-foot .link { color: var(--sea); text-decoration: underline; }
+
+  /* 我的牌抽屉 */
+  .drawer { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 14px 14px 0 0; padding: 14px 14px 16px; box-shadow: 0 -20px 40px rgba(0,0,0,.3); }
+  .drawer-head { display: flex; align-items: baseline; gap: 8px; }
+  .drawer-head h3 { font-family: var(--serif); font-size: 16px; letter-spacing: 2px; margin: 0; color: #1f2c33; }
+  .drawer-head .score { color: var(--gold); font-family: var(--serif); font-size: 12px; }
+  .drawer-close { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .deck-note { margin: 9px 0 10px; padding: 7px 9px; background: rgba(47,95,110,.07); border: 1px dashed rgba(47,95,110,.3); border-radius: 4px; font-size: 8px; line-height: 1.6; color: var(--muted); }
+  .deck-note b { color: var(--sea); }
+  .deck-note .i { display: inline-flex; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--sea); color: var(--sea); align-items: center; justify-content: center; font-size: 8px; margin-right: 4px; }
+  .group-title { font-size: 8px; color: var(--muted); letter-spacing: 2px; margin: 8px 0 3px; }
+  .card-row { display: flex; align-items: center; gap: 7px; padding: 6px 2px; border-bottom: 1px dashed var(--line); font-size: 9px; }
+  .card-row .minis { display: flex; }
+  .card-row .minis .card { --w: 25px; box-shadow: none; }
+  .card-row .minis .card + .card { margin-left: 2px; }
+  .card-row b { font-family: var(--serif); font-size: 10px; letter-spacing: 1px; }
+  .card-row .pts { margin-left: auto; color: var(--gold); font-family: var(--serif); font-size: 10px; white-space: nowrap; }
+  .card-row .arrow { color: var(--muted); margin-left: 3px; }
+  .drawer-foot { font-size: 7.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  /* 昵称记忆 */
+  .lobby-screen { padding: 18px 16px; }
+  .brand { font-family: var(--serif); font-size: 18px; letter-spacing: 3px; color: var(--ink); }
+  .brand small { display: block; font-family: var(--sans); font-size: 7px; letter-spacing: 2px; color: var(--muted); margin-top: 2px; }
+  .lobby-title { font-family: var(--serif); font-size: 20px; letter-spacing: 4px; margin: 34px 0 4px; }
+  .lobby-sub { font-size: 9px; color: var(--muted); line-height: 1.7; }
+  .lobby-card { margin-top: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 16px 14px; box-shadow: 0 10px 24px rgba(60,45,20,.16); }
+  .field-label { font-size: 8px; color: var(--muted); letter-spacing: 2px; }
+  .name-field { display: flex; align-items: center; gap: 8px; border-bottom: 1.5px solid var(--ink); padding: 7px 2px 6px; margin-top: 4px; }
+  .name-field b { font-family: var(--serif); font-size: 16px; letter-spacing: 2px; color: var(--ink); }
+  .name-field .caret { width: 1px; height: 16px; background: var(--ink); }
+  .remember { display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; font-size: 8px; color: var(--green); background: rgba(79,122,88,.1); border: 1px solid rgba(79,122,88,.3); border-radius: 9px; padding: 2px 7px; }
+  .remember .x { color: var(--muted); margin-left: 3px; }
+  .lobby-btn { height: 38px; border-radius: 5px; background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #f7f1e3; display: flex; align-items: center; justify-content: center; font-family: var(--serif); letter-spacing: 2px; font-size: 11px; margin-top: 14px; }
+  .lobby-join { display: flex; gap: 7px; margin-top: 9px; }
+  .lobby-join .code { flex: 1; border: 1px solid var(--line); border-radius: 4px; background: rgba(255,255,255,.5); display: flex; align-items: center; padding: 0 9px; font-size: 9px; color: var(--muted); letter-spacing: 2px; }
+  .lobby-join .ghost { width: 78px; border: 1px solid rgba(60,52,36,.35); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 10px; color: var(--ink); background: rgba(255,255,255,.3); }
+  .lobby-note { font-size: 7.5px; color: var(--muted); line-height: 1.7; margin-top: 12px; }
+  .lobby-note b { color: var(--ink); }
+
+  /* 提示规则卡 */
+  .ref { padding: 16px 14px; }
+  .ref h3 { font-family: var(--serif); font-size: 16px; letter-spacing: 3px; margin: 0 0 3px; }
+  .ref .ref-sub { font-size: 8px; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+  .ref-row { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+  .ref-row .state { display: inline-block; font-size: 7.5px; background: rgba(47,95,110,.1); color: var(--sea); border-radius: 2px; padding: 1px 5px; letter-spacing: 1px; }
+  .ref-row .copy { font-size: 9px; line-height: 1.6; color: var(--ink); margin-top: 4px; }
+  .ref-row .copy b { font-family: var(--serif); letter-spacing: 1px; }
+  .ref-row .hi { font-size: 7.5px; color: var(--gold); margin-top: 3px; }
+  .ref-foot { margin-top: 10px; padding: 7px 9px; background: rgba(163,131,47,.1); border: 1px dashed rgba(163,131,47,.35); border-radius: 4px; font-size: 7.5px; color: var(--muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>对局引导与操作清晰化 · 方案</h1>
+  <div class="sub">对应 5 个问题：我的牌/牌库预览、同类相邻、回合提示、拿牌二选一、设备记住昵称。示意为 390×844 真实组件比例。</div>
+
+  <div class="stage">
+    <div class="item">
+      <div class="phone"><div class="screen" id="p1"></div></div>
+      <div class="cap"><b>① 对局总览 · 同类相邻 + 拿牌提示</b><br>手牌按类型分组（两张贝壳、两张鱼相邻），组间留缝；顶部回合教练条说明“先拿牌”；牌库与弃牌堆加金色虚线高亮；新增“我的牌”入口。<em>不改网络协议。</em></div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p2"></div></div>
+      <div class="cap"><b>② 对局总览 · 行动阶段建议</b><br>检测到一对船时，提示“打出可获得额外回合”，两张船与“打对子”按钮同时高亮；分数 6 分时宣言按钮弱化并标注“还差 1 分”。<em>提示随阶段变化，不弹模态。</em></div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p3"></div></div>
+      <div class="cap"><b>③ 拿牌二选一 · 保留/弃掉显性化</b><br>第 1 步选“保留”的牌（盖保留章），另一张直接盖“将弃掉”；第 2 步按钮内带弃牌缩略图与堆名，空堆强制并禁用另一堆。<em>替换现有“弃到弃牌堆①”的模糊文案。</em></div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p4"></div></div>
+      <div class="cap"><b>④ 我的牌抽屉 + 牌库说明</b><br>手牌与桌面按类型汇总，显示张数与当前得分，点任意行看大卡；顶部说明“牌库背面朝下，不能查看内容”。<em>公共牌库不做内容预览，只解释规则。</em></div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen lobby-screen" id="p5"></div></div>
+      <div class="cap"><b>⑤ 设备记住昵称</b><br>昵称写入本机 localStorage，下次进入局域网/公网页面自动带出；显示“已记住此设备”并可清除。<em>仅本机保存，不跨设备、不上传。</em></div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen ref" id="p6"></div></div>
+      <div class="cap"><b>⑥ 回合提示触发规则</b><br>不是固定一条文案：按“拿牌 / 选留 / 行动 / 螃蟹 / 等待 / 可宣言”切换。提示可在设置中关闭，默认开启。</div>
+    </div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  function card(type, color, w, extra) {
+    return cardHtml(type, Object.assign({ color: color, w: w, num: '', compact: true }, extra || {}));
+  }
+
+  function seat(name, score, meta, cards) {
+    return '<div class="m-seat"><div class="m-seat__top"><span>' + name + '</span><span>' + score + ' 分</span></div>' +
+      '<div class="m-seat__meta">' + meta + '</div>' +
+      '<div class="m-seat__hand">' + cards.map(function (c) { return card(c[0], c[1], 13); }).join('') + '</div></div>';
+  }
+
+  function pile(type, color, w, label, opts) {
+    opts = opts || {};
+    var inner = opts.back
+      ? card(type, color, w, { back: true })
+      : card(type, color, w);
+    return '<div class="pile' + (opts.ring ? ' ring' : '') + '" style="position:relative">' +
+      (opts.ring ? '<span class="ring-tag' + (opts.sea ? ' sea' : '') + '">' + (opts.tag || '可点') + '</span>' : '') +
+      inner +
+      (opts.count !== undefined ? '<div class="deck-count">' + opts.count + '</div>' : '') +
+      '<div class="cap2">' + label + '</div></div>';
+  }
+
+  function hand(groups, selected, suggested) {
+    return groups.map(function (group, groupIndex) {
+      return '<div class="grp">' + group.map(function (item, index) {
+        var key = groupIndex + '-' + index;
+        var cls = 'item2';
+        if (selected === key) cls += ' sel';
+        if (suggested && suggested.indexOf(key) >= 0) cls += ' suggest';
+        var tag = suggested && suggested.indexOf(key) >= 0 ? '<span class="pair-tag">对子</span>' : '';
+        return '<div class="' + cls + '">' + tag + card(item[0], item[1], 76) + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+
+  function baseScreen(options) {
+    var seats =
+      seat('阿福', 8, '6 张手牌', [['crab', 'deepBlue'], ['crab', 'deepBlue'], ['shell', 'lightOrange']]) +
+      seat('小美 · 已摊牌', 9, '已亮牌', [['fish', 'yellow'], ['crab', 'deepBlue']]);
+    return '<div class="m-top"><div>本地试玩 · 第 1 轮 · 牌库 20</div><div>☰</div></div>' +
+      '<div class="m-seats">' + seats + '</div>' +
+      '<div class="coach">' + options.coach + '</div>' +
+      '<div class="mine"><b>我的牌 · 12 分</b>' +
+        '<span class="mini">' + card('crab', 'deepBlue', 19) + card('crab', 'deepBlue', 19) + '</span>' +
+        '<span class="mini">' + card('fish', 'yellow', 19) + card('fish', 'yellow', 19) + '</span>' +
+        '<span>手的 2 张 · 桌面 4 张</span><span class="more">查看全部 ›</span></div>' +
+      '<div class="m-center">' +
+        '<div class="m-pairs"><span>桌面</span><span class="pair">' + card('crab', 'deepBlue', 22) + card('crab', 'deepBlue', 22) + '</span>' +
+        '<span class="pair">' + card('fish', 'yellow', 22) + card('fish', 'yellow', 22) + '</span></div>' +
+        '<div class="m-piles">' +
+          pile('shell', 'lightOrange', 70, '弃牌堆 · 壹', { ring: options.pileRing, tag: '可点' }) +
+          pile('crab', 'deepBlue', 70, '牌库', { back: true, count: 20, ring: options.pileRing, tag: '抽 2 选 1' }) +
+          pile('octopus', 'purple', 70, '弃牌堆 · 贰', { ring: options.pileRing, tag: '可点' }) +
+        '</div></div>' +
+      '<div class="m-status"><div class="turn"><i></i>' + options.turn + '</div><div class="score"><b>' + options.score + '</b> 卡牌分</div></div>' +
+      '<div class="m-hand">' + hand(options.groups, options.selected, options.suggested) + '</div>' +
+      options.bottom;
+  }
+
+  document.getElementById('p1').innerHTML = baseScreen({
+    coach:
+      '<div class="coach__row"><span class="coach__step">第 1 步</span><span class="coach__title">先拿牌</span>' +
+      '<span class="coach__dots"><i class="on"></i><i></i><i></i></span></div>' +
+      '<div class="coach__text">从<b>牌库抽 2 张选 1 张</b>，或<b>点弃牌堆顶牌</b>直接拿走。金色虚线框就是可以点的位置。</div>',
+    pileRing: true,
+    turn: '你的回合',
+    score: 6,
+    groups: [[['shell', 'lightOrange'], ['shell', 'lightOrange']], [['fish', 'yellow'], ['fish', 'yellow']], [['mermaid', 'white']], [['octopus', 'purple']], [['sailor', 'gray']]],
+    bottom: '<div class="m-hintbar">现在只能拿牌；拿完后才会出现“打对子 / 结束回合 / 宣言”。</div>'
+  });
+
+  document.getElementById('p2').innerHTML = baseScreen({
+    coach:
+      '<div class="coach__row"><span class="coach__step">第 2 步</span><span class="coach__title">行动 · 你有一对船</span>' +
+      '<span class="coach__dots"><i></i><i class="on"></i><i></i></span></div>' +
+      '<div class="coach__text">打出两张船可得 <b>1 分 + 一个额外回合</b>；也可以不打出，直接结束回合。</div>',
+    turn: '你的回合',
+    score: 6,
+    groups: [[['shell', 'lightOrange'], ['shell', 'lightOrange']], [['boat', 'deepBlue'], ['boat', 'deepBlue']], [['octopus', 'purple']], [['mermaid', 'white']], [['sailor', 'gray']]],
+    selected: '1-0',
+    suggested: ['1-0', '1-1'],
+    bottom:
+      '<div class="m-info"><b>已选 2 张</b><span>可打对子 · 额外回合</span><span class="more">查看详情 ›</span></div>' +
+      '<div class="m-actions"><div class="m-btn ghost">结束回合</div><div class="m-btn glow">打对子</div><div class="m-btn seal faded">宣言</div></div>'
+  });
+
+  document.getElementById('p3').innerHTML = baseScreen({
+    coach:
+      '<div class="coach__row"><span class="coach__step">第 2 步</span><span class="coach__title">选留一张</span>' +
+      '<span class="coach__dots"><i></i><i class="on"></i><i></i></span></div>' +
+      '<div class="coach__text">先点<b>要保留</b>的牌，再选弃牌堆；另一张会自动弃掉。</div>',
+    pileRing: false,
+    turn: '你的回合',
+    score: 6,
+    groups: [[['shell', 'lightOrange'], ['shell', 'lightOrange']], [['fish', 'yellow'], ['fish', 'yellow']], [['mermaid', 'white']], [['octopus', 'purple']], [['sailor', 'gray']]],
+    bottom: ''
+  }) +
+    '<div class="dim"></div>' +
+    '<div class="sheet">' +
+      '<div class="sheet-head"><span class="sheet-step">第 2 步 / 2</span><span>保留已确定，接着选择弃牌堆</span></div>' +
+      '<h3>另一张弃到哪一堆？</h3>' +
+      '<div class="sheet-sub">第 1 步：点牌面选择要保留的牌；另一张会被盖上“将弃掉”。</div>' +
+      '<div class="pick-row">' +
+        '<div class="pick"><span class="pick-tag">保留</span>' + cardHtml('octopus', { color: 'lightOrange', w: 112, num: '' }) + '<div class="pick-label"><b>A · 章鱼</b><br>加入手牌</div></div>' +
+        '<div class="pick discard"><span class="pick-tag">将弃掉</span>' + cardHtml('boat', { color: 'purple', w: 112, num: '' }) + '<div class="pick-label"><b>B · 船</b><br>弃到下面选中的堆</div></div>' +
+      '</div>' +
+      '<div class="keep-summary">保留 <b>章鱼（浅橙）</b> · 弃掉 <b>船（紫）</b></div>' +
+      '<button class="pile-choice primary"><span class="mini">' + card('boat', 'purple', 24) + '</span><span><b>弃到空堆 · 壹</b><small>弃牌堆壹为空，规则要求必须弃到这里</small></span><span class="badge2">必选</span></button>' +
+      '<button class="pile-choice" disabled><span class="mini">' + card('shell', 'lightOrange', 24) + '</span><span><b>弃到弃牌堆 · 贰</b><small>顶牌：贝壳（浅橙） · 当前不可选</small></span></button>' +
+      '<div class="sheet-foot"><span class="link">‹ 重选保留牌</span><span>选中后立即结算</span></div>' +
+    '</div>';
+
+  document.getElementById('p4').innerHTML = baseScreen({
+    coach:
+      '<div class="coach__row"><span class="coach__step">我的牌</span><span class="coach__title">随时查看自己的牌</span>' +
+      '<span class="coach__dots"><i class="on"></i><i></i><i></i></span></div>' +
+      '<div class="coach__text">手牌与桌面按类型汇总；点小牌或行看 <b>220px 大卡</b>。</div>',
+    pileRing: false,
+    turn: '你的回合',
+    score: 6,
+    groups: [[['shell', 'lightOrange'], ['shell', 'lightOrange']], [['fish', 'yellow'], ['fish', 'yellow']], [['mermaid', 'white']], [['octopus', 'purple']], [['sailor', 'gray']]],
+    bottom: ''
+  }) +
+    '<div class="dim"></div>' +
+    '<div class="drawer">' +
+      '<div class="drawer-head"><h3>我的牌</h3><span class="score">12 分</span><span class="drawer-close">✕</span></div>' +
+      '<div class="deck-note"><span class="i">i</span><b>牌库 20 张 · 内容不可查看</b><br>牌库背面朝下；抽牌时从顶取 2 张选 1，弃牌堆只公开顶牌。</div>' +
+      '<div class="group-title">手牌 · 2 张</div>' +
+      '<div class="card-row"><span class="minis">' + card('shell', 'lightOrange', 25) + card('shell', 'lightOrange', 25) + '</span><span><b>贝壳 ×2</b><br><small>收集 2 张 = 2 分</small></span><span class="pts">2 分 ›</span></div>' +
+      '<div class="card-row"><span class="minis">' + card('octopus', 'purple', 25) + '</span><span><b>章鱼 ×1</b><br><small>再凑 1 张得 3 分</small></span><span class="pts">0 分 ›</span></div>' +
+      '<div class="group-title">桌面 · 4 张</div>' +
+      '<div class="card-row"><span class="minis">' + card('crab', 'deepBlue', 25) + card('crab', 'deepBlue', 25) + '</span><span><b>螃蟹 ×2</b><br><small>对子 +1 · 翻堆取牌</small></span><span class="pts">1 分 ›</span></div>' +
+      '<div class="card-row"><span class="minis">' + card('fish', 'yellow', 25) + card('fish', 'yellow', 25) + '</span><span><b>鱼 ×2</b><br><small>对子 +1 · 抽 1 张</small></span><span class="pts">1 分 ›</span></div>' +
+      '<div class="drawer-foot">点任意一行看 220px 大卡 · 长按手牌也能直接预览</div>' +
+    '</div>';
+
+  document.getElementById('p5').innerHTML =
+    '<div class="brand">海盐折纸<small>SEA SALT &amp; PAPER</small></div>' +
+    '<div class="lobby-title">局域网联机</div>' +
+    '<div class="lobby-sub">同一 Wi-Fi 下，输入房间码加入；昵称只需填一次。</div>' +
+    '<div class="lobby-card">' +
+      '<div class="field-label">昵称</div>' +
+      '<div class="name-field"><b>阿福</b><span class="caret"></span></div>' +
+      '<div class="remember">✓ 已记住此设备<span class="x">清除</span></div>' +
+      '<div class="lobby-btn">创建房间</div>' +
+      '<div class="lobby-join"><div class="code">6 位房间码</div><div class="ghost">加入</div></div>' +
+      '<div class="lobby-note">昵称只保存在<b>本机浏览器</b>，换手机或换浏览器需要重新填写；不会上传到服务器。</div>' +
+    '</div>';
+
+  document.getElementById('p6').innerHTML =
+    '<h3>回合提示 · 触发规则</h3>' +
+    '<div class="ref-sub">同一套提示条，按当前阶段与手牌状态切换文案；高亮只描边，不改变布局。</div>' +
+    '<div class="ref-row"><span class="state">拿牌</span><div class="copy">从<b>牌库抽 2 选 1</b>，或<b>点弃牌堆顶牌</b>。</div><div class="hi">高亮：牌库 + 两个弃牌堆</div></div>' +
+    '<div class="ref-row"><span class="state">选留牌</span><div class="copy">先选<b>要保留</b>的一张，另一张再选弃牌堆。</div><div class="hi">高亮：两张候选 + 下一步按钮</div></div>' +
+    '<div class="ref-row"><span class="state">行动 · 有对子</span><div class="copy">你有一对<b>船</b>，打出可得 1 分 + 额外回合。</div><div class="hi">高亮：对子两张 + 打对子</div></div>' +
+    '<div class="ref-row"><span class="state">行动 · 无对子</span><div class="copy">没有可打的对子，可以直接<b>结束回合</b>。</div><div class="hi">高亮：结束回合</div></div>' +
+    '<div class="ref-row"><span class="state">可宣言</span><div class="copy">卡牌分已达 7 分，可以<b>宣言停手</b>，也可以继续拿牌。</div><div class="hi">高亮：宣言按钮（金色描边）</div></div>' +
+    '<div class="ref-row"><span class="state">螃蟹</span><div class="copy">选一个弃牌堆翻开，挑一张加入手牌。</div><div class="hi">高亮：两个弃牌堆</div></div>' +
+    '<div class="ref-row"><span class="state">等待</span><div class="copy">等待<b>阿福</b>操作；可以先看自己的牌。</div><div class="hi">高亮：我的牌入口</div></div>' +
+    '<div class="ref-foot">提示默认开启，设置里可关闭；关闭后仍保留底部一行简短说明。<br>对子提示只在真的能打时出现，避免每回合重复打扰。</div>';
+</script>
+</body>
+</html>
