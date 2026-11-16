@@ -1,21 +1,24 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import type { PublicPlayer, RoundResult } from '../../core/types';
 import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { useModalFocus } from '../hooks/useModalFocus';
+import { sortHand } from '../hand-order';
 
 function Sheet({
   children,
   wide = false,
   onEscape,
+  initialFocus,
 }: {
   children: ReactNode;
   wide?: boolean;
   onEscape?: () => void;
+  initialFocus?: string;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(panelRef, onEscape);
+  useModalFocus(panelRef, onEscape, initialFocus);
   return (
     <div className="table-sheet" role="dialog" aria-modal="true">
       <div
@@ -31,23 +34,83 @@ function Sheet({
 export function DrawChoiceSheet({
   choices,
   pilesEmpty,
+  hand,
+  discardTops,
   onChoose,
 }: {
   choices: CardRef[];
   pilesEmpty: [boolean, boolean];
+  hand: readonly CardRef[];
+  discardTops: readonly [CardRef | null, CardRef | null];
   onChoose: (cardId: string, pile: 0 | 1) => void;
 }) {
   const [keepId, setKeepId] = useState(choices[0]?.cardId ?? '');
-  if (choices.length === 0) {
-    return null;
-  }
+  const [peeking, setPeeking] = useState(false);
+  const peekReturnRef = useRef<HTMLButtonElement>(null);
   const keepCard = choices.find((card) => card.cardId === keepId) ?? choices[0] ?? null;
   const discardCard = choices.find((card) => card.cardId !== keepCard?.cardId) ?? null;
   const emptyIndex =
     pilesEmpty[0] && !pilesEmpty[1] ? 0 : pilesEmpty[1] && !pilesEmpty[0] ? 1 : null;
+  const sortedHand = sortHand(hand);
+  const visibleHand = sortedHand.slice(0, 6);
+
+  useEffect(() => {
+    if (!peeking) {
+      return;
+    }
+    peekReturnRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('.gt-preview, .my-cards')) {
+        event.preventDefault();
+        setPeeking(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [peeking]);
+
+  if (choices.length === 0) {
+    return null;
+  }
+
+  if (peeking) {
+    return (
+      <div className="draw-peek" role="region" aria-label="查看桌面">
+        <div className="draw-peek__picks">
+          {[keepCard, discardCard].map((card, index) =>
+            card ? (
+              <span className="draw-peek__pick" key={card.cardId}>
+                <span className={`draw-peek__tag${index === 0 ? ' is-keep' : ' is-discard'}`}>
+                  {index === 0 ? '留' : '弃'}
+                </span>
+                <CardView type={card.type} color={card.color} size="mini" compact num="" />
+              </span>
+            ) : null,
+          )}
+        </div>
+        <div className="draw-peek__copy">
+          <b>查看桌面中</b>
+          <span>
+            {keepCard ? `保留 ${CARD_NAMES[keepCard.type]}` : ''}
+            {discardCard ? ` · 弃 ${CARD_NAMES[discardCard.type]}` : ''}
+            <br />
+            桌面只读，选择已保留
+          </span>
+        </div>
+        <button
+          ref={peekReturnRef}
+          type="button"
+          className="draw-peek__return"
+          onClick={() => setPeeking(false)}
+        >
+          继续选牌
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <Sheet>
+    <Sheet initialFocus=".sheet-card--pick.is-keep">
       <div className="sheet-steprow">
         <span className="sheet-step">第 1 步</span>
         <span>选一张保留</span>
@@ -56,6 +119,61 @@ export function DrawChoiceSheet({
       </div>
       <h3>保留哪一张？</h3>
       <p className="sheet-hint">点按另一张可改选；带「保留」章的一张留下，另一张弃掉。</p>
+      <div className="sheet-overview">
+        <div className="sheet-overview__row">
+          <span className="sheet-overview__label">我的手牌 · {hand.length} 张</span>
+          <span className="sheet-overview__minis">
+            {visibleHand.map((card) => (
+              <CardView
+                key={card.cardId}
+                type={card.type}
+                color={card.color}
+                size="mini"
+                compact
+                num=""
+              />
+            ))}
+            {hand.length > visibleHand.length && (
+              <span className="sheet-overview__more">+{hand.length - visibleHand.length}</span>
+            )}
+          </span>
+          <button
+            type="button"
+            className="sheet-overview__peek"
+            aria-expanded={peeking}
+            onClick={() => setPeeking(true)}
+          >
+            查看整桌 ›
+          </button>
+        </div>
+        <div className="sheet-overview__row">
+          <span className="sheet-overview__label">弃牌堆顶</span>
+          <span className="sheet-overview__piles">
+            {[0, 1].map((pile) => {
+              const top = discardTops[pile];
+              return (
+                <span className="sheet-overview__pile" key={pile}>
+                  <span>{['壹', '贰'][pile]}</span>
+                  {top ? (
+                    <>
+                      <CardView
+                        type={top.type}
+                        color={top.color}
+                        size="mini"
+                        compact
+                        num=""
+                      />
+                      <b>{CARD_NAMES[top.type]}</b>
+                    </>
+                  ) : (
+                    <b>空</b>
+                  )}
+                </span>
+              );
+            })}
+          </span>
+        </div>
+      </div>
       <div className="sheet-cards sheet-cards--pick">
         {choices.map((card) => {
           const selected = card.cardId === keepCard?.cardId;
@@ -115,7 +233,9 @@ export function DrawChoiceSheet({
                   ? '空堆 · 必须弃这里'
                   : disabled
                     ? '有弃牌堆为空，本轮不可选'
-                    : '点此弃入'}
+                    : discardTops[pile]
+                      ? `顶牌：${CARD_NAMES[discardTops[pile].type]}`
+                      : '点此弃入'}
               </span>
             </button>
           );

@@ -645,6 +645,8 @@ export function GameTable({
         <DrawChoiceSheet
           choices={privateState.drawnChoices}
           pilesEmpty={pilesEmpty}
+          hand={myCards}
+          discardTops={publicState.discards}
           onChoose={(cardId, pile) => dispatch({ kind: 'choose-keep', cardId, pile })}
         />
       )}
