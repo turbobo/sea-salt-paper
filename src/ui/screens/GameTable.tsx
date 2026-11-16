@@ -467,6 +467,7 @@ export function GameTable({
                             color={card.color}
                             size="mini"
                             compact
+                            rule="tag"
                             num=""
                           />
                         </button>

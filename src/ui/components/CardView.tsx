@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { COLOR_META, TYPE_META, type CardColor, type CardType } from '../../core/cards';
 import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, UI } from '../i18n/strings.zh';
 import { CardIcon, ColorGlyphIcon } from '../icons/CardIcon';
+import { CARD_RULES } from '../card-rules';
 
 export type CardSize = 'lg' | 'hand' | 'mini';
 
@@ -12,6 +13,7 @@ export interface CardViewProps {
   num?: string;
   compact?: boolean;
   back?: boolean;
+  rule?: 'short' | 'tag';
   className?: string;
 }
 
@@ -22,11 +24,13 @@ export function CardView({
   num,
   compact = false,
   back = false,
+  rule,
   className,
 }: CardViewProps) {
   const colorMeta = COLOR_META[color];
   const typeMeta = TYPE_META[type];
   const cardNum = num !== undefined ? num : `01/${String(typeMeta.total).padStart(2, '0')}`;
+  const ruleMeta = CARD_RULES[type];
   const classes = [
     'card',
     `card--${size}`,
@@ -70,7 +74,7 @@ export function CardView({
       className={classes}
       style={style}
       role="img"
-      aria-label={`${CARD_NAMES[type]} ${cardNum}`}
+      aria-label={`${CARD_NAMES[type]} ${cardNum}${rule === 'short' ? `，${ruleMeta.band.join('，')}` : ''}`}
     >
       <div className="card__tape">
         <span className="card__num">{cardNum}</span>
@@ -89,6 +93,17 @@ export function CardView({
           </div>
           <div className="card__badge">{CARD_BADGES[type]}</div>
         </>
+      )}
+      {rule === 'short' && (
+        <span className={`card__rule-band is-${ruleMeta.tone}`}>
+          <b>{ruleMeta.band[0]}</b>
+          <span>{ruleMeta.band[1]}</span>
+        </span>
+      )}
+      {rule === 'tag' && (
+        <span className={`card__rule-tag is-${ruleMeta.tone}`} aria-hidden="true">
+          {ruleMeta.tag}
+        </span>
       )}
     </div>
   );

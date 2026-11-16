@@ -25,7 +25,7 @@ export function PileView({
       aria-label={label}
     >
       {card ? (
-        <CardView type={card.type} color={card.color} size="hand" compact num="" />
+        <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
       ) : (
         <span className="gt-pile__empty">空</span>
       )}

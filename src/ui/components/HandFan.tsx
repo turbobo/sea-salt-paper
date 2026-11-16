@@ -103,7 +103,7 @@ export function HandFan({
                 onPointerCancel={cancelTimer}
                 onPointerLeave={cancelTimer}
               >
-                <CardView type={card.type} color={card.color} size="hand" compact num="" />
+                <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
                 {selectedIds.includes(card.cardId) && (
                   <span className="gt-hand__check" aria-hidden="true">
                     ✓

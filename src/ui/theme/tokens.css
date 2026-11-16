@@ -278,6 +278,113 @@
   display: none;
 }
 
+.card__rule-band {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 3%;
+  z-index: 2;
+  display: block;
+  padding: 2px 2px;
+  border: 1px solid var(--line);
+  border-left-width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  line-height: 1.08;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.card__rule-band b {
+  display: block;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: max(6px, calc(var(--w) * 0.078));
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card__rule-band span {
+  display: block;
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--text-muted);
+  font-size: max(5.8px, calc(var(--w) * 0.068));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card__rule-band.is-seal {
+  border-left-color: #b85c3e;
+}
+
+.card__rule-band.is-gold {
+  border-left-color: #a3832f;
+}
+
+.card__rule-band.is-sea {
+  border-left-color: #2f5f6e;
+}
+
+.card__rule-band.is-pink {
+  border-left-color: #b0607a;
+}
+
+[data-skin='deep'] .card__rule-band.is-seal b {
+  color: #f0a084;
+}
+
+[data-skin='deep'] .card__rule-band.is-gold b {
+  color: #e8c97a;
+}
+
+[data-skin='deep'] .card__rule-band.is-sea b {
+  color: #9bd7f0;
+}
+
+[data-skin='deep'] .card__rule-band.is-pink b {
+  color: #f0a8be;
+}
+
+.card__rule-tag {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(11px, calc(var(--w) * 0.3));
+  height: max(11px, calc(var(--w) * 0.3));
+  padding: 0 2px;
+  border-radius: 999px;
+  color: #fff;
+  font-family: var(--serif);
+  font-size: max(7px, calc(var(--w) * 0.2));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.card__rule-tag.is-seal {
+  background: #b85c3e;
+}
+
+.card__rule-tag.is-gold {
+  background: #a3832f;
+}
+
+.card__rule-tag.is-sea {
+  background: #2f5f6e;
+}
+
+.card__rule-tag.is-pink {
+  background: #b0607a;
+}
+
 .card--back {
   background: var(--back-bg);
   border-color: var(--line);

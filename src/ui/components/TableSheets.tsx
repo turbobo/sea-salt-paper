@@ -175,7 +175,7 @@ export function CrabSheet({
             aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），加入手牌`}
             onClick={() => onPick(card.cardId)}
           >
-            <CardView type={card.type} color={card.color} size="hand" compact num="" />
+            <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
             <span className="sheet-card__meta">
               <b>{CARD_NAMES[card.type]}</b>
               <small>{COLOR_NAMES[card.color]}</small>
