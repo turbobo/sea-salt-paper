@@ -74,8 +74,13 @@ export function CardView({
       className={classes}
       style={style}
       role="img"
-      aria-label={`${CARD_NAMES[type]} ${cardNum}${rule === 'short' ? `，${ruleMeta.band.join('，')}` : ''}`}
+      aria-label={`${CARD_NAMES[type]} ${cardNum}${rule ? `，${ruleMeta.band.join('，')}` : ''}`}
     >
+      {rule && (
+        <span className={`card__corner-mark is-${ruleMeta.tone}`} aria-hidden="true">
+          {ruleMeta.tag}
+        </span>
+      )}
       <div className="card__tape">
         <span className="card__num">{cardNum}</span>
         <span className="card__glyph">
@@ -98,11 +103,6 @@ export function CardView({
         <span className={`card__rule-band is-${ruleMeta.tone}`}>
           <b>{ruleMeta.band[0]}</b>
           <span>{ruleMeta.band[1]}</span>
-        </span>
-      )}
-      {rule === 'tag' && (
-        <span className={`card__rule-tag is-${ruleMeta.tone}`} aria-hidden="true">
-          {ruleMeta.tag}
         </span>
       )}
     </div>
