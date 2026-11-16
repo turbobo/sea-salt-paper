@@ -4,6 +4,7 @@ import type { CardRef } from '../../core/cards';
 export function PileView({
   card,
   label,
+  tag,
   clickable = false,
   disabled = false,
   highlight = false,
@@ -11,6 +12,7 @@ export function PileView({
 }: {
   card: CardRef | null;
   label: string;
+  tag?: string;
   clickable?: boolean;
   disabled?: boolean;
   highlight?: boolean;
@@ -24,6 +26,7 @@ export function PileView({
       onClick={onClick}
       aria-label={label}
     >
+      {tag && <span className="gt-pile__tag">{tag}</span>}
       {card ? (
         <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
       ) : (
@@ -36,11 +39,13 @@ export function PileView({
 
 export function DeckPile({
   count,
+  tag,
   clickable = false,
   highlight = false,
   onClick,
 }: {
   count: number;
+  tag?: string;
   clickable?: boolean;
   highlight?: boolean;
   onClick?: () => void;
@@ -53,6 +58,7 @@ export function DeckPile({
       onClick={onClick}
       aria-label="牌库"
     >
+      {tag && <span className="gt-pile__tag">{tag}</span>}
       <span className="gt-deck__stack">
         <CardView type="crab" color="deepBlue" size="hand" compact back />
         <span className="gt-deck__count">{count}</span>

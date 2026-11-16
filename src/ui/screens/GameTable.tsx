@@ -292,23 +292,34 @@ export function GameTable({
     window.location.hash = '#/';
   };
 
+  const phaseLabel =
+    phase === 'turn-draw'
+      ? '拿牌'
+      : phase === 'turn-choice'
+        ? '选牌'
+        : phase === 'turn-action'
+          ? '行动'
+          : phase === 'pending-crab'
+            ? '翻堆'
+            : phase === 'round-end'
+              ? '结算'
+              : '终局';
+
   const hint = (() => {
     if (!isMyTurn) {
-      return `等待 ${currentPlayer?.name ?? '对手'} 操作 · 点击手牌可查看详情`;
+      return '点击手牌可查看详情';
     }
     if (phase === 'turn-draw') {
       if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
         return myCards.length === 0
-          ? '先拿牌：点牌库抽 2 选 1，或点弃牌堆取顶牌 · 手牌结算也计分'
-          : '点击牌库抽 2 选 1，或点击弃牌堆取顶牌';
+          ? '先拿牌：点牌库抽 2 选 1，或取弃牌堆顶牌'
+          : '点牌库抽 2 选 1，或取弃牌堆顶牌';
       }
       return '没有牌可拿了，结束本回合';
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
-        return duo
-          ? `可以打出这组对子 · ${DUO_LABELS[duo]} · 放桌面仍计分`
-          : '这两张不能配对';
+        return duo ? `可以打出这组对子 · ${DUO_LABELS[duo]}` : '这两张不能配对';
       }
       if (selected.length === 1 && firstSelected) {
         const partners = duoPartners(firstSelected, myCards);
@@ -322,7 +333,7 @@ export function GameTable({
           availableDuo.kind === 'shark-swimmer'
             ? '鲨鱼 + 游泳者'
             : CARD_NAMES[availableDuo.cards[0].type];
-        return `你有可打的对子「${name}」· 打出后放「我的对子」，仍计分`;
+        return `你有可打的对子「${name}」· 点两张同名牌即可打出`;
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';
@@ -337,28 +348,6 @@ export function GameTable({
     }
     return '';
   })();
-
-  const phaseLabel =
-    phase === 'turn-draw'
-      ? '拿牌'
-      : phase === 'turn-choice'
-        ? '选牌'
-        : phase === 'turn-action'
-          ? '行动'
-          : phase === 'pending-crab'
-            ? '翻堆'
-            : phase === 'round-end'
-              ? '结算'
-              : '终局';
-
-  const turnText =
-    phase === 'round-end' || phase === 'game-over'
-      ? '本轮结束'
-      : isMyTurn
-        ? myLastChance
-          ? `LAST CHANCE · ${me?.name ?? '你'} 的最后回合`
-          : `${me?.name ?? '你'} 的回合`
-        : `等待 ${currentPlayer?.name ?? '对手'}`;
 
   const hintTag =
     !isMyTurn && phase !== 'round-end' && phase !== 'game-over' ? '等待' : phaseLabel;
@@ -432,13 +421,35 @@ export function GameTable({
         </div>
       </header>
 
+      {phase !== 'round-end' && phase !== 'game-over' && (
+        <div
+          className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${myLastChance ? ' is-last' : ''}`}
+          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}`}
+        >
+          <span className="gt-turn-ribbon__dot" />
+          <span className="gt-turn-ribbon__eyebrow">
+            {isMyTurn ? 'YOUR TURN' : 'WAITING'}
+          </span>
+          <span className="gt-turn-ribbon__title">
+            {isMyTurn
+              ? myLastChance
+                ? '你的最后回合'
+                : '你的回合'
+              : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
+          </span>
+          {isMyTurn && <span className="gt-turn-ribbon__phase">{phaseLabel}</span>}
+        </div>
+      )}
+
       {notice && (
         <div className="gt-connection" role="status">
           {notice}
         </div>
       )}
 
-      {turnNotice && (!requiresHandoff || turnNotice === 'extra') && (
+      {turnNotice &&
+        (turnNotice === 'extra' || myLastChance) &&
+        (!requiresHandoff || turnNotice === 'extra') && (
         <TurnNotice
           mode={turnNotice}
           lastChance={myLastChance}
@@ -510,6 +521,7 @@ export function GameTable({
               <PileView
                 card={publicState.discards[0]}
                 label="弃牌堆 · 壹"
+                tag={canDraw && !pilesEmpty[0] ? '可取顶牌' : undefined}
                 clickable={canDraw}
                 disabled={pilesEmpty[0]}
                 highlight={canDraw && !pilesEmpty[0]}
@@ -517,6 +529,7 @@ export function GameTable({
               />
               <DeckPile
                 count={publicState.deckCount}
+                tag={canDraw && publicState.deckCount > 0 ? '先拿牌' : undefined}
                 clickable={canDraw && publicState.deckCount > 0}
                 highlight={canDraw && publicState.deckCount > 0}
                 onClick={() => dispatch({ kind: 'draw-deck' })}
@@ -524,6 +537,7 @@ export function GameTable({
               <PileView
                 card={publicState.discards[1]}
                 label="弃牌堆 · 贰"
+                tag={canDraw && !pilesEmpty[1] ? '可取顶牌' : undefined}
                 clickable={canDraw}
                 disabled={pilesEmpty[1]}
                 highlight={canDraw && !pilesEmpty[1]}
@@ -534,42 +548,36 @@ export function GameTable({
 
           <div className="gt-bottom">
             <div className="gt-status">
-              <div className="gt-turn">
-                <i />
-                {turnText}
-              </div>
-              <div className="gt-status__side">
-                <button
-                  type="button"
-                  className="gt-mycards"
-                  aria-label={`我的牌，手牌 ${myCards.length} 张，桌面 ${myTable.length} 张`}
-                  onClick={() => setMyCardsOpen(true)}
-                >
-                  我的牌 <b>{myCards.length + myTable.length}</b>
-                </button>
-                <button
-                  type="button"
-                  className="gt-score gt-score--button"
-                  aria-label={`查看计分明细：本轮卡牌分 ${myScore.cardPoints}，总分 ${me?.score ?? 0}/${targetScore}`}
-                  onClick={() => setMyCardsOpen(true)}
-                >
-                  <span className="gt-score__item">
-                    <span className="gt-score__label">本轮卡牌分</span>
-                    <b>{myScore.cardPoints}</b>
-                  </span>
-                  <span className="gt-score__item gt-score__item--total">
-                    <span className="gt-score__label">总分</span>
-                    <em className="gt-score__total">
-                      {me?.score ?? 0}
-                      <small>/{targetScore}</small>
-                    </em>
-                  </span>
-                  <span className="gt-score__detail">明细 ›</span>
-                  <span className="gt-score__color">
-                    颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
-                  </span>
-                </button>
-              </div>
+              <button
+                type="button"
+                className="gt-mycards"
+                aria-label={`我的牌，手牌 ${myCards.length} 张，桌面 ${myTable.length} 张`}
+                onClick={() => setMyCardsOpen(true)}
+              >
+                我的牌 <b>{myCards.length + myTable.length}</b>
+              </button>
+              <button
+                type="button"
+                className="gt-score gt-score--button"
+                aria-label={`查看计分明细：本轮卡牌分 ${myScore.cardPoints}，总分 ${me?.score ?? 0}/${targetScore}`}
+                onClick={() => setMyCardsOpen(true)}
+              >
+                <span className="gt-score__item">
+                  <span className="gt-score__label">本轮卡牌分</span>
+                  <b>{myScore.cardPoints}</b>
+                </span>
+                <span className="gt-score__item gt-score__item--total">
+                  <span className="gt-score__label">总分</span>
+                  <em className="gt-score__total">
+                    {me?.score ?? 0}
+                    <small>/{targetScore}</small>
+                  </em>
+                </span>
+                <span className="gt-score__detail">明细 ›</span>
+                <span className="gt-score__color">
+                  颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
+                </span>
+              </button>
             </div>
             <HandFan
               cards={myCards}
