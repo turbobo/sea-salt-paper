@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 轮到玩家提示方案</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --paper: #f8f2e3;
+    --ink: #26333a;
+    --muted: #5f594a;
+    --line: rgba(38,51,58,.2);
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #a3832f;
+    --green: #4f7a58;
+  }
+  body { margin: 0; background: #14181a; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 940px; padding: 40px 56px 56px; }
+  h1 { font-size: 28px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; line-height: 1.7; }
+  .stage { display: grid; grid-template-columns: repeat(2, 390px); gap: 34px 40px; margin-top: 28px; }
+  .item { width: 390px; }
+  .cap { margin-top: 12px; font-size: 12px; color: #93a0a8; line-height: 1.7; min-height: 84px; }
+  .cap b { color: #cfdde4; font-size: 14px; letter-spacing: 1px; }
+  .cap em { font-style: normal; color: #6fc3e0; }
+
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); position: relative; }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; color: var(--ink); font-size: 10px; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); }
+
+  .m-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 0; font-size: 9px; color: var(--muted); }
+  .m-top b { color: var(--ink); }
+  .m-tools { display: flex; gap: 7px; }
+  .m-tool { width: 32px; height: 32px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .m-seats { display: flex; gap: 8px; padding: 8px 14px 0; }
+  .m-seat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; box-shadow: 0 6px 14px rgba(60,45,20,.14); }
+  .m-seat__top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; }
+  .m-seat__state { font-size: 8px; color: var(--muted); margin-top: 1px; }
+  .m-seat__hand { display: flex; margin-top: 4px; }
+  .m-seat__hand .card { --w: 13px; margin-left: -5px; box-shadow: none; border-radius: 2px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+  .m-seat.active { border-color: var(--seal); box-shadow: 0 0 0 3px rgba(184,92,62,.14), 0 6px 14px rgba(60,45,20,.14); }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 300px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .m-pairs { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+  .m-pairs .pair { display: flex; }
+  .m-pairs .pair .card { --w: 24px; }
+  .m-pairs .pair .card + .card { margin-left: 2px; }
+  .m-piles { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap2 { font-family: var(--serif); font-size: 8px; color: var(--muted); margin-top: 5px; }
+  .ring { outline: 2px dashed var(--gold); outline-offset: 4px; border-radius: 4px; }
+  .ring-tag { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); background: var(--gold); color: #fff; font-size: 7px; letter-spacing: 1px; padding: 1px 5px; border-radius: 8px; white-space: nowrap; }
+  .deck-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 15px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-family: var(--serif); font-size: 8px; display: flex; align-items: center; justify-content: center; }
+
+  .m-status { position: absolute; left: 15px; right: 15px; bottom: 190px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9px; color: var(--muted); }
+  .m-status .turn { color: var(--ink); font-family: var(--serif); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .m-status .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-status .score b { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+  .m-hand { position: absolute; left: 0; right: 0; bottom: 106px; display: flex; justify-content: center; align-items: flex-end; min-height: 110px; }
+  .m-hand .grp { display: flex; align-items: flex-end; }
+  .m-hand .grp + .grp { margin-left: 4px; }
+  .m-hand .item2 { position: relative; flex: 0 0 auto; margin-left: -18px; }
+  .m-hand .item2:first-child { margin-left: 0; }
+  .m-hand .item2:nth-child(odd) { transform: rotate(-2.5deg) translateY(4px); }
+  .m-hand .item2:nth-child(even) { transform: rotate(2.5deg); }
+  .m-hand .item2 .card { --w: 76px; }
+  .m-hint { position: absolute; left: 14px; right: 14px; bottom: 18px; min-height: 26px; padding: 5px 9px; background: var(--paper); border: 1px dashed var(--line); border-radius: 3px; font-size: 9px; color: var(--ink); }
+
+  .card { width: var(--w); height: calc(var(--w) * 1.4); flex: 0 0 auto; background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 4px; box-shadow: 0 2px 3px rgba(60,45,20,.18), 0 10px 20px rgba(60,45,20,.2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--w) * .045); flex: 0 0 auto; }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tapeink); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); display: block; }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 2px; color: #223038; line-height: 1.15; }
+  .card .en { font-size: calc(var(--w) * .042); color: #8a7f6a; letter-spacing: 1.4px; margin-top: 1px; }
+  .card .badge { margin: calc(var(--w) * .025) auto calc(var(--w) * .045); font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .035); border: 1px solid rgba(47,95,110,.3); border-radius: 999px; background: rgba(47,95,110,.06); color: #2f5f6e; white-space: nowrap; }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+  .card .back-art { position: absolute; inset: 0; color: rgba(255,255,255,.15); }
+  .card .back-art svg { width: 100%; height: 100%; }
+  .card .back-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: calc(var(--w) * .075); letter-spacing: 2px; color: rgba(255,255,255,.55); }
+
+  /* A 顶部轻提示 */
+  .banner {
+    position: absolute; left: 14px; right: 14px; top: 106px; z-index: 5;
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(250,246,234,.97); border: 1px solid var(--line); border-left: 4px solid var(--seal);
+    border-radius: 4px; padding: 9px 10px;
+    box-shadow: 0 12px 26px rgba(60,45,20,.22);
+    animation: none;
+  }
+  .banner__pin { width: 30px; height: 30px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 13px; flex: 0 0 auto; }
+  .banner__body { flex: 1; min-width: 0; }
+  .banner__eyebrow { font-size: 8px; letter-spacing: 2px; color: var(--seal); }
+  .banner__title { font-family: var(--serif); font-size: 14px; letter-spacing: 1px; color: var(--ink); margin-top: 1px; }
+  .banner__text { font-size: 9px; color: var(--muted); line-height: 1.5; margin-top: 1px; }
+  .banner__cta { flex: 0 0 auto; min-height: 30px; padding: 0 9px; border-radius: 4px; border: 1px solid rgba(20,42,48,.45); background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #f7f1e3; font-family: var(--serif); font-size: 10px; letter-spacing: 1px; }
+  .banner__close { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 2px 4px; }
+  .banner--last { border-left-color: var(--gold); }
+  .banner--last .banner__eyebrow { color: var(--gold); }
+
+  /* B 底部确认 */
+  .dim { position: absolute; inset: 0; background: rgba(10,16,20,.5); backdrop-filter: blur(2px); z-index: 4; }
+  .confirm { position: absolute; left: 14px; right: 14px; bottom: 20px; z-index: 5; background: var(--paper); border-radius: 5px; padding: 16px 16px 14px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,.32); border: 1px solid var(--line); }
+  .confirm__pin { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 8px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 20px; }
+  .confirm h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 19px; letter-spacing: 2px; color: #1f2c33; }
+  .confirm p { margin: 0 0 12px; font-size: 10px; color: var(--muted); line-height: 1.6; }
+  .confirm button { width: 100%; min-height: 42px; border-radius: 4px; border: 1px solid rgba(20,42,48,.5); background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #f7f1e3; font-family: var(--serif); font-size: 12px; letter-spacing: 2px; }
+  .confirm .sub { display: block; margin-top: 7px; font-size: 8px; color: var(--muted); }
+
+  /* C 等待 */
+  .wait-note { position: absolute; left: 50%; top: 240px; transform: translateX(-50%); width: 300px; text-align: center; font-size: 10px; color: var(--muted); line-height: 1.7; }
+  .wait-note b { display: block; font-family: var(--serif); font-size: 15px; letter-spacing: 1px; color: var(--ink); margin-bottom: 3px; }
+  .wait-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); margin-right: 5px; }
+
+  /* D 本地热座 */
+  .handoff { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; padding: 24px; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); }
+  .handoff__panel { width: 100%; background: var(--paper); border-radius: 4px; padding: 26px 24px 24px; text-align: center; box-shadow: 0 30px 70px rgba(0,0,0,.35); }
+  .handoff__eyebrow { font-size: 9px; letter-spacing: 3px; color: var(--muted); }
+  .handoff__pin { width: 56px; height: 56px; margin: 16px auto 10px; border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 24px; }
+  .handoff h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 22px; letter-spacing: 2px; color: #1f2c33; }
+  .handoff p { margin: 0; font-size: 11px; line-height: 1.7; color: var(--muted); }
+  .handoff button { width: 100%; min-height: 46px; margin-top: 18px; border-radius: 4px; border: 1px solid rgba(20,42,48,.5); background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #f7f1e3; font-family: var(--serif); font-size: 13px; letter-spacing: 2px; }
+  .handoff .mini { margin-top: 9px; font-size: 8px; color: var(--muted); }
+
+  /* 规则说明区 */
+  .spec { margin-top: 44px; border-top: 1px solid #2a353b; padding-top: 26px; }
+  .spec h2 { font-family: var(--serif); font-size: 20px; letter-spacing: 2px; margin: 0 0 12px; }
+  .spec-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 26px; font-size: 12px; color: #b7c3ca; line-height: 1.7; }
+  .spec-row { padding: 9px 12px; background: #1b2226; border: 1px solid #2a353b; border-radius: 4px; }
+  .spec-row b { color: #e9edf0; display: block; margin-bottom: 2px; font-size: 12px; letter-spacing: 1px; }
+  .spec-row em { font-style: normal; color: #6fc3e0; }
+  .spec-note { margin-top: 14px; font-size: 12px; color: #93a0a8; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>轮到你时，如何提醒该玩家</h1>
+  <div class="sub">联机/局域网只在本地玩家的回合弹出轻提示；本地热座继续用全屏交接遮罩，不叠加 banner。</div>
+
+  <div class="stage">
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-a"></div></div>
+      <div class="cap"><b>方案 A · 顶部轻提示（推荐）</b><br>只在你的回合出现；不挡牌堆、不抢焦点。显示当前动作「先拿牌」，CTA 聚焦/高亮牌库；4 秒自动收起，或首次操作后收起。<em>不打断连续操作。</em></div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-b"></div></div>
+      <div class="cap"><b>方案 B · 底部确认条</b><br>必须点「开始我的回合」才继续，提醒最强但会打断节奏；更适合慢速本地桌游或需要确认设备的场景，不建议作为联机默认。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-c"></div></div>
+      <div class="cap"><b>等待视角 · 不打扰其他人</b><br>只有当前玩家收到提示；其他人保持「等待 阿福 · 行动中」，底部仍可看自己的牌，不弹窗、不震动、不改变标题。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-d"></div></div>
+      <div class="cap"><b>本地热座 · 保留全屏交接</b><br>传手机时隐私优先，必须确认后才显示手牌；这是唯一值得阻断的「轮到你」场景。可把副文案细化为「先拿牌 / 继续行动」。</div>
+    </div>
+  </div>
+
+  <section class="spec">
+    <h2>触发规则与状态文案</h2>
+    <div class="spec-grid">
+      <div class="spec-row"><b>联机/局域网 · 轮到你</b>进入 <em>turn-draw</em> 时提示一次：「轮到你 · 先拿牌」，4 秒后自动收起。</div>
+      <div class="spec-row"><b>额外回合</b>船只对子获得额外回合时提示「额外回合 · 继续拿牌」，仍只提示本地玩家。</div>
+      <div class="spec-row"><b>LAST CHANCE</b>标题切换为金色边：「LAST CHANCE · 你的最后回合」。</div>
+      <div class="spec-row"><b>等待其他玩家</b>不弹任何提示；顶部行动中座位 + 底部「等待 阿福」。</div>
+      <div class="spec-row"><b>本地热座</b>不显示顶部 banner，只显示全屏交接遮罩；确认后才渲染手牌。</div>
+      <div class="spec-row"><b>页面在后台</b>仅改标签标题「轮到你 · 海盐折纸」；声音/震动作为设置项，默认关闭。</div>
+    </div>
+    <p class="spec-note">技术约束：只监听「本地座位从未轮到 → 轮到」的边沿；同一回合的状态更新不重复提示；不抢焦点（role=status），尊重 reduced-motion；与现有错误 toast 分层，不互相遮挡。</p>
+  </section>
+</div>
+
+<script src="render.js"></script>
+<script>
+  function card(type, color, w, extra) {
+    return cardHtml(type, Object.assign({ color: color, w: w, num: '', compact: true }, extra || {}));
+  }
+  function seat(name, score, meta, cards, active) {
+    return '<div class="m-seat' + (active ? ' active' : '') + '"><div class="m-seat__top"><span>' + name + '</span><span>' + score + ' 分</span></div>' +
+      '<div class="m-seat__state">' + meta + '</div>' +
+      '<div class="m-seat__hand">' + cards.map(function (c) { return card(c[0], c[1], 13); }).join('') + '</div></div>';
+  }
+  function pile(type, color, w, label, opts) {
+    opts = opts || {};
+    var inner = opts.back ? card(type, color, w, { back: true }) : card(type, color, w);
+    return '<div class="pile' + (opts.ring ? ' ring' : '') + '" style="position:relative">' +
+      (opts.ring ? '<span class="ring-tag">' + (opts.tag || '可点') + '</span>' : '') + inner +
+      (opts.count !== undefined ? '<div class="deck-count">' + opts.count + '</div>' : '') +
+      '<div class="cap2">' + label + '</div></div>';
+  }
+  function hand(groups, select) {
+    return groups.map(function (group, gi) {
+      return '<div class="grp">' + group.map(function (item, i) {
+        return '<div class="item2' + (select && select[0] === gi && select[1] === i ? ' sel' : '') + '">' + card(item[0], item[1], 76) + '</div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  function base(inner, options) {
+    options = options || {};
+    var seats = seat('小美', 0, '6 张手牌', [['fish', 'yellow'], ['crab', 'deepBlue']], false) +
+      seat('阿福', 0, '6 张手牌', [['shell', 'lightOrange'], ['octopus', 'purple']], options.otherTurn);
+    return '<div class="m-top"><div>公网 · 房间 482 913 · 第 1 轮</div><div class="m-tools"><span class="m-tool">牌</span><span class="m-tool">?</span><span class="m-tool">◐</span></div></div>' +
+      '<div class="m-seats">' + seats + '</div>' + inner +
+      '<div class="m-center"><div class="m-pairs"><span>桌面</span><span class="pair">' + card('crab', 'deepBlue', 24) + card('crab', 'deepBlue', 24) + '</span></div>' +
+      '<div class="m-piles">' +
+        pile('shell', 'lightOrange', 70, '弃牌堆 · 壹', { ring: options.rings, tag: '可点' }) +
+        pile('crab', 'deepBlue', 70, '牌库', { back: true, count: 34, ring: options.rings, tag: '抽 2 选 1' }) +
+        pile('octopus', 'purple', 70, '弃牌堆 · 贰', { ring: options.rings, tag: '可点' }) +
+      '</div></div>' +
+      '<div class="m-status"><div class="turn"><i></i>' + (options.turn || '你的回合') + '</div><div class="score"><b>6</b> 本轮 · 总分 0</div></div>' +
+      '<div class="m-hand">' + hand([[['crab', 'deepBlue']], [['crab', 'lightBlue']], [['fish', 'yellow']], [['shell', 'lightOrange']], [['octopus', 'purple']]]) + '</div>' +
+      '<div class="m-hint">' + (options.hint || '点击牌库抽 2 选 1，或点击弃牌堆取顶牌') + '</div>';
+  }
+
+  document.getElementById('p-a').innerHTML = base(
+    '<div class="banner"><div class="banner__pin">你</div><div class="banner__body"><div class="banner__eyebrow">YOUR TURN</div><div class="banner__title">轮到你 · 先拿牌</div><div class="banner__text">从牌库抽 2 选 1，或取弃牌堆顶牌</div></div><button class="banner__cta">去拿牌</button><button class="banner__close">×</button></div>',
+    { rings: true }
+  );
+
+  document.getElementById('p-b').innerHTML = base(
+    '<div class="dim"></div><div class="confirm"><div class="confirm__pin">你</div><h3>轮到你</h3><p>确认周围没有人偷看，再开始你的回合。</p><button>开始我的回合</button><span class="sub">提示只在你的回合出现</span></div>',
+    { turn: '等待确认', rings: false }
+  );
+
+  document.getElementById('p-c').innerHTML = base(
+    '<div class="wait-note"><b><span class="wait-dot"></span>等待 阿福 行动</b>你可以先看自己的牌，轮到你时会收到提示。</div>',
+    { otherTurn: true, turn: '等待 阿福', rings: false, hint: '等待对手 · 点击手牌可查看详情' }
+  );
+
+  document.getElementById('p-d').innerHTML = base(
+    '<div class="handoff"><div class="handoff__panel"><div class="handoff__eyebrow">本地试玩 · 交换设备</div><div class="handoff__pin">美</div><h3>轮到「小美」</h3><p>请把设备交给小美，确认屏幕只给自己看后再查看手牌。</p><button>查看手牌</button><div class="mini">下一步：先拿牌</div></div></div>',
+    { turn: '等待交接', rings: false }
+  );
+</script>
+</body>
+</html>
