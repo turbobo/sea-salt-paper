@@ -1580,9 +1580,26 @@
   z-index: 2;
 }
 
+.gt-hand__item[aria-pressed='true'] {
+  z-index: 2;
+}
+
 .gt-hand__item[aria-pressed='true'] .card {
   outline: 3px solid var(--seal);
   outline-offset: 3px;
+}
+
+.gt-hand__item--suggest {
+  z-index: 1;
+}
+
+.gt-hand__item--suggest .card {
+  outline: 2px dashed var(--gold);
+  outline-offset: 2px;
+}
+
+.gt-hand--waiting .gt-hand__item {
+  cursor: zoom-in;
 }
 
 .gt-hand__item:focus-visible {
@@ -1659,6 +1676,10 @@
 }
 
 .gt-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
   max-width: 620px;
   padding: 4px 9px;
   border: 1px dashed var(--line);
@@ -1667,6 +1688,23 @@
   color: var(--text);
   font-size: 11px;
   line-height: 1.5;
+}
+
+.gt-hint__tag {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--seal);
+  color: #fff;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.gt-hint__tag.is-waiting {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--line);
 }
 
 .gt-actions {
@@ -1872,7 +1910,7 @@
 
   .gt-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: 6px;
   }
 

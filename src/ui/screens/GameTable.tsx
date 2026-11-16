@@ -20,6 +20,7 @@ import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
+import { duoPartners, findDuo } from '../duo-hints';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -109,6 +110,11 @@ export function GameTable({
       ? getCardDetail(selectedCards[0], ownCards)
       : null;
   const firstSelected = selectedCards[0] ?? null;
+  const availableDuo = isMyTurn && phase === 'turn-action' ? findDuo(myCards) : null;
+  const suggestedIds =
+    isMyTurn && selectedCards.length === 1 && firstSelected
+      ? duoPartners(firstSelected, myCards).map((card) => card.cardId)
+      : [];
   const myLastChance = publicState.lastChancePendingSeats.includes(viewSeat);
   const canDraw = isMyTurn && phase === 'turn-draw';
   const pilesEmpty: [boolean, boolean] = [
@@ -127,7 +133,8 @@ export function GameTable({
   };
 
   const toggleCard = (cardId: string) => {
-    if (!isMyTurn) {
+    if (!isMyTurn || phase !== 'turn-action') {
+      setPreviewCardId(cardId);
       return;
     }
     setSelected((previous) => {
@@ -179,7 +186,7 @@ export function GameTable({
 
   const hint = (() => {
     if (!isMyTurn) {
-      return `等待 ${currentPlayer?.name ?? '对手'} 操作 · 长按自己的牌可看详情`;
+      return `等待 ${currentPlayer?.name ?? '对手'} 操作 · 点击手牌可查看详情`;
     }
     if (phase === 'turn-draw') {
       if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
@@ -191,9 +198,26 @@ export function GameTable({
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
-        return duo ? '这两张可以打对子' : '这两张不能配对';
+        return duo ? `可以打出这组对子 · ${DUO_LABELS[duo]}` : '这两张不能配对';
       }
-      return '点击手牌选择两张，凑对子 · 长按看详情';
+      if (selected.length === 1 && firstSelected) {
+        const partners = duoPartners(firstSelected, myCards);
+        if (partners[0]) {
+          return `再选一张「${CARD_NAMES[partners[0].type]}」即可打对子`;
+        }
+        return '这张牌暂时凑不成对子，换一张试试';
+      }
+      if (availableDuo) {
+        const name =
+          availableDuo.kind === 'shark-swimmer'
+            ? '鲨鱼 + 游泳者'
+            : CARD_NAMES[availableDuo.cards[0].type];
+        return `你有可打的对子「${name}」· 点两张同名牌即可打出`;
+      }
+      if (privateState.legalActions.includes('declare')) {
+        return '没有可打的对子，可宣言停手或结束回合';
+      }
+      return '没有可打的对子，直接结束回合';
     }
     if (phase === 'pending-crab') {
       return '螃蟹对子：翻看一个弃牌堆并挑一张';
@@ -225,6 +249,9 @@ export function GameTable({
           ? `LAST CHANCE · ${me?.name ?? '你'} 的最后回合`
           : `${me?.name ?? '你'} 的回合`
         : `等待 ${currentPlayer?.name ?? '对手'}`;
+
+  const hintTag =
+    !isMyTurn && phase !== 'round-end' && phase !== 'game-over' ? '等待' : phaseLabel;
 
   return (
     <div className="game-table desk-scene">
@@ -359,6 +386,8 @@ export function GameTable({
               selectedIds={selected}
               onToggle={toggleCard}
               onPreview={setPreviewCardId}
+              suggestedIds={suggestedIds}
+              waiting={!isMyTurn}
             />
             {selectedDetail && firstSelected && (
               <button
@@ -381,8 +410,11 @@ export function GameTable({
             )}
             <div className="gt-bottomline">
               <div className="gt-hint" role="status">
-                {hint}
-                {myCards.length > 6 ? ' · 手牌可左右滑动查看' : ''}
+                <span className={`gt-hint__tag${isMyTurn ? '' : ' is-waiting'}`}>{hintTag}</span>
+                <span>
+                  {hint}
+                  {myCards.length > 6 ? ' · 手牌可左右滑动查看' : ''}
+                </span>
               </div>
               <div className="gt-actions">
                 {isMyTurn && phase === 'turn-action' && (

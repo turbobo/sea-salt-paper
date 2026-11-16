@@ -13,11 +13,15 @@ export function HandFan({
   selectedIds,
   onToggle,
   onPreview,
+  suggestedIds = [],
+  waiting = false,
 }: {
   cards: CardRef[];
   selectedIds: string[];
   onToggle: (cardId: string) => void;
   onPreview?: (cardId: string) => void;
+  suggestedIds?: string[];
+  waiting?: boolean;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
@@ -78,7 +82,10 @@ export function HandFan({
   };
 
   return (
-    <div className="gt-hand" onContextMenu={(event) => event.preventDefault()}>
+    <div
+      className={`gt-hand${waiting ? ' gt-hand--waiting' : ''}`}
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <div className="gt-hand__inner">
         {groupHand(cards).map((group, groupIndex) => (
           <div className="gt-hand__group" key={`${group[0]?.type ?? 'empty'}-${groupIndex}`}>
@@ -86,9 +93,9 @@ export function HandFan({
               <button
                 key={card.cardId}
                 type="button"
-                className="gt-hand__item"
+                className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}`}
                 aria-pressed={selectedIds.includes(card.cardId)}
-                aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），点击选择，长按查看详情`}
+                aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
                 onClick={() => handleClick(card.cardId)}
                 onPointerDown={handlePointerDown(card.cardId)}
                 onPointerMove={handlePointerMove}
