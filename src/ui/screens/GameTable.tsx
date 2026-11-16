@@ -25,6 +25,7 @@ import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
 import { toUserError } from '../error-copy';
 import { formatPrivateEffect } from '../effect-copy';
+import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -99,6 +100,7 @@ export function GameTable({
   const turnSnapshotRef = useRef<TurnSnapshot | null>(null);
   const [privateNotice, setPrivateNotice] = useState<{ seat: number; text: string } | null>(null);
   const privateEffectKeyRef = useRef<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(readSoundEnabled);
 
   useLayoutEffect(() => {
     if (!requiresHandoff) {
@@ -124,6 +126,7 @@ export function GameTable({
       return;
     }
     setTurnNotice(mode);
+    playSound('turn');
   }, [isMyTurn, viewSeat, publicState.round, phase, requiresHandoff]);
 
   useEffect(() => {
@@ -217,6 +220,13 @@ export function GameTable({
     setError('');
     setSelected([]);
     setTurnNotice(null);
+    if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
+      playSound('draw');
+    } else if (action.kind === 'play-duo') {
+      playSound('duo');
+    } else if (action.kind === 'declare') {
+      playSound('declare');
+    }
   };
 
   const toggleCard = (cardId: string) => {
@@ -384,6 +394,23 @@ export function GameTable({
             onClick={() => setRulesOpen(true)}
           >
             ?
+          </button>
+          <button
+            type="button"
+            className={`theme-switch__trigger gt-sound${soundEnabled ? '' : ' is-off'}`}
+            aria-label={soundEnabled ? '关闭音效' : '开启音效'}
+            aria-pressed={soundEnabled}
+            title={soundEnabled ? '音效：开' : '音效：关'}
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              writeSoundEnabled(next);
+              if (next) {
+                playSound('turn');
+              }
+            }}
+          >
+            ♪
           </button>
           <ThemeSwitch />
         </div>

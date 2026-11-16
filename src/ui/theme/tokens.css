@@ -1109,6 +1109,24 @@
   gap: 10px;
 }
 
+.gt-sound {
+  position: relative;
+}
+
+.gt-sound.is-off {
+  opacity: 0.55;
+}
+
+.gt-sound.is-off::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
 .gt-debug {
   display: flex;
   gap: 8px;
@@ -1328,6 +1346,7 @@
 .gt-pair {
   display: flex;
   gap: 2px;
+  animation: gt-pair-in 200ms ease-out;
 }
 
 .gt-pair__card {
@@ -1675,6 +1694,31 @@
 
 .gt-hand__item .card {
   --w: 76px;
+  animation: gt-card-in 180ms ease-out;
+}
+
+@keyframes gt-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gt-pair-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .gt-selected {
@@ -2718,7 +2762,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gt-turn-notice {
+  .gt-turn-notice,
+  .gt-hand__item .card,
+  .gt-pair,
+  .gt-preview__panel {
     animation: none;
   }
 }
