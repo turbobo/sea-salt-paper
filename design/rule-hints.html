@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 游戏规则提示方案</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --paper: #f8f2e3;
+    --ink: #26333a;
+    --muted: #5f594a;
+    --line: rgba(38,51,58,.2);
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #a3832f;
+    --pink: #b0607a;
+  }
+  body { margin: 0; background: #14181a; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 980px; padding: 40px 48px 56px; }
+  h1 { font-size: 28px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; line-height: 1.7; }
+  .sub em { font-style: normal; color: #6fc3e0; }
+
+  .gaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 24px 0 30px; }
+  .gap { padding: 12px 14px; background: #1b2226; border: 1px solid #2a353b; border-radius: 4px; }
+  .gap b { display: block; color: #e9edf0; font-size: 12px; letter-spacing: 1px; margin-bottom: 4px; }
+  .gap span { font-size: 10px; color: #93a0a8; line-height: 1.6; }
+
+  .stage { display: grid; grid-template-columns: repeat(2, 390px); gap: 34px 40px; }
+  .item { width: 390px; }
+  .cap { margin-top: 12px; font-size: 12px; color: #93a0a8; line-height: 1.7; min-height: 78px; }
+  .cap b { color: #cfdde4; font-size: 14px; letter-spacing: 1px; }
+  .cap em { font-style: normal; color: #6fc3e0; }
+
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); position: relative; }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; color: var(--ink); font-size: 10px; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); }
+
+  .m-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 0; font-size: 9px; color: var(--muted); }
+  .m-top b { color: var(--ink); }
+  .m-tools { display: flex; gap: 7px; }
+  .m-tool { width: 30px; height: 30px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; }
+
+  .m-seats { display: flex; gap: 8px; padding: 8px 14px 0; }
+  .m-seat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; box-shadow: 0 6px 14px rgba(60,45,20,.14); }
+  .m-seat__top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; }
+  .m-seat__state { font-size: 8px; color: var(--muted); margin-top: 1px; }
+  .m-seat__hand { display: flex; margin-top: 4px; }
+  .m-seat__hand .card { --w: 13px; margin-left: -5px; box-shadow: none; border-radius: 2px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+
+  .m-goal { margin: 10px 14px 0; display: flex; align-items: center; gap: 7px; padding: 5px 8px; background: rgba(248,242,227,.72); border: 1px dashed var(--line); border-radius: 3px; font-size: 8px; color: var(--muted); }
+  .m-goal b { color: var(--sea); font-family: var(--serif); font-size: 9px; }
+  .m-goal__bar { flex: 1; height: 4px; border-radius: 2px; background: rgba(47,95,110,.15); overflow: hidden; }
+  .m-goal__bar i { display: block; height: 100%; width: 34%; background: var(--sea); }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 246px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .m-pairs { width: 330px; padding: 7px 9px 8px; background: rgba(248,242,227,.5); border: 1px dashed rgba(47,95,110,.28); border-radius: 4px; }
+  .m-pairs__head { display: flex; justify-content: space-between; align-items: center; font-size: 8px; color: var(--muted); }
+  .m-pairs__head b { font-family: var(--serif); color: var(--ink); font-size: 9px; letter-spacing: 1px; }
+  .m-pairs__note { color: var(--sea); }
+  .m-pairs__list { display: flex; gap: 8px; margin-top: 5px; align-items: center; }
+  .pair { display: flex; gap: 2px; padding: 2px; background: rgba(248,242,227,.75); border: 1px solid var(--line); border-radius: 3px; }
+  .pair .card { --w: 24px; border-radius: 2px; box-shadow: none; }
+  .m-pairs__empty { font-size: 8px; color: var(--muted); }
+
+  .m-piles { display: flex; align-items: flex-end; justify-content: center; gap: 22px; margin-top: 2px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap2 { font-family: var(--serif); font-size: 8px; color: var(--muted); margin-top: 5px; }
+  .deck-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 15px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-family: var(--serif); font-size: 8px; display: flex; align-items: center; justify-content: center; z-index: 4; }
+
+  .m-status { position: absolute; left: 15px; right: 15px; bottom: 192px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9px; color: var(--muted); }
+  .m-status .turn { color: var(--ink); font-family: var(--serif); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .m-status .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-status .score { text-align: right; }
+  .m-status .score b { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+  .m-status .score small { display: block; color: var(--muted); font-size: 8px; }
+  .m-status .score em { font-style: normal; color: var(--sea); }
+
+  .m-hand { position: absolute; left: 0; right: 0; bottom: 108px; display: flex; justify-content: center; align-items: flex-end; min-height: 110px; }
+  .held { position: relative; flex: 0 0 auto; }
+  .m-hand .held + .held { margin-left: -18px; }
+  .m-hand .held:nth-child(odd) { transform: rotate(-2.5deg) translateY(4px); }
+  .m-hand .held:nth-child(even) { transform: rotate(2.5deg); }
+
+  .m-hint { position: absolute; left: 14px; right: 14px; bottom: 18px; min-height: 46px; padding: 6px 8px; background: var(--paper); border: 1px dashed var(--line); border-radius: 3px; font-size: 8px; color: var(--ink); display: flex; gap: 7px; align-items: flex-start; }
+  .m-hint__tag { flex: 0 0 auto; background: var(--sea); color: #fff; border-radius: 2px; padding: 2px 4px; font-size: 7px; font-family: var(--serif); letter-spacing: 1px; }
+  .m-hint__body { line-height: 1.55; }
+  .m-hint__body b { font-family: var(--serif); color: var(--sea); }
+  .m-hint__more { margin-left: auto; align-self: center; flex: 0 0 auto; border: 1px solid var(--line); background: rgba(248,242,227,.9); border-radius: 3px; padding: 3px 5px; font-size: 7px; color: var(--muted); }
+
+  .card { width: var(--w); height: calc(var(--w) * 1.4); flex: 0 0 auto; background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 4px; box-shadow: 0 2px 3px rgba(60,45,20,.18), 0 10px 20px rgba(60,45,20,.2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--w) * .045); flex: 0 0 auto; }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tapeink); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); display: block; }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 2px; color: #223038; line-height: 1.15; }
+  .card .en { font-size: calc(var(--w) * .042); color: #8a7f6a; letter-spacing: 1.4px; margin-top: 1px; }
+  .card .badge { margin: calc(var(--w) * .025) auto calc(var(--w) * .045); font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .035); border: 1px solid rgba(47,95,110,.3); border-radius: 999px; background: rgba(47,95,110,.06); color: #2f5f6e; white-space: nowrap; }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+  .card .back-art { position: absolute; inset: 0; color: rgba(255,255,255,.15); }
+  .card .back-art svg { width: 100%; height: 100%; }
+  .card .back-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: calc(var(--w) * .075); letter-spacing: 2px; color: rgba(255,255,255,.55); }
+
+  .corner-mark { position: absolute; top: max(2px, calc(var(--w) * .028)); left: max(2px, calc(var(--w) * .028)); z-index: 6; display: flex; align-items: center; justify-content: center; min-width: max(10px, calc(var(--w) * .23)); height: max(10px, calc(var(--w) * .23)); padding: 0 2px; border-radius: max(2px, calc(var(--w) * .028)); color: #fff; font-family: var(--serif); font-weight: 700; font-size: max(7px, calc(var(--w) * .15)); line-height: 1; box-shadow: 0 0 0 1px rgba(255,255,255,.65), 0 1px 3px rgba(0,0,0,.28); }
+  .corner-mark.seal { background: #b85c3e; }
+  .corner-mark.gold { background: #a3832f; }
+  .corner-mark.sea { background: #2f5f6e; }
+  .corner-mark.pink { background: #b0607a; }
+
+  .rule-band { position: absolute; left: 4%; right: 4%; bottom: 3%; z-index: 2; padding: 2px 2px; border: 1px solid var(--line); border-left-width: 2px; border-radius: 2px; background: rgba(250,246,234,.96); text-align: center; line-height: 1.08; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .rule-band b { display: block; font-family: var(--serif); font-size: max(6px, calc(var(--w) * .078)); letter-spacing: .5px; white-space: nowrap; }
+  .rule-band span { display: block; margin-top: 1px; font-size: max(5.8px, calc(var(--w) * .068)); color: #6f6553; white-space: nowrap; }
+  .rule-band.seal { border-left-color: #b85c3e; }
+  .rule-band.seal b { color: #9e472d; }
+  .rule-band.gold { border-left-color: #a3832f; }
+  .rule-band.gold b { color: #7d621c; }
+  .rule-band.sea { border-left-color: #2f5f6e; }
+  .rule-band.sea b { color: #2f5f6e; }
+  .rule-band.pink { border-left-color: #b0607a; }
+  .rule-band.pink b { color: #98506a; }
+
+  .callout { position: absolute; z-index: 10; width: 18px; height: 18px; border-radius: 50%; background: #6fc3e0; color: #0b1b24; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(111,195,224,.18); }
+  .callout::after { content: ''; position: absolute; inset: -6px; border: 1px solid rgba(111,195,224,.5); border-radius: 50%; }
+
+  .legend { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; font-size: 11px; color: #b7c3ca; line-height: 1.6; }
+  .legend-row { display: flex; gap: 8px; align-items: flex-start; }
+  .legend-num { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: #6fc3e0; color: #0b1b24; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+
+  /* Settlement phone */
+  .sheet-screen { padding: 18px 16px; color: var(--ink); }
+  .sheet-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .sheet-head h2 { font-family: var(--serif); font-size: 17px; margin: 0; letter-spacing: 2px; }
+  .sheet-head span { font-size: 8px; color: var(--muted); }
+  .sheet-sub { margin: 3px 0 12px; font-size: 8px; color: var(--muted); }
+  .sheet-sub b { color: var(--seal); }
+  .res-table { width: 100%; border-collapse: collapse; font-size: 8px; background: rgba(248,242,227,.82); }
+  .res-table th { font-weight: 400; color: var(--muted); text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+  .res-table th:first-child, .res-table td:first-child { text-align: left; }
+  .res-table td { padding: 6px 4px; border-bottom: 1px solid rgba(38,51,58,.1); text-align: right; }
+  .res-table tr.is-you td { background: rgba(47,95,110,.08); }
+  .res-table td b { font-family: var(--serif); font-size: 10px; }
+  .res-table td:first-child { font-weight: 700; }
+  .res-declarer { font-size: 7px; color: var(--seal); margin-left: 3px; }
+
+  .target-card { margin-top: 10px; padding: 9px 10px; background: rgba(248,242,227,.8); border: 1px dashed var(--line); border-radius: 4px; }
+  .target-card__top { display: flex; justify-content: space-between; font-size: 8px; color: var(--muted); }
+  .target-card__top b { color: var(--ink); font-family: var(--serif); font-size: 10px; }
+  .target-bar { height: 5px; border-radius: 3px; background: rgba(47,95,110,.14); overflow: hidden; margin: 6px 0 5px; }
+  .target-bar i { display: block; height: 100%; width: 34%; background: linear-gradient(90deg, #2f5f6e, #6e9e77); }
+  .target-card__note { font-size: 8px; color: var(--muted); line-height: 1.55; }
+  .target-card__note b { color: var(--sea); }
+
+  .next-round { margin-top: 8px; padding: 8px 10px; background: rgba(47,95,110,.08); border-left: 2px solid var(--sea); border-radius: 2px; font-size: 8px; color: var(--ink); line-height: 1.55; }
+  .next-round b { font-family: var(--serif); color: var(--sea); }
+  .end-rules { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .end-rules__title { font-family: var(--serif); font-size: 9px; letter-spacing: 1px; margin-bottom: 4px; }
+  .end-rule { display: flex; gap: 6px; align-items: flex-start; font-size: 8px; color: var(--muted); line-height: 1.55; margin-top: 3px; }
+  .end-rule i { flex: 0 0 auto; width: 13px; height: 13px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 7px; color: var(--ink); }
+  .sheet-btn { margin-top: 10px; height: 34px; border: 1px solid var(--line); background: var(--paper); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 10px; letter-spacing: 2px; }
+  .res-breakdown { margin-top: 10px; padding: 9px 10px; background: rgba(248,242,227,.8); border: 1px dashed var(--line); border-radius: 4px; }
+  .res-breakdown__title { font-family: var(--serif); font-size: 9px; letter-spacing: 1px; margin-bottom: 5px; }
+  .res-breakdown__rows { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 8px; color: var(--muted); }
+  .res-breakdown__rows b { float: right; color: var(--ink); font-family: var(--serif); }
+  .quick-rules { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .quick-rules span { padding: 4px 6px; border: 1px solid var(--line); border-radius: 3px; background: rgba(248,242,227,.7); font-size: 7px; color: var(--muted); }
+  .quick-rules b { color: var(--sea); font-weight: 700; }
+  .res-cards { margin-top: 12px; padding: 9px 10px; background: rgba(248,242,227,.8); border: 1px solid var(--line); border-radius: 4px; }
+  .res-cards__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+  .res-cards__head b { font-family: var(--serif); font-size: 9px; letter-spacing: 1px; }
+  .res-cards__head span { font-size: 8px; color: var(--muted); }
+  .res-cards__row { display: flex; align-items: flex-end; gap: 13px; }
+  .res-cards__group { display: flex; flex-direction: column; gap: 4px; }
+  .res-cards__group > span { font-size: 7px; color: var(--muted); }
+  .res-cards__group > div { display: flex; }
+  .res-cards__group .held + .held { margin-left: -9px; }
+  .res-cards__group .held:nth-child(odd) { transform: rotate(-2deg); }
+  .res-cards__group .held:nth-child(even) { transform: rotate(2deg); }
+
+  /* Flow reference */
+  .flow-reference { margin-top: 40px; border-top: 1px solid #2a353b; padding-top: 26px; }
+  .flow-reference h2 { font-family: var(--serif); font-size: 20px; letter-spacing: 2px; margin: 0 0 6px; }
+  .flow-reference .lead { font-size: 12px; color: #93a0a8; line-height: 1.8; margin: 0 0 16px; }
+  .flow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .flow-card { padding: 16px 18px; background: #1b2226; border: 1px solid #2a353b; border-radius: 5px; }
+  .flow-card h3 { font-family: var(--serif); font-size: 14px; letter-spacing: 1px; margin: 0 0 4px; }
+  .flow-card p { font-size: 10px; color: #93a0a8; line-height: 1.6; margin: 0 0 12px; }
+
+  .zone-map { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .zone { position: relative; min-height: 78px; padding: 9px 10px; background: #202a2f; border: 1px solid #33444c; border-radius: 4px; }
+  .zone b { display: block; font-family: var(--serif); font-size: 11px; color: #e9edf0; letter-spacing: 1px; }
+  .zone span { display: block; margin-top: 3px; font-size: 9px; color: #93a0a8; line-height: 1.55; }
+  .zone em { display: inline-block; margin-top: 6px; padding: 2px 5px; border-radius: 2px; background: rgba(111,195,224,.12); color: #6fc3e0; font-style: normal; font-size: 8px; }
+  .zone.is-hand { border-color: rgba(232,201,122,.45); }
+  .zone.is-table { border-color: rgba(184,92,62,.55); }
+  .zone.is-table em { background: rgba(184,92,62,.16); color: #f0a084; }
+  .zone.is-deck { border-style: dashed; }
+  .zone.is-discard { border-style: dashed; }
+  .zone-arrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 9px; color: #93a0a8; }
+  .zone-arrow i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(111,195,224,.1), rgba(111,195,224,.65)); position: relative; }
+  .zone-arrow i::after { content: ''; position: absolute; right: -1px; top: -3px; border-left: 5px solid #6fc3e0; border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
+  .zone-arrow b { color: #cfdde4; font-weight: 600; }
+
+  .round-loop { display: flex; flex-direction: column; gap: 7px; }
+  .loop-step { display: flex; gap: 9px; align-items: flex-start; }
+  .loop-num { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; background: #26343b; border: 1px solid #3c515b; color: #6fc3e0; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+  .loop-step b { display: block; font-size: 10px; color: #e9edf0; font-weight: 600; }
+  .loop-step span { display: block; font-size: 9px; color: #93a0a8; line-height: 1.5; margin-top: 1px; }
+  .loop-step.is-end .loop-num { background: rgba(184,92,62,.2); border-color: #b85c3e; color: #f0a084; }
+  .loop-step.is-end b { color: #f0a084; }
+  .loop-note { margin-top: 2px; padding: 7px 9px; background: rgba(47,95,110,.14); border-left: 2px solid #2f5f6e; border-radius: 2px; font-size: 9px; color: #93a0a8; line-height: 1.55; }
+  .loop-note b { color: #cfdde4; }
+
+  /* Bottom analysis */
+  .analysis { margin-top: 46px; border-top: 1px solid #2a353b; padding-top: 28px; }
+  .analysis h2 { font-family: var(--serif); font-size: 20px; letter-spacing: 2px; margin: 0 0 6px; }
+  .analysis .lead { font-size: 12px; color: #93a0a8; line-height: 1.8; margin: 0 0 18px; }
+  .layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .layer { padding: 12px 14px; background: #1b2226; border: 1px solid #2a353b; border-radius: 4px; }
+  .layer b { display: block; font-size: 12px; color: #e9edf0; letter-spacing: 1px; margin-bottom: 4px; }
+  .layer em { font-style: normal; color: #6fc3e0; font-size: 10px; }
+  .layer p { font-size: 10px; color: #93a0a8; line-height: 1.65; margin: 4px 0 0; }
+  .analysis h3 { font-family: var(--serif); font-size: 15px; letter-spacing: 1px; margin: 24px 0 10px; }
+  .hint-table { width: 100%; border-collapse: collapse; font-size: 11px; color: #b7c3ca; }
+  .hint-table th { text-align: left; font-weight: 400; color: #93a0a8; padding: 7px 8px; border-bottom: 1px solid #2a353b; }
+  .hint-table td { padding: 7px 8px; border-bottom: 1px solid #222b30; vertical-align: top; line-height: 1.55; }
+  .hint-table td:first-child { color: #e9edf0; white-space: nowrap; }
+  .hint-table td:nth-child(2) { color: #6fc3e0; white-space: nowrap; }
+  .hint-table tr.is-phase1 td:first-child::before { content: '★ '; color: #e8c97a; }
+  .recommend { margin-top: 18px; padding: 14px 16px; background: #1b2226; border: 1px solid #2a353b; border-left: 3px solid #6fc3e0; border-radius: 4px; font-size: 12px; color: #b7c3ca; line-height: 1.8; }
+  .recommend b { color: #e9edf0; }
+  .recommend em { font-style: normal; color: #6fc3e0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>把规则放到玩家正在看的地方</h1>
+  <div class="sub">目标：不打开说明书，也能回答三个问题——<em>这张牌该留在手里还是打出？打出的牌去哪？这一轮和整局怎么算？</em></div>
+
+  <div class="gaps">
+    <div class="gap"><b>手里 vs 打出</b><span>两者都计分，但只有打出才触发效果并公开。</span></div>
+    <div class="gap"><b>打出的牌去哪</b><span>放到自己面前的「我的对子」，仍然算分。</span></div>
+    <div class="gap"><b>多轮怎么累计</b><span>每轮结算后保留总分，先到 40/35/30 分。</span></div>
+    <div class="gap"><b>什么时候终局</b><span>达到目标分或集齐 4 张美人鱼立即结束。</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-table"></div></div>
+      <div class="cap"><b>对局中 · 牌桌分区提示</b><br>「我的对子」直接说明打出的牌放这里且仍计分；顶部补目标进度；底部提示条按阶段解释手里与桌面的区别。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen sheet-screen" id="p-result"></div></div>
+      <div class="cap"><b>轮次结算 · 往目标推进</b><br>不只显示本轮分，还显示累计总分、距离目标、下一轮先手；终局条件在结算页就地说明。</div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-row"><span class="legend-num">1</span><span><b>目标进度常驻</b>：第 2 轮 · 目标 35 分 · 你 12/35，进度条让“多轮累计”可感知。</span></div>
+    <div class="legend-row"><span class="legend-num">2</span><span><b>对子区改名/加注</b>：「我的对子 · 打出的牌放这里，仍计分」，直接回答打出的牌去哪。</span></div>
+    <div class="legend-row"><span class="legend-num">3</span><span><b>分数并列目标</b>：本轮卡牌分与总分并列，总分显示 <b>12/35</b>，不再只有孤立数字。</span></div>
+    <div class="legend-row"><span class="legend-num">4</span><span><b>情境提示条</b>：「手牌只有你能看，结算也计分；打出的对子会放到面前」。首次拿牌/首次打对子时出现。</span></div>
+    <div class="legend-row"><span class="legend-num">5</span><span><b>结算目标卡</b>：本轮 +6 → 总分 12/35，还差 23 分；下一轮先手按“上一轮结束者左手”显示。</span></div>
+    <div class="legend-row"><span class="legend-num">6</span><span><b>终局条件就地说明</b>：达到 35 分本轮结束后终局；4 张美人鱼立即获胜；平局比较最后一轮。</span></div>
+  </div>
+
+  <section class="flow-reference">
+    <h2>两个最常问的问题，用一张图回答</h2>
+    <p class="lead">左侧回答“牌会去哪里”，右侧回答“多轮怎么算”。这两张图可直接放进规则速查页，也可拆成首次对局的一张引导卡。</p>
+    <div class="flow-grid">
+      <div class="flow-card">
+        <h3>牌会去哪里</h3>
+        <p>手牌与桌面的牌都计分；区别是“是否公开”和“是否触发效果”。</p>
+        <div class="zone-map">
+          <div class="zone is-deck"><b>牌库</b><span>背面朝下，只显示剩余张数；抽 2 选 1。</span><em>隐藏</em></div>
+          <div class="zone is-discard"><b>两个弃牌堆</b><span>只公开顶牌；取顶牌入手，或把另一张弃到这里。</span><em>公开顶牌</em></div>
+          <div class="zone is-hand"><b>手牌</b><span>只有你能看；收集、倍率、美人鱼都留在这里，结算计分。</span><em>隐藏 · 计分</em></div>
+          <div class="zone is-table"><b>我的对子</b><span>打出的对子放到自己面前；公开，仍然计分。</span><em>公开 · 计分</em></div>
+          <div class="zone-arrow"><b>手牌</b><i></i><b>打出对子 → 我的对子</b></div>
+          <div class="zone-arrow"><b>抽牌/弃牌</b><i></i><b>弃牌堆</b></div>
+        </div>
+      </div>
+      <div class="flow-card">
+        <h3>多轮怎么算</h3>
+        <p>单轮定“这一轮谁拿分”，多轮累计定“整局谁先到目标”。</p>
+        <div class="round-loop">
+          <div class="loop-step"><span class="loop-num">1</span><div><b>每回合：拿牌 → 可选打对子 → 结束</b><span>手牌 + 桌面一起攒卡牌分。</span></div></div>
+          <div class="loop-step"><span class="loop-num">2</span><div><b>≥7 分可宣言：STOP 或 LAST CHANCE</b><span>7 分只看卡牌分；颜色奖励只在 LAST CHANCE 发放。</span></div></div>
+          <div class="loop-step"><span class="loop-num">3</span><div><b>本轮结算 → 总分累计</b><span>下一轮由上一轮结束者的左手玩家先手，所有牌洗回。</span></div></div>
+          <div class="loop-step is-end"><span class="loop-num">4</span><div><b>终局：达到 40/35/30 分，或 4 张美人鱼</b><span>达到目标的那一轮结束后终局；平局比较最后一轮得分。</span></div></div>
+          <div class="loop-note"><b>人数决定目标：</b>2 人 40 分 · 3 人 35 分 · 4 人 30 分。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="analysis">
+    <h2>更多规则提示：按三层组织，避免堆成说明书</h2>
+    <p class="lead">规则提示不是“把所有规则都弹一遍”，而是把最容易误解、且当下就会影响决策的信息放到对应位置。常驻信息克制，情境提示一次只出现一条，完整细节留在速查页。</p>
+
+    <div class="layers">
+      <div class="layer"><b>常驻 · 不打断</b><em>表格与 HUD</em><p>目标进度、对子区去向、总分/目标并列。玩家扫一眼就知道当前进度和牌桌分区。</p></div>
+      <div class="layer"><b>情境 · 只在该出现时</b><em>提示条 / Toast</em><p>首次打对子、首次达到 7 分、本轮结算、接近目标。一次只出现一条，不叠弹层。</p></div>
+      <div class="layer"><b>速查 · 主动查看</b><em>? 规则页</em><p>补“牌会去哪里”和“多轮与终局”两节；其余容易记错的点收进可展开列表。</p></div>
+    </div>
+
+    <h3>候选提示清单（★ 为第一批推荐）</h3>
+    <table class="hint-table">
+      <thead>
+        <tr><th>提示</th><th>位置</th><th>解决什么问题</th></tr>
+      </thead>
+      <tbody>
+        <tr class="is-phase1"><td>打得出的对子放「我的对子」，仍计分</td><td>对子区 + 首次打对子</td><td>不知道打出后牌去哪、是否还算分。</td></tr>
+        <tr class="is-phase1"><td>手牌只有你能看，结算也计分</td><td>提示条 + 我的牌抽屉</td><td>误以为只有打出的牌才计分，或忘了手牌也是隐藏信息。</td></tr>
+        <tr class="is-phase1"><td>总分 12/35 · 目标 35 分</td><td>HUD + 结算</td><td>不知道游戏是多轮累计，也不知道离终局还有多远。</td></tr>
+        <tr class="is-phase1"><td>达到目标 / 4 美人鱼 / 平局规则</td><td>结算 + 终局</td><td>不知道这一轮结束后是否继续、谁赢、平局怎么判。</td></tr>
+        <tr><td>7 分门槛只算卡牌分，不含颜色奖励</td><td>宣言按钮附近</td><td>把颜色奖励算进 7 分，导致误判能否宣言。</td></tr>
+        <tr><td>STOP 没有颜色奖励，LAST CHANCE 才有</td><td>宣言弹层</td><td>选错宣言方式，少拿/多算颜色奖励。</td></tr>
+        <tr><td>对子不打出也计分，打出只为效果</td><td>对子区 + 规则速查</td><td>以为必须打出才对子分，或反过来以为打出才有分。</td></tr>
+        <tr><td>倍增卡不算目标类型</td><td>规则速查 + 大卡预览</td><td>把灯塔当船、鱼群当鱼，误算收集数量。</td></tr>
+        <tr><td>牌库耗尽本轮不计分</td><td>拿牌提示 + 结算</td><td>最后几张牌时不知道风险，结算时误以为得分。</td></tr>
+        <tr><td>弃牌堆只看顶牌，螃蟹例外</td><td>第一次取弃牌 / 规则速查</td><td>以为能翻看弃牌堆，或不知道螃蟹可以翻整堆。</td></tr>
+        <tr><td>一回合可打多组对子；船对可叠加额外回合</td><td>规则速查</td><td>不知道操作上限，或错过连续行动。</td></tr>
+        <tr><td>每轮结束全部洗回；上一轮结束者左手先手</td><td>结算页</td><td>不知道下一轮谁先手、牌是否重置。</td></tr>
+        <tr><td>开局没有手牌；首回合直接拿牌</td><td>规则速查</td><td>开局愣住，不知道要先生效拿牌。</td></tr>
+        <tr><td>美人鱼算白色；颜色奖励取最多颜色张数</td><td>规则速查 + 大卡预览</td><td>颜色统计和美人鱼计分容易算错。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="recommend">
+      <b>推荐第一批（★ 4 条）</b>：先做“牌的去向 + 多轮目标”这两组，因为它们直接回答本次问题，且都能复用现有提示条/结算面板，不需要新增全屏引导。<br>
+      第二批再补 <em>7 分门槛、STOP/LAST CHANCE、倍增卡</em> 等结算相关提示；第三批把边缘规则收进规则速查页。<br>
+      实施顺序建议：<em>1) HUD 目标进度 → 2) 对子区说明与首次打对子提示 → 3) 结算/终局说明 → 4) 规则速查两节</em>。
+    </div>
+  </section>
+</div>
+
+<script src="render.js"></script>
+<script>
+  const RULES = {
+    boat: { tag: '对', tone: 'seal', band: ['对子 +1', '额外回合'] },
+    crab: { tag: '对', tone: 'seal', band: ['对子 +1', '翻堆取牌'] },
+    fish: { tag: '对', tone: 'seal', band: ['对子 +1', '抽 1 张'] },
+    shell: { tag: '集', tone: 'gold', band: ['收集', '2·4·6·8·10'] },
+    octopus: { tag: '集', tone: 'gold', band: ['收集', '3·6·9·12'] },
+    mermaid: { tag: '色', tone: 'pink', band: ['颜色计分', '4 张即胜'] },
+    lighthouse: { tag: '倍', tone: 'sea', band: ['每张船', '+1'] }
+  };
+
+  function mark(type) {
+    const rule = RULES[type];
+    return '<span class="corner-mark ' + rule.tone + '">' + rule.tag + '</span>';
+  }
+
+  function band(type) {
+    const rule = RULES[type];
+    return '<div class="rule-band ' + rule.tone + '"><b>' + rule.band[0] + '</b><span>' + rule.band[1] + '</span></div>';
+  }
+
+  function card(type, color, w, options) {
+    options = options || {};
+    return '<div class="held" style="--w:' + w + 'px">' +
+      cardHtml(type, { color: color, w: w, num: options.num || '', compact: true }) +
+      (options.corner === false ? '' : mark(type)) +
+      (options.band ? band(type) : '') +
+      '</div>';
+  }
+
+  function mini(type, color, w) {
+    return '<div class="held" style="--w:' + w + 'px">' + cardHtml(type, { color: color, w: w, num: '', compact: true }) + mark(type) + '</div>';
+  }
+
+  function pile(type, color, w, label, options) {
+    options = options || {};
+    const isBack = options.back;
+    return '<div class="pile">' +
+      (isBack
+        ? '<div class="held" style="--w:' + w + 'px">' + cardHtml('crab', { color: 'deepBlue', w: w, num: '', compact: true, back: true }) + '</div>'
+        : '<div class="held" style="--w:' + w + 'px">' + cardHtml(type, { color: color, w: w, num: '', compact: true }) + mark(type) + band(type) + '</div>') +
+      (options.count !== undefined ? '<div class="deck-count">' + options.count + '</div>' : '') +
+      '<div class="cap2">' + label + '</div></div>';
+  }
+
+  const table = document.getElementById('p-table');
+  table.innerHTML =
+    '<div class="callout" style="top:78px;right:16px">1</div>' +
+    '<div class="callout" style="top:258px;left:18px">2</div>' +
+    '<div class="callout" style="bottom:214px;right:16px">3</div>' +
+    '<div class="callout" style="bottom:42px;left:20px">4</div>' +
+    '<div class="m-top"><div>本地试玩 · 第 <b>2</b> 轮 · 牌库 <b>38</b> · 3 人</div><div class="m-tools"><span class="m-tool">?</span><span class="m-tool">♪</span><span class="m-tool">◐</span></div></div>' +
+    '<div class="m-seats">' +
+      '<div class="m-seat"><div class="m-seat__top"><span>阿福</span><span>18 分</span></div><div class="m-seat__state">5 张手牌</div><div class="m-seat__hand">' + mini('shell', 'lightOrange', 13) + mini('crab', 'deepBlue', 13) + '</div></div>' +
+      '<div class="m-seat"><div class="m-seat__top"><span>小美</span><span>9 分</span></div><div class="m-seat__state">6 张手牌</div><div class="m-seat__hand">' + mini('fish', 'yellow', 13) + mini('octopus', 'purple', 13) + '</div></div>' +
+    '</div>' +
+    '<div class="m-goal"><span>目标</span><b>35 分</b><span class="m-goal__bar"><i></i></span><span>你 12/35</span></div>' +
+    '<div class="m-center">' +
+      '<div class="m-pairs"><div class="m-pairs__head"><b>我的对子 · 2 组</b><span class="m-pairs__note">打出的牌放这里，仍计分</span></div><div class="m-pairs__list">' +
+        '<span class="pair">' + card('boat', 'lightBlue', 24, { corner: false }) + card('boat', 'deepBlue', 24, { corner: false }) + '</span>' +
+        '<span class="pair">' + card('crab', 'deepBlue', 24, { corner: false }) + card('crab', 'lightBlue', 24, { corner: false }) + '</span>' +
+      '</div></div>' +
+      '<div class="m-piles">' +
+        pile('shell', 'lightOrange', 70, '弃牌堆 · 壹') +
+        pile('crab', 'deepBlue', 70, '牌库', { back: true, count: 38 }) +
+        pile('octopus', 'purple', 70, '弃牌堆 · 贰') +
+      '</div>' +
+    '</div>' +
+    '<div class="m-status"><div><div class="turn"><i></i>你的回合</div></div><div class="score"><b>6</b><small>本轮卡牌分</small><em>总分 12 / 35</em></div></div>' +
+    '<div class="m-hand">' +
+      card('boat', 'deepBlue', 76, { band: true }) +
+      card('fish', 'yellow', 76, { band: true }) +
+      card('shell', 'lightOrange', 76, { band: true }) +
+      card('mermaid', 'white', 76, { band: true }) +
+      card('lighthouse', 'orange', 76, { band: true }) +
+    '</div>' +
+    '<div class="m-hint"><span class="m-hint__tag">手牌</span><div class="m-hint__body"><b>手牌只有你能看，结算也计分。</b><br>打出的对子会放到「我的对子」，仍然计分。</div><span class="m-hint__more">规则速查</span></div>';
+
+  const result = document.getElementById('p-result');
+  result.innerHTML =
+    '<div class="callout" style="top:20px;right:16px">5</div>' +
+    '<div class="callout" style="bottom:112px;left:18px">6</div>' +
+    '<div class="sheet-head"><h2>第 2 轮结算</h2><span>STOP · 停手</span></div>' +
+    '<div class="sheet-sub">所有人摊牌，只计卡牌分；<b>颜色奖励本轮不发</b>。</div>' +
+    '<table class="res-table"><thead><tr><th>玩家</th><th>卡牌分</th><th>颜色</th><th>本轮</th><th>总分</th></tr></thead><tbody>' +
+      '<tr><td>阿福<span class="res-declarer">宣言者</span></td><td>9</td><td>0</td><td><b>+9</b></td><td>18</td></tr>' +
+      '<tr><td>小美</td><td>8</td><td>0</td><td><b>+8</b></td><td>17</td></tr>' +
+      '<tr class="is-you"><td>你</td><td>6</td><td>0</td><td><b>+6</b></td><td>12</td></tr>' +
+    '</tbody></table>' +
+    '<div class="target-card"><div class="target-card__top"><span>你 · 总分进度</span><b>12 / 35</b></div><div class="target-bar"><i></i></div><div class="target-card__note">本轮 <b>+6</b> 已累计；还差 <b>23 分</b> 达到目标。</div></div>' +
+    '<div class="next-round"><b>下一轮先手：阿福</b><br>上一轮结束者的左手玩家先手；所有牌洗回牌库。</div>' +
+    '<div class="end-rules"><div class="end-rules__title">什么时候终局</div>' +
+      '<div class="end-rule"><i>1</i><span>本轮结束后有人达到 <b>35 分</b>（3 人局）→ 游戏结束。</span></div>' +
+      '<div class="end-rule"><i>2</i><span>任何时刻集齐 <b>4 张美人鱼</b> → 立即获胜。</span></div>' +
+      '<div class="end-rule"><i>3</i><span>最高分相同 → 比较 <b>最后一轮</b> 得分，高者胜。</span></div>' +
+    '</div>' +
+    '<div class="sheet-btn">下一轮</div>' +
+    '<div class="res-breakdown"><div class="res-breakdown__title">你 · 本轮明细</div><div class="res-breakdown__rows">' +
+      '<span>对子 <b>+2</b></span><span>收集 <b>+3</b></span>' +
+      '<span>倍率 <b>+1</b></span><span>美人鱼 <b>+0</b></span>' +
+      '<span>颜色奖励 <b>+0</b></span><span>本轮合计 <b>+6</b></span>' +
+    '</div></div>' +
+    '<div class="quick-rules">' +
+      '<span><b>7 分</b> 只看卡牌分</span>' +
+      '<span><b>STOP</b> 无颜色奖励</span>' +
+      '<span><b>牌库耗尽</b> 本轮不计分</span>' +
+      '<span><b>4 美人鱼</b> 立即胜</span>' +
+    '</div>' +
+    '<div class="res-cards"><div class="res-cards__head"><b>你的牌 · 手牌 + 桌面一起算</b><span>共 9 张</span></div><div class="res-cards__row">' +
+      '<div class="res-cards__group"><span>桌面 · 对子</span><div>' + mini('boat', 'lightBlue', 34) + mini('boat', 'deepBlue', 34) + mini('crab', 'deepBlue', 34) + mini('crab', 'lightBlue', 34) + '</div></div>' +
+      '<div class="res-cards__group"><span>手牌 · 收集</span><div>' + mini('shell', 'lightOrange', 34) + mini('shell', 'pink', 34) + mini('shell', 'green', 34) + '</div></div>' +
+      '<div class="res-cards__group"><span>手牌 · 倍率</span><div>' + mini('lighthouse', 'orange', 34) + '</div></div>' +
+    '</div></div>';
+</script>
+</body>
+</html>
