@@ -1956,7 +1956,8 @@
 
 .lobby__links {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 10px 18px;
   margin-top: 12px;
 }
 

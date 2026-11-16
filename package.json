@@ -14,6 +14,7 @@
     "lan:server": "node server/lan-server.mjs"
   },
   "dependencies": {
+    "goeasy": "^2.14.9",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

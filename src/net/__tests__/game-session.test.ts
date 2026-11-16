@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHotseatSession } from '../game-session';
-import { createLanGuestSession, createLanHostSession } from '../lan-session';
+import { createGuestSession, createHostSession } from '../session-adapters';
 
 describe('game sessions', () => {
   it('hotseat session exposes a view and advances', () => {
@@ -22,7 +22,7 @@ describe('game sessions', () => {
 
   it('host session broadcasts private views and applies guest actions', () => {
     const sends: Array<{ seat: number; data: unknown }> = [];
-    const host = createLanHostSession({
+    const host = createHostSession({
       names: ['A', 'B', 'C'],
       sendToSeat: (seat, data) => {
         sends.push({ seat, data });
@@ -47,8 +47,8 @@ describe('game sessions', () => {
 
   it('guest session stores views and forwards actions', () => {
     const sent: unknown[] = [];
-    const host = createLanHostSession({ names: ['A', 'B'], sendToSeat: () => undefined });
-    const guest = createLanGuestSession({
+    const host = createHostSession({ names: ['A', 'B'], sendToSeat: () => undefined });
+    const guest = createGuestSession({
       initialView: host.getView(),
       sendAction: (action) => {
         sent.push(action);

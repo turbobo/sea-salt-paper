@@ -15,6 +15,7 @@ export const UI = {
   tablePreview: '对局预览',
   rules: '规则说明',
   lanTitle: '局域网联机',
+  onlineTitle: '公网联机',
   rulesTitle: '怎么玩',
   viewRules: '查看完整规则',
   close: '关闭',

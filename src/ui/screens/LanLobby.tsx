@@ -4,11 +4,11 @@ import { GameTable } from './GameTable';
 import { createLanClient, type LanClient } from '../../net/lan-client';
 import { isGameRelay, type LanPlayer, type ServerMessage } from '../../net/lan-protocol';
 import {
-  createLanGuestSession,
-  createLanHostSession,
-  type LanGuestSession,
-  type LanHostSession,
-} from '../../net/lan-session';
+  createGuestSession,
+  createHostSession,
+  type GuestSession,
+  type HostSession,
+} from '../../net/session-adapters';
 import type { GameSession } from '../../net/game-session';
 import { UI } from '../i18n/strings.zh';
 
@@ -43,8 +43,8 @@ export function LanLobby() {
   const clientRef = useRef<LanClient | null>(null);
   const clientIdRef = useRef('');
   const hostIdRef = useRef('');
-  const hostRef = useRef<LanHostSession | null>(null);
-  const guestRef = useRef<LanGuestSession | null>(null);
+  const hostRef = useRef<HostSession | null>(null);
+  const guestRef = useRef<GuestSession | null>(null);
 
   const updatePlayers = (next: LanPlayer[]) => {
     setPlayers(next);
@@ -56,7 +56,7 @@ export function LanLobby() {
       const ordered = [...nextPlayers].sort(
         (left, right) => (left.seat ?? 0) - (right.seat ?? 0),
       );
-      const host = createLanHostSession({
+      const host = createHostSession({
         names: ordered.map((player) => player.name),
         sendToSeat: (seat, data) => {
           const target = ordered.find((player) => player.seat === seat);
@@ -105,7 +105,7 @@ export function LanLobby() {
           if (guestRef.current) {
             guestRef.current.applyView(data.publicState, data.privateState);
           } else {
-            const guest = createLanGuestSession({
+            const guest = createGuestSession({
               initialView: {
                 publicState: data.publicState,
                 privateState: data.privateState,

@@ -4,6 +4,7 @@ import { DevCards } from './ui/screens/DevCards';
 import { HotseatGame } from './ui/screens/GameTable';
 import { Rules } from './ui/screens/Rules';
 import { LanLobby } from './ui/screens/LanLobby';
+import { OnlineLobby } from './ui/screens/OnlineLobby';
 
 function readRoute(): string {
   return typeof window === 'undefined' ? '' : window.location.hash;
@@ -28,6 +29,10 @@ export default function App() {
 
   if (route.startsWith('#/lan')) {
     return <LanLobby />;
+  }
+
+  if (route.startsWith('#/online')) {
+    return <OnlineLobby />;
   }
 
   if (route.startsWith('#/rules')) {

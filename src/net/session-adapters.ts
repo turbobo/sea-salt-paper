@@ -4,14 +4,14 @@ import { toPrivateState, toPublicState } from './protocol';
 import type { GameRelay } from './lan-protocol';
 import type { GameSession, GameView } from './game-session';
 
-export interface LanHostSession extends GameSession {
+export interface HostSession extends GameSession {
   receiveAction(action: Action): void;
 }
 
-export function createLanHostSession(options: {
+export function createHostSession(options: {
   names: string[];
   sendToSeat: (seat: number, data: GameRelay) => void;
-}): LanHostSession {
+}): HostSession {
   let state = createGame({ names: options.names, seed: Date.now() });
   let view = buildView(state, 0);
   const listeners = new Set<() => void>();
@@ -73,14 +73,14 @@ export function createLanHostSession(options: {
   };
 }
 
-export interface LanGuestSession extends GameSession {
+export interface GuestSession extends GameSession {
   applyView(publicState: PublicState, privateState: PrivateState): void;
 }
 
-export function createLanGuestSession(options: {
+export function createGuestSession(options: {
   initialView: GameView;
   sendAction: (action: Action) => void;
-}): LanGuestSession {
+}): GuestSession {
   let view = options.initialView;
   const listeners = new Set<() => void>();
 

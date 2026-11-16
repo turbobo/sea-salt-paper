@@ -101,6 +101,9 @@ export function Lobby() {
             <a className="lobby__rules" href="#/lan">
               {UI.lanTitle} →
             </a>
+            <a className="lobby__rules" href="#/online">
+              {UI.onlineTitle} →
+            </a>
           </div>
         </section>
 
