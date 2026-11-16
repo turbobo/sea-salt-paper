@@ -4,6 +4,7 @@ import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
 import { CompassMark } from '../components/CompassMark';
 import { HandoffOverlay } from '../components/HandoffOverlay';
+import { MyCardsSheet } from '../components/MyCardsSheet';
 import { SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
 import { HandFan } from '../components/HandFan';
@@ -69,6 +70,7 @@ export function GameTable({
   const [selected, setSelected] = useState<string[]>([]);
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   const [declareOpen, setDeclareOpen] = useState(false);
+  const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
@@ -160,6 +162,7 @@ export function GameTable({
     setSelected([]);
     setPreviewCardId(null);
     setDeclareOpen(false);
+    setMyCardsOpen(false);
     setError('');
     session.restart?.();
     handoffKeyRef.current = null;
@@ -372,13 +375,23 @@ export function GameTable({
                 <i />
                 {turnText}
               </div>
-              <div className="gt-score">
-                <b>{myScore.cardPoints}</b>
-                <small>本轮卡牌分</small>
-                <em className="gt-score__total">总分 {me?.score ?? 0}</em>
-                <span className="gt-score__color">
-                  颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
-                </span>
+              <div className="gt-status__side">
+                <button
+                  type="button"
+                  className="gt-mycards"
+                  aria-label={`我的牌，手牌 ${myCards.length} 张，桌面 ${myTable.length} 张`}
+                  onClick={() => setMyCardsOpen(true)}
+                >
+                  我的牌 <b>{myCards.length + myTable.length}</b>
+                </button>
+                <div className="gt-score">
+                  <b>{myScore.cardPoints}</b>
+                  <small>本轮卡牌分</small>
+                  <em className="gt-score__total">总分 {me?.score ?? 0}</em>
+                  <span className="gt-score__color">
+                    颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
+                  </span>
+                </div>
               </div>
             </div>
             <HandFan
@@ -526,6 +539,17 @@ export function GameTable({
           }
           players={publicState.players}
           onRestart={restart}
+        />
+      )}
+      {myCardsOpen && (
+        <MyCardsSheet
+          hand={myCards}
+          table={myTable}
+          deckCount={publicState.deckCount}
+          roundPoints={myScore.cardPoints}
+          totalScore={me?.score ?? 0}
+          onPreview={setPreviewCardId}
+          onClose={() => setMyCardsOpen(false)}
         />
       )}
       {previewCard && (

@@ -10,13 +10,19 @@ import {
   type HostSession,
 } from '../../net/session-adapters';
 import type { GameSession } from '../../net/game-session';
+import {
+  clearPlayerName,
+  readPlayerName,
+  savePlayerName,
+} from '../player-name';
 import { UI } from '../i18n/strings.zh';
 
 type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error';
 
 export function LanLobby() {
   const [status, setStatus] = useState<Status>('connecting');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(readPlayerName);
+  const [savedName, setSavedName] = useState(readPlayerName);
   const [joinCode, setJoinCode] = useState(() => {
     try {
       const searchCode = new URLSearchParams(window.location.search).get('code');
@@ -160,9 +166,18 @@ export function LanLobby() {
     return () => client.close();
   }, []);
 
+  const rememberName = () => {
+    const saved = savePlayerName(name);
+    setSavedName(saved);
+    if (saved && saved !== name) {
+      setName(saved);
+    }
+  };
+
   const createRoom = () => {
     setError('');
     setMessage('');
+    rememberName();
     clientRef.current?.send({ type: 'create', name: name.trim() || '房主' });
   };
 
@@ -174,6 +189,7 @@ export function LanLobby() {
     }
     setError('');
     setMessage('');
+    rememberName();
     clientRef.current?.send({ type: 'join', code: target, name: name.trim() || '玩家' });
   };
 
@@ -254,8 +270,26 @@ export function LanLobby() {
               value={name}
               maxLength={12}
               placeholder="给自己起个名字"
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                setSavedName(savePlayerName(event.target.value));
+              }}
+              onBlur={rememberName}
             />
+            {savedName && (
+              <div className="name-memory">
+                ✓ 已记住此设备：<b>{savedName}</b>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPlayerName();
+                    setSavedName('');
+                  }}
+                >
+                  清除
+                </button>
+              </div>
+            )}
             <button type="button" className="paper-btn" onClick={createRoom}>
               创建房间
             </button>

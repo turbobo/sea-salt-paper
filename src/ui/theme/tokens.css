@@ -1468,6 +1468,42 @@
   margin-bottom: 4px;
 }
 
+.gt-status__side {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gt-mycards {
+  min-height: 34px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gt-mycards b {
+  margin-left: 3px;
+  font-family: var(--serif);
+  color: var(--gold);
+}
+
+.gt-mycards:hover {
+  border-color: var(--accent);
+}
+
+.gt-mycards:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .gt-turn {
   font-family: var(--serif);
   font-size: 13px;
@@ -1893,6 +1929,10 @@
     gap: 4px 10px;
   }
 
+  .gt-status__side {
+    gap: 6px;
+  }
+
   .gt-turn {
     font-size: 12px;
   }
@@ -2166,6 +2206,168 @@
   font-size: 9.5px;
   text-align: center;
   margin: 6px 0 0;
+}
+
+/* ---------- 我的牌抽屉 ---------- */
+
+.my-cards {
+  z-index: 56;
+}
+
+.my-cards__panel {
+  position: relative;
+  width: min(460px, 100%);
+}
+
+.my-cards__close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: #6f6553;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.my-cards__close:focus-visible {
+  outline: 3px solid #b85c3e;
+  outline-offset: 1px;
+}
+
+.my-cards__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-right: 30px;
+}
+
+.my-cards__head h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 3px;
+  color: #1f2c33;
+}
+
+.my-cards__head span {
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.my-cards__deck {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  border: 1px dashed rgba(47, 95, 110, 0.3);
+  border-radius: 4px;
+  background: rgba(47, 95, 110, 0.06);
+  font-size: 9px;
+  color: #6f6553;
+  line-height: 1.6;
+}
+
+.my-cards__deck b {
+  color: #2f5f6e;
+  font-size: 11px;
+}
+
+.my-cards__section h4 {
+  margin: 12px 0 4px;
+  font-family: var(--sans, inherit);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #6f6553;
+  font-weight: 600;
+}
+
+.my-cards__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 2px;
+  border: 0;
+  border-bottom: 1px dashed rgba(38, 51, 58, 0.16);
+  background: none;
+  color: #26333a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.my-cards__row:hover {
+  background: rgba(47, 95, 110, 0.05);
+}
+
+.my-cards__row:focus-visible {
+  outline: 2px solid #b85c3e;
+  outline-offset: 1px;
+}
+
+.my-cards__minis {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.my-cards__minis .card {
+  --w: 25px;
+  box-shadow: none;
+}
+
+.my-cards__minis .card + .card {
+  margin-left: 2px;
+}
+
+.my-cards__more {
+  margin-left: 3px;
+  font-size: 8px;
+  color: #6f6553;
+}
+
+.my-cards__meta {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.my-cards__meta b {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.my-cards__meta small {
+  font-size: 9px;
+  color: #6f6553;
+  line-height: 1.4;
+}
+
+.my-cards__arrow {
+  flex: 0 0 auto;
+  color: #6f6553;
+  font-size: 14px;
+}
+
+.my-cards__empty {
+  margin: 4px 0;
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.my-cards__foot {
+  margin: 12px 0 0;
+  font-size: 8px;
+  color: #6f6553;
+  text-align: center;
 }
 
 .sheet-actions {
@@ -2540,6 +2742,33 @@
 .lan-label {
   font-size: 10px;
   color: #6f6553;
+}
+
+.name-memory {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 10px;
+  color: #4f7a58;
+}
+
+.name-memory b {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #26333a;
+}
+
+.name-memory button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: #6f6553;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .lan-divider {

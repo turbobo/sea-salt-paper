@@ -1,0 +1,170 @@
+import { useEffect, useRef } from 'react';
+import { CardView } from './CardView';
+import { CARD_NAMES } from '../i18n/strings.zh';
+import { getCardDetail } from '../card-details';
+import { groupHand } from '../hand-order';
+import type { CardRef } from '../../core/cards';
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    result.push(items.slice(index, index + size));
+  }
+  return result;
+}
+
+function MiniCards({ cards }: { cards: readonly CardRef[] }) {
+  const visible = cards.slice(0, 4);
+  return (
+    <span className="my-cards__minis">
+      {visible.map((card) => (
+        <CardView
+          key={card.cardId}
+          type={card.type}
+          color={card.color}
+          size="mini"
+          compact
+          num=""
+        />
+      ))}
+      {cards.length > visible.length && (
+        <span className="my-cards__more">+{cards.length - visible.length}</span>
+      )}
+    </span>
+  );
+}
+
+export function MyCardsSheet({
+  hand,
+  table,
+  deckCount,
+  roundPoints,
+  totalScore,
+  onPreview,
+  onClose,
+}: {
+  hand: readonly CardRef[];
+  table: readonly CardRef[];
+  deckCount: number;
+  roundPoints: number;
+  totalScore: number;
+  onPreview: (cardId: string) => void;
+  onClose: () => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const allCards = [...hand, ...table];
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('.gt-preview')) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const handGroups = groupHand(hand);
+  const tablePairs = chunk(table, 2);
+
+  return (
+    <div
+      className="table-sheet my-cards"
+      role="dialog"
+      aria-modal="true"
+      aria-label="我的牌"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="table-sheet__panel my-cards__panel">
+        <button
+          ref={closeRef}
+          type="button"
+          className="my-cards__close"
+          aria-label="关闭我的牌"
+          onClick={onClose}
+        >
+          ✕
+        </button>
+        <div className="my-cards__head">
+          <h3>我的牌</h3>
+          <span>
+            本轮 {roundPoints} 分 · 总分 {totalScore}
+          </span>
+        </div>
+        <div className="my-cards__deck">
+          <b>牌库 {deckCount} 张 · 内容不可查看</b>
+          <span>牌库背面朝下；抽牌时从顶取 2 张选 1，弃牌堆只公开顶牌。</span>
+        </div>
+
+        <section className="my-cards__section">
+          <h4>手牌 · {hand.length} 张</h4>
+          {handGroups.length === 0 && <p className="my-cards__empty">暂无手牌</p>}
+          {handGroups.map((group) => {
+            const first = group[0];
+            if (!first) {
+              return null;
+            }
+            const detail = getCardDetail(first, allCards);
+            return (
+              <button
+                key={`${first.type}-${first.cardId}`}
+                type="button"
+                className="my-cards__row"
+                onClick={() => onPreview(first.cardId)}
+              >
+                <MiniCards cards={group} />
+                <span className="my-cards__meta">
+                  <b>
+                    {CARD_NAMES[first.type]} ×{group.length}
+                  </b>
+                  <small>{detail.short}</small>
+                </span>
+                <span className="my-cards__arrow">›</span>
+              </button>
+            );
+          })}
+        </section>
+
+        <section className="my-cards__section">
+          <h4>桌面 · {table.length} 张</h4>
+          {tablePairs.length === 0 && <p className="my-cards__empty">桌面还没有牌</p>}
+          {tablePairs.map((pair) => {
+            const first = pair[0];
+            if (!first) {
+              return null;
+            }
+            const label =
+              pair.length === 2 && pair[1]
+                ? first.type === pair[1].type
+                  ? `${CARD_NAMES[first.type]} ×2`
+                  : `${CARD_NAMES[first.type]} + ${CARD_NAMES[pair[1].type]}`
+                : CARD_NAMES[first.type];
+            const detail = getCardDetail(first, allCards);
+            return (
+              <button
+                key={`table-${first.cardId}`}
+                type="button"
+                className="my-cards__row"
+                onClick={() => onPreview(first.cardId)}
+              >
+                <MiniCards cards={pair} />
+                <span className="my-cards__meta">
+                  <b>{label}</b>
+                  <small>{detail.short}</small>
+                </span>
+                <span className="my-cards__arrow">›</span>
+              </button>
+            );
+          })}
+        </section>
+
+        <p className="my-cards__foot">点任意一行看 220px 大卡 · 长按手牌也能直接预览</p>
+      </div>
+    </div>
+  );
+}

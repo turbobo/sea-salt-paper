@@ -2,14 +2,20 @@ import { useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
 import { CompassMark } from '../components/CompassMark';
+import { readPlayerName, savePlayerName } from '../player-name';
 import { UI } from '../i18n/strings.zh';
 
 export function Lobby() {
   const [note, setNote] = useState('');
-  const [nickname, setNickname] = useState('');
+  const [nickname, setNickname] = useState(readPlayerName);
   const [roomCode, setRoomCode] = useState('');
 
+  const rememberName = () => {
+    savePlayerName(nickname);
+  };
+
   const showPending = () => {
+    rememberName();
     setNote(UI.lobbyNoteTriggered);
   };
 
@@ -49,7 +55,11 @@ export function Lobby() {
               placeholder={UI.nicknamePlaceholder}
               value={nickname}
               maxLength={12}
-              onChange={(event) => setNickname(event.target.value)}
+              onChange={(event) => {
+                setNickname(event.target.value);
+                savePlayerName(event.target.value);
+              }}
+              onBlur={rememberName}
             />
             <div className="lobby__actions">
               <button

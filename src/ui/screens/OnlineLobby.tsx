@@ -20,6 +20,12 @@ import {
   type HostSession,
 } from '../../net/session-adapters';
 import type { GameSession } from '../../net/game-session';
+import {
+  clearPlayerName,
+  normalizePlayerName,
+  readPlayerName,
+  savePlayerName,
+} from '../player-name';
 import { UI } from '../i18n/strings.zh';
 
 type Status =
@@ -35,7 +41,8 @@ export function OnlineLobby() {
   const [status, setStatus] = useState<Status>(
     isOnlineConfigured ? 'lobby' : 'unconfigured',
   );
-  const [name, setName] = useState('');
+  const [name, setName] = useState(readPlayerName);
+  const [savedName, setSavedName] = useState(readPlayerName);
   const [joinCode, setJoinCode] = useState(() => {
     try {
       const searchCode = new URLSearchParams(window.location.search).get('code');
@@ -262,14 +269,20 @@ export function OnlineLobby() {
   const connectRoom = async (
     roomCode: string,
     host: boolean,
-    options?: { clientId?: string; reconnect?: boolean },
+    options?: { clientId?: string; reconnect?: boolean; name?: string },
   ) => {
     setStatus('connecting');
     setError('');
     setMessage('');
+    const nextName = normalizePlayerName(options?.name ?? name);
+    if (nextName) {
+      savePlayerName(nextName);
+      setSavedName(nextName);
+      setName(nextName);
+    }
     try {
       const client = await createOnlineClient({
-        name: name.trim() || (host ? '房主' : '玩家'),
+        name: nextName || (host ? '房主' : '玩家'),
         roomId: roomCode,
         clientId: options?.clientId,
         onMessage: handleMessage,
@@ -286,7 +299,7 @@ export function OnlineLobby() {
       if (host) {
         const hostPlayer: OnlinePlayer = {
           clientId: client.clientId,
-          name: name.trim() || '房主',
+          name: nextName || '房主',
           seat: 0,
         };
         playersRef.current = [hostPlayer];
@@ -295,7 +308,7 @@ export function OnlineLobby() {
       } else {
         welcomeRef.current = false;
         client.send('hello', {
-          name: name.trim() || '玩家',
+          name: nextName || '玩家',
           reconnect: Boolean(options?.reconnect),
         });
         try {
@@ -304,7 +317,7 @@ export function OnlineLobby() {
             JSON.stringify({
               roomId: roomCode,
               clientId: client.clientId,
-              name: name.trim() || '玩家',
+              name: nextName || '玩家',
             }),
           );
         } catch (error) {
@@ -321,6 +334,14 @@ export function OnlineLobby() {
     } catch (connectionError) {
       setError(String(connectionError));
       setStatus('error');
+    }
+  };
+
+  const rememberName = () => {
+    const saved = savePlayerName(name);
+    setSavedName(saved);
+    if (saved && saved !== name) {
+      setName(saved);
     }
   };
 
@@ -479,8 +500,26 @@ export function OnlineLobby() {
               value={name}
               maxLength={12}
               placeholder="给自己起个名字"
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                setSavedName(savePlayerName(event.target.value));
+              }}
+              onBlur={rememberName}
             />
+            {savedName && (
+              <div className="name-memory">
+                ✓ 已记住此设备：<b>{savedName}</b>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearPlayerName();
+                    setSavedName('');
+                  }}
+                >
+                  清除
+                </button>
+              </div>
+            )}
             {savedRoom && (
               <div className="lan-resume">
                 <p className="lan-note">
@@ -494,6 +533,7 @@ export function OnlineLobby() {
                     void connectRoom(savedRoom.roomId, false, {
                       clientId: savedRoom.clientId,
                       reconnect: true,
+                      name: savedRoom.name,
                     });
                   }}
                 >
