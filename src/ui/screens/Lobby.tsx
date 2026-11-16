@@ -3,6 +3,7 @@ import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
 import { CompassMark } from '../components/CompassMark';
 import { readPlayerName, savePlayerName } from '../player-name';
+import { canCreateRoom, canJoinRoom } from '../lobby-validation';
 import { UI } from '../i18n/strings.zh';
 
 export function Lobby() {
@@ -14,6 +15,11 @@ export function Lobby() {
   };
 
   const openOnline = (mode: 'create' | 'join') => {
+    const allowed =
+      mode === 'create' ? canCreateRoom(nickname) : canJoinRoom(nickname, roomCode);
+    if (!allowed) {
+      return;
+    }
     rememberName();
     const params = new URLSearchParams();
     if (mode === 'create') {
@@ -72,7 +78,7 @@ export function Lobby() {
                 type="button"
                 className="paper-btn"
                 onClick={() => openOnline('create')}
-                disabled={!nickname.trim()}
+                disabled={!canCreateRoom(nickname)}
               >
                 {UI.createRoom}
               </button>
@@ -89,7 +95,7 @@ export function Lobby() {
                 type="button"
                 className="paper-btn paper-btn--ghost"
                 onClick={() => openOnline('join')}
-                disabled={roomCode.length !== 6}
+                disabled={!canJoinRoom(nickname, roomCode)}
               >
                 {UI.joinRoom}
               </button>
@@ -140,7 +146,6 @@ export function Lobby() {
       </main>
 
       <footer className="lobby__foot">
-        <a href="#/rules">{UI.rules}</a>
         <a href="#/table">{UI.tablePreview}</a>
         <a href="#/dev/cards">{UI.devCardsLink}</a>
       </footer>

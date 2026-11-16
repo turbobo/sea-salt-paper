@@ -22,6 +22,11 @@ import {
   readPlayerName,
   savePlayerName,
 } from '../player-name';
+import {
+  canCreateRoom,
+  canJoinRoom,
+  ROOM_CODE_LENGTH,
+} from '../lobby-validation';
 import { UI } from '../i18n/strings.zh';
 
 type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error';
@@ -326,20 +331,26 @@ export function LanLobby() {
   const createRoom = () => {
     setError('');
     setMessage('');
+    if (!canCreateRoom(name)) {
+      setError('请先填写昵称');
+      return;
+    }
     rememberName();
-    clientRef.current?.send({ type: 'create', name: name.trim() || '房主' });
+    clientRef.current?.send({ type: 'create', name: name.trim() });
   };
 
   const joinRoom = () => {
     const target = joinCode.trim();
-    if (target.length !== 6) {
-      setError('请输入 6 位房间码');
+    if (!canJoinRoom(name, target)) {
+      setError(
+        canCreateRoom(name) ? `请输入 ${ROOM_CODE_LENGTH} 位房间码` : '请先填写昵称',
+      );
       return;
     }
     setError('');
     setMessage('');
     rememberName();
-    clientRef.current?.send({ type: 'join', code: target, name: name.trim() || '玩家' });
+    clientRef.current?.send({ type: 'join', code: target, name: name.trim() });
   };
 
   const startGame = () => {
@@ -393,7 +404,9 @@ export function LanLobby() {
           ← {UI.backHome}
         </a>
         <div className="gt-room">{UI.lanTitle}</div>
-        <ThemeSwitch />
+        <div className="gt-tools">
+          <ThemeSwitch />
+        </div>
       </header>
 
       <main className="lan-paper">
@@ -483,7 +496,12 @@ export function LanLobby() {
                 </button>
               </div>
             )}
-            <button type="button" className="paper-btn" onClick={createRoom}>
+            <button
+              type="button"
+              className="paper-btn"
+              onClick={createRoom}
+              disabled={!canCreateRoom(name)}
+            >
               创建房间
             </button>
 
@@ -497,7 +515,12 @@ export function LanLobby() {
                 placeholder="6 位房间码"
                 onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, ''))}
               />
-              <button type="button" className="paper-btn paper-btn--ghost" onClick={joinRoom}>
+              <button
+                type="button"
+                className="paper-btn paper-btn--ghost"
+                onClick={joinRoom}
+                disabled={!canJoinRoom(name, joinCode)}
+              >
                 加入
               </button>
             </div>

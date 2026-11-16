@@ -10,7 +10,9 @@ export function Rules() {
           ← {UI.backHome}
         </a>
         <div className="gt-room">{UI.rules}</div>
-        <ThemeSwitch />
+        <div className="gt-tools">
+          <ThemeSwitch />
+        </div>
       </header>
 
       <main className="rules-paper">

@@ -29,8 +29,8 @@ export function DevCards() {
           <p className="dev-cards__sub">{UI.devCardsSub}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <a className="btn btn--ghost" href="#/">
-            {UI.backHome}
+          <a className="gt-back" href="#/">
+            ← {UI.backHome}
           </a>
           <ThemeSwitch />
         </div>
