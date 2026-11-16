@@ -45,7 +45,7 @@ export function CardPreview({
         >
           ✕
         </button>
-        <div className="gt-preview__eyebrow">手牌详情</div>
+        <div className="gt-preview__eyebrow">牌面详情</div>
         <CardView
           type={card.type}
           color={card.color}

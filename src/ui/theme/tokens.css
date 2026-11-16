@@ -1293,8 +1293,18 @@
 
 .gt-pairs {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.gt-pairs__list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  max-width: 100%;
 }
 
 .gt-pairs__label {
@@ -1306,16 +1316,31 @@
 
 .gt-pair {
   display: flex;
+  gap: 2px;
+}
+
+.gt-pair__card {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.gt-pair__card:hover .card {
+  transform: translateY(-2px);
+}
+
+.gt-pair__card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .gt-pair .card {
   --w: 30px;
   border-radius: 2px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.16);
-}
-
-.gt-pair .card + .card {
-  margin-left: 2px;
+  transition: transform 150ms ease;
 }
 
 .gt-piles {
@@ -1510,6 +1535,15 @@
   padding: 8px 12px 0;
   width: max-content;
   margin: 0 auto;
+}
+
+.gt-hand__group {
+  display: flex;
+  align-items: flex-end;
+}
+
+.gt-hand__group + .gt-hand__group {
+  margin-left: -8px;
 }
 
 .gt-hand::-webkit-scrollbar {
@@ -1799,8 +1833,12 @@
     padding: 6px 4px 0;
   }
 
-  .gt-hand__item + .gt-hand__item {
+  .gt-hand__group + .gt-hand__group {
     margin-left: -18px;
+  }
+
+  .gt-hand__item + .gt-hand__item {
+    margin-left: -22px;
   }
 
   .gt-hand__item .card {

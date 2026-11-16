@@ -21,7 +21,7 @@ import { getDuoKind } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import type { Action, DuoKind } from '../../core/types';
-import { UI } from '../i18n/strings.zh';
+import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 const PLAYER_NAMES = ['你', '阿福', '小美', '大壮'];
 
@@ -283,23 +283,36 @@ export function GameTable({
           </div>
 
           <div className="gt-center">
-            <div className="gt-pairs">
-              <span className="gt-pairs__label">我的对子</span>
-              {chunk(myTable, 2).map((pair, index) => (
-                <span className="gt-pair" key={index}>
-                  {pair.map((card) => (
-                    <CardView
-                      key={card.cardId}
-                      type={card.type}
-                      color={card.color}
-                      size="mini"
-                      compact
-                      num=""
-                    />
-                  ))}
+            {myTable.length > 0 && (
+              <div className="gt-pairs">
+                <span className="gt-pairs__label">
+                  我的对子 · {Math.ceil(myTable.length / 2)} 组
                 </span>
-              ))}
-            </div>
+                <div className="gt-pairs__list">
+                  {chunk(myTable, 2).map((pair, index) => (
+                    <span className="gt-pair" key={index}>
+                      {pair.map((card) => (
+                        <button
+                          key={card.cardId}
+                          type="button"
+                          className="gt-pair__card"
+                          aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），查看详情`}
+                          onClick={() => setPreviewCardId(card.cardId)}
+                        >
+                          <CardView
+                            type={card.type}
+                            color={card.color}
+                            size="mini"
+                            compact
+                            num=""
+                          />
+                        </button>
+                      ))}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="gt-piles">
               <PileView
                 card={publicState.discards[0]}
@@ -369,6 +382,7 @@ export function GameTable({
             <div className="gt-bottomline">
               <div className="gt-hint" role="status">
                 {hint}
+                {myCards.length > 6 ? ' · 手牌可左右滑动查看' : ''}
               </div>
               <div className="gt-actions">
                 {isMyTurn && phase === 'turn-action' && (

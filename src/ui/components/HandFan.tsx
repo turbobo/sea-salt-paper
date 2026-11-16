@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
-import { CARD_NAMES } from '../i18n/strings.zh';
+import { groupHand } from '../hand-order';
+import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 const LONG_PRESS_MS = 380;
 const MOVE_TOLERANCE_PX = 10;
@@ -79,22 +80,26 @@ export function HandFan({
   return (
     <div className="gt-hand" onContextMenu={(event) => event.preventDefault()}>
       <div className="gt-hand__inner">
-        {cards.map((card) => (
-          <button
-            key={card.cardId}
-            type="button"
-            className="gt-hand__item"
-            aria-pressed={selectedIds.includes(card.cardId)}
-            aria-label={`${CARD_NAMES[card.type]}，点击选择，长按查看详情`}
-            onClick={() => handleClick(card.cardId)}
-            onPointerDown={handlePointerDown(card.cardId)}
-            onPointerMove={handlePointerMove}
-            onPointerUp={cancelTimer}
-            onPointerCancel={cancelTimer}
-            onPointerLeave={cancelTimer}
-          >
-            <CardView type={card.type} color={card.color} size="hand" compact num="" />
-          </button>
+        {groupHand(cards).map((group, groupIndex) => (
+          <div className="gt-hand__group" key={`${group[0]?.type ?? 'empty'}-${groupIndex}`}>
+            {group.map((card) => (
+              <button
+                key={card.cardId}
+                type="button"
+                className="gt-hand__item"
+                aria-pressed={selectedIds.includes(card.cardId)}
+                aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），点击选择，长按查看详情`}
+                onClick={() => handleClick(card.cardId)}
+                onPointerDown={handlePointerDown(card.cardId)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={cancelTimer}
+                onPointerCancel={cancelTimer}
+                onPointerLeave={cancelTimer}
+              >
+                <CardView type={card.type} color={card.color} size="hand" compact num="" />
+              </button>
+            ))}
+          </div>
         ))}
       </div>
     </div>
