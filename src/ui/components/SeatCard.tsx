@@ -1,33 +1,35 @@
 import { CardView } from './CardView';
-import type { DemoSeat } from '../screens/game-table-demo';
+import type { PublicPlayer } from '../../core/types';
 
-export function SeatCard({ seat, isTurn }: { seat: DemoSeat; isTurn: boolean }) {
+export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boolean }) {
+  const shown = player.revealedHand !== null;
+  const visibleHand = player.revealedHand?.slice(0, 4) ?? [];
+  const extra = shown ? Math.max(0, (player.revealedHand?.length ?? 0) - visibleHand.length) : 0;
+
   return (
     <div
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${
-        seat.status === 'shown' ? ' gt-seat--shown' : ''
-      }`}
+      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${shown ? ' gt-seat--shown' : ''}`}
     >
-      <div className="gt-seat__pin">{seat.name.charAt(0)}</div>
+      <div className="gt-seat__pin">{player.name.charAt(0)}</div>
       <div className="gt-seat__info">
         <div className="gt-seat__name">
-          {seat.name}
+          {player.name}
           {isTurn && <span className="gt-stamp gt-stamp--turn">行动中</span>}
-          {seat.status === 'shown' && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
+          {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>
         <div className="gt-seat__state">
-          {seat.status === 'shown' ? '已亮牌' : `${seat.handCount} 张手牌`}
+          {shown ? '已亮牌' : `${player.handCount} 张手牌`}
         </div>
       </div>
       <div className="gt-seat__score">
-        {seat.score}
+        {player.score}
         <small>分</small>
       </div>
-      {seat.status === 'shown' && seat.shownHand ? (
+      {shown ? (
         <div className="gt-seat__shown">
-          {seat.shownHand.map((card) => (
+          {visibleHand.map((card) => (
             <CardView
-              key={`${card.type}-${card.num}`}
+              key={card.cardId}
               type={card.type}
               color={card.color}
               size="mini"
@@ -35,13 +37,14 @@ export function SeatCard({ seat, isTurn }: { seat: DemoSeat; isTurn: boolean }) 
               num=""
             />
           ))}
+          {extra > 0 && <span className="gt-seat__more">+{extra}</span>}
         </div>
       ) : (
         <div className="gt-seat__stack">
-          {Array.from({ length: Math.min(seat.handCount, 3) }, (_, index) => (
+          {Array.from({ length: Math.min(player.handCount, 3) }, (_, index) => (
             <CardView key={index} type="crab" color="deepBlue" size="mini" compact back />
           ))}
-          {seat.handCount > 3 && <span className="gt-seat__more">+{seat.handCount - 3}</span>}
+          {player.handCount > 3 && <span className="gt-seat__more">+{player.handCount - 3}</span>}
         </div>
       )}
     </div>

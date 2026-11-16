@@ -1328,6 +1328,40 @@
 .gt-pile {
   text-align: center;
   position: relative;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+
+.gt-pile__empty {
+  display: flex;
+  width: 92px;
+  height: 129px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--line);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.gt-pile__cap {
+  display: block;
+}
+
+.gt-pile--clickable {
+  cursor: pointer;
+}
+
+.gt-pile--clickable:hover .card {
+  transform: translateY(-4px);
+}
+
+.gt-deck__stack {
+  display: block;
 }
 
 .gt-pile .card {
@@ -1443,15 +1477,22 @@
 }
 
 .gt-hand {
-  position: relative;
-  width: 394px;
-  height: 146px;
-  margin: 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 136px;
+  padding: 8px 12px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.gt-hand::-webkit-scrollbar {
+  display: none;
 }
 
 .gt-hand__item {
-  position: absolute;
-  bottom: 0;
+  flex: 0 0 auto;
   border: 0;
   background: none;
   padding: 0;
@@ -1459,15 +1500,22 @@
   transition: transform 150ms ease;
 }
 
-.gt-hand__item .card {
-  --w: 82px;
+.gt-hand__item + .gt-hand__item {
+  margin-left: -12px;
 }
 
-.gt-hand__item--0 { left: 0; transform: rotate(-7deg) translateY(9px); }
-.gt-hand__item--1 { left: 78px; transform: rotate(-3.5deg) translateY(3px); }
-.gt-hand__item--2 { left: 156px; transform: rotate(0deg); }
-.gt-hand__item--3 { left: 234px; transform: rotate(3.5deg) translateY(3px); }
-.gt-hand__item--4 { left: 312px; transform: rotate(7deg) translateY(9px); }
+.gt-hand__item:nth-child(odd) {
+  transform: rotate(-2.5deg) translateY(4px);
+}
+
+.gt-hand__item:nth-child(even) {
+  transform: rotate(2.5deg);
+}
+
+.gt-hand__item:hover {
+  transform: translateY(-6px) rotate(0deg);
+  z-index: 2;
+}
 
 .gt-hand__item[aria-pressed='true'] .card {
   outline: 3px solid var(--seal);
@@ -1478,6 +1526,10 @@
   outline: 3px solid var(--accent);
   outline-offset: 4px;
   border-radius: 6px;
+}
+
+.gt-hand__item .card {
+  --w: 76px;
 }
 
 .gt-bottomline {
@@ -1538,14 +1590,34 @@
 
 @media (max-width: 900px) {
   .gt-top {
-    padding: 10px 16px 4px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 10px 14px 4px;
   }
 
   .gt-back {
+    order: 1;
+    flex: 1 1 auto;
+    white-space: nowrap;
     font-size: 11px;
   }
 
+  .gt-tools {
+    order: 2;
+    gap: 8px;
+  }
+
+  .gt-tools .theme-switch__trigger {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
   .gt-room {
+    order: 3;
+    flex: 0 0 100%;
+    text-align: center;
+    white-space: nowrap;
     font-size: 9px;
     padding: 5px 9px;
   }
@@ -1633,19 +1705,17 @@
   }
 
   .gt-hand {
-    width: 100%;
-    height: 128px;
+    min-height: 110px;
+    padding: 6px 4px 0;
+  }
+
+  .gt-hand__item + .gt-hand__item {
+    margin-left: -16px;
   }
 
   .gt-hand__item .card {
-    --w: 58px;
+    --w: 60px;
   }
-
-  .gt-hand__item--0 { left: 0; }
-  .gt-hand__item--1 { left: 70px; }
-  .gt-hand__item--2 { left: 140px; }
-  .gt-hand__item--3 { left: 210px; }
-  .gt-hand__item--4 { left: 280px; }
 
   .gt-status {
     flex-wrap: wrap;
@@ -1682,5 +1752,196 @@
 
   .game-table .compass {
     display: none;
+  }
+}
+
+/* ---------- 对局弹层 ---------- */
+
+.table-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(10, 16, 20, 0.5);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.table-sheet__panel {
+  width: min(520px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--paper-sheet);
+  color: #26333a;
+  border-radius: 4px;
+  padding: 24px 26px 26px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  --text: #26333a;
+  --text-muted: #6f6553;
+  --line: rgba(38, 51, 58, 0.16);
+}
+
+.table-sheet__panel--wide {
+  width: min(680px, 100%);
+}
+
+.table-sheet__panel h3 {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 3px;
+  margin: 0 0 8px;
+  color: #1f2c33;
+}
+
+.sheet-hint {
+  font-size: 12px;
+  color: #6f6553;
+  margin: 0 0 14px;
+  line-height: 1.7;
+}
+
+.sheet-cards {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 12px 0 18px;
+}
+
+.sheet-cards--wrap {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.sheet-card {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.sheet-card.is-selected {
+  outline: 3px solid #b85c3e;
+  outline-offset: 3px;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sheet-actions .paper-btn {
+  flex: 1;
+}
+
+.sheet-options {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sheet-option {
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.4);
+  padding: 12px 14px;
+  cursor: pointer;
+  color: #26333a;
+}
+
+.sheet-option b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.sheet-option span {
+  font-size: 12px;
+  color: #6f6553;
+  line-height: 1.6;
+}
+
+.sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin: 8px 0 16px;
+}
+
+.sheet-table th,
+.sheet-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.sheet-table th {
+  color: #6f6553;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.sheet-table td:first-child {
+  text-align: left;
+}
+
+.sheet-table tr.is-declarer td {
+  background: rgba(201, 165, 78, 0.12);
+}
+
+.sheet-table td b {
+  color: #a3832f;
+}
+
+.sheet-ranking {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 18px;
+}
+
+.sheet-ranking li {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 4px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14px;
+}
+
+.sheet-ranking b {
+  color: #a3832f;
+}
+
+.gt-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 70;
+  background: #b85c3e;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 900px) {
+  .table-sheet {
+    padding: 10px;
+  }
+
+  .table-sheet__panel {
+    padding: 18px 16px 20px;
+  }
+
+  .sheet-cards {
+    gap: 10px;
   }
 }

@@ -1,31 +1,59 @@
 import { CardView } from './CardView';
-import type { DemoCard } from '../screens/game-table-demo';
+import type { CardRef } from '../../core/cards';
 
 export function PileView({
   card,
   label,
-  target = false,
+  clickable = false,
+  disabled = false,
+  onClick,
 }: {
-  card: DemoCard;
+  card: CardRef | null;
   label: string;
-  target?: boolean;
+  clickable?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
 }) {
   return (
-    <div className={`gt-pile${target ? ' gt-pile--target' : ''}`}>
-      <CardView type={card.type} color={card.color} size="hand" compact num="" />
-      <div className="gt-pile__cap">{label}</div>
-    </div>
+    <button
+      type="button"
+      className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}`}
+      disabled={disabled || !clickable}
+      onClick={onClick}
+      aria-label={label}
+    >
+      {card ? (
+        <CardView type={card.type} color={card.color} size="hand" compact num="" />
+      ) : (
+        <span className="gt-pile__empty">空</span>
+      )}
+      <span className="gt-pile__cap">{label}</span>
+    </button>
   );
 }
 
-export function DeckPile({ count }: { count: number }) {
+export function DeckPile({
+  count,
+  clickable = false,
+  onClick,
+}: {
+  count: number;
+  clickable?: boolean;
+  onClick?: () => void;
+}) {
   return (
-    <div className="gt-pile gt-deck">
-      <div className="gt-deck__stack">
+    <button
+      type="button"
+      className={`gt-pile gt-deck${clickable ? ' gt-pile--clickable' : ''}`}
+      disabled={!clickable}
+      onClick={onClick}
+      aria-label="牌库"
+    >
+      <span className="gt-deck__stack">
         <CardView type="crab" color="deepBlue" size="hand" compact back />
-        <div className="gt-deck__count">{count}</div>
-      </div>
-      <div className="gt-pile__cap">牌库</div>
-    </div>
+        <span className="gt-deck__count">{count}</span>
+      </span>
+      <span className="gt-pile__cap">牌库</span>
+    </button>
   );
 }
