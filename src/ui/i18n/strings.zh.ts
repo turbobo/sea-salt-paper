@@ -12,6 +12,7 @@ export const UI = {
   lobbyNote: '联机功能将在 M3 开放，当前版本可先体验卡牌与主题',
   lobbyNoteTriggered: '房间功能 M3 上线，当前为视觉地基版本',
   devCardsLink: '卡牌展示',
+  tablePreview: '对局预览',
   backHome: '返回大厅',
   theme: '主题',
   themeHint: '预览为真实组件渲染，切换立即生效',
