@@ -94,6 +94,9 @@ export function Lobby() {
               <b>3</b>满 7 分宣言停手
             </span>
           </div>
+          <a className="lobby__rules" href="#/rules">
+            {UI.viewRules} →
+          </a>
         </section>
 
         <section className="fan" aria-hidden="true">
@@ -113,6 +116,7 @@ export function Lobby() {
       </main>
 
       <footer className="lobby__foot">
+        <a href="#/rules">{UI.rules}</a>
         <a href="#/table">{UI.tablePreview}</a>
         <a href="#/dev/cards">{UI.devCardsLink}</a>
       </footer>

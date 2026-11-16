@@ -5,6 +5,7 @@ import { CompassMark } from '../components/CompassMark';
 import { SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
 import { ActionBar } from '../components/ActionBar';
+import { RulesSheet } from '../components/RulesSheet';
 import { CARD_NAMES, UI } from '../i18n/strings.zh';
 import {
   DEMO_COLOR_BONUS,
@@ -36,6 +37,13 @@ function pairHintOf(selected: number[]): string {
 export function GameTable() {
   const [phase, setPhase] = useState<DemoPhase>('my-turn');
   const [selected, setSelected] = useState<number[]>([]);
+  const [rulesOpen, setRulesOpen] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('rules') === 'open';
+    } catch (error) {
+      return false;
+    }
+  });
   const [pileOne, pileTwo] = DEMO_PILES;
   const view = getPhaseView(phase);
   const turnId = seatTurnId(phase);
@@ -62,6 +70,15 @@ export function GameTable() {
           房间 <b>#482913</b> · 第 <b>2</b> 轮 · 牌库 <b>{DEMO_DECK_COUNT}</b>
         </div>
         <div className="gt-tools">
+          <button
+            type="button"
+            className="theme-switch__trigger"
+            aria-label={UI.rules}
+            title={UI.rules}
+            onClick={() => setRulesOpen(true)}
+          >
+            ?
+          </button>
           <ThemeSwitch />
         </div>
       </header>
@@ -164,6 +181,7 @@ export function GameTable() {
       </div>
 
       <CompassMark />
+      {rulesOpen && <RulesSheet onClose={() => setRulesOpen(false)} />}
     </div>
   );
 }
