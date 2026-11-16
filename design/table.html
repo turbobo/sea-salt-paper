@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 对局主界面</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #151a1d; color: #e9edf0;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .page { width: 1520px; padding: 44px 56px 60px; }
+  h1 { font-size: 30px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; }
+  .stage { display: flex; gap: 40px; margin-top: 32px; align-items: flex-start; }
+  .caption { font-size: 12px; color: #93a0a8; margin: 12px 0 0; line-height: 1.6; }
+  .caption b { color: #cfdde4; }
+
+  [data-skin="paper"] {
+    --bg: #ede8dc; --surface: #fbf7ec; --surface-2: #f3eddf;
+    --text: #1e2a32; --muted: #6b6455; --line: rgba(30,42,50,.12);
+    --accent: #2c5f8a; --accent-contrast: #fff; --warn: #d97941;
+    --card-border: rgba(30,42,50,.10); --card-shadow: 0 6px 14px rgba(46,38,22,.12);
+    --card-name: #1e2a32; --card-en: #8a8271;
+    --badge-bg: rgba(44,95,138,.07); --badge-text: #2c5f8a; --badge-border: rgba(44,95,138,.20);
+    --active-bg: rgba(217,121,65,.10); --active-line: rgba(217,121,65,.5);
+  }
+  [data-skin="deep"] {
+    --bg: #0b1b24; --surface: #122a36; --surface-2: #0e2029;
+    --text: #e8f1f5; --muted: #7e97a3; --line: rgba(120,180,205,.18);
+    --accent: #49a6c8; --accent-contrast: #0b1b24; --warn: #f08a50;
+    --card-border: rgba(120,180,205,.22); --card-shadow: 0 8px 18px rgba(0,0,0,.45);
+    --card-name: #f2f8fb; --card-en: #6e8792;
+    --badge-bg: transparent; --badge-text: #9bd7f0; --badge-border: #9bd7f0;
+    --active-bg: rgba(240,138,80,.14); --active-line: rgba(240,138,80,.6);
+  }
+
+  .card {
+    --w: 110px;
+    width: var(--w); height: calc(var(--w) * 1.4);
+    background: var(--surface); border: 1px solid var(--card-border);
+    border-radius: calc(var(--w) * .045); box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; overflow: hidden; position: relative; flex: 0 0 auto;
+  }
+  .card .tape {
+    height: calc(var(--w) * .088); background: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(var(--w) * .045);
+  }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tape-ink, #fff); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); color: var(--tape-ink, #fff); }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--card-name); padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  [data-skin="deep"] .card .art { color: var(--accent); }
+  .card .meta { text-align: center; }
+  .card .name { font-size: calc(var(--w) * .095); font-weight: 800; letter-spacing: 2px; color: var(--card-name); }
+  .card .en { font-size: calc(var(--w) * .042); color: var(--card-en); letter-spacing: 1.4px; }
+  .card .badge {
+    margin: calc(var(--w) * .03) auto calc(var(--w) * .05);
+    font-size: calc(var(--w) * .04); padding: calc(var(--w) * .01) calc(var(--w) * .045);
+    border: 1px solid var(--badge-border); border-radius: 999px;
+    background: var(--badge-bg); color: var(--badge-text); white-space: nowrap;
+  }
+  .card.back { background: #1d3a4a; border-color: var(--line); }
+  [data-skin="deep"] .card.back { background: #0e2029; }
+
+  /* 桌面对局 */
+  .game {
+    width: 940px; height: 600px; border-radius: 16px; overflow: hidden;
+    background: var(--bg); color: var(--text); position: relative;
+    border: 1px solid rgba(255,255,255,.08); box-shadow: 0 30px 60px rgba(0,0,0,.45);
+    display: flex; flex-direction: column;
+  }
+  .g-top {
+    height: 54px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted);
+  }
+  .g-top b { color: var(--text); letter-spacing: 1px; }
+  .g-top .right { display: flex; gap: 14px; align-items: center; }
+  .g-icon { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .g-main { flex: 1; display: flex; min-height: 0; }
+  .g-table { flex: 1; display: flex; flex-direction: column; padding: 14px 20px 12px; min-width: 0; }
+
+  .opps { display: flex; gap: 12px; }
+  .opp {
+    flex: 1; display: flex; gap: 10px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 10px; position: relative;
+  }
+  .opp--turn { border-color: var(--warn); background: var(--active-bg); }
+  .opp--shown { border-color: #c9a54e; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: 0 0 auto; }
+  .opp__info { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .opp__name { font-size: 11px; font-weight: 700; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .tag { font-size: 9px; padding: 1px 5px; border-radius: 999px; letter-spacing: .5px; }
+  .tag--turn { background: var(--warn); color: #fff; }
+  .tag--shown { background: #c9a54e; color: #2a2415; }
+  .opp__meta { font-size: 10px; color: var(--muted); margin-top: 3px; display: flex; gap: 6px; white-space: nowrap; }
+  .opp__cards { display: flex; gap: 2px; align-items: center; }
+  .opp__more { font-size: 10px; color: var(--muted); }
+  .opp__shown { display: flex; gap: 2px; }
+  .opp__shown .card { --w: 26px; }
+
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; position: relative; }
+  .table-row { display: flex; align-items: center; gap: 44px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap { font-size: 10px; color: var(--muted); margin-top: 6px; letter-spacing: .5px; }
+  .pile--target .card { outline: 3px solid var(--warn); outline-offset: 3px; }
+  .deck-stack { position: relative; }
+  .deck-count {
+    position: absolute; right: -10px; top: -8px; min-width: 26px; height: 20px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    font-size: 10px; display: flex; align-items: center; justify-content: center; padding: 0 6px;
+  }
+  .my-pairs { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .my-pairs .label { font-size: 10px; color: var(--muted); margin-right: 4px; }
+  .pair { display: flex; gap: 2px; }
+  .pair .card { --w: 34px; }
+
+  .g-bottom { border-top: 1px solid var(--line); padding: 10px 20px 14px; background: var(--surface-2); }
+  .action-line { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .turn-hint { font-size: 12px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .turn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .score-mini { font-size: 11px; color: var(--muted); }
+  .score-mini b { color: var(--text); font-size: 15px; margin: 0 2px; }
+  .score-mini .bonus { color: #c9a54e; }
+  .hand-row { display: flex; gap: 10px; align-items: flex-end; }
+  .hand-row .card { --w: 86px; }
+  .actions { margin-left: auto; display: flex; gap: 8px; align-self: center; }
+  .abtn { height: 40px; border-radius: 10px; padding: 0 16px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+  .abtn--primary { background: var(--accent); color: var(--accent-contrast); }
+  .abtn--ghost { border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+  .abtn--declare { background: var(--warn); color: #fff; }
+  .abtn--muted { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+
+  .g-log { width: 178px; border-left: 1px solid var(--line); background: var(--surface); padding: 12px 14px; font-size: 10px; color: var(--muted); }
+  .g-log h3 { margin: 0 0 10px; font-size: 10px; letter-spacing: 2px; color: var(--text); font-weight: 700; }
+  .log-item { padding: 6px 0; border-bottom: 1px dashed var(--line); line-height: 1.5; }
+  .log-item b { color: var(--text); font-weight: 600; }
+
+  /* 手机对局 */
+  .phone { width: 390px; height: 844px; border-radius: 38px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+  .phone .screen { width: 100%; height: 100%; border-radius: 29px; overflow: hidden; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+  .m-top { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  .m-top b { color: var(--text); letter-spacing: 1px; }
+  .m-opps { display: flex; gap: 8px; padding: 10px 14px 0; }
+  .m-opp { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; }
+  .m-opp--turn { border-color: var(--warn); background: var(--active-bg); }
+  .m-opp--shown { border-color: #c9a54e; }
+  .m-opp__top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; }
+  .m-opp__name { font-weight: 700; display: flex; gap: 5px; align-items: center; }
+  .m-opp__meta { font-size: 9px; color: var(--muted); margin-top: 3px; }
+  .m-opp__hand { display: flex; gap: 2px; margin-top: 5px; }
+  .m-opp__hand .card { --w: 15px; border-radius: 2px; }
+
+  .m-table { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 14px; position: relative; }
+  .m-pairs { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .m-pairs .label { font-size: 9px; color: var(--muted); }
+  .m-piles { display: flex; align-items: center; gap: 22px; }
+  .m-piles .card { --w: 76px; }
+  .m-piles .cap { font-size: 9px; color: var(--muted); margin-top: 5px; text-align: center; }
+  .m-count {
+    position: absolute; right: -8px; top: -7px; min-width: 22px; height: 17px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    font-size: 9px; display: flex; align-items: center; justify-content: center; padding: 0 5px;
+  }
+
+  .m-bottom { border-top: 1px solid var(--line); background: var(--surface-2); padding: 8px 14px 12px; }
+  .m-hint { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 8px; }
+  .m-hint .left { display: flex; align-items: center; gap: 6px; }
+  .m-hint .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+  .m-score { font-size: 10px; color: var(--muted); }
+  .m-score b { color: var(--text); font-size: 13px; }
+  .m-score .bonus { color: #c9a54e; }
+  .m-hand { display: flex; gap: 6px; justify-content: center; }
+  .m-hand .card { --w: 62px; }
+  .m-hand .card:nth-child(3) { outline: 3px solid var(--warn); outline-offset: 2px; }
+  .m-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .m-btnx { flex: 1; height: 40px; border-radius: 9px; font-size: 11px; font-weight: 700; letter-spacing: .5px; display: flex; align-items: center; justify-content: center; }
+  .m-btnx--primary { background: var(--accent); color: var(--accent-contrast); }
+  .m-btnx--ghost { border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+  .m-btnx--declare { background: var(--warn); color: #fff; flex: 0 0 88px; }
+
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .mark {
+    position: absolute; width: 20px; height: 20px; border-radius: 50%;
+    background: #e2703a; color: #fff; font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.3); z-index: 5;
+  }
+  .notes { width: 100%; margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+  .notes h2 { grid-column: 1 / -1; font-size: 14px; letter-spacing: 2px; margin: 0 0 6px; border-left: 4px solid #49a6c8; padding-left: 10px; }
+  .note { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.12); font-size: 12px; color: #b7c4cb; line-height: 1.6; }
+  .note b { flex: 0 0 20px; height: 20px; border-radius: 50%; background: #2a6076; color: #e8f1f5; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .note em { font-style: normal; color: #6fc3e0; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>对局主界面设计</h1>
+  <div class="sub">BGA 范式：对手在上、牌桌居中、手牌在下；我们增加「行动优先」提示条与摊牌状态可视化</div>
+
+  <div class="stage">
+    <div>
+      <div class="game" data-skin="paper">
+        <div class="g-top">
+          <div>房间 <b>#482913</b> · 第 <b>2</b> 轮 · 牌库 <b>23</b></div>
+          <div class="right">
+            <span>等待 3 人局</span>
+            <div class="g-icon">◐</div>
+            <div class="g-icon">☰</div>
+          </div>
+        </div>
+        <div class="g-main">
+          <div class="g-table">
+            <div class="opps" id="d-opps"></div>
+            <div class="center">
+              <div class="my-pairs" id="d-pairs"></div>
+              <div class="table-row" id="d-piles"></div>
+            </div>
+          </div>
+          <aside class="g-log">
+            <h3>最近动作</h3>
+            <div class="log-item"><b>你</b> 抽 2 选 1，保留「贝壳」</div>
+            <div class="log-item"><b>小美</b> 打出 鱼×2，抽了 1 张</div>
+            <div class="log-item"><b>阿福</b> 打出 螃蟹×2，翻看弃牌堆①</div>
+            <div class="log-item"><b>小美</b> 宣言 LAST CHANCE（已摊牌）</div>
+            <div class="log-item" style="border-bottom:0">第 2 轮开始</div>
+          </aside>
+        </div>
+        <div class="g-bottom">
+          <div class="action-line">
+            <div class="turn-hint"><span class="turn-dot"></span>你的回合 · 拿一张牌</div>
+            <div class="score-mini">卡牌分 <b>8</b> · <span class="bonus">颜色 +3</span>（仅 LAST CHANCE）</div>
+          </div>
+          <div class="hand-row" id="d-hand"></div>
+        </div>
+      </div>
+      <p class="caption"><b>桌面对局</b> · 对手区在上、日志在右；手牌旁常驻分数与行动按钮，7 分时宣言按钮高亮</p>
+    </div>
+
+    <div>
+      <div class="phone" data-skin="paper">
+        <div class="screen">
+          <div class="m-top">
+            <div>房间 <b>#482913</b> · 第 <b>2</b> 轮</div>
+            <div>☰</div>
+          </div>
+          <div class="m-opps" id="m-opps"></div>
+          <div class="m-table">
+            <div class="m-pairs" id="m-pairs"></div>
+            <div class="m-piles" id="m-piles"></div>
+          </div>
+          <div class="m-bottom">
+            <div class="m-hint">
+              <div class="left"><span class="dot"></span>你的回合 · 拿一张牌</div>
+              <div class="m-score">卡牌分 <b>8</b> · <span class="bonus">颜色 +3</span></div>
+            </div>
+            <div class="m-hand" id="m-hand"></div>
+            <div class="m-actions">
+              <div class="m-btnx m-btnx--primary">抽 2 选 1</div>
+              <div class="m-btnx m-btnx--ghost">取弃牌堆</div>
+              <div class="m-btnx m-btnx--declare">宣言</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>移动对局</b> · 首屏同时可见：对手、牌堆、手牌、分数与三个行动按钮</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>设计要点</h2>
+    <div class="note"><b>1</b><span><em>行动优先</em>：底部提示条直接写「你的回合 · 拿一张牌」，按钮随状态变化（抽 2 选 1 / 取弃牌堆 / 结束回合 / 宣言），玩家不需要记规则。</span></div>
+    <div class="note"><b>2</b><span><em>对手状态</em>：手牌只显示张数；当前回合玩家用珊瑚色描边；已摊牌玩家头像与手牌转为金色描边，并展示正面小卡。</span></div>
+    <div class="note"><b>3</b><span><em>中央牌桌</em>：两个弃牌堆分离且可点选；牌库用堆叠厚度 + 数字角标；螃蟹翻堆时目标堆描边高亮。</span></div>
+    <div class="note"><b>4</b><span><em>我的对子</em>：打出的对子留在牌桌上方的小卡区，仍计入分数，与规则一致。</span></div>
+    <div class="note"><b>5</b><span><em>分数面板</em>：主显卡牌分（7 分宣言门槛），颜色奖励用金色小字标注「仅 LAST CHANCE」，避免误算。</span></div>
+    <div class="note"><b>6</b><span><em>日志</em>：桌面右侧常驻、移动端收进菜单；只记录公开动作（对手私密翻牌不显示）。</span></div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  var card = function (type, color, w, extra) {
+    return cardHtml(type, Object.assign({ color: color, w: w, num: '' }, extra || {}));
+  };
+
+  /* 桌面：对手 */
+  document.getElementById('d-opps').innerHTML = [
+    { name: '阿福', score: 12, n: 4, cls: '', tag: '', shown: false },
+    { name: '小美', score: 9, n: 3, cls: 'opp--shown', tag: '已摊牌', shown: true },
+    { name: '大壮', score: 6, n: 5, cls: 'opp--turn', tag: '行动中', shown: false }
+  ].map(function (o) {
+    var shownCount = Math.min(o.n, 3);
+    var cards = o.shown
+      ? '<div class="opp__shown">' + card('fish', 'yellow', 26, { compact: true }) + card('crab', 'deepBlue', 26, { compact: true }) + '</div>'
+      : '<div class="opp__cards">' + new Array(shownCount).fill(card('crab', 'deepBlue', 24, { compact: true, back: true })).join('') +
+        (o.n > shownCount ? '<span class="opp__more">+' + (o.n - shownCount) + '</span>' : '') + '</div>';
+    var tag = o.tag ? '<span class="tag ' + (o.cls === 'opp--turn' ? 'tag--turn' : 'tag--shown') + '">' + o.tag + '</span>' : '';
+    return '<div class="opp ' + o.cls + '">' +
+      '<div class="avatar">' + o.name.charAt(0) + '</div>' +
+      '<div class="opp__info"><div class="opp__name">' + o.name + tag + '</div>' +
+      '<div class="opp__meta"><span>' + o.score + ' 分</span><span>' + (o.shown ? '已亮牌' : o.n + ' 张手牌') + '</span></div></div>' +
+      cards + '</div>';
+  }).join('');
+
+  /* 桌面：对子与牌堆 */
+  document.getElementById('d-pairs').innerHTML =
+    '<span class="label">我的对子</span>' +
+    '<span class="pair">' + card('crab', 'deepBlue', 34, { compact: true }) + card('crab', 'deepBlue', 34, { compact: true }) + '</span>' +
+    '<span class="pair">' + card('fish', 'yellow', 34, { compact: true }) + card('fish', 'yellow', 34, { compact: true }) + '</span>';
+
+  document.getElementById('d-piles').innerHTML =
+    '<div class="pile">' + cardHtml('shell', { color: 'lightOrange', w: 110, compact: true, num: '' }) + '<div class="cap">弃牌堆 ①</div></div>' +
+    '<div class="pile deck-stack">' + cardHtml('crab', { color: 'deepBlue', w: 110, back: true }) + '<div class="deck-count">23</div><div class="cap">牌库</div></div>' +
+    '<div class="pile pile--target">' + cardHtml('octopus', { color: 'purple', w: 110, compact: true, num: '' }) + '<div class="cap">弃牌堆 ② · 可点</div></div>';
+
+  /* 桌面：手牌 */
+  document.getElementById('d-hand').innerHTML =
+    card('shell', 'lightOrange', 86) + card('shell', 'lightOrange', 86) + card('mermaid', 'white', 86) +
+    card('fish', 'yellow', 86) + card('octopus', 'purple', 86) +
+    '<div class="actions">' +
+    '<div class="abtn abtn--ghost">取弃牌堆</div>' +
+    '<div class="abtn abtn--primary">抽 2 选 1</div>' +
+    '<div class="abtn abtn--declare">宣言 8 分</div>' +
+    '</div>';
+
+  /* 移动：对手 */
+  document.getElementById('m-opps').innerHTML = [
+    { name: '阿福', score: 12, n: 4, cls: '', shown: false },
+    { name: '小美', score: 9, n: 3, cls: 'm-opp--shown', tag: '已摊牌', shown: true }
+  ].map(function (o) {
+    var hand = o.shown
+      ? '<div class="m-opp__hand">' + card('fish', 'yellow', 15, { compact: true }) + card('crab', 'deepBlue', 15, { compact: true }) + '</div>'
+      : '<div class="m-opp__hand">' + new Array(o.n).fill(card('crab', 'deepBlue', 15, { compact: true, back: true })).join('') + '</div>';
+    var tag = o.tag ? '<span class="tag tag--shown">' + o.tag + '</span>' : '';
+    return '<div class="m-opp ' + o.cls + '">' +
+      '<div class="m-opp__top"><span class="m-opp__name">' + o.name + tag + '</span><span>' + o.score + '</span></div>' +
+      '<div class="m-opp__meta">' + (o.shown ? '已亮牌' : o.n + ' 张手牌') + '</div>' + hand + '</div>';
+  }).join('');
+
+  /* 移动：对子与牌堆 */
+  document.getElementById('m-pairs').innerHTML =
+    '<span class="label">我的对子</span>' +
+    card('crab', 'deepBlue', 30, { compact: true }) + card('crab', 'deepBlue', 30, { compact: true }) +
+    card('fish', 'yellow', 30, { compact: true }) + card('fish', 'yellow', 30, { compact: true });
+
+  document.getElementById('m-piles').innerHTML =
+    '<div>' + cardHtml('shell', { color: 'lightOrange', w: 76, compact: true, num: '' }) + '<div class="cap">弃牌堆 ①</div></div>' +
+    '<div style="position:relative">' + cardHtml('crab', { color: 'deepBlue', w: 76, back: true }) + '<div class="m-count">23</div><div class="cap">牌库</div></div>' +
+    '<div style="outline:3px solid var(--warn);outline-offset:3px;border-radius:5px">' + cardHtml('octopus', { color: 'purple', w: 76, compact: true, num: '' }) + '<div class="cap">弃牌堆 ② · 可点</div></div>';
+
+  /* 移动：手牌 */
+  document.getElementById('m-hand').innerHTML =
+    card('shell', 'lightOrange', 62) + card('shell', 'lightOrange', 62) +
+    cardHtml('mermaid', { color: 'white', w: 62, compact: true, num: '' }) +
+    card('fish', 'yellow', 62) + card('octopus', 'purple', 62);
+</script>
+</body>
+</html>

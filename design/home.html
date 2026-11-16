@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 首页设计</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #151a1d; color: #e9edf0;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  .page { width: 1520px; padding: 44px 56px 60px; }
+  h1 { font-size: 30px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; }
+  .stage { display: flex; gap: 40px; margin-top: 32px; align-items: flex-start; }
+  .caption { font-size: 12px; color: #93a0a8; margin: 12px 0 0; letter-spacing: .5px; }
+  .caption b { color: #cfdde4; }
+
+  /* 主题 token */
+  [data-skin="paper"] {
+    --bg: #ede8dc; --surface: #fbf7ec; --surface-2: #f3eddf;
+    --text: #1e2a32; --muted: #6b6455; --line: rgba(30,42,50,.12);
+    --accent: #2c5f8a; --accent-contrast: #fff;
+    --card-border: rgba(30,42,50,.10); --card-shadow: 0 8px 18px rgba(46,38,22,.12);
+    --card-name: #1e2a32; --card-en: #8a8271;
+    --badge-bg: rgba(44,95,138,.07); --badge-text: #2c5f8a; --badge-border: rgba(44,95,138,.20);
+  }
+  [data-skin="deep"] {
+    --bg: #0b1b24; --surface: #122a36; --surface-2: #0e2029;
+    --text: #e8f1f5; --muted: #7e97a3; --line: rgba(120,180,205,.18);
+    --accent: #49a6c8; --accent-contrast: #0b1b24;
+    --card-border: rgba(120,180,205,.22); --card-shadow: 0 10px 24px rgba(0,0,0,.45);
+    --card-name: #f2f8fb; --card-en: #6e8792;
+    --badge-bg: transparent; --badge-text: #9bd7f0; --badge-border: #9bd7f0;
+  }
+
+  .card {
+    --w: 150px;
+    width: var(--w); height: calc(var(--w) * 1.4);
+    background: var(--surface); border: 1px solid var(--card-border);
+    border-radius: calc(var(--w) * .045); box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; overflow: hidden; position: relative; flex: 0 0 auto;
+  }
+  .card .tape {
+    height: calc(var(--w) * .088); background: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(var(--w) * .045);
+  }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tape-ink, #fff); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); color: var(--tape-ink, #fff); }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--card-name); padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  [data-skin="deep"] .card .art { color: var(--accent); }
+  .card .meta { text-align: center; }
+  .card .name { font-size: calc(var(--w) * .095); font-weight: 800; letter-spacing: 2px; color: var(--card-name); }
+  .card .en { font-size: calc(var(--w) * .042); color: var(--card-en); letter-spacing: 1.4px; }
+  .card .badge {
+    margin: calc(var(--w) * .03) auto calc(var(--w) * .05);
+    font-size: calc(var(--w) * .04); padding: calc(var(--w) * .01) calc(var(--w) * .045);
+    border: 1px solid var(--badge-border); border-radius: 999px;
+    background: var(--badge-bg); color: var(--badge-text); white-space: nowrap;
+  }
+
+  /* 桌面 mock */
+  .desktop {
+    width: 940px; height: 580px; border-radius: 16px; overflow: hidden;
+    background: var(--bg); color: var(--text); position: relative;
+    border: 1px solid rgba(255,255,255,.08); box-shadow: 0 30px 60px rgba(0,0,0,.45);
+  }
+  .d-top { display: flex; align-items: center; justify-content: space-between; padding: 22px 32px 0; }
+  .d-brand { font-size: 17px; font-weight: 800; letter-spacing: 3px; }
+  .d-theme { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .d-main { display: flex; height: calc(100% - 86px); padding: 0 28px 26px; gap: 28px; }
+  .d-copy { width: 372px; display: flex; flex-direction: column; justify-content: center; }
+  .d-eyebrow { font-size: 12px; letter-spacing: 3px; color: var(--muted); margin-bottom: 10px; }
+  .d-title { font-size: 44px; font-weight: 800; letter-spacing: 8px; margin: 0; line-height: 1.15; }
+  .d-tag { font-size: 14px; color: var(--muted); letter-spacing: 1px; margin: 12px 0 0; line-height: 1.7; }
+  .chips { display: flex; gap: 8px; margin: 18px 0 22px; flex-wrap: wrap; }
+  .chip { font-size: 11px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--surface-2); letter-spacing: .5px; }
+  .d-field { height: 44px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 14px; display: flex; align-items: center; padding: 0 14px; }
+  .d-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .d-btn { height: 46px; border-radius: 11px; background: var(--accent); color: var(--accent-contrast); font-size: 14px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; justify-content: center; padding: 0 22px; }
+  .d-btn--ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .d-steps { display: flex; gap: 18px; margin-top: 26px; }
+  .d-step { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); }
+  .d-step b { width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .d-visual { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
+  .d-fan { position: relative; width: 100%; height: 100%; }
+            .d-glow { position: absolute; width: 420px; height: 300px; border-radius: 50%; background: radial-gradient(closest-side, rgba(44,95,138,.18), transparent); left: 60px; top: 140px; }
+
+  /* 手机 mock */
+  .phone { width: 390px; height: 844px; border-radius: 38px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+  .phone .screen { width: 100%; height: 100%; border-radius: 29px; overflow: hidden; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+  .m-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 0; }
+  .m-brand { font-size: 17px; font-weight: 800; letter-spacing: 2px; }
+  .m-hero { display: flex; justify-content: center; gap: 10px; padding: 36px 0 10px; }
+  .m-hero .card:nth-child(1) { transform: rotate(-8deg) translateY(8px); }
+  .m-hero .card:nth-child(2) { transform: translateY(-4px); }
+  .m-hero .card:nth-child(3) { transform: rotate(8deg) translateY(10px); }
+  .m-body { padding: 14px 20px 0; flex: 1; display: flex; flex-direction: column; }
+  .m-title { font-size: 28px; font-weight: 800; letter-spacing: 6px; margin: 8px 0 0; text-align: center; }
+  .m-tag { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 0; letter-spacing: .5px; line-height: 1.6; }
+  .m-chips { display: flex; gap: 6px; justify-content: center; margin: 12px 0 18px; }
+  .m-field { height: 44px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 14px; display: flex; align-items: center; padding: 0 14px; }
+  .m-btn { height: 46px; border-radius: 11px; background: var(--accent); color: var(--accent-contrast); font-size: 15px; font-weight: 700; letter-spacing: 2px; display: flex; align-items: center; justify-content: center; margin-top: 10px; }
+  .m-row { display: flex; gap: 8px; margin-top: 10px; }
+  .m-row .m-field { flex: 1; }
+  .m-btn--ghost { background: transparent; border: 1px solid var(--line); color: var(--text); padding: 0 16px; margin: 0; height: 44px; flex: 0 0 auto; }
+  .m-steps { display: flex; justify-content: space-between; margin: 22px 0 0; padding: 0 4px; }
+  .m-step { text-align: center; font-size: 10px; color: var(--muted); }
+  .m-step b { display: flex; width: 26px; height: 26px; margin: 0 auto 6px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--text); align-items: center; justify-content: center; font-size: 11px; }
+  .m-foot { text-align: center; font-size: 11px; color: var(--muted); padding: 14px 0 20px; }
+
+  .marks { position: absolute; inset: 0; pointer-events: none; }
+  .mark {
+    position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: #e2703a; color: #fff; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>首页设计 · 一屏开局</h1>
+  <div class="sub">BGA 式信息组织：一句话定位 + 人数/时长参数 + 主 CTA；差异是邀请制房间码与双皮肤</div>
+
+  <div class="stage">
+    <div>
+      <div class="desktop" data-skin="paper">
+        <div class="d-top">
+          <div class="d-brand">海盐折纸</div>
+          <div class="d-theme">◐</div>
+        </div>
+        <div class="d-main">
+          <div class="d-copy">
+            <div class="d-eyebrow">SEA SALT &amp; PAPER</div>
+            <h2 class="d-title">海盐折纸</h2>
+            <p class="d-tag">抽牌、组套、在最好的时机停手。<br/>一个房间码，和朋友开一局。</p>
+            <div class="chips">
+              <span class="chip">2–4 人</span>
+              <span class="chip">一局 3–8 分钟</span>
+              <span class="chip">房间码邀请</span>
+              <span class="chip">免安装</span>
+            </div>
+            <div class="d-field">昵称</div>
+            <div class="d-actions">
+              <div class="d-btn">创建房间</div>
+              <div class="d-field" style="flex:1">6 位房间码</div>
+              <div class="d-btn d-btn--ghost">加入</div>
+            </div>
+            <div class="d-steps">
+              <div class="d-step"><b>1</b>拿一张牌</div>
+              <div class="d-step"><b>2</b>凑对子触发效果</div>
+              <div class="d-step"><b>3</b>满 7 分宣言停手</div>
+            </div>
+          </div>
+          <div class="d-visual">
+            <div class="d-glow"></div>
+            <div class="d-fan" id="d-fan"></div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>桌面首页</b> · 左文案右卡牌；主 CTA 与房间码在同一视线内，无需滚动</p>
+    </div>
+
+    <div>
+      <div class="phone" data-skin="paper">
+        <div class="screen">
+          <div class="m-top">
+            <div class="m-brand">海盐折纸</div>
+            <div class="d-theme">◐</div>
+          </div>
+          <div class="m-hero" id="m-hero"></div>
+          <div class="m-body">
+            <h2 class="m-title">海盐折纸</h2>
+            <p class="m-tag">抽牌 · 组套 · 停手博弈</p>
+            <div class="m-chips">
+              <span class="chip">2–4 人</span>
+              <span class="chip">3–8 分钟</span>
+              <span class="chip">房间码</span>
+            </div>
+            <div class="m-field">给自己起个名字</div>
+            <div class="m-btn">创建房间</div>
+            <div class="m-row">
+              <div class="m-field">6 位数字</div>
+              <div class="m-btn m-btn--ghost">加入房间</div>
+            </div>
+            <div class="m-steps">
+              <div class="m-step"><b>1</b>拿牌</div>
+              <div class="m-step"><b>2</b>打对子</div>
+              <div class="m-step"><b>3</b>7 分宣言</div>
+            </div>
+            <div class="m-foot">卡牌展示 · 规则说明</div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>移动首页</b> · 单列、拇指区就位；首屏即可开局</p>
+    </div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  var fanDefs = [
+    { type: 'shell', color: 'lightOrange', num: '03/06', x: 0, y: 148, r: -11 },
+    { type: 'mermaid', color: 'white', num: '02/04', x: 88, y: 84, r: -2 },
+    { type: 'crab', color: 'deepBlue', num: '01/09', x: 184, y: 62, r: 7 },
+    { type: 'fish', color: 'yellow', num: '02/07', x: 282, y: 116, r: 16 }
+  ];
+  document.getElementById('d-fan').innerHTML = fanDefs.map(function (item) {
+    return '<div style="position:absolute;left:' + item.x + 'px;top:' + item.y + 'px;transform:rotate(' + item.r + 'deg)">' +
+      cardHtml(item.type, { color: item.color, w: 140, num: item.num }) + '</div>';
+  }).join('');
+
+  document.getElementById('m-hero').innerHTML =
+    cardHtml('shell', { color: 'lightOrange', w: 76, compact: true, num: '' }) +
+    cardHtml('mermaid', { color: 'white', w: 76, compact: true, num: '' }) +
+    cardHtml('crab', { color: 'deepBlue', w: 76, compact: true, num: '' });
+</script>
+</body>
+</html>
