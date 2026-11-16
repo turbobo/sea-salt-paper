@@ -6,18 +6,20 @@ export function PileView({
   label,
   clickable = false,
   disabled = false,
+  highlight = false,
   onClick,
 }: {
   card: CardRef | null;
   label: string;
   clickable?: boolean;
   disabled?: boolean;
+  highlight?: boolean;
   onClick?: () => void;
 }) {
   return (
     <button
       type="button"
-      className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}`}
+      className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={disabled || !clickable}
       onClick={onClick}
       aria-label={label}
@@ -35,16 +37,18 @@ export function PileView({
 export function DeckPile({
   count,
   clickable = false,
+  highlight = false,
   onClick,
 }: {
   count: number;
   clickable?: boolean;
+  highlight?: boolean;
   onClick?: () => void;
 }) {
   return (
     <button
       type="button"
-      className={`gt-pile gt-deck${clickable ? ' gt-pile--clickable' : ''}`}
+      className={`gt-pile gt-deck${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={!clickable}
       onClick={onClick}
       aria-label="牌库"

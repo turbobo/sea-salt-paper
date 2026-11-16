@@ -8,6 +8,7 @@ describe('game sessions', () => {
     const before = session.getView();
     expect(before.publicState.players).toHaveLength(3);
     expect(before.privateState.seat).toBe(0);
+    expect(session.requiresHandoff).toBe(true);
 
     let notified = 0;
     const unsubscribe = session.subscribe(() => {

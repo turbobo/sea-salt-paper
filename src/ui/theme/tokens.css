@@ -1360,6 +1360,13 @@
   transform: translateY(-4px);
 }
 
+.gt-pile--hint .card,
+.gt-pile--hint .gt-pile__empty {
+  outline: 2px dashed var(--gold);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .gt-deck__stack {
   display: block;
 }
@@ -1455,8 +1462,11 @@
 
 .gt-score {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  text-align: right;
 }
 
 .gt-score b {
@@ -1470,10 +1480,20 @@
   color: var(--text-muted);
 }
 
-.gt-score span {
+.gt-score__total {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text);
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+  white-space: nowrap;
+}
+
+.gt-score__color {
+  flex-basis: 100%;
   font-size: 9px;
-  color: var(--gold);
-  margin-left: 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .gt-hand {
@@ -1605,8 +1625,14 @@
 }
 
 .gt-hint {
-  font-size: 10px;
-  color: var(--text-muted);
+  max-width: 620px;
+  padding: 4px 9px;
+  border: 1px dashed var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .gt-actions {
@@ -2170,6 +2196,72 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
 }
 
+/* ---------- 本地热座交接 ---------- */
+
+.gt-handoff {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.gt-handoff__panel {
+  width: min(360px, 100%);
+  background: var(--paper-sheet);
+  color: #26333a;
+  border-radius: 4px;
+  padding: 26px 24px 24px;
+  text-align: center;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  --text: #26333a;
+  --text-muted: #6f6553;
+  --line: rgba(38, 51, 58, 0.16);
+}
+
+.gt-handoff__eyebrow {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #6f6553;
+}
+
+.gt-handoff__pin {
+  width: 56px;
+  height: 56px;
+  margin: 16px auto 10px;
+  border: 1px solid rgba(38, 51, 58, 0.22);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 24px;
+  color: #26333a;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.gt-handoff h2 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: #1f2c33;
+}
+
+.gt-handoff p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #6f6553;
+}
+
+.gt-handoff .paper-btn {
+  width: 100%;
+  margin-top: 18px;
+}
+
 /* ---------- 手牌放大预览 ---------- */
 
 .gt-preview {
@@ -2284,11 +2376,21 @@
 }
 
 .gt-back--button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 8px;
   border: 0;
   background: none;
-  padding: 0;
   font: inherit;
   cursor: pointer;
+}
+
+.gt-back--button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .lobby__links {

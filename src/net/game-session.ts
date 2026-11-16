@@ -9,6 +9,7 @@ export interface GameView {
 
 export interface GameSession {
   readonly isHost: boolean;
+  readonly requiresHandoff?: boolean;
   getView(): GameView;
   subscribe(listener: () => void): () => void;
   dispatch(action: Action): { error?: string };
@@ -37,6 +38,7 @@ export function createHotseatSession(names: string[]): GameSession {
 
   return {
     isHost: true,
+    requiresHandoff: true,
     getView: () => view,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);

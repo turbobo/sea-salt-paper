@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
 import { CompassMark } from '../components/CompassMark';
+import { HandoffOverlay } from '../components/HandoffOverlay';
 import { SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
 import { HandFan } from '../components/HandFan';
@@ -75,6 +76,22 @@ export function GameTable({
     }
   });
   const [error, setError] = useState('');
+  const requiresHandoff = session.requiresHandoff === true;
+  const [handoffSeat, setHandoffSeat] = useState<number | null>(
+    requiresHandoff ? viewSeat : null,
+  );
+  const handoffKeyRef = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (!requiresHandoff) {
+      return;
+    }
+    const key = `${publicState.round}:${viewSeat}`;
+    if (handoffKeyRef.current !== key) {
+      handoffKeyRef.current = key;
+      setHandoffSeat(viewSeat);
+    }
+  }, [requiresHandoff, publicState.round, viewSeat]);
 
   const myCards = privateState.hand;
   const myTable = me?.table ?? [];
@@ -138,16 +155,39 @@ export function GameTable({
     setDeclareOpen(false);
     setError('');
     session.restart?.();
+    handoffKeyRef.current = null;
+    if (requiresHandoff) {
+      setHandoffSeat(session.getView().privateState.seat);
+    }
+  };
+
+  const requestExit = () => {
+    const inRoom = Boolean(title?.includes('房间'));
+    const message =
+      inRoom && session.isHost
+        ? '你是房主，离开会结束房间。确定退出？'
+        : '退出当前对局？当前进度不会保留。';
+    if (!window.confirm(message)) {
+      return;
+    }
+    if (onExit) {
+      onExit();
+      return;
+    }
+    window.location.hash = '#/';
   };
 
   const hint = (() => {
     if (!isMyTurn) {
-      return `等待 ${currentPlayer?.name ?? '对手'} 操作`;
+      return `等待 ${currentPlayer?.name ?? '对手'} 操作 · 长按自己的牌可看详情`;
     }
     if (phase === 'turn-draw') {
-      return publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]
-        ? '点击牌库抽 2 选 1，或点击弃牌堆取顶牌'
-        : '没有牌可拿了，结束本回合';
+      if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
+        return myCards.length === 0
+          ? '先拿牌：点牌库抽 2 选 1，或点弃牌堆取顶牌'
+          : '点击牌库抽 2 选 1，或点击弃牌堆取顶牌';
+      }
+      return '没有牌可拿了，结束本回合';
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
@@ -192,7 +232,8 @@ export function GameTable({
         <button
           type="button"
           className="gt-back gt-back--button"
-          onClick={onExit ?? (() => { window.location.hash = '#/'; })}
+          aria-label="退出对局，返回大厅"
+          onClick={requestExit}
         >
           ← {UI.backHome}
         </button>
@@ -265,11 +306,13 @@ export function GameTable({
                 label="弃牌堆 · 壹"
                 clickable={canDraw}
                 disabled={pilesEmpty[0]}
+                highlight={canDraw && !pilesEmpty[0]}
                 onClick={() => dispatch({ kind: 'take-discard', pile: 0 })}
               />
               <DeckPile
                 count={publicState.deckCount}
                 clickable={canDraw && publicState.deckCount > 0}
+                highlight={canDraw && publicState.deckCount > 0}
                 onClick={() => dispatch({ kind: 'draw-deck' })}
               />
               <PileView
@@ -277,6 +320,7 @@ export function GameTable({
                 label="弃牌堆 · 贰"
                 clickable={canDraw}
                 disabled={pilesEmpty[1]}
+                highlight={canDraw && !pilesEmpty[1]}
                 onClick={() => dispatch({ kind: 'take-discard', pile: 1 })}
               />
             </div>
@@ -290,8 +334,11 @@ export function GameTable({
               </div>
               <div className="gt-score">
                 <b>{myScore.cardPoints}</b>
-                <small>卡牌分</small>
-                <span>颜色 +{myScore.colorBonus} · 仅 LAST CHANCE</span>
+                <small>本轮卡牌分</small>
+                <em className="gt-score__total">总分 {me?.score ?? 0}</em>
+                <span className="gt-score__color">
+                  颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
+                </span>
               </div>
             </div>
             <HandFan
@@ -320,7 +367,9 @@ export function GameTable({
               </div>
             )}
             <div className="gt-bottomline">
-              <div className="gt-hint">{myCards.length === 0 ? '暂无手牌' : hint}</div>
+              <div className="gt-hint" role="status">
+                {hint}
+              </div>
               <div className="gt-actions">
                 {isMyTurn && phase === 'turn-action' && (
                   <>
@@ -384,6 +433,13 @@ export function GameTable({
       </div>
 
       <CompassMark />
+
+      {requiresHandoff && handoffSeat !== null && (
+        <HandoffOverlay
+          name={publicState.players[handoffSeat]?.name ?? '下一位玩家'}
+          onReady={() => setHandoffSeat(null)}
+        />
+      )}
 
       {isMyTurn && phase === 'turn-choice' && privateState.drawnChoices && (
         <DrawChoiceSheet
