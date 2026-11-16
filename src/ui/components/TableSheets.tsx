@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import type { PublicPlayer, RoundResult } from '../../core/types';
+import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 function Sheet({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
@@ -26,41 +27,91 @@ export function DrawChoiceSheet({
   if (choices.length === 0) {
     return null;
   }
+  const keepCard = choices.find((card) => card.cardId === keepId) ?? choices[0] ?? null;
+  const discardCard = choices.find((card) => card.cardId !== keepCard?.cardId) ?? null;
   const emptyIndex =
     pilesEmpty[0] && !pilesEmpty[1] ? 0 : pilesEmpty[1] && !pilesEmpty[0] ? 1 : null;
 
   return (
     <Sheet>
-      <h3>抽到两张，保留一张</h3>
-      <p className="sheet-hint">
-        另一张弃到弃牌堆。
-        {emptyIndex !== null ? ' 有一个弃牌堆为空，必须弃到空堆。' : ''}
-      </p>
-      <div className="sheet-cards">
-        {choices.map((card) => (
-          <button
-            key={card.cardId}
-            type="button"
-            className={`sheet-card${keepId === card.cardId ? ' is-selected' : ''}`}
-            onClick={() => setKeepId(card.cardId)}
-          >
-            <CardView type={card.type} color={card.color} size="hand" num="" />
-          </button>
-        ))}
+      <div className="sheet-steprow">
+        <span className="sheet-step">第 1 步</span>
+        <span>选一张保留</span>
+        <span className="sheet-step sheet-step--next">第 2 步</span>
+        <span>另一张弃到牌堆</span>
       </div>
-      <div className="sheet-actions">
-        {[0, 1].map((pile) => (
-          <button
-            key={pile}
-            type="button"
-            className="paper-btn"
-            disabled={emptyIndex !== null && emptyIndex !== pile}
-            onClick={() => onChoose(keepId, pile as 0 | 1)}
-          >
-            弃到弃牌堆{['①', '②'][pile]}
-          </button>
-        ))}
+      <h3>保留哪一张？</h3>
+      <p className="sheet-hint">点按另一张可改选；带「保留」章的一张留下，另一张弃掉。</p>
+      <div className="sheet-cards sheet-cards--pick">
+        {choices.map((card) => {
+          const selected = card.cardId === keepCard?.cardId;
+          return (
+            <button
+              key={card.cardId}
+              type="button"
+              className={`sheet-card sheet-card--pick${selected ? ' is-keep' : ' is-discard'}`}
+              aria-pressed={selected}
+              onClick={() => setKeepId(card.cardId)}
+            >
+              <span className={`sheet-card__stamp${selected ? '' : ' sheet-card__stamp--discard'}`}>
+                {selected ? '保留' : '将弃掉'}
+              </span>
+              <CardView
+                type={card.type}
+                color={card.color}
+                size="hand"
+                compact
+                num=""
+                className="sheet-card__card"
+              />
+              <span className="sheet-card__meta">
+                <b>{CARD_NAMES[card.type]}</b>
+                <small>
+                  {COLOR_NAMES[card.color]} · {CARD_BADGES[card.type]}
+                </small>
+              </span>
+            </button>
+          );
+        })}
       </div>
+      <div className="sheet-divider">
+        <span>
+          把{discardCard ? `「${CARD_NAMES[discardCard.type]}」` : '另一张'}弃到
+        </span>
+      </div>
+      <div className="sheet-discard">
+        {[0, 1].map((pile) => {
+          const forced = emptyIndex === pile;
+          const disabled = emptyIndex !== null && emptyIndex !== pile;
+          return (
+            <button
+              key={pile}
+              type="button"
+              className={`sheet-discard__btn${forced ? ' is-empty' : ''}`}
+              disabled={disabled || !keepCard}
+              onClick={() => {
+                if (keepCard) {
+                  onChoose(keepCard.cardId, pile as 0 | 1);
+                }
+              }}
+            >
+              <span className="sheet-discard__label">弃牌堆 · {['壹', '贰'][pile]}</span>
+              <span className="sheet-discard__note">
+                {forced
+                  ? '空堆 · 必须弃这里'
+                  : disabled
+                    ? '有弃牌堆为空，本轮不可选'
+                    : '点此弃入'}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {emptyIndex !== null && (
+        <p className="sheet-hint sheet-hint--muted">
+          有一个弃牌堆为空，规则要求必须把另一张弃到空堆。
+        </p>
+      )}
     </Sheet>
   );
 }
