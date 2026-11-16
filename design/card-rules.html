@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 牌上玩法介绍方案</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --paper: #f8f2e3;
+    --ink: #26333a;
+    --muted: #5f594a;
+    --line: rgba(38,51,58,.2);
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #a3832f;
+    --pink: #b0607a;
+  }
+  body { margin: 0; background: #14181a; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 940px; padding: 40px 56px 56px; }
+  h1 { font-size: 28px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; line-height: 1.7; }
+  .stage { display: grid; grid-template-columns: repeat(2, 390px); gap: 34px 40px; margin-top: 28px; }
+  .item { width: 390px; }
+  .cap { margin-top: 12px; font-size: 12px; color: #93a0a8; line-height: 1.7; min-height: 90px; }
+  .cap b { color: #cfdde4; font-size: 14px; letter-spacing: 1px; }
+  .cap em { font-style: normal; color: #6fc3e0; }
+
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); position: relative; }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; color: var(--ink); font-size: 10px; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); }
+
+  .m-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 0; font-size: 9px; color: var(--muted); }
+  .m-tools { display: flex; gap: 7px; }
+  .m-tool { width: 32px; height: 32px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .m-seats { display: flex; gap: 8px; padding: 8px 14px 0; }
+  .m-seat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; box-shadow: 0 6px 14px rgba(60,45,20,.14); }
+  .m-seat__top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; }
+  .m-seat__state { font-size: 8px; color: var(--muted); margin-top: 1px; }
+  .m-seat__hand { display: flex; margin-top: 4px; }
+  .m-seat__hand .card { --w: 13px; margin-left: -5px; box-shadow: none; border-radius: 2px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 250px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .m-pairs { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+  .m-pairs .pair { display: flex; gap: 2px; }
+  .m-piles { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap2 { font-family: var(--serif); font-size: 8px; color: var(--muted); margin-top: 5px; }
+  .deck-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 15px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-family: var(--serif); font-size: 8px; display: flex; align-items: center; justify-content: center; z-index: 3; }
+
+  .m-status { position: absolute; left: 15px; right: 15px; bottom: 190px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9px; color: var(--muted); }
+  .m-status .turn { color: var(--ink); font-family: var(--serif); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .m-status .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-status .score b { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+  .m-hand { position: absolute; left: 0; right: 0; bottom: 112px; display: flex; justify-content: center; align-items: flex-end; min-height: 110px; }
+  .m-hand.big { justify-content: flex-start; padding-left: 14px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .m-hand .grp { display: flex; align-items: flex-end; }
+  .m-hand .grp + .grp { margin-left: 4px; }
+  .held { position: relative; flex: 0 0 auto; }
+  .m-hand .held + .held { margin-left: -18px; }
+  .m-hand.big .held + .held { margin-left: -12px; }
+  .m-hand .held:nth-child(odd) { transform: rotate(-2.5deg) translateY(4px); }
+  .m-hand .held:nth-child(even) { transform: rotate(2.5deg); }
+  .m-hand .held.sel .card { outline: 2.5px solid var(--seal); outline-offset: 2px; }
+  .m-hint { position: absolute; left: 14px; right: 14px; bottom: 18px; min-height: 26px; padding: 5px 9px; background: var(--paper); border: 1px dashed var(--line); border-radius: 3px; font-size: 9px; color: var(--ink); }
+
+  .card { width: var(--w); height: calc(var(--w) * 1.4); flex: 0 0 auto; background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 4px; box-shadow: 0 2px 3px rgba(60,45,20,.18), 0 10px 20px rgba(60,45,20,.2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--w) * .045); flex: 0 0 auto; }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tapeink); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); display: block; }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 2px; color: #223038; line-height: 1.15; }
+  .card .en { font-size: calc(var(--w) * .042); color: #8a7f6a; letter-spacing: 1.4px; margin-top: 1px; }
+  .card .badge { margin: calc(var(--w) * .025) auto calc(var(--w) * .045); font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .035); border: 1px solid rgba(47,95,110,.3); border-radius: 999px; background: rgba(47,95,110,.06); color: #2f5f6e; white-space: nowrap; }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+  .card .back-art { position: absolute; inset: 0; color: rgba(255,255,255,.15); }
+  .card .back-art svg { width: 100%; height: 100%; }
+  .card .back-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: calc(var(--w) * .075); letter-spacing: 2px; color: rgba(255,255,255,.55); }
+
+  /* 常驻玩法条 */
+  .rule-band {
+    position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 2;
+    padding: 2px 1px 2px; text-align: center; line-height: 1.08;
+    background: rgba(250, 246, 234, .96);
+    border: 1px solid rgba(60, 48, 28, .16);
+    border-radius: 2px;
+    box-shadow: 0 1px 2px rgba(60, 45, 20, .12);
+    color: #26333a;
+    overflow: hidden;
+  }
+  .rule-band b { display: block; font-family: var(--serif); font-size: max(6.2px, calc(var(--w) * .078)); letter-spacing: .5px; white-space: nowrap; }
+  .rule-band span { display: block; margin-top: 1px; font-size: max(5.8px, calc(var(--w) * .07)); color: #6f6553; white-space: nowrap; }
+  .rule-band.seal { border-color: rgba(184, 92, 62, .35); }
+  .rule-band.seal b { color: #9e472d; }
+  .rule-band.gold { border-color: rgba(163, 131, 47, .4); }
+  .rule-band.gold b { color: #7d621c; }
+  .rule-band.sea { border-color: rgba(47, 95, 110, .32); }
+  .rule-band.sea b { color: #2f5f6e; }
+  .rule-band.pink { border-color: rgba(176, 96, 122, .35); }
+  .rule-band.pink b { color: #98506a; }
+
+  /* 角标 + 选中气泡 */
+  .rule-corner {
+    position: absolute; right: -5px; bottom: -5px; z-index: 3;
+    min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 9px; color: #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,.2);
+  }
+  .rule-corner.seal { background: #b85c3e; }
+  .rule-corner.gold { background: #a3832f; }
+  .rule-corner.sea { background: #2f5f6e; }
+  .rule-corner.pink { background: #b0607a; }
+  .rule-bubble {
+    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    width: 176px; padding: 7px 8px; text-align: center;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
+    box-shadow: 0 10px 24px rgba(60,45,20,.24); z-index: 6;
+    font-family: var(--serif); font-size: 10px; line-height: 1.5; color: #26333a;
+  }
+  .rule-bubble b { display: block; font-size: 11px; letter-spacing: 1px; margin-bottom: 1px; }
+  .rule-bubble small { display: block; font-family: var(--sans); font-size: 8px; color: #6f6553; margin-top: 2px; }
+
+  .spec { margin-top: 40px; border-top: 1px solid #2a353b; padding-top: 26px; }
+  .spec h2 { font-family: var(--serif); font-size: 20px; letter-spacing: 2px; margin: 0 0 12px; }
+  .spec-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 26px; font-size: 12px; color: #b7c3ca; line-height: 1.7; }
+  .spec-row { padding: 9px 12px; background: #1b2226; border: 1px solid #2a353b; border-radius: 4px; }
+  .spec-row b { color: #e9edf0; display: block; margin-bottom: 2px; font-size: 12px; letter-spacing: 1px; }
+  .spec-row em { font-style: normal; color: #6fc3e0; }
+  .spec-note { margin-top: 14px; font-size: 12px; color: #93a0a8; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>对局牌面：把玩法放到牌上</h1>
+  <div class="sub">同一个卡面，三种信息密度；手牌 76px 是难点，以下均为 390×844 真实比例。</div>
+
+  <div class="stage">
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-a"></div></div>
+      <div class="cap"><b>现状 · 只有图形与颜色</b><br>手牌 76px 只有图标和色带；玩法要靠长按大卡或选中后的信息条，新玩家需要逐张试。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-b"></div></div>
+      <div class="cap"><b>方案 1 · 常驻玩法条（推荐）</b><br>每张牌底部加 2 行短玩法：<em>对子 +1 / 翻堆取牌</em>、<em>收集 / 2·4·6·8·10</em>、<em>每张船 / +1</em>。牌堆顶牌同样显示；完整规则仍可长按看大卡。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-c"></div></div>
+      <div class="cap"><b>方案 2 · 角标 + 选中展开</b><br>默认只在右下角显示分类角标（对/集/倍/色）；选中后在该牌上方弹出完整玩法。视觉最干净，但仍需要一次点击才能看到介绍。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-d"></div></div>
+      <div class="cap"><b>方案 3 · 大卡模式 96px</b><br>手牌放大到 96px，玩法条字号更清楚；代价是一屏只能看到约 4 张，需要横向滑动。适合更看重读牌的玩家。</div>
+    </div>
+  </div>
+
+  <section class="spec">
+    <h2>卡面信息层级与建议</h2>
+    <div class="spec-grid">
+      <div class="spec-row"><b>190px / 预览大卡</b>完整名称、英文、计分徽章；详情弹层另有完整规则。保持现状。</div>
+      <div class="spec-row"><b>92–112px / 抽牌二选一、我的牌</b>两行玩法条 + 牌名放在卡外，字号约 7–8px；这是最舒服的读牌尺寸。</div>
+      <div class="spec-row"><b>70–76px / 手牌与牌堆</b>两行短玩法条（6.2–6.8px）+ 分类色边框；名称不放到牌面，长按看大卡。</div>
+      <div class="spec-row"><b>26–46px / 桌面小牌</b>只保留分类角标；完整规则去「我的牌」抽屉或预览，不塞小字。</div>
+      <div class="spec-row"><b>颜色语义</b>对子=印章红、收集=金色、倍率=海蓝、美人鱼=粉色；让玩家扫一眼就知道这张牌属于哪类。</div>
+      <div class="spec-row"><b>可读性底线</b>短玩法条不做低于 6px 的字；若实机仍太小，直接切方案 3 的 96px，而不是继续缩字。</div>
+    </div>
+    <p class="spec-note">建议默认采用方案 1（常驻玩法条），保留“长按看完整规则”和选中信息条；手牌仍 76px、不改变出牌与排序逻辑。若你更在意字大、愿意横向滑动，则方案 3；方案 2 适合已经熟悉卡牌的老玩家。</p>
+  </section>
+</div>
+
+<script src="render.js"></script>
+<script>
+  const RULE = {
+    crab: { tag: '对', tone: 'seal', band: ['对子 +1', '翻堆取牌'], full: '对子 +1 · 可翻看弃牌堆并取 1 张' },
+    boat: { tag: '对', tone: 'seal', band: ['对子 +1', '额外回合'], full: '对子 +1 · 立即获得一个额外回合' },
+    fish: { tag: '对', tone: 'seal', band: ['对子 +1', '抽 1 张'], full: '对子 +1 · 从牌库抽 1 张' },
+    shark: { tag: '对', tone: 'seal', band: ['对子 +1', '偷 1 张'], full: '与游泳者成对：+1 分并偷 1 张手牌' },
+    swimmer: { tag: '对', tone: 'seal', band: ['对子 +1', '偷 1 张'], full: '与鲨鱼成对：+1 分并偷 1 张手牌' },
+    shell: { tag: '集', tone: 'gold', band: ['收集', '2·4·6·8·10'], full: '收集 2/3/4/5/6 张 = 2/4/6/8/10 分' },
+    octopus: { tag: '集', tone: 'gold', band: ['收集', '3·6·9·12'], full: '收集 2/3/4/5 张 = 3/6/9/12 分' },
+    penguin: { tag: '集', tone: 'gold', band: ['收集', '1·3·5'], full: '收集 1/2/3 张 = 1/3/5 分' },
+    sailor: { tag: '集', tone: 'gold', band: ['收集', '2 张 5 分'], full: '收集 2 张 = 5 分' },
+    mermaid: { tag: '色', tone: 'pink', band: ['颜色计分', '4 张即胜'], full: '按最多颜色计分；4 张美人鱼直接获胜' },
+    lighthouse: { tag: '倍', tone: 'sea', band: ['每张船', '+1'], full: '每张船 +1 分' },
+    shoal: { tag: '倍', tone: 'sea', band: ['每张鱼', '+1'], full: '每张鱼 +1 分' },
+    colony: { tag: '倍', tone: 'sea', band: ['每张企鹅', '+2'], full: '每张企鹅 +2 分' },
+    captain: { tag: '倍', tone: 'sea', band: ['每张水手', '+3'], full: '每张水手 +3 分' }
+  };
+
+  function card(type, color, w) {
+    return cardHtml(type, { color: color, w: w, num: '', compact: true });
+  }
+  function held(type, color, w, mode, selected) {
+    const rule = RULE[type];
+    let extra = '';
+    if (mode === 'band') {
+      extra = '<div class="rule-band ' + rule.tone + '"><b>' + rule.band[0] + '</b><span>' + rule.band[1] + '</span></div>';
+    } else if (mode === 'corner') {
+      extra = '<span class="rule-corner ' + rule.tone + '">' + rule.tag + '</span>';
+    }
+    if (mode === 'bubble' && selected) {
+      extra += '<div class="rule-bubble"><b>' + rule.band[0] + ' · ' + rule.band[1] + '</b><small>' + rule.full + '</small></div>';
+    }
+    return '<div class="held' + (selected ? ' sel' : '') + '" style="--w:' + w + 'px">' + card(type, color, w) + extra + '</div>';
+  }
+  function hand(items, mode, selected, big) {
+    return '<div class="m-hand' + (big ? ' big' : '') + '">' + items.map(function (item, index) {
+      return held(item[0], item[1], big ? 96 : 76, mode, index === selected);
+    }).join('') + '</div>';
+  }
+  function pile(type, color, w, label, mode, count) {
+    return '<div class="pile">' + held(type, color, w, mode, false) + (count !== undefined ? '<div class="deck-count">' + count + '</div>' : '') + '<div class="cap2">' + label + '</div></div>';
+  }
+  function build(root, options) {
+    const seats =
+      '<div class="m-seat"><div class="m-seat__top"><span>阿福</span><span>0 分</span></div><div class="m-seat__state">6 张手牌</div><div class="m-seat__hand">' + card('shell', 'lightOrange', 13) + card('crab', 'deepBlue', 13) + '</div></div>' +
+      '<div class="m-seat"><div class="m-seat__top"><span>小美</span><span>0 分</span></div><div class="m-seat__state">6 张手牌</div><div class="m-seat__hand">' + card('fish', 'yellow', 13) + card('octopus', 'purple', 13) + '</div></div>';
+    const items = [
+      ['boat', 'deepBlue'],
+      ['crab', 'lightBlue'],
+      ['shell', 'lightOrange'],
+      ['mermaid', 'white'],
+      ['lighthouse', 'yellow']
+    ];
+    root.innerHTML =
+      '<div class="m-top"><div>公网 · 房间 482 913 · 第 1 轮</div><div class="m-tools"><span class="m-tool">牌</span><span class="m-tool">?</span><span class="m-tool">◐</span></div></div>' +
+      '<div class="m-seats">' + seats + '</div>' +
+      '<div class="m-center"><div class="m-pairs"><span>我的对子</span><span class="pair">' + card('crab', 'deepBlue', 24) + card('crab', 'lightBlue', 24) + '</span></div>' +
+        '<div class="m-piles">' +
+          pile('shell', 'lightOrange', options.pileWidth, '弃牌堆 · 壹', options.pileMode) +
+          pile('crab', 'deepBlue', options.pileWidth, '牌库', 'none', 34) +
+          pile('octopus', 'purple', options.pileWidth, '弃牌堆 · 贰', options.pileMode) +
+        '</div></div>' +
+      '<div class="m-status"><div class="turn"><i></i>你的回合</div><div class="score"><b>6</b> 本轮 · 总分 0</div></div>' +
+      hand(items, options.handMode, options.selected, options.bigHand) +
+      '<div class="m-hint">' + (options.hint || '点击手牌选择两张，凑对子 · 长按看详情') + '</div>';
+    // deck 用背面
+    const deckSlot = root.querySelectorAll('.pile')[1];
+    if (deckSlot) deckSlot.querySelector('.held').innerHTML = cardHtml('crab', { color: 'deepBlue', w: options.pileWidth, num: '', compact: true, back: true });
+  }
+
+  build(document.getElementById('p-a'), { handMode: 'none', pileMode: 'none', pileWidth: 70, selected: -1 });
+  build(document.getElementById('p-b'), { handMode: 'band', pileMode: 'band', pileWidth: 70, selected: 0 });
+  build(document.getElementById('p-c'), { handMode: 'corner', pileMode: 'none', pileWidth: 70, selected: 0 });
+  build(document.getElementById('p-d'), { handMode: 'band', pileMode: 'band', pileWidth: 84, selected: 0, bigHand: true });
+  // 方案 C 选中气泡
+  const bubble = document.querySelector('#p-c .held.sel');
+  if (bubble) bubble.insertAdjacentHTML('beforeend', '<div class="rule-bubble"><b>对子 +1 · 额外回合</b><small>两张船组成一对，获得额外回合</small></div>');
+</script>
+</body>
+</html>
