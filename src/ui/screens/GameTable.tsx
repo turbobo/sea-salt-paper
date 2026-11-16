@@ -26,6 +26,7 @@ import { duoPartners, findDuo } from '../duo-hints';
 import { toUserError } from '../error-copy';
 import { formatPrivateEffect } from '../effect-copy';
 import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
+import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -68,6 +69,9 @@ export function GameTable({
   const { publicState, privateState } = useGameView(session);
   const viewSeat = privateState.seat;
   const me = publicState.players[viewSeat];
+  const playerCount = publicState.players.length;
+  const goal = getGoalProgress(me?.score ?? 0, playerCount);
+  const targetScore = goal.target;
   const currentPlayer = publicState.players[publicState.currentSeat];
   const isMyTurn = publicState.currentSeat === viewSeat;
   const phase = publicState.phase;
@@ -293,14 +297,16 @@ export function GameTable({
     if (phase === 'turn-draw') {
       if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
         return myCards.length === 0
-          ? '先拿牌：点牌库抽 2 选 1，或点弃牌堆取顶牌'
+          ? '先拿牌：点牌库抽 2 选 1，或点弃牌堆取顶牌 · 手牌结算也计分'
           : '点击牌库抽 2 选 1，或点击弃牌堆取顶牌';
       }
       return '没有牌可拿了，结束本回合';
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
-        return duo ? `可以打出这组对子 · ${DUO_LABELS[duo]}` : '这两张不能配对';
+        return duo
+          ? `可以打出这组对子 · ${DUO_LABELS[duo]} · 放桌面仍计分`
+          : '这两张不能配对';
       }
       if (selected.length === 1 && firstSelected) {
         const partners = duoPartners(firstSelected, myCards);
@@ -314,7 +320,7 @@ export function GameTable({
           availableDuo.kind === 'shark-swimmer'
             ? '鲨鱼 + 游泳者'
             : CARD_NAMES[availableDuo.cards[0].type];
-        return `你有可打的对子「${name}」· 点两张同名牌即可打出`;
+        return `你有可打的对子「${name}」· 打出后放「我的对子」，仍计分`;
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';
@@ -354,6 +360,9 @@ export function GameTable({
 
   const hintTag =
     !isMyTurn && phase !== 'round-end' && phase !== 'game-over' ? '等待' : phaseLabel;
+  const nextStarterName = publicState.roundResult
+    ? getNextStarterName(publicState.players, publicState.roundResult.enderSeat)
+    : '';
 
   return (
     <div className="game-table desk-scene">
@@ -367,8 +376,8 @@ export function GameTable({
           ← {UI.backHome}
         </button>
         <div className="gt-room">
-          {title ?? '本地试玩'} · 第 <b>{publicState.round}</b> 轮 · 牌库{' '}
-          <b>{publicState.deckCount}</b> · {publicState.players.length} 人
+          {title ?? '本地试玩'} · 第 <b>{publicState.round}</b> 轮 · 目标{' '}
+          <b>{targetScore}</b> 分 · 牌库 <b>{publicState.deckCount}</b> · {playerCount} 人
         </div>
         <div className="gt-tools">
           {session.restart && (
@@ -446,11 +455,18 @@ export function GameTable({
           </div>
 
           <div className="gt-center">
-            {myTable.length > 0 && (
-              <div className="gt-pairs">
+            <div
+              className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
+              role="group"
+              aria-label={`我的对子${myTable.length > 0 ? `，${Math.ceil(myTable.length / 2)} 组` : '，还没有牌'}；打出的牌放这里，仍然计分`}
+            >
+              <div className="gt-pairs__head">
                 <span className="gt-pairs__label">
-                  我的对子 · {Math.ceil(myTable.length / 2)} 组
+                  我的对子{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
                 </span>
+                <span className="gt-pairs__note">打出的牌放这里 · 仍计分</span>
+              </div>
+              {myTable.length > 0 && (
                 <div className="gt-pairs__list">
                   {chunk(myTable, 2).map((pair, index) => (
                     <span className="gt-pair" key={index}>
@@ -475,8 +491,8 @@ export function GameTable({
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
             <div className="gt-piles">
               <PileView
                 card={publicState.discards[0]}
@@ -521,7 +537,9 @@ export function GameTable({
                 <div className="gt-score">
                   <b>{myScore.cardPoints}</b>
                   <small>本轮卡牌分</small>
-                  <em className="gt-score__total">总分 {me?.score ?? 0}</em>
+                  <em className="gt-score__total">
+                    总分 {me?.score ?? 0}/{targetScore}
+                  </em>
                   <span className="gt-score__color">
                     颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
                   </span>
@@ -623,6 +641,9 @@ export function GameTable({
             <b>当前</b> {currentPlayer?.name ?? ''}
           </div>
           <div className="gt-journal__item">
+            <b>目标</b> {targetScore} 分 · 你 {me?.score ?? 0}/{targetScore}
+          </div>
+          <div className="gt-journal__item">
             <b>牌库</b> {publicState.deckCount} 张
           </div>
           <div className="gt-journal__item">
@@ -672,6 +693,10 @@ export function GameTable({
         <RoundResultSheet
           result={publicState.roundResult}
           declarerSeat={publicState.declared?.seat ?? null}
+          target={targetScore}
+          playerCount={playerCount}
+          nextStarterName={nextStarterName}
+          viewSeat={viewSeat}
           onNext={() => dispatch({ kind: 'next-round' })}
         />
       )}
@@ -681,6 +706,8 @@ export function GameTable({
             publicState.players.find((player) => player.seat === publicState.winnerSeat) ?? null
           }
           players={publicState.players}
+          target={targetScore}
+          playerCount={playerCount}
           onRestart={restart}
         />
       )}
@@ -691,6 +718,7 @@ export function GameTable({
           deckCount={publicState.deckCount}
           roundPoints={myScore.cardPoints}
           totalScore={me?.score ?? 0}
+          targetScore={targetScore}
           onPreview={setPreviewCardId}
           onClose={() => setMyCardsOpen(false)}
         />

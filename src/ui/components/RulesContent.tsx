@@ -85,6 +85,36 @@ export function RulesContent() {
       </section>
 
       <section className="rules-section">
+        <h2>牌会去哪里</h2>
+        <p>手牌和桌面的牌都计分；区别是是否公开、是否触发效果。</p>
+        <div className="rule-zones">
+          <div className="rule-zone is-deck">
+            <b>牌库</b>
+            <span>背面朝下，只显示剩余张数；抽 2 张选 1 张。</span>
+            <em>隐藏</em>
+          </div>
+          <div className="rule-zone is-discard">
+            <b>两个弃牌堆</b>
+            <span>只公开顶牌；取顶牌入手，或把另一张弃到这里。</span>
+            <em>公开顶牌</em>
+          </div>
+          <div className="rule-zone is-hand">
+            <b>手牌</b>
+            <span>只有你能看；收集、倍率、美人鱼都留在这里，结算计分。</span>
+            <em>隐藏 · 计分</em>
+          </div>
+          <div className="rule-zone is-table">
+            <b>我的对子</b>
+            <span>打出的对子放到自己面前；公开，仍然计分。</span>
+            <em>公开 · 计分</em>
+          </div>
+        </div>
+        <p className="rule-zone__flow">
+          手牌 → 打出对子 → 我的对子；抽牌/弃牌 → 弃牌堆。
+        </p>
+      </section>
+
+      <section className="rules-section">
         <h2>四种对子</h2>
         <div className="rule-duos">
           <div className="rule-duo">
@@ -267,12 +297,49 @@ export function RulesContent() {
       </section>
 
       <section className="rules-section">
-        <h2>四个容易记错的点</h2>
+        <h2>多轮与终局</h2>
+        <div className="rule-loop">
+          <div className="rule-loop__step">
+            <span>1</span>
+            <b>每回合</b>
+            <p>拿牌 → 可选打对子 → 结束，手牌和桌面一起攒卡牌分。</p>
+          </div>
+          <div className="rule-loop__step">
+            <span>2</span>
+            <b>宣言</b>
+            <p>卡牌分达到 7 分，可选 STOP 或 LAST CHANCE。</p>
+          </div>
+          <div className="rule-loop__step">
+            <span>3</span>
+            <b>结算累计</b>
+            <p>本轮得分加到总分；下一轮由上一轮结束者左手先手。</p>
+          </div>
+          <div className="rule-loop__step is-end">
+            <span>4</span>
+            <b>终局</b>
+            <p>本轮结束后有人达到目标分，或任何时刻集齐 4 张美人鱼。</p>
+          </div>
+        </div>
+        <p className="rule-loop__note">
+          目标分按人数：2 人 40 分、3 人 35 分、4 人 30 分。最高分相同则比较最后一轮得分。
+        </p>
+      </section>
+
+      <section className="rules-section">
+        <h2>规则速查 · 容易记错</h2>
         <ul className="rules-tips">
           <li>7 分门槛只算卡牌分，不含颜色奖励。</li>
           <li>STOP 没有颜色奖励；只有 LAST CHANCE 才涉及颜色奖励。</li>
-          <li>对子不打出也计分，打出去只是为了触发效果。</li>
+          <li>对子不打出也计分，打出去只是为了触发效果并公开。</li>
+          <li>打出的对子放在自己面前，仍然计分，不进弃牌堆。</li>
+          <li>倍增卡不算对应的收集类型（灯塔不算船、鱼群不算鱼……）。</li>
           <li>牌库耗尽时本轮立即结束，所有人不计分。</li>
+          <li>弃牌堆只能看顶牌；只有螃蟹对子可以翻看整堆。</li>
+          <li>一回合可打多组对子；船对可叠加额外回合。</li>
+          <li>每轮结束所有牌洗回；上一轮结束者的左手玩家先手。</li>
+          <li>开局没有手牌，首回合直接拿牌。</li>
+          <li>美人鱼算白色；任何时刻集齐 4 张美人鱼立即获胜。</li>
+          <li>最高分相同，比较最后一轮得分，高者胜。</li>
         </ul>
       </section>
     </div>

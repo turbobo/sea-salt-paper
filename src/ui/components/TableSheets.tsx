@@ -350,14 +350,26 @@ const REASON_LABEL: Record<RoundResult['reason'], string> = {
 export function RoundResultSheet({
   result,
   declarerSeat,
+  target,
+  playerCount,
+  nextStarterName,
+  viewSeat,
   onNext,
 }: {
   result: RoundResult;
   declarerSeat: number | null;
+  target: number;
+  playerCount: number;
+  nextStarterName: string;
+  viewSeat: number;
   onNext: () => void;
 }) {
   const [openSeat, setOpenSeat] = useState<number | null>(null);
   const declarer = result.entries.find((entry) => entry.seat === declarerSeat);
+  const localEntry = result.entries.find((entry) => entry.seat === viewSeat);
+  const localScore = localEntry?.scoreAfter ?? 0;
+  const remaining = Math.max(0, target - localScore);
+  const colorAwarded = result.reason === 'last-chance';
   const maxOther = result.entries
     .filter((entry) => entry.seat !== declarerSeat)
     .reduce((best, entry) => Math.max(best, entry.cardPoints), 0);
@@ -374,6 +386,12 @@ export function RoundResultSheet({
             : ' · 宣言者输'
           : ''}
       </p>
+      {result.reason === 'stop' && (
+        <p className="sheet-hint sheet-hint--muted">STOP 只计卡牌分，颜色奖励本轮不发。</p>
+      )}
+      {result.reason === 'deck-empty' && (
+        <p className="sheet-hint sheet-hint--muted">牌库耗尽，本轮所有人不计分。</p>
+      )}
       <table className="sheet-table">
         <thead>
           <tr>
@@ -408,7 +426,7 @@ export function RoundResultSheet({
                     </span>
                   </td>
                   <td>{entry.cardPoints}</td>
-                  <td>{entry.colorBonus}</td>
+                  <td>{colorAwarded ? entry.colorBonus : '—'}</td>
                   <td>
                     <b>{entry.total}</b>
                   </td>
@@ -431,8 +449,9 @@ export function RoundResultSheet({
                           美人鱼 <b>+{entry.breakdown.mermaids}</b>
                         </span>
                         <span>
-                          颜色奖励 <b>+{entry.breakdown.colorBonus}</b>
-                          <small>（仅 LAST CHANCE 生效）</small>
+                          颜色奖励{' '}
+                          <b>{colorAwarded ? `+${entry.breakdown.colorBonus}` : '—'}</b>
+                          <small>{colorAwarded ? '（仅 LAST CHANCE 生效）' : '（本轮不发）'}</small>
                         </span>
                       </div>
                     </td>
@@ -443,6 +462,29 @@ export function RoundResultSheet({
           })}
         </tbody>
       </table>
+      <div className="sheet-round-goal">
+        <div className="sheet-round-goal__head">
+          <b>目标 {target} 分</b>
+          <span>
+            {playerCount} 人局 · 本轮结束后达标即终局
+          </span>
+        </div>
+        <div className="sheet-round-goal__line">
+          你：总分 <b>{localScore}/{target}</b>
+          {localScore >= target ? ' · 已达标' : ` · 还差 ${remaining} 分`}
+        </div>
+        {result.reason === 'deck-empty' && (
+          <div className="sheet-round-goal__line is-muted">
+            牌库耗尽，本轮所有人不计分，总分不变。
+          </div>
+        )}
+        <div className="sheet-round-goal__line is-muted">
+          下一轮先手：{nextStarterName || '—'}（上一轮结束者左手）
+        </div>
+        <div className="sheet-round-goal__note">
+          4 张美人鱼立即获胜；平局比较最后一轮得分。
+        </div>
+      </div>
       <button type="button" className="paper-btn" onClick={onNext}>
         下一轮
       </button>
@@ -453,17 +495,23 @@ export function RoundResultSheet({
 export function GameOverSheet({
   winner,
   players,
+  target,
+  playerCount,
   onRestart,
 }: {
   winner: PublicPlayer | null;
   players: PublicPlayer[];
+  target: number;
+  playerCount: number;
   onRestart: () => void;
 }) {
   const ranked = [...players].sort((left, right) => right.score - left.score);
   return (
     <Sheet>
       <h3>{winner ? `${winner.name} 获胜` : '游戏结束'}</h3>
-      <p className="sheet-hint">最终总分</p>
+      <p className="sheet-hint">
+        最终总分 · {playerCount} 人局目标 {target} 分
+      </p>
       <ol className="sheet-ranking">
         {ranked.map((player) => (
           <li key={player.seat}>
@@ -472,6 +520,9 @@ export function GameOverSheet({
           </li>
         ))}
       </ol>
+      <p className="sheet-end-note">
+        终局条件：达到目标分，或集齐 4 张美人鱼；平局比较最后一轮得分。
+      </p>
       <button type="button" className="paper-btn" onClick={onRestart}>
         再来一局
       </button>

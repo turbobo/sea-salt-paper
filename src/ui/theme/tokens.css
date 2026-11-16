@@ -1464,6 +1464,14 @@
   max-width: 100%;
 }
 
+.gt-pairs__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
 .gt-pairs__list {
   display: flex;
   flex-wrap: wrap;
@@ -1477,6 +1485,19 @@
   font-size: 10.5px;
   color: var(--text-muted);
   letter-spacing: 2px;
+}
+
+.gt-pairs__note {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  letter-spacing: 0.4px;
+}
+
+.gt-pairs--empty {
+  padding: 6px 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 
 .gt-pair {
@@ -1714,6 +1735,7 @@
   border-left: 1px solid var(--line);
   padding-left: 8px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .gt-score__color {
@@ -2105,6 +2127,10 @@
 
   .gt-pairs__label {
     font-size: 9px;
+  }
+
+  .gt-pairs__note {
+    font-size: 8.5px;
   }
 
   .gt-pair .card {
@@ -2682,11 +2708,31 @@
   color: #6f6553;
 }
 
+.my-cards__guide {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(184, 92, 62, 0.24);
+  border-left-width: 2px;
+  border-radius: 3px;
+  background: rgba(184, 92, 62, 0.06);
+  font-size: 9px;
+  color: #6f6553;
+  line-height: 1.6;
+}
+
+.my-cards__guide b {
+  color: #9e472d;
+  font-size: 11px;
+}
+
 .my-cards__deck {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 10px 0 12px;
+  margin: 8px 0 12px;
   padding: 8px 10px;
   border: 1px dashed rgba(47, 95, 110, 0.3);
   border-radius: 4px;
@@ -2931,6 +2977,61 @@
 
 .sheet-ranking b {
   color: #a3832f;
+}
+
+.sheet-round-goal {
+  margin: 2px 0 14px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(47, 95, 110, 0.35);
+  border-radius: 4px;
+  background: rgba(47, 95, 110, 0.06);
+}
+
+.sheet-round-goal__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-bottom: 5px;
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.sheet-round-goal__head b {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: #2f5f6e;
+  letter-spacing: 1px;
+}
+
+.sheet-round-goal__line {
+  font-size: 11px;
+  line-height: 1.7;
+  color: #4c4638;
+}
+
+.sheet-round-goal__line b {
+  font-family: var(--serif);
+  color: #1f2c33;
+}
+
+.sheet-round-goal__line.is-muted {
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.sheet-round-goal__note {
+  margin-top: 3px;
+  font-size: 9px;
+  color: #6f6553;
+}
+
+.sheet-end-note {
+  margin: 0 0 14px;
+  font-size: 10px;
+  line-height: 1.7;
+  color: #6f6553;
 }
 
 .gt-toast {

@@ -41,6 +41,7 @@ export function MyCardsSheet({
   deckCount,
   roundPoints,
   totalScore,
+  targetScore,
   onPreview,
   onClose,
 }: {
@@ -49,6 +50,7 @@ export function MyCardsSheet({
   deckCount: number;
   roundPoints: number;
   totalScore: number;
+  targetScore: number;
   onPreview: (cardId: string) => void;
   onClose: () => void;
 }) {
@@ -91,7 +93,13 @@ export function MyCardsSheet({
         <div className="my-cards__head">
           <h3>我的牌</h3>
           <span>
-            本轮 {roundPoints} 分 · 总分 {totalScore}
+            本轮 {roundPoints} 分 · 总分 {totalScore}/{targetScore}
+          </span>
+        </div>
+        <div className="my-cards__guide">
+          <b>手牌和桌面都计分</b>
+          <span>
+            手牌只有你能看；打出的对子会公开并放到桌面。收集卡、倍率卡、美人鱼留在手里也能计分。
           </span>
         </div>
         <div className="my-cards__deck">
@@ -130,7 +138,9 @@ export function MyCardsSheet({
 
         <section className="my-cards__section">
           <h4>桌面 · {table.length} 张</h4>
-          {tablePairs.length === 0 && <p className="my-cards__empty">桌面还没有牌</p>}
+          {tablePairs.length === 0 && (
+            <p className="my-cards__empty">桌面还没有牌；打出的对子会放这里，仍然计分。</p>
+          )}
           {tablePairs.map((pair) => {
             const first = pair[0];
             if (!first) {
