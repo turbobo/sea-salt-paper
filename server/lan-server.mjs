@@ -2,6 +2,7 @@ import express from 'express';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import qrcode from 'qrcode-terminal';
@@ -21,9 +22,10 @@ const wss = new WebSocketServer({ server, path: '/ws' });
 
 let nextClientId = 1;
 const rooms = new Map();
+const HOST_GRACE_MS = 90_000;
 
 function send(ws, message) {
-  if (ws.readyState === ws.OPEN) {
+  if (ws && ws.readyState === ws.OPEN) {
     ws.send(JSON.stringify(message));
   }
 }
@@ -33,12 +35,13 @@ function playersPayload(room) {
     clientId: client.id,
     name: client.name,
     seat: client.seat ?? null,
+    connected: client.connected !== false,
   }));
 }
 
 function broadcast(room, message, exceptId) {
   for (const client of room.clients.values()) {
-    if (client.id !== exceptId) {
+    if (client.id !== exceptId && client.connected !== false) {
       send(client.ws, message);
     }
   }
@@ -64,28 +67,77 @@ function findRoom(client) {
   return rooms.get(client.roomCode) ?? null;
 }
 
-function removeClient(client) {
+function closeRoom(room) {
+  if (room.hostGraceTimer) {
+    clearTimeout(room.hostGraceTimer);
+    room.hostGraceTimer = null;
+  }
+  broadcast(room, { type: 'host-left' });
+  for (const member of room.clients.values()) {
+    member.roomCode = null;
+  }
+  rooms.delete(room.code);
+  console.log(`[room ${room.code}] closed`);
+}
+
+function removeClient(client, options = {}) {
   const room = findRoom(client);
   if (!room) {
     return;
   }
   const isHost = room.hostId === client.id;
-  room.clients.delete(client.id);
-  client.roomCode = null;
-
   if (isHost) {
-    broadcast(room, { type: 'host-left' });
-    rooms.delete(room.code);
-    console.log(`[room ${room.code}] host left, room closed`);
+    if (options.hostLeave) {
+      closeRoom(room);
+      return;
+    }
+    if (!client.connected && !client.ws) {
+      return;
+    }
+    client.connected = false;
+    client.ws = null;
+    room.hostConnected = false;
+    broadcast(room, {
+      type: 'host-status',
+      connected: false,
+      hostId: room.hostId,
+      players: playersPayload(room),
+    });
+    if (room.hostGraceTimer) {
+      clearTimeout(room.hostGraceTimer);
+    }
+    room.hostGraceTimer = setTimeout(() => {
+      if (!room.hostConnected) {
+        closeRoom(room);
+      }
+    }, HOST_GRACE_MS);
+    console.log(`[room ${room.code}] host disconnected, waiting ${HOST_GRACE_MS / 1000}s`);
     return;
   }
 
+  if (!room.started) {
+    room.clients.delete(client.id);
+    client.roomCode = null;
+    broadcast(room, {
+      type: 'room-info',
+      players: playersPayload(room),
+      started: false,
+    });
+    console.log(`[room ${room.code}] ${client.name} left`);
+    return;
+  }
+
+  if (!client.connected && !client.ws) {
+    return;
+  }
+  client.connected = false;
+  client.ws = null;
   broadcast(room, {
     type: 'room-info',
     players: playersPayload(room),
-    started: room.started,
+    started: true,
   });
-  console.log(`[room ${room.code}] ${client.name} left`);
+  console.log(`[room ${room.code}] ${client.name} disconnected`);
 }
 
 wss.on('connection', (ws) => {
@@ -93,6 +145,7 @@ wss.on('connection', (ws) => {
     id: `c${nextClientId++}`,
     name: '',
     ws,
+    connected: true,
     roomCode: null,
     seat: null,
   };
@@ -109,6 +162,9 @@ wss.on('connection', (ws) => {
       const room = {
         code: newCode(),
         hostId: client.id,
+        hostToken: randomUUID(),
+        hostConnected: true,
+        hostGraceTimer: null,
         started: false,
         clients: new Map(),
         createdAt: Date.now(),
@@ -117,7 +173,12 @@ wss.on('connection', (ws) => {
       room.clients.set(client.id, client);
       client.roomCode = room.code;
       rooms.set(room.code, room);
-      send(ws, { type: 'created', code: room.code, clientId: client.id });
+      send(ws, {
+        type: 'created',
+        code: room.code,
+        clientId: client.id,
+        token: room.hostToken,
+      });
       broadcast(room, {
         type: 'room-info',
         players: playersPayload(room),
@@ -142,6 +203,7 @@ wss.on('connection', (ws) => {
         return;
       }
       client.name = sanitizeName(message.name);
+      client.connected = true;
       room.clients.set(client.id, client);
       client.roomCode = room.code;
       send(ws, {
@@ -157,6 +219,59 @@ wss.on('connection', (ws) => {
         started: false,
       });
       console.log(`[room ${room.code}] ${client.name} joined`);
+      return;
+    }
+
+    if (message.type === 'resume-host') {
+      const room = rooms.get(String(message.code ?? ''));
+      if (!room || room.hostToken !== String(message.token ?? '')) {
+        send(ws, { type: 'error', message: '无法恢复房间，房主凭证已失效' });
+        return;
+      }
+      const previousHost = room.clients.get(room.hostId);
+      if (previousHost && previousHost.id !== client.id) {
+        room.clients.delete(previousHost.id);
+        previousHost.roomCode = null;
+        if (previousHost.ws) {
+          previousHost.connected = false;
+          try {
+            previousHost.ws.close();
+          } catch (error) {
+            // 忽略关闭旧连接失败
+          }
+        }
+      }
+      if (room.hostGraceTimer) {
+        clearTimeout(room.hostGraceTimer);
+        room.hostGraceTimer = null;
+      }
+      client.name = sanitizeName(message.name);
+      client.connected = true;
+      client.roomCode = room.code;
+      client.seat = room.started ? 0 : null;
+      room.clients.set(client.id, client);
+      room.hostId = client.id;
+      room.hostConnected = true;
+      send(ws, {
+        type: 'resumed',
+        code: room.code,
+        clientId: client.id,
+        hostId: client.id,
+        token: room.hostToken,
+        players: playersPayload(room),
+        started: room.started,
+      });
+      broadcast(
+        room,
+        {
+          type: 'host-status',
+          connected: true,
+          hostId: room.hostId,
+          players: playersPayload(room),
+        },
+        client.id,
+      );
+      console.log(`[room ${room.code}] host resumed`);
       return;
     }
 
@@ -201,7 +316,12 @@ wss.on('connection', (ws) => {
     }
 
     if (message.type === 'leave') {
-      removeClient(client);
+      const room = findRoom(client);
+      if (room && room.hostId === client.id) {
+        removeClient(client, { hostLeave: true });
+      } else {
+        removeClient(client);
+      }
     }
   });
 

@@ -21,6 +21,13 @@ import {
 } from '../../net/session-adapters';
 import type { GameSession } from '../../net/game-session';
 import {
+  clearHostSnapshot,
+  readHostSnapshot,
+  saveHostSnapshot,
+  type HostSnapshot,
+} from '../../net/host-snapshot';
+import { PRESENCE_PING_MS, isPresenceOnline } from '../../net/presence';
+import {
   clearPlayerName,
   normalizePlayerName,
   readPlayerName,
@@ -75,15 +82,121 @@ export function OnlineLobby() {
     clientId: string;
     name: string;
   } | null>(null);
+  const [savedHost, setSavedHost] = useState<HostSnapshot | null>(null);
+  const [hostOnline, setHostOnline] = useState(true);
 
   const clientRef = useRef<OnlineClient | null>(null);
   const hostRef = useRef<HostSession | null>(null);
   const guestRef = useRef<GuestSession | null>(null);
   const playersRef = useRef<OnlinePlayer[]>([]);
+  const hostPlayersRef = useRef<OnlinePlayer[]>([]);
   const isHostRef = useRef(false);
   const startedRef = useRef(false);
   const welcomeRef = useRef(false);
   const hostIdRef = useRef('');
+  const hostUnsubRef = useRef<(() => void) | null>(null);
+  const presenceRef = useRef(
+    new Map<string, { seat: number; lastSeen: number; connected: boolean }>(),
+  );
+  const hostPingTimerRef = useRef<number | null>(null);
+  const presenceTimerRef = useRef<number | null>(null);
+  const guestHostSeenRef = useRef(0);
+  const heartbeatRef = useRef<number | null>(null);
+  const autoRestoreRef = useRef(false);
+
+  const stopHostPresence = () => {
+    if (hostPingTimerRef.current !== null) {
+      window.clearInterval(hostPingTimerRef.current);
+      hostPingTimerRef.current = null;
+    }
+    if (presenceTimerRef.current !== null) {
+      window.clearInterval(presenceTimerRef.current);
+      presenceTimerRef.current = null;
+    }
+    presenceRef.current.clear();
+  };
+
+  const markPresence = (clientId: string) => {
+    const info =
+      presenceRef.current.get(clientId) ??
+      (() => {
+        const player = hostPlayersRef.current.find((item) => item.clientId === clientId);
+        if (!player) {
+          return null;
+        }
+        const created = { seat: player.seat, lastSeen: 0, connected: true };
+        presenceRef.current.set(clientId, created);
+        return created;
+      })();
+    if (!info) {
+      return;
+    }
+    info.lastSeen = Date.now();
+    info.connected = true;
+    hostRef.current?.setConnected(info.seat, true);
+  };
+
+  const startHostPresence = (players: OnlinePlayer[]) => {
+    stopHostPresence();
+    const now = Date.now();
+    for (const player of players) {
+      if (player.seat === 0) {
+        continue;
+      }
+      presenceRef.current.set(player.clientId, {
+        seat: player.seat,
+        lastSeen: now,
+        connected: true,
+      });
+      hostRef.current?.setConnected(player.seat, true);
+    }
+    const ping = () => {
+      if (isHostRef.current && startedRef.current) {
+        clientRef.current?.send('ping', { t: Date.now() });
+      }
+    };
+    ping();
+    hostPingTimerRef.current = window.setInterval(ping, PRESENCE_PING_MS);
+    presenceTimerRef.current = window.setInterval(() => {
+      if (!isHostRef.current || !startedRef.current) {
+        return;
+      }
+      const timestamp = Date.now();
+      for (const info of presenceRef.current.values()) {
+        const online = isPresenceOnline(info.lastSeen, timestamp);
+        if (online !== info.connected) {
+          info.connected = online;
+          hostRef.current?.setConnected(info.seat, online);
+        }
+      }
+    }, 5000);
+  };
+
+  const attachHostPersistence = (
+    host: HostSession,
+    players: OnlinePlayer[],
+    meta: { roomId: string; hostName: string; hostClientId: string },
+  ) => {
+    hostUnsubRef.current?.();
+    const persist = () => {
+      saveHostSnapshot({
+        v: 1,
+        kind: 'online',
+        roomId: meta.roomId,
+        hostName: meta.hostName,
+        hostClientId: meta.hostClientId,
+        players: players.map((player) => ({
+          clientId: player.clientId,
+          name: player.name,
+          seat: player.seat,
+        })),
+        gameState: host.exportState(),
+        savedAt: Date.now(),
+      });
+    };
+    persist();
+    hostUnsubRef.current = host.subscribe(persist);
+  };
 
   const handleMessage = (msg: OnlineEnvelope) => {
     const client = clientRef.current;
@@ -100,6 +213,7 @@ export function OnlineLobby() {
         );
         if (startedRef.current) {
           if (existing) {
+            markPresence(msg.from);
             client.send(
               'welcome',
               {
@@ -168,10 +282,13 @@ export function OnlineLobby() {
           hostId: string;
         };
         welcomeRef.current = true;
+        startedRef.current = payload.started;
         hostIdRef.current = payload.hostId;
         playersRef.current = payload.players;
         setPlayers(payload.players);
         setSavedRoom(null);
+        guestHostSeenRef.current = Date.now();
+        setHostOnline(true);
         try {
           const self = payload.players.find(
             (player) => player.clientId === client.clientId,
@@ -187,7 +304,7 @@ export function OnlineLobby() {
         } catch (error) {
           // 恢复信息不可写时忽略
         }
-        setStatus(payload.started ? 'waiting' : 'room');
+        setStatus(payload.started && guestRef.current ? 'game' : payload.started ? 'waiting' : 'room');
         return;
       }
       case 'room': {
@@ -212,6 +329,9 @@ export function OnlineLobby() {
         if (!hostIdRef.current) {
           hostIdRef.current = msg.from;
         }
+        startedRef.current = true;
+        guestHostSeenRef.current = Date.now();
+        setHostOnline(true);
         const payload = msg.payload as OnlineRelay;
         if (payload.kind !== 'view') {
           return;
@@ -238,9 +358,27 @@ export function OnlineLobby() {
         return;
       }
       case 'action': {
+        if (isHostRef.current) {
+          markPresence(msg.from);
+        }
         const payload = msg.payload as OnlineRelay;
         if (payload.kind === 'action') {
           hostRef.current?.receiveAction(payload.action);
+        }
+        return;
+      }
+      case 'ping': {
+        if (isHostRef.current) {
+          return;
+        }
+        guestHostSeenRef.current = Date.now();
+        setHostOnline(true);
+        client.send('pong', { t: Date.now() }, msg.from);
+        return;
+      }
+      case 'pong': {
+        if (isHostRef.current) {
+          markPresence(msg.from);
         }
         return;
       }
@@ -253,12 +391,20 @@ export function OnlineLobby() {
         if (!isHostRef.current) {
           return;
         }
+        const existing = playersRef.current.find((player) => player.clientId === msg.from);
+        if (startedRef.current) {
+          if (existing) {
+            presenceRef.current.delete(msg.from);
+            hostRef.current?.setConnected(existing.seat, false);
+          }
+          return;
+        }
         const next = playersRef.current.filter(
           (player) => player.clientId !== msg.from,
         );
         playersRef.current = next;
         setPlayers(next);
-        client.send('room', { players: next, started: startedRef.current });
+        client.send('room', { players: next, started: false });
         return;
       }
       case 'host-left': {
@@ -274,7 +420,12 @@ export function OnlineLobby() {
   const connectRoom = async (
     roomCode: string,
     host: boolean,
-    options?: { clientId?: string; reconnect?: boolean; name?: string },
+    options?: {
+      clientId?: string;
+      reconnect?: boolean;
+      name?: string;
+      restoreHost?: HostSnapshot;
+    },
   ) => {
     setStatus('connecting');
     setError('');
@@ -302,15 +453,79 @@ export function OnlineLobby() {
       setIsHost(host);
       setCode(roomCode);
       if (host) {
+        if (options?.restoreHost) {
+          const snapshot = options.restoreHost;
+          const ordered = [...snapshot.players].sort(
+            (left, right) => left.seat - right.seat,
+          );
+          if (ordered.length < 2 || !ordered.some((player) => player.seat === 0)) {
+            throw new Error('恢复数据不完整');
+          }
+          playersRef.current = ordered;
+          hostPlayersRef.current = ordered;
+          setPlayers(ordered);
+          startedRef.current = true;
+          const restored = createHostSession({
+            names: ordered.map((player) => player.name),
+            initialState: snapshot.gameState,
+            sendToSeat: (seat, data) => {
+              const target = ordered.find((player) => player.seat === seat);
+              if (target) {
+                client.send('view', data, target.clientId);
+              }
+            },
+          });
+          hostRef.current = restored;
+          setSession(restored);
+          setStatus('game');
+          setHostOnline(true);
+          setSavedHost(null);
+          attachHostPersistence(restored, ordered, {
+            roomId: roomCode,
+            hostName: snapshot.hostName || nextName || '房主',
+            hostClientId: client.clientId,
+          });
+          for (const guest of ordered.filter((player) => player.seat > 0)) {
+            client.send(
+              'welcome',
+              {
+                seat: guest.seat,
+                players: ordered,
+                started: true,
+                hostId: client.clientId,
+              },
+              guest.clientId,
+            );
+            const seatView = restored.getSeatView(guest.seat);
+            if (seatView) {
+              client.send(
+                'view',
+                {
+                  kind: 'view',
+                  publicState: seatView.publicState,
+                  privateState: seatView.privateState,
+                },
+                guest.clientId,
+              );
+            }
+          }
+          startHostPresence(ordered);
+          return;
+        }
+        clearHostSnapshot();
+        setSavedHost(null);
         const hostPlayer: OnlinePlayer = {
           clientId: client.clientId,
           name: nextName || '房主',
           seat: 0,
         };
         playersRef.current = [hostPlayer];
+        hostPlayersRef.current = [hostPlayer];
         setPlayers([hostPlayer]);
         setStatus('room');
       } else {
+        clearHostSnapshot();
+        setSavedHost(null);
         welcomeRef.current = false;
         client.send('hello', {
           name: nextName || '玩家',
@@ -397,6 +612,7 @@ export function OnlineLobby() {
     const ordered = [...playersRef.current].sort(
       (left, right) => left.seat - right.seat,
     );
+    hostPlayersRef.current = ordered;
     client.send('start', { players: ordered });
     const host = createHostSession({
       names: ordered.map((player) => player.name),
@@ -410,6 +626,14 @@ export function OnlineLobby() {
     hostRef.current = host;
     setSession(host);
     setStatus('game');
+    setHostOnline(true);
+    setSavedHost(null);
+    attachHostPersistence(host, ordered, {
+      roomId: client.roomId,
+      hostName: ordered[0]?.name ?? '房主',
+      hostClientId: client.clientId,
+    });
+    startHostPresence(ordered);
   };
 
   const leave = () => {
@@ -418,7 +642,19 @@ export function OnlineLobby() {
     } catch (error) {
       // 忽略清理失败
     }
+    clearHostSnapshot();
+    stopHostPresence();
+    if (heartbeatRef.current !== null) {
+      window.clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+    hostUnsubRef.current?.();
+    hostUnsubRef.current = null;
     setSavedRoom(null);
+    setSavedHost(null);
+    if (isHostRef.current && startedRef.current) {
+      clientRef.current?.send('host-left', {});
+    }
     clientRef.current?.leave();
     clientRef.current = null;
     hostRef.current = null;
@@ -427,8 +663,10 @@ export function OnlineLobby() {
     setStatus('lobby');
     setPlayers([]);
     playersRef.current = [];
+    hostPlayersRef.current = [];
     isHostRef.current = false;
     startedRef.current = false;
+    setHostOnline(true);
     window.location.hash = '#/';
   };
 
@@ -453,7 +691,64 @@ export function OnlineLobby() {
       // 忽略损坏的恢复信息
     }
     return () => {
+      stopHostPresence();
+      if (heartbeatRef.current !== null) {
+        window.clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+      }
+      hostUnsubRef.current?.();
+      hostUnsubRef.current = null;
       clientRef.current?.leave();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOnlineConfigured) {
+      return;
+    }
+    const snapshot = readHostSnapshot('online');
+    if (!snapshot) {
+      return;
+    }
+    let isReload = false;
+    try {
+      const navigation = performance.getEntriesByType('navigation')[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      isReload = navigation?.type === 'reload';
+    } catch (error) {
+      isReload = false;
+    }
+    if (!isReload) {
+      setSavedHost(snapshot);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (autoRestoreRef.current || clientRef.current || guestRef.current) {
+        return;
+      }
+      autoRestoreRef.current = true;
+      void connectRoom(snapshot.roomId, true, {
+        clientId: snapshot.hostClientId,
+        name: snapshot.hostName,
+        restoreHost: snapshot,
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    heartbeatRef.current = window.setInterval(() => {
+      if (isHostRef.current || !startedRef.current || !guestRef.current) {
+        return;
+      }
+      setHostOnline(isPresenceOnline(guestHostSeenRef.current));
+    }, 5000);
+    return () => {
+      if (heartbeatRef.current !== null) {
+        window.clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+      }
     };
   }, []);
 
@@ -463,7 +758,12 @@ export function OnlineLobby() {
 
   if (status === 'game' && session) {
     return (
-      <GameTable session={session} title={`公网 · 房间 ${code}`} onExit={leave} />
+      <GameTable
+        session={session}
+        title={`公网 · 房间 ${code}`}
+        onExit={leave}
+        connectionNotice={!hostOnline ? '房主连接中断，正在等待恢复…' : ''}
+      />
     );
   }
 
@@ -550,7 +850,37 @@ export function OnlineLobby() {
                 </button>
               </div>
             )}
-            {savedRoom && (
+            {savedHost && (
+              <div className="lan-resume">
+                <p className="lan-note">
+                  检测到未结束的对局 <b>{savedHost.roomId}</b>（你是房主）
+                </p>
+                <button
+                  type="button"
+                  className="paper-btn"
+                  onClick={() => {
+                    void connectRoom(savedHost.roomId, true, {
+                      clientId: savedHost.hostClientId,
+                      name: savedHost.hostName,
+                      restoreHost: savedHost,
+                    });
+                  }}
+                >
+                  恢复主持
+                </button>
+                <button
+                  type="button"
+                  className="paper-btn paper-btn--ghost"
+                  onClick={() => {
+                    clearHostSnapshot();
+                    setSavedHost(null);
+                  }}
+                >
+                  放弃恢复
+                </button>
+              </div>
+            )}
+            {savedRoom && !savedHost && (
               <div className="lan-resume">
                 <p className="lan-note">
                   检测到未结束的房间 <b>{savedRoom.roomId}</b>

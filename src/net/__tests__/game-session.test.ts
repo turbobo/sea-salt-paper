@@ -68,6 +68,41 @@ describe('game sessions', () => {
     expect(host.getSeatView(9)).toBeNull();
   });
 
+  it('host session exports and restores game state', () => {
+    const host = createHostSession({ names: ['A', 'B'], sendToSeat: () => undefined });
+    host.dispatch({ kind: 'draw-deck' });
+    const saved = host.exportState();
+    expect(saved.phase).toBe('turn-choice');
+
+    const restored = createHostSession({
+      names: ['A', 'B'],
+      sendToSeat: () => undefined,
+      initialState: saved,
+    });
+    expect(restored.getView().publicState.phase).toBe('turn-choice');
+    expect(restored.getView().privateState.drawnChoices).toHaveLength(2);
+  });
+
+  it('host session publishes seat connection changes', () => {
+    const sends: unknown[] = [];
+    const host = createHostSession({
+      names: ['A', 'B'],
+      sendToSeat: (_seat, data) => {
+        sends.push(data);
+      },
+    });
+    host.setConnected(1, false);
+    expect(host.getView().publicState.players[1]?.connected).toBe(false);
+    expect(sends.some((data) => {
+      if (typeof data !== 'object' || data === null) {
+        return false;
+      }
+      const publicState = (data as { publicState?: { players?: Array<{ connected: boolean }> } })
+        .publicState;
+      return publicState?.players?.[1]?.connected === false;
+    })).toBe(true);
+  });
+
   it('hotseat restart rebuilds the game', () => {
     const session = createHotseatSession(['A', 'B']);
     session.dispatch({ kind: 'draw-deck' });

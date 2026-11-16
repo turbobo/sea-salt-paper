@@ -4,20 +4,32 @@ export interface LanPlayer {
   clientId: string;
   name: string;
   seat: number | null;
+  connected: boolean;
 }
 
 export type ClientMessage =
   | { type: 'create'; name: string }
   | { type: 'join'; code: string; name: string }
+  | { type: 'resume-host'; code: string; token: string; name: string }
   | { type: 'start' }
   | { type: 'relay'; to?: string; data: unknown }
   | { type: 'leave' };
 
 export type ServerMessage =
-  | { type: 'created'; code: string; clientId: string }
+  | { type: 'created'; code: string; clientId: string; token: string }
   | { type: 'joined'; code: string; clientId: string; hostId: string; players: LanPlayer[] }
+  | {
+      type: 'resumed';
+      code: string;
+      clientId: string;
+      hostId: string;
+      token: string;
+      players: LanPlayer[];
+      started: boolean;
+    }
   | { type: 'room-info'; players: LanPlayer[]; started: boolean }
   | { type: 'started'; players: LanPlayer[] }
+  | { type: 'host-status'; connected: boolean; hostId: string; players: LanPlayer[] }
   | { type: 'relay'; from: string; data: unknown }
   | { type: 'error'; message: string }
   | { type: 'host-left' };

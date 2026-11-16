@@ -7,13 +7,22 @@ import type { GameSession, GameView } from './game-session';
 export interface HostSession extends GameSession {
   receiveAction(action: Action): void;
   getSeatView(seat: number): GameView | null;
+  exportState(): GameState;
+  setConnected(seat: number, connected: boolean): void;
+}
+
+function cloneState(state: GameState): GameState {
+  return JSON.parse(JSON.stringify(state)) as GameState;
 }
 
 export function createHostSession(options: {
   names: string[];
   sendToSeat: (seat: number, data: GameRelay) => void;
+  initialState?: GameState;
 }): HostSession {
-  let state = createGame({ names: options.names, seed: Date.now() });
+  let state = options.initialState
+    ? cloneState(options.initialState)
+    : createGame({ names: options.names, seed: Date.now() });
   let view = buildView(state, 0);
   const listeners = new Set<() => void>();
 
@@ -60,7 +69,15 @@ export function createHostSession(options: {
       return {};
     },
     restart() {
+      const connections = state.players.map((player) => player.connected);
       state = createGame({ names: options.names, seed: Date.now() });
+      state = {
+        ...state,
+        players: state.players.map((player, index) => ({
+          ...player,
+          connected: connections[index] ?? true,
+        })),
+      };
       publish();
     },
     receiveAction(action: Action) {
@@ -76,6 +93,22 @@ export function createHostSession(options: {
         return null;
       }
       return buildView(state, seat);
+    },
+    exportState(): GameState {
+      return cloneState(state);
+    },
+    setConnected(seat: number, connected: boolean) {
+      const player = state.players[seat];
+      if (!player || player.connected === connected) {
+        return;
+      }
+      state = {
+        ...state,
+        players: state.players.map((item, index) =>
+          index === seat ? { ...item, connected } : item,
+        ),
+      };
+      publish();
     },
   };
 }

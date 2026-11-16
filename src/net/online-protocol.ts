@@ -9,7 +9,9 @@ export type OnlineType =
   | 'action'
   | 'reject'
   | 'leave'
-  | 'host-left';
+  | 'host-left'
+  | 'ping'
+  | 'pong';
 
 export interface OnlinePlayer {
   clientId: string;

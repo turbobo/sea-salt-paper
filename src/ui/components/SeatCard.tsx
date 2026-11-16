@@ -8,7 +8,7 @@ export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boo
 
   return (
     <div
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${shown ? ' gt-seat--shown' : ''}`}
+      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
     >
       <div className="gt-seat__pin">{player.name.charAt(0)}</div>
       <div className="gt-seat__info">
@@ -17,6 +17,7 @@ export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boo
             {player.name}
           </span>
           {isTurn && <span className="gt-stamp gt-stamp--turn">行动中</span>}
+          {!player.connected && <span className="gt-stamp gt-stamp--offline">离线</span>}
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>
         <div className="gt-seat__state">

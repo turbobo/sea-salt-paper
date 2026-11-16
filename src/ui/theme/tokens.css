@@ -1419,6 +1419,26 @@
 
 .gt-stamp--turn { color: var(--seal); }
 .gt-stamp--shown { color: var(--gold); }
+.gt-stamp--offline { color: var(--text-muted); }
+
+.gt-seat--offline {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.gt-connection {
+  width: 100%;
+  max-width: 1200px;
+  margin: 2px auto 0;
+  padding: 6px 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--seal) 55%, transparent);
+  border-radius: 3px;
+  color: var(--seal);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-align: center;
+}
 
 .gt-seat__stack,
 .gt-seat__shown {

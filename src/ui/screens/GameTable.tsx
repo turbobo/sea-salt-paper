@@ -61,10 +61,12 @@ export function GameTable({
   session,
   title,
   onExit,
+  connectionNotice,
 }: {
   session: GameSession;
   title?: string;
   onExit?: () => void;
+  connectionNotice?: string;
 }) {
   const { publicState, privateState } = useGameView(session);
   const viewSeat = privateState.seat;
@@ -363,6 +365,11 @@ export function GameTable({
   const nextStarterName = publicState.roundResult
     ? getNextStarterName(publicState.players, publicState.roundResult.enderSeat)
     : '';
+  const offlineNotice =
+    currentPlayer && !currentPlayer.connected && phase !== 'game-over'
+      ? `${currentPlayer.name} 已离线，等待重连…`
+      : '';
+  const notice = connectionNotice || offlineNotice;
 
   return (
     <div className="game-table desk-scene">
@@ -424,6 +431,12 @@ export function GameTable({
           <ThemeSwitch />
         </div>
       </header>
+
+      {notice && (
+        <div className="gt-connection" role="status">
+          {notice}
+        </div>
+      )}
 
       {turnNotice && (!requiresHandoff || turnNotice === 'extra') && (
         <TurnNotice
