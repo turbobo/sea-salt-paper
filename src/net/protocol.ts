@@ -1,0 +1,78 @@
+import type { CardRef } from '../core/cards';
+import { getLegalActions } from '../core/engine';
+import type {
+  GameState,
+  PrivateState,
+  PublicPlayer,
+  PublicState,
+} from '../core/types';
+
+function topOf(pile: readonly CardRef[]): CardRef | null {
+  return pile.length > 0 ? (pile[pile.length - 1] as CardRef) : null;
+}
+
+export function toPublicState(state: GameState): PublicState {
+  const players: PublicPlayer[] = state.players.map((player) => ({
+    seat: player.seat,
+    name: player.name,
+    handCount: player.hand.length,
+    table: [...player.table],
+    revealedHand: player.revealed ? [...player.hand] : null,
+    score: player.score,
+    connected: player.connected,
+    protected: player.protected,
+  }));
+
+  return {
+    round: state.round,
+    phase: state.phase,
+    currentSeat: state.currentSeat,
+    deckCount: state.deck.length,
+    discards: [topOf(state.discards[0]), topOf(state.discards[1])],
+    players,
+    declared: state.declared ? { ...state.declared } : null,
+    lastChancePendingSeats: state.lastChance
+      ? [...state.lastChance.pendingSeats]
+      : [],
+    pendingCrabSeat: state.pendingCrab ? state.pendingCrab.seat : null,
+    roundResult: state.roundResult
+      ? {
+          ...state.roundResult,
+          entries: state.roundResult.entries.map((entry) => ({ ...entry })),
+        }
+      : null,
+    winnerSeat: state.winnerSeat,
+  };
+}
+
+export function toPrivateState(state: GameState, seat: number): PrivateState {
+  const player = state.players[seat];
+  if (!player) {
+    throw new Error(`player ${seat} not found`);
+  }
+
+  const crabOptions =
+    state.pendingCrab &&
+    state.pendingCrab.seat === seat &&
+    state.pendingCrab.pileIndex !== null
+      ? [...state.discards[state.pendingCrab.pileIndex]]
+      : null;
+
+  const lastEffect =
+    state.lastEffect &&
+    (state.lastEffect.seat === seat || state.lastEffect.fromSeat === seat)
+      ? state.lastEffect
+      : null;
+
+  return {
+    seat,
+    hand: [...player.hand],
+    legalActions: getLegalActions(state, seat),
+    drawnChoices:
+      state.currentSeat === seat && state.drawnChoices
+        ? [...state.drawnChoices]
+        : null,
+    crabOptions,
+    lastEffect,
+  };
+}

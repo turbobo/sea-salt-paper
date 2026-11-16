@@ -1,0 +1,147 @@
+import type { CardColor, CardRef, CardType } from './cards';
+import type { ScoreBreakdown } from './scoring';
+
+export type Phase =
+  | 'turn-draw'
+  | 'turn-choice'
+  | 'turn-action'
+  | 'pending-crab'
+  | 'round-end'
+  | 'game-over';
+
+export type DeclareMode = 'stop' | 'last-chance';
+
+export interface PlayerState {
+  seat: number;
+  name: string;
+  hand: CardRef[];
+  table: CardRef[];
+  score: number;
+  connected: boolean;
+  revealed: boolean;
+  protected: boolean;
+}
+
+export interface PendingCrab {
+  seat: number;
+  pileIndex: 0 | 1 | null;
+}
+
+export interface LastChanceState {
+  declarerSeat: number;
+  pendingSeats: number[];
+}
+
+export interface RoundEntry {
+  seat: number;
+  name: string;
+  cardPoints: number;
+  colorBonus: number;
+  total: number;
+  breakdown: ScoreBreakdown;
+  scoreBefore: number;
+  scoreAfter: number;
+}
+
+export type RoundEndReason = 'stop' | 'last-chance' | 'deck-empty';
+
+export interface RoundResult {
+  round: number;
+  reason: RoundEndReason;
+  enderSeat: number;
+  entries: RoundEntry[];
+}
+
+export interface LastEffect {
+  type: 'fish-draw' | 'steal' | 'crab-take';
+  seat: number;
+  card: CardRef;
+  fromSeat?: number;
+}
+
+export interface GameState {
+  round: number;
+  phase: Phase;
+  deck: CardRef[];
+  discards: [CardRef[], CardRef[]];
+  players: PlayerState[];
+  currentSeat: number;
+  extraTurns: number;
+  rngState: number;
+  drawnChoices: CardRef[] | null;
+  pendingCrab: PendingCrab | null;
+  declared: { seat: number; mode: DeclareMode } | null;
+  lastChance: LastChanceState | null;
+  roundResult: RoundResult | null;
+  winnerSeat: number | null;
+  lastEffect: LastEffect | null;
+}
+
+export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
+
+export type Action =
+  | { kind: 'draw-deck' }
+  | { kind: 'take-discard'; pile: 0 | 1 }
+  | { kind: 'choose-keep'; cardId: string; pile: 0 | 1 }
+  | { kind: 'play-duo'; cardIds: [string, string]; targetSeat?: number }
+  | { kind: 'crab-open'; pile: 0 | 1 }
+  | { kind: 'crab-pick'; cardId: string }
+  | { kind: 'declare'; mode: DeclareMode }
+  | { kind: 'end-turn' }
+  | { kind: 'next-round' };
+
+export interface ReduceResult {
+  state: GameState;
+  error?: string;
+}
+
+export interface PublicPlayer {
+  seat: number;
+  name: string;
+  handCount: number;
+  table: CardRef[];
+  revealedHand: CardRef[] | null;
+  score: number;
+  connected: boolean;
+  protected: boolean;
+}
+
+export interface PublicState {
+  round: number;
+  phase: Phase;
+  currentSeat: number;
+  deckCount: number;
+  discards: [CardRef | null, CardRef | null];
+  players: PublicPlayer[];
+  declared: { seat: number; mode: DeclareMode } | null;
+  lastChancePendingSeats: number[];
+  pendingCrabSeat: number | null;
+  roundResult: RoundResult | null;
+  winnerSeat: number | null;
+}
+
+export type ActionKind =
+  | 'draw-deck'
+  | 'take-discard'
+  | 'choose-keep'
+  | 'play-duo'
+  | 'crab-open'
+  | 'crab-pick'
+  | 'declare'
+  | 'end-turn'
+  | 'next-round';
+
+export interface PrivateState {
+  seat: number;
+  hand: CardRef[];
+  legalActions: ActionKind[];
+  drawnChoices: CardRef[] | null;
+  crabOptions: CardRef[] | null;
+  lastEffect: LastEffect | null;
+}
+
+export interface ScoreLine {
+  type: CardType;
+  count: number;
+  color: CardColor;
+}

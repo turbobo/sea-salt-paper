@@ -90,3 +90,76 @@ export const TYPE_META: Record<CardType, CardTypeMeta> = {
   colony: { id: 'colony', total: 1, category: 'multiplier' },
   captain: { id: 'captain', total: 1, category: 'multiplier' },
 };
+
+export interface CardRef {
+  cardId: string;
+  type: CardType;
+  color: CardColor;
+}
+
+/**
+ * 官方 58 张，BGA 颜色助手合计 59；当前口径将黑色暂定为 7 张，待实体卡核对。
+ * 调整 COLOR_QUOTA 即可，validate-cards 会校验总数、类型数与颜色数。
+ */
+export const COLOR_QUOTA: Record<CardColor, number> = {
+  deepBlue: 9,
+  lightBlue: 9,
+  black: 7,
+  yellow: 8,
+  green: 6,
+  white: 4,
+  purple: 4,
+  gray: 4,
+  lightOrange: 3,
+  pink: 3,
+  orange: 1,
+};
+
+const MERMAID_TOTAL = TYPE_META.mermaid.total;
+
+function interleaveColors(quota: Record<CardColor, number>): CardColor[] {
+  const remaining = { ...quota };
+  const result: CardColor[] = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const color of CARD_COLORS) {
+      if (remaining[color] > 0) {
+        result.push(color);
+        remaining[color] -= 1;
+        added = true;
+      }
+    }
+  }
+  return result;
+}
+
+function buildCards(): CardRef[] {
+  const quota = { ...COLOR_QUOTA, white: COLOR_QUOTA.white - MERMAID_TOTAL };
+  const pool = interleaveColors(quota);
+  const cards: CardRef[] = [];
+  let poolIndex = 0;
+
+  for (const type of CARD_TYPES) {
+    const total = TYPE_META[type].total;
+    for (let index = 1; index <= total; index += 1) {
+      const color: CardColor | undefined =
+        type === 'mermaid' ? 'white' : pool[poolIndex];
+      if (!color) {
+        throw new Error(`color pool exhausted at ${type} #${index}`);
+      }
+      if (type !== 'mermaid') {
+        poolIndex += 1;
+      }
+      cards.push({
+        cardId: `${type}_${String(index).padStart(2, '0')}`,
+        type,
+        color,
+      });
+    }
+  }
+
+  return cards;
+}
+
+export const CARDS: CardRef[] = buildCards();
