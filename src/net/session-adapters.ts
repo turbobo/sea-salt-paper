@@ -6,6 +6,7 @@ import type { GameSession, GameView } from './game-session';
 
 export interface HostSession extends GameSession {
   receiveAction(action: Action): void;
+  getSeatView(seat: number): GameView | null;
 }
 
 export function createHostSession(options: {
@@ -69,6 +70,12 @@ export function createHostSession(options: {
       }
       state = result.state;
       publish();
+    },
+    getSeatView(seat: number): GameView | null {
+      if (!state.players[seat]) {
+        return null;
+      }
+      return buildView(state, seat);
     },
   };
 }

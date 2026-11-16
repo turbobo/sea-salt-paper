@@ -60,6 +60,13 @@ describe('game sessions', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('host session exposes per-seat private views', () => {
+    const host = createHostSession({ names: ['A', 'B'], sendToSeat: () => undefined });
+    expect(host.getSeatView(0)?.privateState.seat).toBe(0);
+    expect(host.getSeatView(1)?.privateState.seat).toBe(1);
+    expect(host.getSeatView(9)).toBeNull();
+  });
+
   it('hotseat restart rebuilds the game', () => {
     const session = createHotseatSession(['A', 'B']);
     session.dispatch({ kind: 'draw-deck' });

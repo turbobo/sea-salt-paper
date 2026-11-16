@@ -58,6 +58,11 @@ export function OnlineLobby() {
   const [session, setSession] = useState<GameSession | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [savedRoom, setSavedRoom] = useState<{
+    roomId: string;
+    clientId: string;
+    name: string;
+  } | null>(null);
 
   const clientRef = useRef<OnlineClient | null>(null);
   const hostRef = useRef<HostSession | null>(null);
@@ -78,11 +83,50 @@ export function OnlineLobby() {
         if (!isHostRef.current) {
           return;
         }
+        const existing = playersRef.current.find(
+          (player) => player.clientId === msg.from,
+        );
         if (startedRef.current) {
+          if (existing) {
+            client.send(
+              'welcome',
+              {
+                seat: existing.seat,
+                players: playersRef.current,
+                started: true,
+                hostId: client.clientId,
+              },
+              msg.from,
+            );
+            const seatView = hostRef.current?.getSeatView(existing.seat);
+            if (seatView) {
+              client.send(
+                'view',
+                {
+                  kind: 'view',
+                  publicState: seatView.publicState,
+                  privateState: seatView.privateState,
+                },
+                msg.from,
+              );
+            }
+            return;
+          }
           client.send('reject', { message: '房间已开局' }, msg.from);
           return;
         }
-        if (playersRef.current.some((player) => player.clientId === msg.from)) {
+        if (existing) {
+          client.send(
+            'welcome',
+            {
+              seat: existing.seat,
+              players: playersRef.current,
+              started: false,
+              hostId: client.clientId,
+            },
+            msg.from,
+          );
+          client.send('room', { players: playersRef.current, started: false });
           return;
         }
         const seat = nextSeat(playersRef.current);
@@ -115,6 +159,22 @@ export function OnlineLobby() {
         hostIdRef.current = payload.hostId;
         playersRef.current = payload.players;
         setPlayers(payload.players);
+        setSavedRoom(null);
+        try {
+          const self = payload.players.find(
+            (player) => player.clientId === client.clientId,
+          );
+          sessionStorage.setItem(
+            'ssap.online',
+            JSON.stringify({
+              roomId: msg.roomId,
+              clientId: client.clientId,
+              name: self?.name ?? (name.trim() || '玩家'),
+            }),
+          );
+        } catch (error) {
+          // 恢复信息不可写时忽略
+        }
         setStatus(payload.started ? 'waiting' : 'room');
         return;
       }
@@ -137,6 +197,9 @@ export function OnlineLobby() {
         return;
       }
       case 'view': {
+        if (!hostIdRef.current) {
+          hostIdRef.current = msg.from;
+        }
         const payload = msg.payload as OnlineRelay;
         if (payload.kind !== 'view') {
           return;
@@ -196,7 +259,11 @@ export function OnlineLobby() {
     }
   };
 
-  const connectRoom = async (roomCode: string, host: boolean) => {
+  const connectRoom = async (
+    roomCode: string,
+    host: boolean,
+    options?: { clientId?: string; reconnect?: boolean },
+  ) => {
     setStatus('connecting');
     setError('');
     setMessage('');
@@ -204,6 +271,7 @@ export function OnlineLobby() {
       const client = await createOnlineClient({
         name: name.trim() || (host ? '房主' : '玩家'),
         roomId: roomCode,
+        clientId: options?.clientId,
         onMessage: handleMessage,
         onStatus: (state, detail) => {
           if (state === 'failed') {
@@ -226,7 +294,23 @@ export function OnlineLobby() {
         setStatus('room');
       } else {
         welcomeRef.current = false;
-        client.send('hello', { name: name.trim() || '玩家' });
+        client.send('hello', {
+          name: name.trim() || '玩家',
+          reconnect: Boolean(options?.reconnect),
+        });
+        try {
+          sessionStorage.setItem(
+            'ssap.online',
+            JSON.stringify({
+              roomId: roomCode,
+              clientId: client.clientId,
+              name: name.trim() || '玩家',
+            }),
+          );
+        } catch (error) {
+          // 恢复信息不可写时忽略
+        }
+        setSavedRoom(null);
         setStatus('room');
         setTimeout(() => {
           if (!welcomeRef.current) {
@@ -278,6 +362,12 @@ export function OnlineLobby() {
   };
 
   const leave = () => {
+    try {
+      sessionStorage.removeItem('ssap.online');
+    } catch (error) {
+      // 忽略清理失败
+    }
+    setSavedRoom(null);
     clientRef.current?.leave();
     clientRef.current = null;
     hostRef.current = null;
@@ -292,6 +382,25 @@ export function OnlineLobby() {
   };
 
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('ssap.online');
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          roomId?: string;
+          clientId?: string;
+          name?: string;
+        };
+        if (parsed.roomId && parsed.clientId) {
+          setSavedRoom({
+            roomId: parsed.roomId,
+            clientId: parsed.clientId,
+            name: parsed.name ?? '',
+          });
+        }
+      }
+    } catch (error) {
+      // 忽略损坏的恢复信息
+    }
     return () => {
       clientRef.current?.leave();
     };
@@ -372,6 +481,26 @@ export function OnlineLobby() {
               placeholder="给自己起个名字"
               onChange={(event) => setName(event.target.value)}
             />
+            {savedRoom && (
+              <div className="lan-resume">
+                <p className="lan-note">
+                  检测到未结束的房间 <b>{savedRoom.roomId}</b>
+                </p>
+                <button
+                  type="button"
+                  className="paper-btn paper-btn--ghost"
+                  onClick={() => {
+                    setName(savedRoom.name);
+                    void connectRoom(savedRoom.roomId, false, {
+                      clientId: savedRoom.clientId,
+                      reconnect: true,
+                    });
+                  }}
+                >
+                  恢复房间
+                </button>
+              </div>
+            )}
             <button type="button" className="paper-btn" onClick={createRoom}>
               创建房间
             </button>

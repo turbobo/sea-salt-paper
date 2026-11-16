@@ -53,6 +53,7 @@ export interface OnlineClient {
 export async function createOnlineClient(options: {
   name: string;
   roomId: string;
+  clientId?: string;
   onMessage: (message: OnlineEnvelope) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'failed', detail?: string) => void;
 }): Promise<OnlineClient> {
@@ -66,7 +67,8 @@ export async function createOnlineClient(options: {
     sdkInitialized = true;
   }
 
-  const clientId = `p-${Math.random().toString(36).slice(2, 10)}`;
+  const clientId =
+    options.clientId?.trim() || `p-${Math.random().toString(36).slice(2, 10)}`;
   const roomId = options.roomId;
   const channel = `seasp-room-${roomId}`;
   options.onStatus?.('connecting');

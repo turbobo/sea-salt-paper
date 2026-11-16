@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import qrcode from 'qrcode-terminal';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.LAN_PORT || 8787);
@@ -251,8 +252,14 @@ function lanUrls() {
 server.listen(PORT, '0.0.0.0', () => {
   console.log('海盐折纸 · 局域网服务已启动');
   console.log(`  本机：   http://localhost:${PORT}`);
-  for (const url of lanUrls()) {
+  const urls = lanUrls();
+  for (const url of urls) {
     console.log(`  局域网： ${url}`);
+  }
+  const preferred = urls.find((url) => url.includes('192.168.')) ?? urls[0];
+  if (preferred) {
+    console.log('  手机扫码打开：');
+    qrcode.generate(preferred, { small: true });
   }
   console.log('  手机与电脑连同一个 Wi-Fi，打开上面的局域网地址即可。');
 });
