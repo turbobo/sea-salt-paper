@@ -2546,6 +2546,135 @@
   padding: 24px;
 }
 
+.gt-turn-notice {
+  position: fixed;
+  top: 124px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 54;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(420px, calc(100% - 32px));
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--seal);
+  border-radius: 4px;
+  background: rgba(250, 246, 234, 0.98);
+  box-shadow: 0 12px 26px rgba(60, 45, 20, 0.22);
+  color: #26333a;
+  animation: gt-turn-notice-in 180ms ease-out;
+}
+
+.gt-turn-notice--last {
+  border-left-color: var(--gold);
+}
+
+.gt-turn-notice__pin {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(38, 51, 58, 0.2);
+  border-radius: 50%;
+  background: #f8f2e3;
+  font-family: var(--serif);
+  font-size: 13px;
+}
+
+.gt-turn-notice__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.gt-turn-notice__eyebrow {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: #b85c3e;
+}
+
+.gt-turn-notice--last .gt-turn-notice__eyebrow {
+  color: #8a6a1f;
+}
+
+.gt-turn-notice__title {
+  margin-top: 1px;
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #1f2c33;
+}
+
+.gt-turn-notice__text {
+  margin-top: 1px;
+  font-size: 9px;
+  line-height: 1.5;
+  color: #5f594a;
+}
+
+.gt-turn-notice__cta {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid rgba(20, 42, 48, 0.45);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3a6a74, #2f5a64);
+  color: #f7f1e3;
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.gt-turn-notice__close {
+  flex: 0 0 auto;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  color: #6f6553;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gt-turn-notice__cta:focus-visible,
+.gt-turn-notice__close:focus-visible {
+  outline: 3px solid #b85c3e;
+  outline-offset: 1px;
+}
+
+@keyframes gt-turn-notice-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 900px) {
+  .gt-turn-notice {
+    top: 142px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-turn-notice {
+    animation: none;
+  }
+}
+
+.gt-handoff__step {
+  margin-top: 10px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #6f6553;
+}
+
 .gt-handoff__panel {
   width: min(360px, 100%);
   background: var(--paper-sheet);

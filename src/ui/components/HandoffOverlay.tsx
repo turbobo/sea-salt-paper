@@ -1,7 +1,15 @@
 import { useRef } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
 
-export function HandoffOverlay({ name, onReady }: { name: string; onReady: () => void }) {
+export function HandoffOverlay({
+  name,
+  step,
+  onReady,
+}: {
+  name: string;
+  step?: string;
+  onReady: () => void;
+}) {
   const panelRef = useRef<HTMLDivElement>(null);
   const isSelf = name === '你';
   useModalFocus(panelRef);
@@ -22,6 +30,7 @@ export function HandoffOverlay({ name, onReady }: { name: string; onReady: () =>
             ? '点击按钮查看你的手牌，继续这一局。'
             : `请把设备交给${name}，确认屏幕只给自己看后再查看手牌。`}
         </p>
+        {step && <div className="gt-handoff__step">{step}</div>}
         <button type="button" className="paper-btn" onClick={onReady}>
           查看手牌
         </button>

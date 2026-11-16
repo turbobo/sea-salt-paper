@@ -5,6 +5,7 @@ import { CardPreview } from '../components/CardPreview';
 import { CompassMark } from '../components/CompassMark';
 import { HandoffOverlay } from '../components/HandoffOverlay';
 import { MyCardsSheet } from '../components/MyCardsSheet';
+import { TurnNotice } from '../components/TurnNotice';
 import { SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
 import { HandFan } from '../components/HandFan';
@@ -23,6 +24,7 @@ import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
 import { toUserError } from '../error-copy';
+import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -92,6 +94,8 @@ export function GameTable({
     requiresHandoff ? viewSeat : null,
   );
   const handoffKeyRef = useRef<string | null>(null);
+  const [turnNotice, setTurnNotice] = useState<TurnNoticeMode | null>(null);
+  const turnSnapshotRef = useRef<TurnSnapshot | null>(null);
 
   useLayoutEffect(() => {
     if (!requiresHandoff) {
@@ -103,6 +107,54 @@ export function GameTable({
       setHandoffSeat(viewSeat);
     }
   }, [requiresHandoff, publicState.round, viewSeat]);
+
+  useEffect(() => {
+    const next: TurnSnapshot = {
+      active: isMyTurn,
+      seat: viewSeat,
+      round: publicState.round,
+      phase,
+    };
+    const mode = getTurnNotice(turnSnapshotRef.current, next);
+    turnSnapshotRef.current = next;
+    if (!mode || (requiresHandoff && mode !== 'extra')) {
+      return;
+    }
+    setTurnNotice(mode);
+  }, [isMyTurn, viewSeat, publicState.round, phase, requiresHandoff]);
+
+  useEffect(() => {
+    if (!turnNotice) {
+      return;
+    }
+    const timer = window.setTimeout(() => setTurnNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [turnNotice]);
+
+  useEffect(() => {
+    if (requiresHandoff) {
+      return;
+    }
+    const originalTitle = document.title;
+    let changed = false;
+    const syncTitle = () => {
+      if (document.visibilityState === 'hidden' && isMyTurn) {
+        document.title = '轮到你 · 海盐折纸';
+        changed = true;
+      } else if (changed) {
+        document.title = originalTitle;
+        changed = false;
+      }
+    };
+    syncTitle();
+    document.addEventListener('visibilitychange', syncTitle);
+    return () => {
+      document.removeEventListener('visibilitychange', syncTitle);
+      if (changed) {
+        document.title = originalTitle;
+      }
+    };
+  }, [isMyTurn, requiresHandoff]);
 
   const myCards = privateState.hand;
   const myTable = me?.table ?? [];
@@ -140,6 +192,7 @@ export function GameTable({
     }
     setError('');
     setSelected([]);
+    setTurnNotice(null);
   };
 
   const toggleCard = (cardId: string) => {
@@ -172,6 +225,8 @@ export function GameTable({
     setDeclareOpen(false);
     setMyCardsOpen(false);
     setError('');
+    setTurnNotice(null);
+    turnSnapshotRef.current = null;
     session.restart?.();
     handoffKeyRef.current = null;
     if (requiresHandoff) {
@@ -307,6 +362,23 @@ export function GameTable({
           <ThemeSwitch />
         </div>
       </header>
+
+      {turnNotice && (!requiresHandoff || turnNotice === 'extra') && (
+        <TurnNotice
+          mode={turnNotice}
+          lastChance={myLastChance}
+          canDraw={isMyTurn && phase === 'turn-draw'}
+          onCta={() => {
+            setTurnNotice(null);
+            if (isMyTurn && phase === 'turn-draw') {
+              const deck = document.querySelector<HTMLElement>('.gt-deck');
+              deck?.focus();
+              deck?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+          }}
+          onClose={() => setTurnNotice(null)}
+        />
+      )}
 
       <div className="gt-main">
         <div className="gt-left">
@@ -504,6 +576,7 @@ export function GameTable({
       {requiresHandoff && handoffSeat !== null && (
         <HandoffOverlay
           name={publicState.players[handoffSeat]?.name ?? '下一位玩家'}
+          step={phase === 'turn-draw' ? '下一步：先拿牌' : '下一步：继续行动'}
           onReady={() => setHandoffSeat(null)}
         />
       )}
