@@ -1766,6 +1766,11 @@
   letter-spacing: 1px;
 }
 
+.gt-hint__tag.is-private {
+  background: #4f7a58;
+  color: #fff;
+}
+
 .gt-hint__tag.is-waiting {
   background: transparent;
   color: var(--text-muted);
@@ -2483,6 +2488,56 @@
 
 .sheet-table td:first-child {
   text-align: left;
+}
+
+.sheet-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sheet-detail-btn {
+  padding: 1px 5px;
+  border: 1px solid rgba(38, 51, 58, 0.2);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.4);
+  color: #6f6553;
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.sheet-detail-btn:focus-visible {
+  outline: 2px solid #b85c3e;
+  outline-offset: 1px;
+}
+
+.sheet-breakdown-row td {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 8px 9px;
+  background: rgba(201, 165, 78, 0.06);
+}
+
+.sheet-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #26333a;
+}
+
+.sheet-breakdown span {
+  white-space: nowrap;
+}
+
+.sheet-breakdown b {
+  color: #a3832f;
+}
+
+.sheet-breakdown small {
+  color: #6f6553;
+  font-size: 8px;
 }
 
 .sheet-table tr.is-declarer td {

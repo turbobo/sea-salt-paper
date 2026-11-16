@@ -24,6 +24,7 @@ import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
 import { toUserError } from '../error-copy';
+import { formatPrivateEffect } from '../effect-copy';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -96,6 +97,8 @@ export function GameTable({
   const handoffKeyRef = useRef<string | null>(null);
   const [turnNotice, setTurnNotice] = useState<TurnNoticeMode | null>(null);
   const turnSnapshotRef = useRef<TurnSnapshot | null>(null);
+  const [privateNotice, setPrivateNotice] = useState<{ seat: number; text: string } | null>(null);
+  const privateEffectKeyRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     if (!requiresHandoff) {
@@ -130,6 +133,27 @@ export function GameTable({
     const timer = window.setTimeout(() => setTurnNotice(null), 4000);
     return () => window.clearTimeout(timer);
   }, [turnNotice]);
+
+  const lastEffect = privateState.lastEffect;
+  const effectKey = lastEffect
+    ? `${lastEffect.type}:${lastEffect.seat}:${lastEffect.card.cardId}:${lastEffect.fromSeat ?? ''}`
+    : null;
+  useEffect(() => {
+    if (!lastEffect || !effectKey) {
+      setPrivateNotice(null);
+      return;
+    }
+    if (privateEffectKeyRef.current === effectKey) {
+      return;
+    }
+    privateEffectKeyRef.current = effectKey;
+    setPrivateNotice({
+      seat: viewSeat,
+      text: formatPrivateEffect(lastEffect, viewSeat, publicState.players),
+    });
+    const timer = window.setTimeout(() => setPrivateNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [effectKey]);
 
   useEffect(() => {
     if (requiresHandoff) {
@@ -226,6 +250,8 @@ export function GameTable({
     setMyCardsOpen(false);
     setError('');
     setTurnNotice(null);
+    setPrivateNotice(null);
+    privateEffectKeyRef.current = null;
     turnSnapshotRef.current = null;
     session.restart?.();
     handoffKeyRef.current = null;
@@ -503,10 +529,16 @@ export function GameTable({
             )}
             <div className="gt-bottomline">
               <div className="gt-hint" role="status">
-                <span className={`gt-hint__tag${isMyTurn ? '' : ' is-waiting'}`}>{hintTag}</span>
+                <span
+                  className={`gt-hint__tag${privateNotice?.seat === viewSeat ? ' is-private' : isMyTurn ? '' : ' is-waiting'}`}
+                >
+                  {privateNotice?.seat === viewSeat ? '私密' : hintTag}
+                </span>
                 <span>
-                  {hint}
-                  {myCards.length > 6 ? ' · 手牌可左右滑动查看' : ''}
+                  {privateNotice?.seat === viewSeat ? privateNotice.text : hint}
+                  {privateNotice?.seat !== viewSeat && myCards.length > 6
+                    ? ' · 手牌可左右滑动查看'
+                    : ''}
                 </span>
               </div>
               <div className="gt-actions">

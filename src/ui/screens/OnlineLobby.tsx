@@ -27,6 +27,7 @@ import {
   savePlayerName,
 } from '../player-name';
 import { UI } from '../i18n/strings.zh';
+import { readOnlineEntryAction, type OnlineEntryAction } from '../online-entry';
 
 type Status =
   | 'unconfigured'
@@ -43,6 +44,10 @@ export function OnlineLobby() {
   );
   const [name, setName] = useState(readPlayerName);
   const [savedName, setSavedName] = useState(readPlayerName);
+  const autoActionRef = useRef<OnlineEntryAction>(
+    readOnlineEntryAction(window.location.search, window.location.hash),
+  );
+  const autoHandledRef = useRef(false);
   const [joinCode, setJoinCode] = useState(() => {
     try {
       const searchCode = new URLSearchParams(window.location.search).get('code');
@@ -357,6 +362,31 @@ export function OnlineLobby() {
     }
     void connectRoom(target, false);
   };
+
+  useEffect(() => {
+    if (autoHandledRef.current || status !== 'lobby') {
+      return;
+    }
+    const action = autoActionRef.current;
+    if (!action) {
+      return;
+    }
+    autoHandledRef.current = true;
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}#/online`,
+      );
+    } catch (error) {
+      // 地址栏不可写时忽略
+    }
+    if (action === 'create') {
+      createRoom();
+    } else if (joinCode.length === 6) {
+      void connectRoom(joinCode, false);
+    }
+  }, [status, joinCode]);
 
   const startGame = () => {
     const client = clientRef.current;

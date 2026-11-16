@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import type { PublicPlayer, RoundResult } from '../../core/types';
@@ -236,6 +236,7 @@ export function RoundResultSheet({
   declarerSeat: number | null;
   onNext: () => void;
 }) {
+  const [openSeat, setOpenSeat] = useState<number | null>(null);
   const declarer = result.entries.find((entry) => entry.seat === declarerSeat);
   const maxOther = result.entries
     .filter((entry) => entry.seat !== declarerSeat)
@@ -264,23 +265,62 @@ export function RoundResultSheet({
           </tr>
         </thead>
         <tbody>
-          {result.entries.map((entry) => (
-            <tr
-              key={entry.seat}
-              className={entry.seat === declarerSeat ? 'is-declarer' : ''}
-            >
-              <td>
-                {entry.name}
-                {entry.seat === declarerSeat ? ' · 宣言者' : ''}
-              </td>
-              <td>{entry.cardPoints}</td>
-              <td>{entry.colorBonus}</td>
-              <td>
-                <b>{entry.total}</b>
-              </td>
-              <td>{entry.scoreAfter}</td>
-            </tr>
-          ))}
+          {result.entries.map((entry) => {
+            const open = openSeat === entry.seat;
+            return (
+              <Fragment key={entry.seat}>
+                <tr className={entry.seat === declarerSeat ? 'is-declarer' : ''}>
+                  <td>
+                    <span className="sheet-player">
+                      <span>
+                        {entry.name}
+                        {entry.seat === declarerSeat ? ' · 宣言者' : ''}
+                      </span>
+                      <button
+                        type="button"
+                        className="sheet-detail-btn"
+                        aria-expanded={open}
+                        aria-controls={`breakdown-${entry.seat}`}
+                        onClick={() => setOpenSeat(open ? null : entry.seat)}
+                      >
+                        明细
+                      </button>
+                    </span>
+                  </td>
+                  <td>{entry.cardPoints}</td>
+                  <td>{entry.colorBonus}</td>
+                  <td>
+                    <b>{entry.total}</b>
+                  </td>
+                  <td>{entry.scoreAfter}</td>
+                </tr>
+                {open && (
+                  <tr className="sheet-breakdown-row">
+                    <td colSpan={5}>
+                      <div className="sheet-breakdown" id={`breakdown-${entry.seat}`}>
+                        <span>
+                          收集 <b>+{entry.breakdown.collection}</b>
+                        </span>
+                        <span>
+                          对子 <b>+{entry.breakdown.pairs}</b>
+                        </span>
+                        <span>
+                          倍率 <b>+{entry.breakdown.multipliers}</b>
+                        </span>
+                        <span>
+                          美人鱼 <b>+{entry.breakdown.mermaids}</b>
+                        </span>
+                        <span>
+                          颜色奖励 <b>+{entry.breakdown.colorBonus}</b>
+                          <small>（仅 LAST CHANCE 生效）</small>
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
       <button type="button" className="paper-btn" onClick={onNext}>

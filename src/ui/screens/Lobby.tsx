@@ -6,7 +6,6 @@ import { readPlayerName, savePlayerName } from '../player-name';
 import { UI } from '../i18n/strings.zh';
 
 export function Lobby() {
-  const [note, setNote] = useState('');
   const [nickname, setNickname] = useState(readPlayerName);
   const [roomCode, setRoomCode] = useState('');
 
@@ -14,9 +13,16 @@ export function Lobby() {
     savePlayerName(nickname);
   };
 
-  const showPending = () => {
+  const openOnline = (mode: 'create' | 'join') => {
     rememberName();
-    setNote(UI.lobbyNoteTriggered);
+    const params = new URLSearchParams();
+    if (mode === 'create') {
+      params.set('create', '1');
+    } else {
+      params.set('join', '1');
+      params.set('code', roomCode);
+    }
+    window.location.hash = `#/online?${params.toString()}`;
   };
 
   return (
@@ -65,7 +71,7 @@ export function Lobby() {
               <button
                 type="button"
                 className="paper-btn"
-                onClick={showPending}
+                onClick={() => openOnline('create')}
                 disabled={!nickname.trim()}
               >
                 {UI.createRoom}
@@ -82,14 +88,14 @@ export function Lobby() {
               <button
                 type="button"
                 className="paper-btn paper-btn--ghost"
-                onClick={showPending}
+                onClick={() => openOnline('join')}
                 disabled={roomCode.length !== 6}
               >
                 {UI.joinRoom}
               </button>
             </div>
             <div className="lobby__note" role="status">
-              {note || UI.lobbyNote}
+              {UI.lobbyNote}
             </div>
           </div>
 
