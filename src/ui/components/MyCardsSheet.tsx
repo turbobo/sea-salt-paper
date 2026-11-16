@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import { CardView } from './CardView';
-import { CARD_NAMES } from '../i18n/strings.zh';
+import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { getCardDetail } from '../card-details';
 import { groupHand } from '../hand-order';
 import type { CardRef } from '../../core/cards';
+import type { ScoreBreakdown } from '../../core/scoring';
+import { DECLARE_THRESHOLD } from '../../core/engine';
 import { useModalFocus } from '../hooks/useModalFocus';
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
@@ -39,7 +41,7 @@ export function MyCardsSheet({
   hand,
   table,
   deckCount,
-  roundPoints,
+  breakdown,
   totalScore,
   targetScore,
   onPreview,
@@ -48,7 +50,7 @@ export function MyCardsSheet({
   hand: readonly CardRef[];
   table: readonly CardRef[];
   deckCount: number;
-  roundPoints: number;
+  breakdown: ScoreBreakdown;
   totalScore: number;
   targetScore: number;
   onPreview: (cardId: string) => void;
@@ -93,8 +95,58 @@ export function MyCardsSheet({
         <div className="my-cards__head">
           <h3>我的牌</h3>
           <span>
-            本轮 {roundPoints} 分 · 总分 {totalScore}/{targetScore}
+            手牌 {hand.length} 张 · 桌面 {table.length} 张
           </span>
+        </div>
+        <div className="my-cards__score">
+          <div className="my-cards__score-top">
+            <div>
+              <span>本轮卡牌分</span>
+              <b>{breakdown.cardPoints}</b>
+            </div>
+            <div>
+              <span>总分</span>
+              <b>
+                {totalScore}
+                <small>/{targetScore}</small>
+              </b>
+            </div>
+          </div>
+          <div className="my-cards__score-grid">
+            <span>
+              对子 <b>+{breakdown.pairs}</b>
+            </span>
+            <span>
+              收集 <b>+{breakdown.collection}</b>
+            </span>
+            <span>
+              倍率 <b>+{breakdown.multipliers}</b>
+            </span>
+            <span>
+              美人鱼 <b>+{breakdown.mermaids}</b>
+            </span>
+          </div>
+          {breakdown.mermaidColors.length > 0 && (
+            <p className="my-cards__score-mermaid">
+              美人鱼计入：
+              {breakdown.mermaidColors
+                .map((color) => `${COLOR_NAMES[color]} ${breakdown.colorCounts[color]} 张`)
+                .join(' + ')}
+              {' = '}
+              <b>{breakdown.mermaids} 分</b>
+            </p>
+          )}
+          <div className="my-cards__score-color">
+            颜色奖励 +{breakdown.colorBonus} · 仅 LAST CHANCE
+          </div>
+          <div className="my-cards__score-note">
+            {breakdown.cardPoints >= DECLARE_THRESHOLD
+              ? `已达到 ${DECLARE_THRESHOLD} 分宣言门槛（只算卡牌分）。`
+              : `再得 ${DECLARE_THRESHOLD - breakdown.cardPoints} 分达到 ${DECLARE_THRESHOLD} 分宣言门槛（只算卡牌分）。`}
+          </div>
+          <div className="my-cards__score-note is-muted">
+            系统按规则自动计分；手牌和桌面一起计算。
+          </div>
         </div>
         <div className="my-cards__guide">
           <b>手牌和桌面都计分</b>

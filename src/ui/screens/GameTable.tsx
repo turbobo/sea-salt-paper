@@ -547,16 +547,28 @@ export function GameTable({
                 >
                   我的牌 <b>{myCards.length + myTable.length}</b>
                 </button>
-                <div className="gt-score">
-                  <b>{myScore.cardPoints}</b>
-                  <small>本轮卡牌分</small>
-                  <em className="gt-score__total">
-                    总分 {me?.score ?? 0}/{targetScore}
-                  </em>
+                <button
+                  type="button"
+                  className="gt-score gt-score--button"
+                  aria-label={`查看计分明细：本轮卡牌分 ${myScore.cardPoints}，总分 ${me?.score ?? 0}/${targetScore}`}
+                  onClick={() => setMyCardsOpen(true)}
+                >
+                  <span className="gt-score__item">
+                    <span className="gt-score__label">本轮卡牌分</span>
+                    <b>{myScore.cardPoints}</b>
+                  </span>
+                  <span className="gt-score__item gt-score__item--total">
+                    <span className="gt-score__label">总分</span>
+                    <em className="gt-score__total">
+                      {me?.score ?? 0}
+                      <small>/{targetScore}</small>
+                    </em>
+                  </span>
+                  <span className="gt-score__detail">明细 ›</span>
                   <span className="gt-score__color">
                     颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
                   </span>
-                </div>
+                </button>
               </div>
             </div>
             <HandFan
@@ -729,7 +741,7 @@ export function GameTable({
           hand={myCards}
           table={myTable}
           deckCount={publicState.deckCount}
-          roundPoints={myScore.cardPoints}
+          breakdown={myScore}
           totalScore={me?.score ?? 0}
           targetScore={targetScore}
           onPreview={setPreviewCardId}
