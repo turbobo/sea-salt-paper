@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 对局优化（纸艺工作台）</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --ink: #26333a;
+    --muted: #6f6553;
+    --desk: #ded1b8;
+    --paper: #f8f2e3;
+    --paper-2: #f1e8d4;
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #c9a54e;
+    --line: rgba(38, 51, 58, 0.18);
+  }
+  body { margin: 0; background: #171a1c; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 1560px; padding: 44px 56px 60px; }
+  h1.page-title { font-size: 30px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; }
+  .stage { display: flex; gap: 40px; margin-top: 32px; align-items: flex-start; }
+  .caption { font-size: 12px; color: #93a0a8; margin: 12px 0 0; line-height: 1.6; }
+  .caption b { color: #cfdde4; }
+  .notes { width: 100%; margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+  .notes h2 { grid-column: 1 / -1; font-size: 14px; letter-spacing: 2px; margin: 0 0 6px; border-left: 4px solid #49a6c8; padding-left: 10px; }
+  .note { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed rgba(255,255,255,.12); font-size: 12px; color: #b7c4cb; line-height: 1.6; }
+  .note b { flex: 0 0 20px; height: 20px; border-radius: 50%; background: #2a6076; color: #e8f1f5; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .note em { font-style: normal; color: #6fc3e0; font-weight: 600; }
+
+  .scene {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(90% 70% at 62% 16%, rgba(255, 252, 240, .85) 0%, rgba(255, 252, 240, 0) 55%),
+      radial-gradient(120% 100% at 50% 120%, rgba(120, 104, 76, .30) 0%, rgba(120, 104, 76, 0) 62%),
+      linear-gradient(150deg, #e7dcc5 0%, #ded1b8 45%, #d2c3a6 100%);
+    box-shadow: inset 0 0 130px rgba(90, 74, 48, .28);
+  }
+  .scene::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(70, 55, 30, .035) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(70, 55, 30, .028) 0 1px, transparent 1px 4px);
+  }
+  .scene::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle at 14% 78%, rgba(255,255,255,.5) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 74% 60%, rgba(255,255,255,.45) 0 1.2px, transparent 1.8px),
+      radial-gradient(circle at 86% 22%, rgba(120,100,60,.25) 0 1px, transparent 1.6px);
+    background-size: 190px 190px, 250px 250px, 210px 210px;
+    opacity: .8;
+  }
+
+  .card {
+    --w: 110px;
+    width: var(--w); height: calc(var(--w) * 1.4);
+    background: var(--paper); border: 1px solid rgba(60, 48, 28, .16);
+    border-radius: 4px;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, .85) inset,
+      0 2px 3px rgba(60, 45, 20, .18),
+      0 12px 24px rgba(60, 45, 20, .22);
+    display: flex; flex-direction: column; overflow: hidden; position: relative; flex: 0 0 auto;
+  }
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45;
+    background: linear-gradient(115deg, transparent 46%, rgba(255,255,255,.32) 50%, transparent 54%);
+  }
+  .card .tape {
+    height: calc(var(--w) * .088); background: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(var(--w) * .045);
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,.12);
+  }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tape-ink, #fff); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); color: var(--tape-ink, #fff); }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 3px; color: #223038; }
+  .card .en { font-size: calc(var(--w) * .04); color: #8a7f6a; letter-spacing: 1.6px; }
+  .card .badge {
+    margin: calc(var(--w) * .03) auto calc(var(--w) * .05);
+    font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .04);
+    border: 1px solid rgba(47, 95, 110, .3); border-radius: 2px;
+    background: rgba(47, 95, 110, .06); color: #2f5f6e; white-space: nowrap;
+  }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+
+  /* ---------- 桌面对局 ---------- */
+  .game { width: 980px; height: 620px; border-radius: 10px; position: relative; box-shadow: 0 34px 70px rgba(0,0,0,.5); }
+  .g-room {
+    position: absolute; left: 28px; top: 22px; padding: 7px 14px;
+    background: rgba(250, 245, 232, .78); border: 1px solid rgba(80,66,40,.28); border-radius: 2px;
+    font-size: 10.5px; color: #4c4638; letter-spacing: 1px; transform: rotate(-.5deg);
+    box-shadow: 0 3px 8px rgba(60,45,20,.12);
+  }
+  .g-room b { color: var(--ink); font-weight: 700; }
+  .g-tools { position: absolute; right: 26px; top: 20px; display: flex; gap: 10px; }
+  .g-tool {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(248,242,227,.72); color: var(--ink); display: flex; align-items: center; justify-content: center;
+    font-size: 14px; box-shadow: 0 4px 10px rgba(60,45,20,.15);
+  }
+
+  .seats { position: absolute; left: 28px; right: 218px; top: 78px; display: flex; gap: 14px; }
+  .seat {
+    flex: 1; position: relative; padding: 10px 12px 11px;
+    background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 3px;
+    box-shadow: 0 2px 3px rgba(60,45,20,.12), 0 10px 20px rgba(60,45,20,.16);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .seat:nth-child(1) { transform: rotate(-.7deg); }
+  .seat:nth-child(2) { transform: rotate(.4deg); }
+  .seat:nth-child(3) { transform: rotate(-.3deg); }
+  .seat--turn { border-color: rgba(184,92,62,.65); box-shadow: 0 0 0 3px rgba(184,92,62,.12), 0 10px 20px rgba(60,45,20,.16); }
+  .seat--shown { border-color: rgba(201,165,78,.75); box-shadow: 0 0 0 3px rgba(201,165,78,.14), 0 10px 20px rgba(60,45,20,.16); }
+  .seat__pin {
+    width: 30px; height: 30px; border-radius: 50%; background: var(--paper-2);
+    border: 1px solid rgba(60,52,36,.25); display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif); font-size: 13px; color: #3c3a30; flex: 0 0 auto;
+  }
+  .seat__info { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .seat__name { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .seat__state { font-size: 9px; color: var(--muted); margin-top: 3px; letter-spacing: .5px; }
+  .seat__score { font-family: var(--serif); font-size: 19px; color: #223038; font-weight: 700; }
+  .seat__score small { font-size: 9px; font-family: var(--sans); color: var(--muted); font-weight: 400; margin-left: 1px; }
+  .stamp {
+    font-size: 8px; padding: 2px 5px; border-radius: 2px; letter-spacing: 1px;
+    border: 1px solid currentColor; transform: rotate(-3deg);
+  }
+  .stamp--turn { color: #a24f34; }
+  .stamp--shown { color: #a3832f; }
+  .hand-stack { display: flex; align-items: center; }
+  .hand-stack .card { --w: 22px; border-radius: 2px; box-shadow: none; margin-left: -9px; }
+  .hand-stack .card:first-child { margin-left: 0; }
+  .more { font-size: 9px; color: var(--muted); margin-left: 4px; }
+
+  .center { position: absolute; left: 28px; right: 218px; top: 190px; bottom: 168px; }
+  .pairs { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px; }
+  .pairs__label { font-family: var(--serif); font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+  .pair { display: flex; }
+  .pair .card { --w: 34px; border-radius: 2px; box-shadow: 0 2px 4px rgba(60,45,20,.18); }
+  .pair .card + .card { margin-left: 2px; }
+  .pile-row { display: flex; align-items: center; justify-content: center; gap: 54px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap { font-size: 9px; color: var(--muted); margin-top: 8px; letter-spacing: 1px; font-family: var(--serif); }
+  .pile .card { --w: 104px; }
+  .pile--target .card { outline: 2.5px solid rgba(184,92,62,.85); outline-offset: 4px; }
+  .deck-wrap { position: relative; }
+  .deck-wrap::before, .deck-wrap::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 100%;
+    border-radius: 4px; background: #16303d; border: 1px solid rgba(20,40,48,.5);
+  }
+  .deck-wrap::before { transform: translate(2px, 2px); }
+  .deck-wrap::after { transform: translate(4px, 4px); }
+  .deck-wrap .card { position: relative; z-index: 2; }
+  .deck-count {
+    position: absolute; right: -10px; top: -9px; z-index: 3; min-width: 26px; height: 20px;
+    border-radius: 10px; background: var(--paper); border: 1px solid rgba(60,52,36,.3);
+    font-family: var(--serif); font-size: 11px; color: #3c3a30;
+    display: flex; align-items: center; justify-content: center; padding: 0 6px;
+    box-shadow: 0 2px 5px rgba(60,45,20,.15);
+  }
+
+  .journal {
+    position: absolute; right: 24px; top: 78px; width: 176px; height: 322px;
+    background: rgba(250, 245, 232, .82); border: 1px solid rgba(60,48,28,.18); border-radius: 3px;
+    padding: 12px 14px; transform: rotate(.5deg);
+    box-shadow: 0 2px 3px rgba(60,45,20,.10), 0 12px 24px rgba(60,45,20,.16);
+  }
+  .journal h3 {
+    margin: 0 0 8px; font-family: var(--serif); font-size: 12px; letter-spacing: 4px; color: #3c3a30;
+    border-bottom: 1px solid rgba(60,52,36,.2); padding-bottom: 6px;
+  }
+  .j-item { font-size: 9.5px; color: #5c5546; padding: 6px 0; border-bottom: 1px dashed rgba(60,52,36,.16); line-height: 1.55; }
+  .j-item b { color: var(--ink); font-weight: 600; }
+
+  .g-bottom { position: absolute; left: 0; right: 218px; bottom: 0; height: 196px; padding: 0 28px; }
+  .score-slip {
+    position: absolute; right: 28px; top: 2px; padding: 8px 14px;
+    background: rgba(250, 245, 232, .85); border: 1px solid rgba(60,48,28,.2); border-radius: 2px;
+    transform: rotate(-.6deg); box-shadow: 0 2px 4px rgba(60,45,20,.1);
+  }
+  .score-slip .line1 { font-family: var(--serif); font-size: 17px; color: #223038; font-weight: 700; }
+  .score-slip .line1 small { font-family: var(--sans); font-size: 9px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .score-slip .line2 { font-size: 9px; color: #a3832f; margin-top: 3px; letter-spacing: .5px; }
+
+  .turn-note {
+    position: absolute; left: 28px; bottom: 152px;
+    font-family: var(--serif); font-size: 13px; color: #3c3a30; letter-spacing: 1px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .turn-note i {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--seal);
+    box-shadow: 0 0 0 3px rgba(184,92,62,.18);
+  }
+
+  .hand { position: absolute; left: 28px; bottom: 2px; width: 500px; height: 148px; }
+  .hand > div { position: absolute; bottom: 0; }
+  .hand .card { --w: 88px; }
+  .hand .c1 { left: 0; transform: rotate(-7deg) translateY(9px); }
+  .hand .c2 { left: 76px; transform: rotate(-3.5deg) translateY(3px); }
+  .hand .c3 { left: 152px; transform: rotate(0deg); }
+  .hand .c4 { left: 228px; transform: rotate(3.5deg) translateY(3px); }
+  .hand .c5 { left: 304px; transform: rotate(7deg) translateY(9px); }
+
+  .actions { position: absolute; right: 28px; bottom: 56px; display: flex; gap: 10px; align-items: stretch; }
+  .paper-btn {
+    height: 42px; padding: 0 18px; border: 1px solid rgba(20,42,48,.55); border-radius: 5px;
+    color: #f7f1e3; font-family: var(--serif); font-size: 12.5px; letter-spacing: 2px; font-weight: 700;
+    background: linear-gradient(180deg, #3a6a74 0%, #2f5a64 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 16px rgba(35,50,55,.25);
+    display: flex; align-items: center; justify-content: center; transform: rotate(-.5deg);
+  }
+  .paper-btn--ghost {
+    background: rgba(250,245,232,.6); color: var(--ink); border: 1px solid rgba(60,52,36,.35);
+    box-shadow: 0 2px 5px rgba(60,45,20,.10); transform: rotate(.4deg);
+  }
+  .paper-btn--seal {
+    background: linear-gradient(180deg, #c06a4a 0%, #a94f33 100%);
+    border-color: rgba(120, 50, 30, .6);
+    box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 16px rgba(120,50,30,.25);
+  }
+
+  /* ---------- 手机对局 ---------- */
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); flex: 0 0 auto; }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; }
+  .m-room {
+    position: absolute; left: 14px; top: 14px; padding: 5px 10px;
+    background: rgba(250,245,232,.78); border: 1px solid rgba(80,66,40,.28); border-radius: 2px;
+    font-size: 9.5px; color: #4c4638; letter-spacing: .5px; transform: rotate(-.6deg);
+    box-shadow: 0 3px 8px rgba(60,45,20,.12);
+  }
+  .m-room b { color: var(--ink); }
+  .m-menu { position: absolute; right: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: rgba(248,242,227,.72); display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--ink); }
+  .m-seats { position: absolute; left: 14px; right: 14px; top: 56px; display: flex; gap: 8px; }
+  .m-seat {
+    flex: 1; background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 3px;
+    padding: 7px 8px; box-shadow: 0 2px 3px rgba(60,45,20,.12), 0 8px 16px rgba(60,45,20,.14);
+  }
+  .m-seat:nth-child(1) { transform: rotate(-.8deg); }
+  .m-seat:nth-child(2) { transform: rotate(.6deg); }
+  .m-seat--shown { border-color: rgba(201,165,78,.75); }
+  .m-seat__top { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--ink); font-weight: 700; }
+  .m-seat__top .stamp { font-size: 7px; }
+  .m-seat__meta { font-size: 8.5px; color: var(--muted); margin-top: 2px; }
+  .m-seat__hand { display: flex; margin-top: 5px; }
+  .m-seat__hand .card { --w: 14px; border-radius: 2px; box-shadow: none; margin-left: -6px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 146px; bottom: 250px; }
+  .m-pairs { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .m-pairs .pair .card { --w: 26px; box-shadow: 0 2px 4px rgba(60,45,20,.16); }
+  .m-piles { display: flex; align-items: center; justify-content: center; gap: 26px; }
+  .m-piles .card { --w: 74px; }
+  .m-piles .cap { font-size: 8px; color: var(--muted); text-align: center; margin-top: 6px; font-family: var(--serif); letter-spacing: 1px; }
+  .m-count {
+    position: absolute; right: -8px; top: -7px; z-index: 3; min-width: 21px; height: 16px; border-radius: 8px;
+    background: var(--paper); border: 1px solid rgba(60,52,36,.3);
+    font-family: var(--serif); font-size: 9px; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  }
+
+  .m-bottom { position: absolute; left: 0; right: 0; bottom: 0; height: 250px; }
+  .m-turn { position: absolute; left: 16px; top: 38px; font-family: var(--serif); font-size: 12px; color: #3c3a30; display: flex; align-items: center; gap: 6px; }
+  .m-turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-score {
+    position: absolute; right: 16px; top: 30px; text-align: right;
+    font-family: var(--serif); font-size: 16px; color: #223038; font-weight: 700;
+  }
+  .m-score small { display: block; font-family: var(--sans); font-size: 8px; color: #a3832f; font-weight: 400; margin-top: 2px; }
+  .m-hand { position: absolute; left: 0; bottom: 54px; width: 100%; height: 112px; }
+  .m-hand > div { position: absolute; bottom: 0; }
+  .m-hand .card { --w: 72px; }
+  .m-hand .c1 { left: 8px; transform: rotate(-6deg) translateY(8px); }
+  .m-hand .c2 { left: 82px; transform: rotate(-3deg) translateY(2px); }
+  .m-hand .c3 { left: 156px; transform: rotate(0); outline: 2.5px solid rgba(184,92,62,.8); outline-offset: 3px; }
+  .m-hand .c4 { left: 230px; transform: rotate(3deg) translateY(2px); }
+  .m-hand .c5 { left: 304px; transform: rotate(6deg) translateY(8px); }
+  .m-actions { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; gap: 8px; }
+  .m-btn {
+    flex: 1; height: 42px; border-radius: 5px; border: 1px solid rgba(20,42,48,.55);
+    font-family: var(--serif); font-size: 12px; letter-spacing: 1.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; color: #f7f1e3;
+    background: linear-gradient(180deg, #3a6a74 0%, #2f5a64 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.22) inset, 0 6px 14px rgba(35,50,55,.22);
+  }
+  .m-btn--ghost { background: rgba(250,245,232,.62); color: var(--ink); border-color: rgba(60,52,36,.35); box-shadow: 0 2px 5px rgba(60,45,20,.1); }
+  .m-btn--seal { flex: 0 0 84px; background: linear-gradient(180deg, #c06a4a 0%, #a94f33 100%); border-color: rgba(120,50,30,.6); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="page-title">对局优化 · 纸艺工作台</h1>
+  <div class="sub">牌桌成为舞台：席位卡、真实牌堆厚度、弧形手牌、纸标签按钮与航海日志；UI 后退，卡牌主导</div>
+
+  <div class="stage">
+    <div>
+      <div class="game scene">
+        <div class="g-room">房间 <b>#482913</b> · 第 <b>2</b> 轮 · 牌库 <b>23</b></div>
+        <div class="g-tools"><div class="g-tool">◐</div><div class="g-tool">☰</div></div>
+
+        <div class="seats" id="seats"></div>
+
+        <div class="center">
+          <div class="pairs" id="pairs"></div>
+          <div class="pile-row" id="piles"></div>
+        </div>
+
+        <div class="journal">
+          <h3>航海日志</h3>
+          <div class="j-item"><b>你</b> 抽 2 选 1，留下「贝壳」</div>
+          <div class="j-item"><b>小美</b> 打出 鱼×2，抽了 1 张</div>
+          <div class="j-item"><b>阿福</b> 打出 螃蟹×2，翻看弃牌堆①</div>
+          <div class="j-item"><b>小美</b> 宣言 LAST CHANCE（已摊牌）</div>
+          <div class="j-item" style="border-bottom:0">第 2 轮开始</div>
+        </div>
+
+        <div class="g-bottom">
+          <div class="score-slip">
+            <div class="line1">8 <small>卡牌分</small></div>
+            <div class="line2">颜色奖励 +3 · 仅 LAST CHANCE</div>
+          </div>
+          <div class="turn-note"><i></i>你的回合 · 拿一张牌</div>
+          <div class="hand" id="hand"></div>
+          <div class="actions">
+            <div class="paper-btn paper-btn--ghost">取弃牌堆</div>
+            <div class="paper-btn">抽 2 选 1</div>
+            <div class="paper-btn paper-btn--seal">宣言 8 分</div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>桌面对局</b> · 席位卡代替网页面板；手牌呈弧形自然摆放；行动按钮像桌面上的纸标签</p>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="screen scene">
+          <div class="m-room">房间 <b>#482913</b> · 第 <b>2</b> 轮</div>
+          <div class="m-menu">☰</div>
+          <div class="m-seats" id="m-seats"></div>
+
+          <div class="m-center">
+            <div class="m-pairs" id="m-pairs"></div>
+            <div class="m-piles" id="m-piles"></div>
+          </div>
+
+          <div class="m-bottom">
+            <div class="m-turn"><i></i>你的回合 · 拿一张牌</div>
+            <div class="m-score">8 <small>卡牌分 · 颜色 +3</small></div>
+            <div class="m-hand" id="m-hand"></div>
+            <div class="m-actions">
+              <div class="m-btn m-btn--ghost">取弃牌堆</div>
+              <div class="m-btn">抽 2 选 1</div>
+              <div class="m-btn m-btn--seal">宣言</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>移动对局</b> · 桌面背景+真实牌堆；手牌弧形、可抬起；底部纸质行动标签</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>优化要点</h2>
+    <div class="note"><b>1</b><span><em>场景化桌面</em>：暖沙纸桌 + 纸纹 + 窗光光斑 + 暗角；不再是纯色网页背景。</span></div>
+    <div class="note"><b>2</b><span><em>材质与手工感</em>：卡牌的纸边高光、多层投影、轻微旋转；便签用胶带贴角，按钮像纸质标签。</span></div>
+    <div class="note"><b>3</b><span><em>字体分工</em>：标题与数字用宋体（书卷气），正文用无衬线；英文小字拉开字距。</span></div>
+    <div class="note"><b>4</b><span><em>信息拟物化</em>：参数变成船票打孔标签；对手变成席位卡；日志变成航海日志纸片。</span></div>
+    <div class="note"><b>5</b><span><em>牌桌主导</em>：牌堆有厚度与投影，手牌弧形排列；UI 只占边缘，不与卡牌抢视觉。</span></div>
+    <div class="note"><b>6</b><span><em>克制的装饰</em>：盐粒、波浪线、印章三处点缀，不过度堆叠，保持可读性。</span></div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  function card(type, color, w, extra) {
+    return cardHtml(type, Object.assign({ color: color, w: w, num: '' }, extra || {}));
+  }
+
+  var seatData = [
+    { name: '阿福', score: 12, n: 4, cls: '', tag: '' },
+    { name: '小美', score: 9, n: 3, cls: 'seat--shown', tag: '已摊牌' },
+    { name: '大壮', score: 6, n: 5, cls: 'seat--turn', tag: '行动中' }
+  ];
+  document.getElementById('seats').innerHTML = seatData.map(function (s) {
+    var stack = new Array(Math.min(s.n, 3)).fill(card('crab', 'deepBlue', 22, { compact: true, back: true })).join('') +
+      (s.n > 3 ? '<span class="more">+' + (s.n - 3) + '</span>' : '');
+    var stamp = s.tag ? '<span class="stamp ' + (s.cls === 'seat--turn' ? 'stamp--turn' : 'stamp--shown') + '">' + s.tag + '</span>' : '';
+    return '<div class="seat ' + s.cls + '">' +
+      '<div class="seat__pin">' + s.name.charAt(0) + '</div>' +
+      '<div class="seat__info"><div class="seat__name">' + s.name + stamp + '</div>' +
+      '<div class="seat__state">' + (s.cls === 'seat--shown' ? '已亮牌' : s.n + ' 张手牌') + '</div></div>' +
+      '<div class="seat__score">' + s.score + '<small>分</small></div>' +
+      '<div class="hand-stack">' + stack + '</div></div>';
+  }).join('');
+
+  document.getElementById('pairs').innerHTML =
+    '<span class="pairs__label">我的对子</span>' +
+    '<span class="pair">' + card('crab', 'deepBlue', 34, { compact: true }) + card('crab', 'deepBlue', 34, { compact: true }) + '</span>' +
+    '<span class="pair">' + card('fish', 'yellow', 34, { compact: true }) + card('fish', 'yellow', 34, { compact: true }) + '</span>';
+
+  document.getElementById('piles').innerHTML =
+    '<div class="pile">' + card('shell', 'lightOrange', 104, { compact: true }) + '<div class="cap">弃牌堆 · 壹</div></div>' +
+    '<div class="pile deck-wrap">' + card('crab', 'deepBlue', 104, { back: true }) + '<div class="deck-count">23</div><div class="cap">牌库</div></div>' +
+    '<div class="pile pile--target">' + card('octopus', 'purple', 104, { compact: true }) + '<div class="cap">弃牌堆 · 贰（可点）</div></div>';
+
+  document.getElementById('hand').innerHTML =
+    '<div class="c1">' + card('shell', 'lightOrange', 88, { compact: true }) + '</div>' +
+    '<div class="c2">' + card('shell', 'lightOrange', 88, { compact: true }) + '</div>' +
+    '<div class="c3">' + card('mermaid', 'white', 88, { compact: true }) + '</div>' +
+    '<div class="c4">' + card('fish', 'yellow', 88, { compact: true }) + '</div>' +
+    '<div class="c5">' + card('octopus', 'purple', 88, { compact: true }) + '</div>';
+
+  /* 移动端 */
+  var mSeats = seatData.slice(0, 2).map(function (s) {
+    var stack = new Array(Math.min(s.n, 3)).fill(card('crab', 'deepBlue', 14, { compact: true, back: true })).join('');
+    var stamp = s.tag ? '<span class="stamp stamp--shown">' + s.tag + '</span>' : '';
+    return '<div class="m-seat ' + (s.cls === 'seat--shown' ? 'm-seat--shown' : '') + '">' +
+      '<div class="m-seat__top"><span>' + s.name + stamp + '</span><span>' + s.score + ' 分</span></div>' +
+      '<div class="m-seat__meta">' + (s.cls === 'seat--shown' ? '已亮牌' : s.n + ' 张手牌') + '</div>' +
+      '<div class="m-seat__hand">' + stack + '</div></div>';
+  }).join('');
+  document.getElementById('m-seats').innerHTML = mSeats;
+
+  document.getElementById('m-pairs').innerHTML =
+    '<span class="pairs__label">我的对子</span>' +
+    '<span class="pair">' + card('crab', 'deepBlue', 26, { compact: true }) + card('crab', 'deepBlue', 26, { compact: true }) + '</span>' +
+    '<span class="pair">' + card('fish', 'yellow', 26, { compact: true }) + card('fish', 'yellow', 26, { compact: true }) + '</span>';
+
+  document.getElementById('m-piles').innerHTML =
+    '<div>' + card('shell', 'lightOrange', 74, { compact: true }) + '<div class="cap">弃牌堆 · 壹</div></div>' +
+    '<div class="deck-wrap">' + card('crab', 'deepBlue', 74, { back: true }) + '<div class="m-count">23</div><div class="cap">牌库</div></div>' +
+    '<div style="outline:2.5px solid rgba(184,92,62,.85);outline-offset:4px;border-radius:4px">' + card('octopus', 'purple', 74, { compact: true }) + '<div class="cap">弃牌堆 · 贰（可点）</div></div>';
+
+  document.getElementById('m-hand').innerHTML =
+    '<div class="c1">' + card('shell', 'lightOrange', 72, { compact: true }) + '</div>' +
+    '<div class="c2">' + card('shell', 'lightOrange', 72, { compact: true }) + '</div>' +
+    '<div class="c3">' + card('mermaid', 'white', 72, { compact: true }) + '</div>' +
+    '<div class="c4">' + card('fish', 'yellow', 72, { compact: true }) + '</div>' +
+    '<div class="c5">' + card('octopus', 'purple', 72, { compact: true }) + '</div>';
+</script>
+</body>
+</html>

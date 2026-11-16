@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 首页优化（纸艺工作台）</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --ink: #26333a;
+    --muted: #6f6553;
+    --desk: #ded1b8;
+    --paper: #f8f2e3;
+    --paper-2: #f1e8d4;
+    --sea: #2f5f6e;
+    --sea-deep: #234a56;
+    --seal: #b85c3e;
+    --gold: #c9a54e;
+    --line: rgba(38, 51, 58, 0.18);
+  }
+  body { margin: 0; background: #171a1c; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 1560px; padding: 44px 56px 60px; }
+  h1.page-title { font-size: 30px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; }
+  .stage { display: flex; gap: 40px; margin-top: 32px; align-items: flex-start; }
+  .caption { font-size: 12px; color: #93a0a8; margin: 12px 0 0; line-height: 1.6; }
+  .caption b { color: #cfdde4; }
+
+  /* ---------- 桌面场景 ---------- */
+  .scene {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(90% 70% at 68% 18%, rgba(255, 252, 240, 0.85) 0%, rgba(255, 252, 240, 0) 55%),
+      radial-gradient(120% 100% at 50% 120%, rgba(120, 104, 76, 0.28) 0%, rgba(120, 104, 76, 0) 60%),
+      linear-gradient(150deg, #e7dcc5 0%, #ded1b8 45%, #d2c3a6 100%);
+    box-shadow: inset 0 0 120px rgba(90, 74, 48, 0.25);
+  }
+  .scene::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(70, 55, 30, .035) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(70, 55, 30, .028) 0 1px, transparent 1px 4px);
+  }
+  .scene::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      radial-gradient(circle at 12% 82%, rgba(255,255,255,.5) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 78% 66%, rgba(255,255,255,.45) 0 1.2px, transparent 1.8px),
+      radial-gradient(circle at 88% 24%, rgba(120,100,60,.25) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 32% 18%, rgba(255,255,255,.4) 0 1px, transparent 1.5px);
+    background-size: 180px 180px, 240px 240px, 200px 200px, 160px 160px;
+    opacity: .8;
+  }
+
+  /* ---------- 卡牌（render.js 结构） ---------- */
+  .card {
+    --w: 160px;
+    width: var(--w); height: calc(var(--w) * 1.4);
+    background: var(--paper); border: 1px solid rgba(60, 48, 28, .16);
+    border-radius: 4px;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, .85) inset,
+      0 2px 3px rgba(60, 45, 20, .18),
+      0 14px 28px rgba(60, 45, 20, .22);
+    display: flex; flex-direction: column; overflow: hidden; position: relative; flex: 0 0 auto;
+  }
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background: linear-gradient(115deg, transparent 46%, rgba(255,255,255,.35) 50%, transparent 54%);
+  }
+  .card .tape {
+    height: calc(var(--w) * .088); background: var(--accent);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(var(--w) * .045);
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,.12);
+  }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tape-ink, #fff); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); color: var(--tape-ink, #fff); }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 3px; color: #223038; }
+  .card .en { font-size: calc(var(--w) * .04); color: #8a7f6a; letter-spacing: 1.6px; }
+  .card .badge {
+    margin: calc(var(--w) * .03) auto calc(var(--w) * .05);
+    font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .04);
+    border: 1px solid rgba(47, 95, 110, .3); border-radius: 2px;
+    background: rgba(47, 95, 110, .06); color: #2f5f6e; white-space: nowrap;
+  }
+
+  /* ---------- 桌面首页 ---------- */
+  .desktop {
+    width: 980px; height: 610px; border-radius: 10px; position: relative;
+    box-shadow: 0 34px 70px rgba(0,0,0,.5);
+  }
+  .d-brand {
+    position: absolute; left: 40px; top: 30px; display: flex; align-items: baseline; gap: 12px;
+  }
+  .d-brand b { font-family: var(--serif); font-size: 21px; letter-spacing: 6px; color: var(--ink); font-weight: 700; }
+  .d-brand span { font-size: 10px; letter-spacing: 3px; color: var(--muted); }
+  .d-theme {
+    position: absolute; right: 34px; top: 28px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(248,242,227,.7); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+    box-shadow: 0 4px 10px rgba(60,45,20,.15);
+  }
+
+  .d-copy { position: absolute; left: 44px; bottom: 64px; width: 430px; }
+  .d-eyebrow {
+    font-size: 10px; letter-spacing: 5px; color: var(--muted); margin-bottom: 14px;
+  }
+  .d-title {
+    font-family: var(--serif); font-size: 62px; letter-spacing: 14px; margin: 0;
+    color: #1f2c33; font-weight: 700; line-height: 1.12;
+    text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  }
+  .d-tag {
+    font-family: var(--serif); font-size: 16px; color: #4c4638; letter-spacing: 2px;
+    margin: 16px 0 0; line-height: 1.8;
+  }
+  .d-tickets { display: flex; gap: 10px; margin: 22px 0 24px; }
+  .ticket {
+    position: relative; padding: 6px 12px 6px 18px; font-size: 11px; color: #4c4638;
+    background: rgba(252, 247, 234, .62); border: 1px solid rgba(80, 66, 40, .28);
+    border-radius: 2px; letter-spacing: 1px;
+    box-shadow: 0 2px 4px rgba(60,45,20,.08);
+    transform: rotate(-.5deg);
+  }
+  .ticket::before {
+    content: ""; position: absolute; left: 6px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
+    border-radius: 50%; background: var(--desk); box-shadow: inset 0 0 0 1px rgba(80,66,40,.35);
+  }
+  .ticket:nth-child(2) { transform: rotate(.6deg); }
+  .ticket:nth-child(3) { transform: rotate(-.3deg); }
+
+  .d-form { width: 400px; }
+  .paper-field {
+    width: 100%; height: 42px; background: transparent; border: 0;
+    border-bottom: 1.5px solid rgba(60, 52, 36, .45);
+    color: var(--ink); font-size: 14px; padding: 0 2px; outline: none;
+    font-family: var(--sans);
+  }
+  .paper-field::placeholder { color: rgba(76, 70, 56, .55); }
+  .d-actions { display: flex; gap: 12px; margin-top: 20px; align-items: stretch; }
+  .paper-btn {
+    height: 46px; padding: 0 26px; border: 1px solid rgba(20, 42, 48, .55);
+    border-radius: 5px; color: #f7f1e3; font-family: var(--serif);
+    font-size: 15px; letter-spacing: 4px; font-weight: 700;
+    background: linear-gradient(180deg, #3a6a74 0%, #2f5a64 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 18px rgba(35, 50, 55, .28);
+    display: flex; align-items: center; justify-content: center;
+    transform: rotate(-.5deg); cursor: pointer;
+  }
+  .paper-btn--ghost {
+    background: rgba(250, 245, 232, .55); color: var(--ink);
+    border: 1px solid rgba(60, 52, 36, .35); box-shadow: 0 2px 5px rgba(60,45,20,.10);
+    letter-spacing: 2px; font-size: 14px; transform: rotate(.4deg);
+  }
+  .d-code { width: 150px; }
+  .d-note {
+    margin-top: 14px; font-size: 10px; color: rgba(76, 70, 56, .72); letter-spacing: 1px;
+  }
+
+  .d-visual { position: absolute; right: 34px; top: 84px; width: 500px; height: 480px; }
+  .fan-card { position: absolute; }
+  .d-steps {
+    position: absolute; left: 44px; top: 92px; display: flex; gap: 14px;
+    font-size: 10px; color: rgba(76, 70, 56, .8); letter-spacing: 1px;
+  }
+  .d-steps span { display: flex; align-items: center; gap: 6px; }
+  .d-steps b {
+    width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(60,52,36,.4);
+    display: flex; align-items: center; justify-content: center; font-size: 9px; color: #3c3a30;
+    background: rgba(252,247,234,.5); font-weight: 600;
+  }
+  .d-wave {
+    position: absolute; left: 40px; bottom: 30px; color: rgba(47, 95, 110, .35);
+  }
+  .d-seal {
+    position: absolute; right: 44px; bottom: 34px; width: 64px; height: 64px; border-radius: 50%;
+    border: 1.5px solid rgba(184, 92, 62, .55); color: rgba(184, 92, 62, .75);
+    font-family: var(--serif); font-size: 11px; letter-spacing: 2px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    transform: rotate(-12deg); line-height: 1.4;
+  }
+
+  /* ---------- 手机首页 ---------- */
+  .phone {
+    width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a;
+    border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); flex: 0 0 auto;
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .m-brand { position: absolute; left: 22px; top: 20px; display: flex; align-items: baseline; gap: 8px; }
+  .m-brand b { font-family: var(--serif); font-size: 17px; letter-spacing: 4px; color: var(--ink); }
+  .m-brand span { font-size: 8px; letter-spacing: 2px; color: var(--muted); }
+  .m-theme {
+    position: absolute; right: 18px; top: 16px; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(248,242,227,.7); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+    box-shadow: 0 4px 10px rgba(60,45,20,.15);
+  }
+  .m-cards { position: absolute; left: 0; right: 0; top: 78px; height: 300px; }
+  .m-card { position: absolute; }
+  .m-sheet {
+    position: absolute; left: 18px; right: 18px; bottom: 22px;
+    background: var(--paper); border: 1px solid rgba(60,48,28,.18);
+    border-radius: 4px; padding: 22px 20px 20px;
+    box-shadow: 0 2px 3px rgba(60,45,20,.12), 0 18px 34px rgba(60,45,20,.28);
+    transform: rotate(-.6deg);
+  }
+  .m-sheet::before {
+    content: ""; position: absolute; top: -7px; left: 50%; margin-left: -26px;
+    width: 52px; height: 14px; background: rgba(201, 165, 78, .35);
+    border: 1px solid rgba(160, 130, 60, .25); transform: rotate(-2.5deg);
+  }
+  .m-title { font-family: var(--serif); font-size: 30px; letter-spacing: 8px; margin: 0; color: #1f2c33; font-weight: 700; }
+  .m-tag { font-family: var(--serif); font-size: 12px; color: #554f40; letter-spacing: 1px; margin: 8px 0 0; }
+  .m-meta { display: flex; gap: 8px; margin: 14px 0 16px; }
+  .m-meta .ticket { font-size: 9px; padding: 4px 8px 4px 14px; }
+  .m-btn {
+    width: 100%; height: 44px; margin-top: 16px; border: 1px solid rgba(20,42,48,.55);
+    border-radius: 5px; color: #f7f1e3; font-family: var(--serif); font-size: 15px;
+    letter-spacing: 5px; font-weight: 700;
+    background: linear-gradient(180deg, #3a6a74 0%, #2f5a64 100%);
+    box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 8px 16px rgba(35,50,55,.25);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .m-join { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+  .m-join .paper-field { flex: 1; height: 38px; }
+  .m-join .paper-btn--ghost { height: 38px; padding: 0 14px; font-size: 12px; }
+  .m-foot { text-align: center; font-size: 10px; color: rgba(76,70,56,.7); margin-top: 12px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="page-title">首页优化 · 纸艺工作台</h1>
+  <div class="sub">去掉网页模板感：桌面场景、纸张材质、宋体标题、船票标签与纸质按钮；卡牌成为主角</div>
+
+  <div class="stage">
+    <div>
+      <div class="desktop scene">
+        <div class="d-brand"><b>海盐折纸</b><span>SEA SALT &amp; PAPER</span></div>
+        <div class="d-theme">◐</div>
+
+        <div class="d-steps">
+          <span><b>1</b>拿一张牌</span>
+          <span><b>2</b>凑对子触发效果</span>
+          <span><b>3</b>满 7 分宣言停手</span>
+        </div>
+
+        <div class="d-visual" id="d-fan"></div>
+
+        <div class="d-copy">
+          <div class="d-eyebrow">A POCKET-SIZED CARD GAME</div>
+          <h2 class="d-title">海盐折纸</h2>
+          <p class="d-tag">抽牌、组套，在最好的时机停手。<br/>一个房间码，和朋友开一局。</p>
+          <div class="d-tickets">
+            <span class="ticket">2–4 人</span>
+            <span class="ticket">一局 3–8 分钟</span>
+            <span class="ticket">房间码邀请</span>
+          </div>
+          <div class="d-form">
+            <input class="paper-field" placeholder="给自己起个名字" />
+            <div class="d-actions">
+              <div class="paper-btn">创建房间</div>
+              <input class="paper-field d-code" placeholder="6 位房间码" />
+              <div class="paper-btn paper-btn--ghost">加入</div>
+            </div>
+            <div class="d-note">免安装 · 手机浏览器即开即玩</div>
+          </div>
+        </div>
+
+        <svg class="d-wave" width="150" height="26" viewBox="0 0 150 26" fill="none" aria-hidden="true">
+          <path d="M2 18 Q14 8 26 18 T50 18 T74 18 T98 18 T122 18 T146 18" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M2 24 Q14 14 26 24 T50 24 T74 24 T98 24 T122 24 T146 24" stroke="currentColor" stroke-width="1" opacity=".6"/>
+        </svg>
+        <div class="d-seal">海盐<br/>手作</div>
+      </div>
+      <p class="caption"><b>桌面首页</b> · 不对称构图；卡牌斜放在桌面上；CTA 是纸标签而非网页按钮</p>
+    </div>
+
+    <div>
+      <div class="phone">
+        <div class="screen scene">
+          <div class="m-brand"><b>海盐折纸</b><span>SEA SALT &amp; PAPER</span></div>
+          <div class="m-theme">◐</div>
+          <div class="m-cards" id="m-fan"></div>
+          <div class="m-sheet">
+            <h2 class="m-title">海盐折纸</h2>
+            <p class="m-tag">抽牌 · 组套 · 停手博弈</p>
+            <div class="m-meta">
+              <span class="ticket">2–4 人</span>
+              <span class="ticket">3–8 分钟</span>
+              <span class="ticket">房间码</span>
+            </div>
+            <input class="paper-field" placeholder="给自己起个名字" />
+            <div class="m-btn">创建房间</div>
+            <div class="m-join">
+              <input class="paper-field" placeholder="6 位数字" />
+              <div class="paper-btn paper-btn--ghost">加入</div>
+            </div>
+            <div class="m-foot">卡牌展示 · 规则说明</div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>移动首页</b> · 卡牌铺在桌面上，标题与 CTA 落在一张微微旋转的纸质便签上</p>
+    </div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  var fan = [
+    { type: 'shell', color: 'lightOrange', num: '03/06', x: 18, y: 168, r: -12, w: 168 },
+    { type: 'mermaid', color: 'white', num: '02/04', x: 132, y: 88, r: -3, w: 168 },
+    { type: 'crab', color: 'deepBlue', num: '01/09', x: 252, y: 62, r: 6, w: 168 },
+    { type: 'fish', color: 'yellow', num: '02/07', x: 314, y: 152, r: 15, w: 168 }
+  ];
+  document.getElementById('d-fan').innerHTML = fan.map(function (c) {
+    return '<div class="fan-card" style="left:' + c.x + 'px;top:' + c.y + 'px;transform:rotate(' + c.r + 'deg)">' +
+      cardHtml(c.type, { color: c.color, w: c.w, num: c.num }) + '</div>';
+  }).join('');
+
+  var mfan = [
+    { type: 'shell', color: 'lightOrange', x: 26, y: 36, r: -11, w: 112 },
+    { type: 'mermaid', color: 'white', x: 138, y: 12, r: -2, w: 112 },
+    { type: 'crab', color: 'deepBlue', x: 248, y: 40, r: 10, w: 112 }
+  ];
+  document.getElementById('m-fan').innerHTML = mfan.map(function (c) {
+    return '<div class="m-card" style="left:' + c.x + 'px;top:' + c.y + 'px;transform:rotate(' + c.r + 'deg)">' +
+      cardHtml(c.type, { color: c.color, w: c.w, compact: true, num: '' }) + '</div>';
+  }).join('');
+</script>
+</body>
+</html>
