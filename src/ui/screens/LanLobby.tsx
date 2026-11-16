@@ -31,6 +31,47 @@ import { UI } from '../i18n/strings.zh';
 
 type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error';
 
+interface LanGuestSave {
+  roomId: string;
+  token: string;
+  name: string;
+}
+
+const LAN_GUEST_KEY = 'ssap.lan.guest';
+const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 15000];
+
+function readSavedGuest(): LanGuestSave | null {
+  try {
+    const raw = sessionStorage.getItem(LAN_GUEST_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Partial<LanGuestSave>;
+    if (
+      typeof parsed.roomId === 'string' &&
+      typeof parsed.token === 'string' &&
+      typeof parsed.name === 'string'
+    ) {
+      return { roomId: parsed.roomId, token: parsed.token, name: parsed.name };
+    }
+  } catch (error) {
+    // 忽略损坏的恢复信息
+  }
+  return null;
+}
+
+function writeSavedGuest(value: LanGuestSave | null): void {
+  try {
+    if (value) {
+      sessionStorage.setItem(LAN_GUEST_KEY, JSON.stringify(value));
+    } else {
+      sessionStorage.removeItem(LAN_GUEST_KEY);
+    }
+  } catch (error) {
+    // 恢复信息不可写时忽略
+  }
+}
+
 export function LanLobby() {
   const [status, setStatus] = useState<Status>('connecting');
   const [name, setName] = useState(readPlayerName);
@@ -60,7 +101,11 @@ export function LanLobby() {
   const [savedHost, setSavedHost] = useState<HostSnapshot | null>(() =>
     readHostSnapshot('lan'),
   );
+  const [savedGuest, setSavedGuest] = useState<LanGuestSave | null>(() =>
+    readSavedGuest(),
+  );
   const [hostOnline, setHostOnline] = useState(true);
+  const [socketNotice, setSocketNotice] = useState('');
 
   const clientRef = useRef<LanClient | null>(null);
   const clientIdRef = useRef('');
@@ -70,12 +115,26 @@ export function LanLobby() {
   const hostRef = useRef<HostSession | null>(null);
   const guestRef = useRef<GuestSession | null>(null);
   const hostPlayersRef = useRef<LanPlayer[]>([]);
+  const roomPlayersRef = useRef<LanPlayer[]>([]);
   const hostUnsubRef = useRef<(() => void) | null>(null);
   const pendingSnapshotRef = useRef<HostSnapshot | null>(null);
   const savedHostRef = useRef(savedHost);
+  const savedGuestRef = useRef(savedGuest);
+  const pendingGuestRef = useRef<LanGuestSave | null>(null);
+  const connectClientRef = useRef<() => void>(() => undefined);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const manualCloseRef = useRef(false);
+  const inRoomRef = useRef(false);
 
   const updatePlayers = (next: LanPlayer[]) => {
+    roomPlayersRef.current = next;
     setPlayers(next);
+  };
+
+  const storeGuest = (value: LanGuestSave | null) => {
+    savedGuestRef.current = value;
+    writeSavedGuest(value);
   };
 
   const attachHostPersistence = (
@@ -117,6 +176,30 @@ export function LanLobby() {
     }
   };
 
+  const sendSeatViews = (nextPlayers: LanPlayer[]) => {
+    const host = hostRef.current;
+    if (!host) {
+      return;
+    }
+    for (const player of nextPlayers) {
+      if (player.seat === null || player.seat === 0 || player.connected === false) {
+        continue;
+      }
+      const view = host.getSeatView(player.seat);
+      if (view) {
+        clientRef.current?.send({
+          type: 'relay',
+          to: player.clientId,
+          data: {
+            kind: 'view',
+            publicState: view.publicState,
+            privateState: view.privateState,
+          },
+        });
+      }
+    }
+  };
+
   const startSession = (nextPlayers: LanPlayer[]) => {
     const self = nextPlayers.find((player) => player.clientId === clientIdRef.current);
     if (self?.seat === 0) {
@@ -124,10 +207,13 @@ export function LanLobby() {
         (left, right) => (left.seat ?? 0) - (right.seat ?? 0),
       );
       hostPlayersRef.current = ordered;
+      roomPlayersRef.current = ordered;
       const host = createHostSession({
         names: ordered.map((player) => player.name),
         sendToSeat: (seat, data) => {
-          const target = ordered.find((player) => player.seat === seat);
+          const target = roomPlayersRef.current.find(
+            (player) => player.seat === seat && player.connected !== false,
+          );
           if (target) {
             clientRef.current?.send({ type: 'relay', to: target.clientId, data });
           }
@@ -151,9 +237,14 @@ export function LanLobby() {
         clientIdRef.current = msg.clientId;
         codeRef.current = msg.code;
         hostTokenRef.current = msg.token;
+        reconnectAttemptsRef.current = 0;
+        setSocketNotice('');
         clearHostSnapshot();
         savedHostRef.current = null;
         pendingSnapshotRef.current = null;
+        storeGuest(null);
+        setSavedGuest(null);
+        inRoomRef.current = false;
         setIsHost(true);
         setCode(msg.code);
         setSavedHost(null);
@@ -163,9 +254,20 @@ export function LanLobby() {
         clientIdRef.current = msg.clientId;
         hostIdRef.current = msg.hostId;
         codeRef.current = msg.code;
+        reconnectAttemptsRef.current = 0;
+        setSocketNotice('');
         clearHostSnapshot();
         savedHostRef.current = null;
         pendingSnapshotRef.current = null;
+        const self = msg.players.find((player) => player.clientId === msg.clientId);
+        storeGuest({
+          roomId: msg.code,
+          token: msg.token,
+          name: self?.name ?? name.trim(),
+        });
+        pendingGuestRef.current = null;
+        setSavedGuest(null);
+        inRoomRef.current = true;
         setIsHost(false);
         setCode(msg.code);
         updatePlayers(msg.players);
@@ -173,19 +275,60 @@ export function LanLobby() {
         setSavedHost(null);
         setStatus('room');
         break;
+      case 'resumed-guest': {
+        clientIdRef.current = msg.clientId;
+        hostIdRef.current = msg.hostId;
+        codeRef.current = msg.code;
+        reconnectAttemptsRef.current = 0;
+        setSocketNotice('');
+        setIsHost(false);
+        setCode(msg.code);
+        updatePlayers(msg.players);
+        setHostOnline(true);
+        const self = msg.players.find((player) => player.clientId === msg.clientId);
+        storeGuest({
+          roomId: msg.code,
+          token: msg.token,
+          name: self?.name ?? savedGuestRef.current?.name ?? name.trim(),
+        });
+        pendingGuestRef.current = null;
+        setSavedGuest(null);
+        inRoomRef.current = true;
+        setStatus(
+          msg.started ? (guestRef.current ? 'game' : 'waiting') : 'room',
+        );
+        break;
+      }
       case 'resumed': {
         clientIdRef.current = msg.clientId;
         hostIdRef.current = msg.hostId;
         codeRef.current = msg.code;
         hostTokenRef.current = msg.token;
+        reconnectAttemptsRef.current = 0;
+        setSocketNotice('');
         setIsHost(true);
         setCode(msg.code);
         updatePlayers(msg.players);
         setHostOnline(true);
-        const snapshot = pendingSnapshotRef.current ?? savedHostRef.current;
         const ordered = [...msg.players].sort(
           (left, right) => (left.seat ?? 0) - (right.seat ?? 0),
         );
+        if (hostRef.current && msg.started) {
+          hostPlayersRef.current = ordered;
+          roomPlayersRef.current = ordered;
+          pendingSnapshotRef.current = null;
+          setStatus('game');
+          attachHostPersistence(
+            hostRef.current,
+            ordered,
+            msg.code,
+            ordered[0]?.name ?? name,
+          );
+          applyPlayerConnections(ordered);
+          sendSeatViews(ordered);
+          break;
+        }
+        const snapshot = pendingSnapshotRef.current ?? savedHostRef.current;
         if (!snapshot || !msg.started || ordered.length < 2) {
           pendingSnapshotRef.current = null;
           savedHostRef.current = null;
@@ -199,11 +342,14 @@ export function LanLobby() {
         savedHostRef.current = null;
         setSavedHost(null);
         hostPlayersRef.current = ordered;
+        roomPlayersRef.current = ordered;
         const host = createHostSession({
           names: ordered.map((player) => player.name),
           initialState: snapshot.gameState,
           sendToSeat: (seat, data) => {
-            const target = ordered.find((player) => player.seat === seat);
+            const target = roomPlayersRef.current.find(
+              (player) => player.seat === seat && player.connected !== false,
+            );
             if (target) {
               clientRef.current?.send({ type: 'relay', to: target.clientId, data });
             }
@@ -217,9 +363,12 @@ export function LanLobby() {
         break;
       }
       case 'room-info':
+        reconnectAttemptsRef.current = 0;
+        setSocketNotice('');
         updatePlayers(msg.players);
         if (hostRef.current) {
           applyPlayerConnections(msg.players);
+          sendSeatViews(msg.players);
         }
         break;
       case 'host-status':
@@ -237,6 +386,8 @@ export function LanLobby() {
         }
         const data = msg.data;
         if (data.kind === 'view') {
+          reconnectAttemptsRef.current = 0;
+          setSocketNotice('');
           if (guestRef.current) {
             guestRef.current.applyView(data.publicState, data.privateState);
           } else {
@@ -268,6 +419,14 @@ export function LanLobby() {
         break;
       }
       case 'error':
+        setSocketNotice('');
+        if (pendingGuestRef.current) {
+          pendingGuestRef.current = null;
+          inRoomRef.current = false;
+          storeGuest(null);
+          setSavedGuest(null);
+          setStatus('lobby');
+        }
         if (pendingSnapshotRef.current) {
           pendingSnapshotRef.current = null;
           savedHostRef.current = null;
@@ -279,6 +438,11 @@ export function LanLobby() {
         break;
       case 'host-left':
         setError('房主已离开，房间结束');
+        reconnectAttemptsRef.current = 5;
+        setSocketNotice('');
+        inRoomRef.current = false;
+        storeGuest(null);
+        setSavedGuest(null);
         setSession(null);
         hostRef.current = null;
         guestRef.current = null;
@@ -290,33 +454,116 @@ export function LanLobby() {
   };
 
   useEffect(() => {
-    const client = createLanClient({
-      onOpen: () => {
-        const snapshot = savedHostRef.current;
-        if (snapshot?.hostToken && isPageReload()) {
-          pendingSnapshotRef.current = snapshot;
-          setStatus('connecting');
-          clientRef.current?.send({
-            type: 'resume-host',
-            code: snapshot.roomId,
-            token: snapshot.hostToken,
-            name: snapshot.hostName,
-          });
-          return;
-        }
-        setStatus('lobby');
-      },
-      onClose: () => {
+    let disposed = false;
+
+    const scheduleReconnect = () => {
+      if (disposed || manualCloseRef.current) {
+        return;
+      }
+      const attempt = reconnectAttemptsRef.current;
+      if (attempt >= RECONNECT_DELAYS.length) {
+        setSocketNotice('');
         setError('连接已断开，请确认局域网服务仍在运行');
         setStatus('error');
-      },
-      onMessage: handleMessage,
-    });
-    clientRef.current = client;
+        return;
+      }
+      reconnectAttemptsRef.current = attempt + 1;
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+      }
+      reconnectTimerRef.current = window.setTimeout(() => {
+        reconnectTimerRef.current = null;
+        if (!disposed && !manualCloseRef.current) {
+          connectClientRef.current();
+        }
+      }, RECONNECT_DELAYS[attempt]);
+    };
+
+    const connect = () => {
+      const client = createLanClient({
+        onOpen: () => {
+          if (hostRef.current) {
+            setSocketNotice('正在恢复连接…');
+            const token = hostTokenRef.current || savedHostRef.current?.hostToken;
+            if (token) {
+              clientRef.current?.send({
+                type: 'resume-host',
+                code: codeRef.current,
+                token,
+                name: hostPlayersRef.current[0]?.name ?? '房主',
+              });
+              return;
+            }
+          }
+          const snapshot = savedHostRef.current;
+          if (snapshot?.hostToken && isPageReload()) {
+            pendingSnapshotRef.current = snapshot;
+            setStatus('connecting');
+            clientRef.current?.send({
+              type: 'resume-host',
+              code: snapshot.roomId,
+              token: snapshot.hostToken,
+              name: snapshot.hostName,
+            });
+            return;
+          }
+          const guest = savedGuestRef.current;
+          if (
+            guest?.token &&
+            (guestRef.current || inRoomRef.current || isPageReload())
+          ) {
+            pendingGuestRef.current = guest;
+            if (guestRef.current) {
+              setSocketNotice('正在恢复连接…');
+            } else {
+              setStatus('connecting');
+            }
+            clientRef.current?.send({
+              type: 'resume-guest',
+              code: guest.roomId,
+              token: guest.token,
+              name: guest.name,
+            });
+            return;
+          }
+          reconnectAttemptsRef.current = 0;
+          setSocketNotice('');
+          setStatus('lobby');
+        },
+        onClose: () => {
+          if (disposed || manualCloseRef.current) {
+            return;
+          }
+          const canResume = Boolean(
+            savedGuestRef.current?.token ||
+              hostRef.current ||
+              savedHostRef.current?.hostToken,
+          );
+          if (canResume) {
+            setSocketNotice('连接中断，正在重连…');
+            scheduleReconnect();
+            return;
+          }
+          setError('连接已断开，请确认局域网服务仍在运行');
+          setStatus('error');
+        },
+        onMessage: handleMessage,
+      });
+      clientRef.current = client;
+    };
+
+    connectClientRef.current = connect;
+    connect();
     return () => {
+      disposed = true;
+      manualCloseRef.current = true;
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
       hostUnsubRef.current?.();
       hostUnsubRef.current = null;
-      client.close();
+      clientRef.current?.close();
     };
   }, []);
 
@@ -358,20 +605,39 @@ export function LanLobby() {
   };
 
   const leave = () => {
+    manualCloseRef.current = true;
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
     clearHostSnapshot();
     hostUnsubRef.current?.();
     hostUnsubRef.current = null;
     savedHostRef.current = null;
     setSavedHost(null);
+    storeGuest(null);
+    setSavedGuest(null);
+    pendingGuestRef.current = null;
+    inRoomRef.current = false;
     clientRef.current?.send({ type: 'leave' });
     clientRef.current?.close();
     hostRef.current = null;
     guestRef.current = null;
     hostPlayersRef.current = [];
+    roomPlayersRef.current = [];
     hostTokenRef.current = '';
     setSession(null);
     setHostOnline(true);
     window.location.hash = '#/';
+  };
+
+  const retryConnection = () => {
+    manualCloseRef.current = false;
+    reconnectAttemptsRef.current = 0;
+    setError('');
+    setSocketNotice('');
+    setStatus('connecting');
+    connectClientRef.current();
   };
 
   const copy = (text: string) => {
@@ -384,7 +650,9 @@ export function LanLobby() {
         session={session}
         title={`局域网 · 房间 ${code}`}
         onExit={leave}
-        connectionNotice={!hostOnline ? '房主连接中断，正在等待恢复…' : ''}
+        connectionNotice={
+          socketNotice || (!hostOnline ? '房主连接中断，正在等待恢复…' : '')
+        }
       />
     );
   }
@@ -424,9 +692,14 @@ export function LanLobby() {
             <p className="lan-note">
               请确认电脑上已运行 <code>npm run lan</code>，并且手机与电脑在同一 Wi-Fi。
             </p>
-            <a className="paper-btn" href="#/">
-              返回大厅
-            </a>
+            <div className="lan-actions">
+              <button type="button" className="paper-btn" onClick={retryConnection}>
+                重试连接
+              </button>
+              <a className="paper-btn paper-btn--ghost" href="#/">
+                返回大厅
+              </a>
+            </div>
           </div>
         )}
 
@@ -490,6 +763,39 @@ export function LanLobby() {
                     clearHostSnapshot();
                     savedHostRef.current = null;
                     setSavedHost(null);
+                  }}
+                >
+                  放弃恢复
+                </button>
+              </div>
+            )}
+            {savedGuest && !savedHost && (
+              <div className="lan-resume">
+                <p className="lan-note">
+                  检测到未结束的房间 <b>{savedGuest.roomId}</b>
+                </p>
+                <button
+                  type="button"
+                  className="paper-btn"
+                  onClick={() => {
+                    pendingGuestRef.current = savedGuest;
+                    setStatus('connecting');
+                    clientRef.current?.send({
+                      type: 'resume-guest',
+                      code: savedGuest.roomId,
+                      token: savedGuest.token,
+                      name: savedGuest.name,
+                    });
+                  }}
+                >
+                  恢复房间
+                </button>
+                <button
+                  type="button"
+                  className="paper-btn paper-btn--ghost"
+                  onClick={() => {
+                    storeGuest(null);
+                    setSavedGuest(null);
                   }}
                 >
                   放弃恢复

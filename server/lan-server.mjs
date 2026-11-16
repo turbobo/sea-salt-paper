@@ -148,6 +148,7 @@ wss.on('connection', (ws) => {
     connected: true,
     roomCode: null,
     seat: null,
+    resumeToken: null,
   };
 
   ws.on('message', (raw) => {
@@ -204,6 +205,7 @@ wss.on('connection', (ws) => {
       }
       client.name = sanitizeName(message.name);
       client.connected = true;
+      client.resumeToken = randomUUID();
       room.clients.set(client.id, client);
       client.roomCode = room.code;
       send(ws, {
@@ -211,6 +213,7 @@ wss.on('connection', (ws) => {
         code: room.code,
         clientId: client.id,
         hostId: room.hostId,
+        token: client.resumeToken,
         players: playersPayload(room),
       });
       broadcast(room, {
@@ -272,6 +275,91 @@ wss.on('connection', (ws) => {
         client.id,
       );
       console.log(`[room ${room.code}] host resumed`);
+      return;
+    }
+
+    if (message.type === 'resume-guest') {
+      const room = rooms.get(String(message.code ?? ''));
+      if (!room) {
+        send(ws, { type: 'error', message: '无法恢复房间，房间已关闭' });
+        return;
+      }
+      const previous = Array.from(room.clients.values()).find(
+        (member) => member.resumeToken === String(message.token ?? '') && member.id !== room.hostId,
+      );
+      if (!previous) {
+        if (room.started) {
+          send(ws, { type: 'error', message: '无法恢复房间，访客凭证已失效' });
+          return;
+        }
+        if (room.clients.size >= 4) {
+          send(ws, { type: 'error', message: '房间已满' });
+          return;
+        }
+        client.name = sanitizeName(message.name);
+        client.connected = true;
+        client.resumeToken = randomUUID();
+        client.roomCode = room.code;
+        client.seat = null;
+        room.clients.set(client.id, client);
+        send(ws, {
+          type: 'joined',
+          code: room.code,
+          clientId: client.id,
+          hostId: room.hostId,
+          token: client.resumeToken,
+          players: playersPayload(room),
+        });
+        broadcast(
+          room,
+          {
+            type: 'room-info',
+            players: playersPayload(room),
+            started: false,
+          },
+          client.id,
+        );
+        console.log(`[room ${room.code}] ${client.name} rejoined before start`);
+        return;
+      }
+      if (previous.id !== client.id) {
+        room.clients.delete(previous.id);
+        previous.roomCode = null;
+        previous.connected = false;
+        if (previous.ws) {
+          try {
+            previous.ws.close();
+          } catch (error) {
+            // 忽略关闭旧连接失败
+          }
+        }
+      }
+      client.name = sanitizeName(message.name || previous.name);
+      client.connected = true;
+      client.resumeToken = previous.resumeToken;
+      client.roomCode = room.code;
+      client.seat = previous.seat;
+      room.clients.set(client.id, client);
+      send(ws, {
+        type: 'resumed-guest',
+        code: room.code,
+        clientId: client.id,
+        hostId: room.hostId,
+        token: client.resumeToken,
+        seat: previous.seat,
+        players: playersPayload(room),
+        started: room.started,
+      });
+      broadcast(
+        room,
+        {
+          type: 'room-info',
+          players: playersPayload(room),
+          started: room.started,
+        },
+        client.id,
+      );
+      console.log(`[room ${room.code}] ${client.name} resumed at seat ${previous.seat}`);
       return;
     }
 

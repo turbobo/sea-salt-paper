@@ -11,19 +11,37 @@ export type ClientMessage =
   | { type: 'create'; name: string }
   | { type: 'join'; code: string; name: string }
   | { type: 'resume-host'; code: string; token: string; name: string }
+  | { type: 'resume-guest'; code: string; token: string; name: string }
   | { type: 'start' }
   | { type: 'relay'; to?: string; data: unknown }
   | { type: 'leave' };
 
 export type ServerMessage =
   | { type: 'created'; code: string; clientId: string; token: string }
-  | { type: 'joined'; code: string; clientId: string; hostId: string; players: LanPlayer[] }
+  | {
+      type: 'joined';
+      code: string;
+      clientId: string;
+      hostId: string;
+      token: string;
+      players: LanPlayer[];
+    }
   | {
       type: 'resumed';
       code: string;
       clientId: string;
       hostId: string;
       token: string;
+      players: LanPlayer[];
+      started: boolean;
+    }
+  | {
+      type: 'resumed-guest';
+      code: string;
+      clientId: string;
+      hostId: string;
+      token: string;
+      seat: number | null;
       players: LanPlayer[];
       started: boolean;
     }
