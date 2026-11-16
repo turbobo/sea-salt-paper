@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
+import { CompassMark } from '../components/CompassMark';
 import { UI } from '../i18n/strings.zh';
 
 export function Lobby() {
@@ -13,70 +14,114 @@ export function Lobby() {
   };
 
   return (
-    <div className="lobby">
+    <div className="lobby desk-scene">
       <header className="lobby__top">
-        <div className="lobby__brand">{UI.appName}</div>
+        <div className="lobby__brand">
+          <b>{UI.appName}</b>
+          <span>SEA SALT &amp; PAPER</span>
+        </div>
         <ThemeSwitch />
       </header>
 
       <main className="lobby__main">
-        <div className="lobby__hero" aria-hidden="true">
-          <CardView type="shell" color="lightOrange" size="hand" compact num="" />
-          <CardView type="mermaid" color="white" size="hand" compact num="" />
-          <CardView type="crab" color="deepBlue" size="hand" compact num="" />
-        </div>
-
-        <div>
+        <section className="lobby__copy">
+          <div className="lobby__eyebrow">A POCKET-SIZED CARD GAME</div>
           <h1 className="lobby__title">{UI.appName}</h1>
-          <p className="lobby__sub">{UI.tagline}</p>
-        </div>
+          <p className="lobby__tagline">
+            抽牌、组套，在最好的时机停手。
+            <br />
+            一个房间码，和朋友开一局。
+          </p>
 
-        <div className="lobby__form">
-          <label className="lobby__note" htmlFor="nickname" style={{ textAlign: 'left' }}>
-            {UI.nickname}
-          </label>
-          <input
-            id="nickname"
-            className="field"
-            placeholder={UI.nicknamePlaceholder}
-            value={nickname}
-            maxLength={12}
-            onChange={(event) => setNickname(event.target.value)}
-          />
+          <div className="lobby__tickets">
+            <span className="ticket">2–4 人</span>
+            <span className="ticket">一局 3–8 分钟</span>
+            <span className="ticket">房间码邀请</span>
+          </div>
 
-          <button type="button" className="btn" onClick={showPending} disabled={!nickname.trim()}>
-            {UI.createRoom}
-          </button>
-
-          <div className="lobby__row">
+          <div className="lobby__form">
+            <label className="lobby__note" htmlFor="nickname">
+              昵称
+            </label>
             <input
-              className="field"
-              placeholder={UI.roomCodePlaceholder}
-              inputMode="numeric"
-              value={roomCode}
-              maxLength={6}
-              onChange={(event) => setRoomCode(event.target.value.replace(/\D/g, ''))}
-              aria-label={UI.roomCode}
+              id="nickname"
+              className="field field--line"
+              placeholder={UI.nicknamePlaceholder}
+              value={nickname}
+              maxLength={12}
+              onChange={(event) => setNickname(event.target.value)}
             />
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={showPending}
-              disabled={roomCode.length !== 6}
-            >
-              {UI.joinRoom}
-            </button>
+            <div className="lobby__actions">
+              <button
+                type="button"
+                className="paper-btn"
+                onClick={showPending}
+                disabled={!nickname.trim()}
+              >
+                {UI.createRoom}
+              </button>
+              <input
+                className="field field--line lobby__code"
+                placeholder={UI.roomCodePlaceholder}
+                inputMode="numeric"
+                value={roomCode}
+                maxLength={6}
+                onChange={(event) => setRoomCode(event.target.value.replace(/\D/g, ''))}
+                aria-label={UI.roomCode}
+              />
+              <button
+                type="button"
+                className="paper-btn paper-btn--ghost"
+                onClick={showPending}
+                disabled={roomCode.length !== 6}
+              >
+                {UI.joinRoom}
+              </button>
+            </div>
+            <div className="lobby__note" role="status">
+              {note || UI.lobbyNote}
+            </div>
           </div>
 
-          <div className="lobby__note" role="status">
-            {note || UI.lobbyNote}
+          <div className="lobby__steps">
+            <span className="lobby__step">
+              <b>1</b>拿一张牌
+            </span>
+            <span className="lobby__step">
+              <b>2</b>凑对子触发效果
+            </span>
+            <span className="lobby__step">
+              <b>3</b>满 7 分宣言停手
+            </span>
           </div>
-        </div>
+        </section>
+
+        <section className="fan" aria-hidden="true">
+          <div className="fan__item fan__item--1">
+            <CardView type="shell" color="lightOrange" num="03/06" />
+          </div>
+          <div className="fan__item fan__item--2">
+            <CardView type="mermaid" color="white" num="02/04" />
+          </div>
+          <div className="fan__item fan__item--3">
+            <CardView type="crab" color="deepBlue" num="01/09" />
+          </div>
+          <div className="fan__item fan__item--4">
+            <CardView type="fish" color="yellow" num="02/07" />
+          </div>
+        </section>
       </main>
 
       <footer className="lobby__foot">
         <a href="#/dev/cards">{UI.devCardsLink}</a>
       </footer>
+
+      <CompassMark />
+      <div className="lobby__seal">
+        海盐
+        <br />
+        手作
+      </div>
     </div>
   );
 }
