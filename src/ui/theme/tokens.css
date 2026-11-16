@@ -1477,14 +1477,19 @@
 }
 
 .gt-hand {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.gt-hand__inner {
   display: flex;
   justify-content: center;
   align-items: flex-end;
   min-height: 136px;
   padding: 8px 12px 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  width: max-content;
+  margin: 0 auto;
 }
 
 .gt-hand::-webkit-scrollbar {
@@ -1498,6 +1503,10 @@
   padding: 0;
   cursor: pointer;
   transition: transform 150ms ease;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .gt-hand__item + .gt-hand__item {
@@ -1530,6 +1539,61 @@
 
 .gt-hand__item .card {
   --w: 76px;
+}
+
+.gt-selected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gt-selected:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.gt-selected i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.gt-selected b {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.gt-selected__more {
+  margin-left: auto;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.gt-selected--pair {
+  cursor: default;
+}
+
+.gt-selected--pair.is-valid span:last-child {
+  color: var(--gold);
+}
+
+.gt-selected--pair.is-invalid span:last-child {
+  color: var(--seal);
 }
 
 .gt-bottomline {
@@ -1704,17 +1768,22 @@
     --w: 70px;
   }
 
-  .gt-hand {
-    min-height: 110px;
+  .gt-hand__inner {
+    min-height: 118px;
     padding: 6px 4px 0;
   }
 
   .gt-hand__item + .gt-hand__item {
-    margin-left: -16px;
+    margin-left: -18px;
   }
 
   .gt-hand__item .card {
-    --w: 60px;
+    --w: 76px;
+  }
+
+  .gt-selected {
+    margin-top: 8px;
+    padding: 7px 9px;
   }
 
   .gt-status {
@@ -1930,6 +1999,85 @@
   border-radius: 4px;
   font-size: 12px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- 手牌放大预览 ---------- */
+
+.gt-preview {
+  z-index: 80;
+}
+
+.gt-preview__panel {
+  width: min(340px, 100%);
+  padding: 18px 18px 16px;
+  text-align: center;
+  position: relative;
+  animation: gt-preview-in 160ms ease-out;
+}
+
+.gt-preview__close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: #6f6553;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.gt-preview__close:focus-visible {
+  outline: 3px solid #b85c3e;
+  outline-offset: 1px;
+}
+
+.gt-preview__eyebrow {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #6f6553;
+  margin-bottom: 10px;
+}
+
+.gt-preview__card {
+  --w: 220px;
+  margin: 0 auto;
+}
+
+.gt-preview__caption {
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #1f2c33;
+  margin-top: 12px;
+}
+
+.gt-preview__rule {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #26333a;
+  margin: 8px auto 0;
+  max-width: 280px;
+}
+
+.gt-preview__hint {
+  font-size: 10px;
+  color: #6f6553;
+  margin: 10px 0 0;
+}
+
+@keyframes gt-preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (max-width: 900px) {

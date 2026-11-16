@@ -1,29 +1,102 @@
+import { useEffect, useRef } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
+import { CARD_NAMES } from '../i18n/strings.zh';
+
+const LONG_PRESS_MS = 380;
+const MOVE_TOLERANCE_PX = 10;
 
 export function HandFan({
   cards,
   selectedIds,
   onToggle,
+  onPreview,
 }: {
   cards: CardRef[];
   selectedIds: string[];
   onToggle: (cardId: string) => void;
+  onPreview?: (cardId: string) => void;
 }) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startPoint = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickId = useRef<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+      }
+    },
+    [],
+  );
+
+  const cancelTimer = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    startPoint.current = null;
+  };
+
+  const handlePointerDown =
+    (cardId: string) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) {
+        return;
+      }
+      suppressClickId.current = null;
+      cancelTimer();
+      startPoint.current = { x: event.clientX, y: event.clientY };
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        startPoint.current = null;
+        suppressClickId.current = cardId;
+        onPreview?.(cardId);
+      }, LONG_PRESS_MS);
+    };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!startPoint.current) {
+      return;
+    }
+    const distance = Math.hypot(
+      event.clientX - startPoint.current.x,
+      event.clientY - startPoint.current.y,
+    );
+    if (distance > MOVE_TOLERANCE_PX) {
+      cancelTimer();
+    }
+  };
+
+  const handleClick = (cardId: string) => {
+    if (suppressClickId.current === cardId) {
+      suppressClickId.current = null;
+      return;
+    }
+    onToggle(cardId);
+  };
+
   return (
-    <div className="gt-hand">
-      {cards.map((card) => (
-        <button
-          key={card.cardId}
-          type="button"
-          className="gt-hand__item"
-          aria-pressed={selectedIds.includes(card.cardId)}
-          aria-label={`${card.type}，点击选择`}
-          onClick={() => onToggle(card.cardId)}
-        >
-          <CardView type={card.type} color={card.color} size="hand" compact num="" />
-        </button>
-      ))}
+    <div className="gt-hand" onContextMenu={(event) => event.preventDefault()}>
+      <div className="gt-hand__inner">
+        {cards.map((card) => (
+          <button
+            key={card.cardId}
+            type="button"
+            className="gt-hand__item"
+            aria-pressed={selectedIds.includes(card.cardId)}
+            aria-label={`${CARD_NAMES[card.type]}，点击选择，长按查看详情`}
+            onClick={() => handleClick(card.cardId)}
+            onPointerDown={handlePointerDown(card.cardId)}
+            onPointerMove={handlePointerMove}
+            onPointerUp={cancelTimer}
+            onPointerCancel={cancelTimer}
+            onPointerLeave={cancelTimer}
+          >
+            <CardView type={card.type} color={card.color} size="hand" compact num="" />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

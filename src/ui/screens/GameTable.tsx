@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
+import { CardPreview } from '../components/CardPreview';
 import { CompassMark } from '../components/CompassMark';
 import { SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
@@ -17,10 +18,18 @@ import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
-import type { Action } from '../../core/types';
+import { getCardDetail } from '../card-details';
+import type { Action, DuoKind } from '../../core/types';
 import { UI } from '../i18n/strings.zh';
 
 const PLAYER_NAMES = ['你', '阿福', '小美', '大壮'];
+
+const DUO_LABELS: Record<DuoKind, string> = {
+  crab: '翻堆取牌',
+  boat: '额外回合',
+  fish: '抽 1 张',
+  'shark-swimmer': '偷一张',
+};
 
 function readPlayerCount(): number {
   try {
@@ -56,6 +65,7 @@ export function GameTable({
   const phase = publicState.phase;
   const opponents = publicState.players.filter((player) => player.seat !== viewSeat);
   const [selected, setSelected] = useState<string[]>([]);
+  const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   const [declareOpen, setDeclareOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
@@ -73,6 +83,15 @@ export function GameTable({
     .map((id) => myCards.find((card) => card.cardId === id))
     .filter((card): card is NonNullable<typeof card> => Boolean(card));
   const duo = selectedCards.length === 2 ? getDuoKind(selectedCards) : null;
+  const ownCards = [...myCards, ...myTable];
+  const previewCard = previewCardId
+    ? (ownCards.find((card) => card.cardId === previewCardId) ?? null)
+    : null;
+  const selectedDetail =
+    selectedCards.length === 1 && selectedCards[0]
+      ? getCardDetail(selectedCards[0], ownCards)
+      : null;
+  const firstSelected = selectedCards[0] ?? null;
   const myLastChance = publicState.lastChancePendingSeats.includes(viewSeat);
   const canDraw = isMyTurn && phase === 'turn-draw';
   const pilesEmpty: [boolean, boolean] = [
@@ -115,6 +134,7 @@ export function GameTable({
 
   const restart = () => {
     setSelected([]);
+    setPreviewCardId(null);
     setDeclareOpen(false);
     setError('');
     session.restart?.();
@@ -133,7 +153,7 @@ export function GameTable({
       if (selected.length === 2) {
         return duo ? '这两张可以打对子' : '这两张不能配对';
       }
-      return '点击手牌选择两张，凑对子';
+      return '点击手牌选择两张，凑对子 · 长按看详情';
     }
     if (phase === 'pending-crab') {
       return '螃蟹对子：翻看一个弃牌堆并挑一张';
@@ -274,7 +294,31 @@ export function GameTable({
                 <span>颜色 +{myScore.colorBonus} · 仅 LAST CHANCE</span>
               </div>
             </div>
-            <HandFan cards={myCards} selectedIds={selected} onToggle={toggleCard} />
+            <HandFan
+              cards={myCards}
+              selectedIds={selected}
+              onToggle={toggleCard}
+              onPreview={setPreviewCardId}
+            />
+            {selectedDetail && firstSelected && (
+              <button
+                type="button"
+                className="gt-selected"
+                onClick={() => setPreviewCardId(firstSelected.cardId)}
+              >
+                <i style={{ background: `var(--gc-${firstSelected.color})` }} />
+                <b>{selectedDetail.name}</b>
+                <span>{selectedDetail.short}</span>
+                <span className="gt-selected__more">查看详情 ›</span>
+              </button>
+            )}
+            {selectedCards.length === 2 && firstSelected && (
+              <div className={`gt-selected gt-selected--pair${duo ? ' is-valid' : ' is-invalid'}`}>
+                <i style={{ background: `var(--gc-${firstSelected.color})` }} />
+                <b>已选 2 张</b>
+                <span>{duo ? `可打对子 · ${DUO_LABELS[duo]}` : '这两张不能配对'}</span>
+              </div>
+            )}
             <div className="gt-bottomline">
               <div className="gt-hint">{myCards.length === 0 ? '暂无手牌' : hint}</div>
               <div className="gt-actions">
@@ -380,6 +424,13 @@ export function GameTable({
           }
           players={publicState.players}
           onRestart={restart}
+        />
+      )}
+      {previewCard && (
+        <CardPreview
+          card={previewCard}
+          ownCards={ownCards}
+          onClose={() => setPreviewCardId(null)}
         />
       )}
       {rulesOpen && <RulesSheet onClose={() => setRulesOpen(false)} />}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 手机端卡牌显示方案</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --desk: #ded1b8;
+    --paper: #f8f2e3;
+    --ink: #26333a;
+    --muted: #6f6553;
+    --line: rgba(38,51,58,.18);
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #a3832f;
+  }
+  body { margin: 0; background: #14181a; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 1560px; padding: 40px 56px 56px; }
+  h1 { font-size: 28px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; line-height: 1.7; }
+  .stage { display: flex; gap: 34px; margin-top: 30px; align-items: flex-start; }
+  .item { width: 390px; }
+  .cap { margin-top: 12px; font-size: 12px; color: #93a0a8; line-height: 1.7; }
+  .cap b { color: #cfdde4; font-size: 14px; letter-spacing: 1px; }
+  .cap em { font-style: normal; color: #6fc3e0; }
+
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); color: var(--ink); }
+
+  .m-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 0; font-size: 10px; color: var(--muted); }
+  .m-top b { color: var(--ink); }
+  .m-seats { display: flex; gap: 8px; padding: 10px 14px 0; }
+  .m-seat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 7px 9px; box-shadow: 0 6px 14px rgba(60,45,20,.14); }
+  .m-seat__top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; }
+  .m-seat__meta { font-size: 8px; color: var(--muted); margin-top: 2px; }
+  .m-seat__hand { display: flex; margin-top: 5px; }
+  .m-seat__hand .card { --w: 14px; margin-left: -5px; box-shadow: none; border-radius: 2px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 132px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .m-pairs { display: flex; align-items: center; gap: 6px; font-size: 9px; color: var(--muted); }
+  .m-pairs .pair { display: flex; }
+  .m-pairs .pair .card { --w: 24px; }
+  .m-pairs .pair .card + .card { margin-left: 2px; }
+  .m-piles { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap2 { font-family: var(--serif); font-size: 8px; color: var(--muted); margin-top: 5px; }
+  .deck-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 15px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-family: var(--serif); font-size: 8px; display: flex; align-items: center; justify-content: center; }
+
+  .m-status { position: absolute; left: 16px; right: 16px; bottom: 206px; display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+  .m-status .turn { color: var(--ink); font-family: var(--serif); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .m-status .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-status .score b { font-family: var(--serif); font-size: 15px; color: var(--ink); }
+
+  .m-hand { position: absolute; left: 0; right: 0; bottom: 118px; display: flex; justify-content: center; align-items: flex-end; min-height: 112px; }
+  .m-hand .item2 { flex: 0 0 auto; border: 0; background: none; padding: 0; }
+  .m-hand .item2 + .item2 { margin-left: -16px; }
+  .m-hand .item2:nth-child(odd) { transform: rotate(-2.5deg) translateY(4px); }
+  .m-hand .item2:nth-child(even) { transform: rotate(2.5deg); }
+  .m-hand .item2 .card { --w: 60px; }
+  .m-hand .item2.sel .card { outline: 2.5px solid var(--seal); outline-offset: 2px; }
+
+  .m-info { position: absolute; left: 14px; right: 14px; bottom: 76px; min-height: 26px; padding: 5px 9px; background: rgba(250,245,232,.85); border: 1px solid var(--line); border-radius: 3px; font-size: 9px; color: var(--muted); display: none; }
+  .m-info b { color: var(--ink); }
+
+  .m-actions { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 7px; }
+  .m-btn { flex: 1; height: 42px; border-radius: 5px; border: 1px solid rgba(20,42,48,.55); background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #f7f1e3; font-family: var(--serif); font-size: 11.5px; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; }
+  .m-btn.ghost { background: rgba(250,245,232,.6); color: var(--ink); border-color: rgba(60,52,36,.35); }
+  .m-btn.seal { flex: 0 0 82px; background: linear-gradient(180deg,#c06a4a,#a94f33); border-color: rgba(120,50,30,.6); color: #fff; }
+
+  /* 方案 A：手牌 76 + 选中信息条 + 放大弹层 */
+  .planA .m-hand .item2 { margin-left: -10px; }
+  .planA .m-hand .item2 .card { --w: 76px; }
+  .planA .m-info { display: block; }
+  .planA .m-hand { bottom: 112px; }
+
+  .preview-mask { position: absolute; inset: 0; background: rgba(10,16,20,.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
+  .preview-card { width: 220px; }
+  .preview-card .card { --w: 220px; }
+  .preview-copy { width: 240px; text-align: center; color: #f7f1e3; font-size: 11px; line-height: 1.7; }
+  .preview-copy b { font-family: var(--serif); font-size: 16px; letter-spacing: 2px; display: block; margin-bottom: 4px; }
+  .preview-close { margin-top: 4px; font-size: 10px; color: rgba(255,255,255,.7); }
+
+  /* 方案 B：大卡模式 88 + 横向滑动 */
+  .planB .m-center { top: 124px; }
+  .planB .m-piles .pile .card { --w: 62px; }
+  .planB .m-seats { padding-top: 8px; }
+  .planB .m-hand { justify-content: flex-start; padding-left: 14px; overflow: hidden; min-height: 128px; }
+  .planB .m-hand .item2 + .item2 { margin-left: -8px; }
+  .planB .m-hand .item2 .card { --w: 88px; }
+  .planB .m-hand .item2.sel { transform: translateY(-10px) rotate(0deg); }
+  .planB .m-info { display: block; }
+  .planB .m-status { bottom: 220px; }
+  .planB .m-hand { bottom: 118px; }
+
+  .card { background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 4px; box-shadow: 0 2px 3px rgba(60,45,20,.18), 0 10px 20px rgba(60,45,20,.2); display: flex; flex-direction: column; overflow: hidden; }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 2px; color: #223038; }
+  .card .en { font-size: calc(var(--w) * .04); color: #8a7f6a; letter-spacing: 1.4px; }
+  .card .badge { margin: calc(var(--w) * .03) auto calc(var(--w) * .05); font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .04); border: 1px solid rgba(47,95,110,.3); border-radius: 2px; background: rgba(47,95,110,.06); color: #2f5f6e; white-space: nowrap; }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>手机端卡牌显示方案</h1>
+  <div class="sub">问题：手牌 60px 且相互重叠，看不清牌面也难点；提供「放大预览」与「大卡模式」两套解法</div>
+
+  <div class="stage">
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-now"></div></div>
+      <div class="cap"><b>现状</b> · 手牌 60px，5 张重叠约 16px；只有图形，没有名称与计分信息，点击只能选中。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen planA" id="p-a"></div></div>
+      <div class="cap"><b>方案 A · 放大预览（推荐）</b> · 手牌加大到 76px；<em>长按任意卡</em>弹出 220px 大卡，含名称、英文、计分/效果；选中后底部显示卡牌信息条。布局基本不变，改动最小。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen planB" id="p-b"></div></div>
+      <div class="cap"><b>方案 B · 大卡模式</b> · 手牌 88px、横向滑动，选中卡上浮；牌桌压缩给手牌让位。视觉更强，但一屏只能看到约 4 张手牌，需要滑动。</div>
+    </div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  function card(type, color, w, extra) {
+    return cardHtml(type, Object.assign({ color: color, w: w, num: '', compact: true }, extra || {}));
+  }
+
+  function hand(list, selectedIndex, width) {
+    return list.map(function (item, index) {
+      return '<div class="item2' + (index === selectedIndex ? ' sel' : '') + '">' +
+        card(item[0], item[1], width) + '</div>';
+    }).join('');
+  }
+
+  function build(root, options) {
+    var handCards = [
+      ['shell', 'lightOrange'],
+      ['shell', 'lightOrange'],
+      ['mermaid', 'white'],
+      ['fish', 'yellow'],
+      ['octopus', 'purple']
+    ];
+    var seats =
+      '<div class="m-seat"><div class="m-seat__top"><span>阿福</span><span>12 分</span></div><div class="m-seat__meta">4 张手牌</div><div class="m-seat__hand">' +
+      card('crab', 'deepBlue', 14) + card('crab', 'deepBlue', 14) + card('crab', 'deepBlue', 14) +
+      '</div></div>' +
+      '<div class="m-seat"><div class="m-seat__top"><span>小美 · 已摊牌</span><span>9 分</span></div><div class="m-seat__meta">已亮牌</div><div class="m-seat__hand">' +
+      card('fish', 'yellow', 14) + card('crab', 'deepBlue', 14) +
+      '</div></div>';
+
+    var piles =
+      '<div class="m-pairs"><span>我的对子</span><span class="pair">' + card('crab', 'deepBlue', 24) + card('crab', 'deepBlue', 24) + '</span><span class="pair">' + card('fish', 'yellow', 24) + card('fish', 'yellow', 24) + '</span></div>' +
+      '<div class="m-piles">' +
+        '<div class="pile">' + card('shell', 'lightOrange', options.pileWidth) + '<div class="cap2">弃牌堆 · 壹</div></div>' +
+        '<div class="pile" style="position:relative">' + card('crab', 'deepBlue', options.pileWidth, { back: true }) + '<div class="deck-count">54</div><div class="cap2">牌库</div></div>' +
+        '<div class="pile">' + card('octopus', 'purple', options.pileWidth) + '<div class="cap2">弃牌堆 · 贰</div></div>' +
+      '</div>';
+
+    root.innerHTML =
+      '<div class="m-top"><div>本地试玩 · 第 1 轮 · 牌库 54</div><div>☰</div></div>' +
+      '<div class="m-seats">' + seats + '</div>' +
+      '<div class="m-center">' + piles + '</div>' +
+      '<div class="m-status"><div class="turn"><i></i>' + (options.isMyTurn === false ? '等待 房主' : '你的回合') + '</div><div class="score"><b>' + options.score + '</b> 卡牌分 · 颜色 +3</div></div>' +
+      '<div class="m-hand">' + hand(handCards, options.selected, options.handWidth) + '</div>' +
+      '<div class="m-info"><b>贝壳</b> · 收集卡 · 3/6 张 = 4 分 · 集满 6 张 10 分</div>' +
+      '<div class="m-actions"><div class="m-btn ghost">结束回合</div><div class="m-btn">打对子</div><div class="m-btn seal">宣言</div></div>';
+
+    if (options.preview) {
+      root.insertAdjacentHTML('beforeend',
+        '<div class="preview-mask">' +
+          '<div class="preview-card">' + cardHtml('shell', { color: 'lightOrange', w: 220, num: '03/06' }) + '</div>' +
+          '<div class="preview-copy"><b>贝壳 · 浅橙</b>收集卡：拥有 1/2/3/4/5/6 张时分别得 0/2/4/6/8/10 分。<div class="preview-close">点击空白处关闭</div></div>' +
+        '</div>');
+    }
+  }
+
+  build(document.getElementById('p-now'), { pileWidth: 70, handWidth: 60, selected: -1, score: 8, preview: false });
+  build(document.getElementById('p-a'), { pileWidth: 76, handWidth: 76, selected: 0, score: 8, preview: true });
+  build(document.getElementById('p-b'), { pileWidth: 62, handWidth: 88, selected: 2, score: 8, preview: false });
+</script>
+</body>
+</html>
