@@ -239,9 +239,14 @@ setInterval(() => {
 function lanUrls() {
   const urls = [];
   const interfaces = os.networkInterfaces();
-  for (const list of Object.values(interfaces)) {
-    for (const net of list ?? []) {
-      if (net.family === 'IPv4' && !net.internal) {
+  const names = ['en0', ...Object.keys(interfaces).filter((name) => name !== 'en0')];
+  for (const name of names) {
+    for (const net of interfaces[name] ?? []) {
+      if (
+        net.family === 'IPv4' &&
+        !net.internal &&
+        !net.address.startsWith('169.254.')
+      ) {
         urls.push(`http://${net.address}:${PORT}`);
       }
     }
@@ -256,7 +261,7 @@ server.listen(PORT, '0.0.0.0', () => {
   for (const url of urls) {
     console.log(`  局域网： ${url}`);
   }
-  const preferred = urls.find((url) => url.includes('192.168.')) ?? urls[0];
+  const preferred = urls[0];
   if (preferred) {
     console.log('  手机扫码打开：');
     qrcode.generate(preferred, { small: true });
