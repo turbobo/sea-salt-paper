@@ -5,7 +5,7 @@
   --surface: #fbf7ec;
   --surface-2: #f3eddf;
   --text: #1e2a32;
-  --text-muted: #6b6455;
+  --text-muted: #5f594a;
   --line: rgba(30, 42, 50, 0.12);
   --accent: #2c5f8a;
   --accent-contrast: #ffffff;
@@ -50,7 +50,7 @@
   --surface: #122a36;
   --surface-2: #0e2029;
   --text: #e8f1f5;
-  --text-muted: #7e97a3;
+  --text-muted: #93acb8;
   --line: rgba(120, 180, 205, 0.18);
   --accent: #49a6c8;
   --accent-contrast: #0b1b24;
@@ -1215,6 +1215,7 @@
 }
 
 .gt-seat__name {
+  min-width: 0;
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -1222,13 +1223,23 @@
   gap: 5px;
 }
 
+.gt-seat__name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .gt-seat__state {
-  font-size: 9px;
+  font-size: 9.5px;
   color: var(--text-muted);
   margin-top: 2px;
 }
 
 .gt-seat__score {
+  margin-left: 2px;
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
   font-family: var(--serif);
   font-size: 18px;
   font-weight: 700;
@@ -1309,7 +1320,7 @@
 
 .gt-pairs__label {
   font-family: var(--serif);
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--text-muted);
   letter-spacing: 2px;
 }
@@ -1402,7 +1413,7 @@
 
 .gt-pile__cap {
   font-family: var(--serif);
-  font-size: 9px;
+  font-size: 10px;
   color: var(--text-muted);
   margin-top: 6px;
   letter-spacing: 1px;
@@ -1552,7 +1563,7 @@
 
 .gt-score__color {
   flex-basis: 100%;
-  font-size: 9px;
+  font-size: 10px;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -1860,15 +1871,18 @@
   }
 
   .gt-seat__name {
-    font-size: 9.5px;
+    font-size: 10px;
     gap: 3px;
   }
 
   .gt-seat__state {
-    font-size: 7.5px;
+    font-size: 8.5px;
   }
 
   .gt-seat__score {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
     font-size: 14px;
   }
 
@@ -2463,15 +2477,24 @@
 .gt-toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  top: 84px;
   transform: translateX(-50%);
   z-index: 70;
-  background: #b85c3e;
-  color: #fff;
+  max-width: calc(100% - 32px);
   padding: 8px 16px;
   border-radius: 4px;
+  background: #b85c3e;
+  color: #fff;
   font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 900px) {
+  .gt-toast {
+    top: 96px;
+  }
 }
 
 /* ---------- 本地热座交接 ---------- */
@@ -2888,5 +2911,30 @@
 
   .lan-join .paper-btn {
     width: 100%;
+  }
+}
+
+/* ---------- 宽屏牌面尺度 ---------- */
+
+@media (min-width: 901px) {
+  .gt-hand__inner {
+    min-height: 146px;
+  }
+
+  .gt-hand__item .card {
+    --w: 84px;
+  }
+
+  .gt-pile .card {
+    --w: 104px;
+  }
+
+  .gt-pile__empty {
+    width: 104px;
+    height: 146px;
+  }
+
+  .gt-pair .card {
+    --w: 32px;
   }
 }

@@ -1,13 +1,27 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import type { PublicPlayer, RoundResult } from '../../core/types';
 import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
+import { useModalFocus } from '../hooks/useModalFocus';
 
-function Sheet({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+function Sheet({
+  children,
+  wide = false,
+  onEscape,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+  onEscape?: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef, onEscape);
   return (
     <div className="table-sheet" role="dialog" aria-modal="true">
-      <div className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}`}>
+      <div
+        ref={panelRef}
+        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}`}
+      >
         {children}
       </div>
     </div>
@@ -178,7 +192,7 @@ export function DeclareSheet({
   onCancel: () => void;
 }) {
   return (
-    <Sheet>
+    <Sheet onEscape={onCancel}>
       <h3>结束本轮</h3>
       <p className="sheet-hint">你的卡牌分 {score}。选择结束方式：</p>
       <div className="sheet-options">

@@ -1,17 +1,11 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { RulesContent } from './RulesContent';
 import { UI } from '../i18n/strings.zh';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export function RulesSheet({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef, onClose, '.rules-sheet__close');
 
   return (
     <div
@@ -25,7 +19,7 @@ export function RulesSheet({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <div className="rules-sheet__panel">
+      <div ref={panelRef} className="rules-sheet__panel">
         <button
           type="button"
           className="rules-sheet__close"

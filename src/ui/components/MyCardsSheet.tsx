@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { CardView } from './CardView';
 import { CARD_NAMES } from '../i18n/strings.zh';
 import { getCardDetail } from '../card-details';
 import { groupHand } from '../hand-order';
 import type { CardRef } from '../../core/cards';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
@@ -51,19 +52,17 @@ export function MyCardsSheet({
   onPreview: (cardId: string) => void;
   onClose: () => void;
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const allCards = [...hand, ...table];
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('.gt-preview')) {
+  useModalFocus(
+    panelRef,
+    () => {
+      if (!document.querySelector('.gt-preview')) {
         onClose();
       }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+    },
+    '.my-cards__close',
+  );
 
   const handGroups = groupHand(hand);
   const tablePairs = chunk(table, 2);
@@ -80,9 +79,8 @@ export function MyCardsSheet({
         }
       }}
     >
-      <div className="table-sheet__panel my-cards__panel">
+      <div ref={panelRef} className="table-sheet__panel my-cards__panel">
         <button
-          ref={closeRef}
           type="button"
           className="my-cards__close"
           aria-label="关闭我的牌"

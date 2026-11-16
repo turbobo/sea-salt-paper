@@ -13,17 +13,15 @@ export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boo
       <div className="gt-seat__pin">{player.name.charAt(0)}</div>
       <div className="gt-seat__info">
         <div className="gt-seat__name">
-          {player.name}
+          <span className="gt-seat__name-text" title={player.name}>
+            {player.name}
+          </span>
           {isTurn && <span className="gt-stamp gt-stamp--turn">行动中</span>}
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>
         <div className="gt-seat__state">
           {shown ? '已亮牌' : `${player.handCount} 张手牌`}
         </div>
-      </div>
-      <div className="gt-seat__score">
-        {player.score}
-        <small>分</small>
       </div>
       {shown ? (
         <div className="gt-seat__shown">
@@ -47,6 +45,10 @@ export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boo
           {player.handCount > 3 && <span className="gt-seat__more">+{player.handCount - 3}</span>}
         </div>
       )}
+      <div className="gt-seat__score">
+        {player.score}
+        <small>分</small>
+      </div>
     </div>
   );
 }

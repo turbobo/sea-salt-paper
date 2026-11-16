@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
@@ -22,6 +22,7 @@ import { getDuoKind } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
+import { toUserError } from '../error-copy';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -79,6 +80,13 @@ export function GameTable({
     }
   });
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (!error) {
+      return;
+    }
+    const timer = window.setTimeout(() => setError(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [error]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
@@ -127,7 +135,7 @@ export function GameTable({
   const dispatch = (action: Action) => {
     const result = session.dispatch(action);
     if (result.error) {
-      setError(result.error);
+      setError(toUserError(result.error));
       return;
     }
     setError('');
@@ -561,7 +569,7 @@ export function GameTable({
       )}
       {rulesOpen && <RulesSheet onClose={() => setRulesOpen(false)} />}
       {error && (
-        <div className="gt-toast" role="status">
+        <div className="gt-toast" role="alert">
           {error}
         </div>
       )}

@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { CardView } from './CardView';
 import { getCardDetail } from '../card-details';
 import type { CardRef } from '../../core/cards';
 import { UI } from '../i18n/strings.zh';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export function CardPreview({
   card,
@@ -14,16 +15,8 @@ export function CardPreview({
   onClose: () => void;
 }) {
   const detail = getCardDetail(card, ownCards);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef, onClose, '.gt-preview__close');
 
   return (
     <div
@@ -34,6 +27,7 @@ export function CardPreview({
       onPointerDown={onClose}
     >
       <div
+        ref={panelRef}
         className="table-sheet__panel gt-preview__panel"
         onPointerDown={(event) => event.stopPropagation()}
       >
