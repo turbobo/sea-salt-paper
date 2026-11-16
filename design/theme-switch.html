@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 主题切换预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #151A1D;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #E9EDF0;
+  }
+  .page { width: 1600px; padding: 44px 56px 56px; }
+  h1 { font-size: 30px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93A0A8; letter-spacing: 1px; }
+  .stage { display: flex; gap: 56px; margin-top: 34px; align-items: flex-start; }
+
+  /* 主题 token（用于预览与手机内 UI） */
+  [data-skin="paper"] {
+    --bg: #EDE8DC; --surface: #FBF7EC; --surface-2: #F3EDDF;
+    --text: #1E2A32; --muted: #6B6455; --line: rgba(30,42,50,.12);
+    --accent: #2C5F8A; --card-border: rgba(30,42,50,.10);
+    --card-shadow: 0 6px 14px rgba(46,38,22,.12);
+    --card-name: #1E2A32; --card-en: #8A8271;
+    --badge-bg: rgba(44,95,138,.07); --badge-text: #2C5F8A; --badge-border: rgba(44,95,138,.20);
+    --gc-shell: #EBAF7A;
+  }
+  [data-skin="deep"] {
+    --bg: #0B1B24; --surface: #122A36; --surface-2: #0E2029;
+    --text: #E8F1F5; --muted: #7E97A3; --line: rgba(120,180,205,.18);
+    --accent: #49A6C8; --card-border: rgba(120,180,205,.22);
+    --card-shadow: 0 8px 18px rgba(0,0,0,.45);
+    --card-name: #F2F8FB; --card-en: #6E8792;
+    --badge-bg: transparent; --badge-text: #9BD7F0; --badge-border: #9BD7F0;
+    --gc-shell: #F5B987;
+  }
+
+  /* 手机 */
+  .phone {
+    width: 414px; height: 860px; border-radius: 44px; padding: 12px;
+    background: #05080A; border: 1px solid #2A353B; box-shadow: 0 30px 60px rgba(0,0,0,.5);
+    flex: 0 0 auto;
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 34px; overflow: hidden; position: relative;
+    background: var(--bg); color: var(--text);
+  }
+  .screen[data-skin="paper"] { --accent: #2C5F8A; }
+
+  /* 对局背景（简化） */
+  .topbar { padding: 18px 18px 6px; display: flex; justify-content: space-between; align-items: center; }
+  .topbar .title { font-size: 15px; font-weight: 800; letter-spacing: 2px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--surface); display: flex; align-items: center; justify-content: center;
+    color: var(--text); font-size: 17px;
+  }
+  .opponents { display: flex; gap: 12px; padding: 10px 18px; }
+  .opp { flex: 1; background: var(--surface); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 12px; }
+  .opp .name { font-size: 11px; color: var(--muted); }
+  .opp .hand { display: flex; gap: 3px; margin-top: 8px; }
+  .mini-back {
+    width: 16px; height: 22px; border-radius: 3px; background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .table-area { padding: 14px 18px; display: flex; justify-content: center; gap: 26px; }
+  .pile { text-align: center; }
+  .pile .cap { font-size: 10px; color: var(--muted); margin-top: 6px; letter-spacing: .5px; }
+  .myarea { padding: 10px 18px; }
+  .myarea .cap { font-size: 10px; color: var(--muted); margin-bottom: 8px; letter-spacing: .5px; }
+  .hand-row { display: flex; gap: 8px; }
+
+  /* 卡牌 */
+  .card {
+    --w: 44px;
+    width: var(--w); height: calc(var(--w) * 1.4);
+    background: var(--surface); border: 1px solid var(--card-border);
+    border-radius: calc(var(--w) * .045); box-shadow: var(--card-shadow);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); box-shadow: inset 0 0 0 1px rgba(0,0,0,.10); }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--card-name); padding: 6% 8% 0; }
+  .card .art svg { width: 78%; height: 78%; }
+  .card .meta { text-align: center; }
+  .card .name { font-size: calc(var(--w) * .10); font-weight: 800; letter-spacing: 1px; color: var(--card-name); }
+  .card .badge { display: none; }
+  [data-skin="deep"] .card .art { color: var(--accent); }
+
+  /* 弹层 */
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface);
+    border-radius: 24px 24px 0 0; padding: 10px 18px 22px;
+    box-shadow: 0 -20px 40px rgba(0,0,0,.18); border-top: 1px solid var(--line);
+  }
+  .sheet-bar { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 4px auto 14px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 16px; letter-spacing: 2px; }
+  .sheet .hint { font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 8px; color: var(--text); cursor: pointer;
+  }
+  .opt.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(44,95,138,.10); }
+  .preview {
+    width: 96px; height: 72px; border-radius: 10px; flex: 0 0 auto; position: relative;
+    overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line);
+  }
+  .preview .fill { position: absolute; inset: 0; background: var(--bg); }
+  .preview .card, .preview .pv-pill { position: relative; }
+  .pv-pill { width: 26px; height: 8px; border-radius: 999px; background: var(--badge-bg); border: 1px solid var(--badge-border); }
+  .preview.split .fill { background: linear-gradient(90deg, #EDE8DC 0 50%, #0B1B24 50% 100%); }
+  .opt .txt { flex: 1; }
+  .opt .txt b { display: block; font-size: 14px; letter-spacing: 1px; }
+  .opt .txt small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .check {
+    width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; color: transparent;
+    flex: 0 0 auto;
+  }
+  .opt.selected .check { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .done {
+    width: 100%; margin-top: 14px; height: 46px; border-radius: 12px; border: 0;
+    background: var(--accent); color: #fff; font-size: 15px; letter-spacing: 3px; font-weight: 700;
+  }
+
+  /* 右侧说明与桌面弹层 */
+  .side { flex: 1; }
+  .side h2 { font-size: 16px; letter-spacing: 2px; margin: 0 0 14px; border-left: 4px solid #49A6C8; padding-left: 10px; }
+  .rules { margin: 0; padding: 0; list-style: none; }
+  .rules li {
+    display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px dashed rgba(255,255,255,.12);
+    font-size: 13px; color: #B7C4CB; line-height: 1.65;
+  }
+  .rules b {
+    flex: 0 0 24px; height: 24px; border-radius: 50%; background: #2A6076; color: #E8F1F5;
+    display: flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .rules em { font-style: normal; color: #6FC3E0; font-weight: 600; }
+
+  .desktop {
+    margin-top: 26px; width: 380px; border-radius: 18px; overflow: hidden;
+    border: 1px solid #2A353B; box-shadow: 0 24px 50px rgba(0,0,0,.45);
+    background: #EDE8DC; color: #1E2A32; padding: 16px;
+  }
+  .desktop .dhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .desktop .dhead b { font-size: 14px; letter-spacing: 2px; }
+  .desktop .x { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(30,42,50,.15); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .desktop .options { gap: 8px; }
+  .desktop .opt { padding: 7px; }
+  .desktop .preview { width: 86px; height: 64px; }
+  .desktop .preview .card { --w: 34px; }
+  .desktop .done { height: 42px; }
+
+  .foot { margin-top: 30px; font-size: 12px; color: #6E8792; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>主题切换 · 预览交互</h1>
+  <div class="sub">面板内每个选项自带真实渲染预览 ｜ 点击即应用，不刷新、不打断对局</div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="screen" data-skin="paper">
+        <div class="topbar">
+          <div class="title">海盐折纸</div>
+          <div class="icon-btn">◐</div>
+        </div>
+        <div class="opponents">
+          <div class="opp"><div class="name">对手 A · 12 分</div><div class="hand" id="opp1"></div></div>
+          <div class="opp"><div class="name">对手 B · 9 分</div><div class="hand" id="opp2"></div></div>
+        </div>
+        <div class="table-area">
+          <div class="pile" id="pile1"></div>
+          <div class="pile" id="pile2"></div>
+          <div class="pile" id="pile3"></div>
+        </div>
+        <div class="myarea">
+          <div class="cap">我的手牌 · 卡牌分 8（颜色奖励 +3）</div>
+          <div class="hand-row" id="myhand"></div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-bar"></div>
+          <h3>主题</h3>
+          <div class="hint">预览为真实组件渲染，切换立即生效</div>
+          <div class="options">
+            <button class="opt selected">
+              <span class="preview split" aria-hidden="true">
+                <span class="fill"></span>
+                <span data-skin="paper" id="pv-sys"></span>
+              </span>
+              <span class="txt"><b>跟随系统</b><small>当前：纸感（系统为浅色）</small></span>
+              <span class="check">✓</span>
+            </button>
+            <button class="opt">
+              <span class="preview" data-skin="paper" aria-hidden="true">
+                <span class="fill"></span>
+                <span id="pv-paper"></span>
+                <span class="pv-pill"></span>
+              </span>
+              <span class="txt"><b>纸感</b><small>米白纸底 · 手作折纸感</small></span>
+              <span class="check">✓</span>
+            </button>
+            <button class="opt">
+              <span class="preview" data-skin="deep" aria-hidden="true">
+                <span class="fill"></span>
+                <span id="pv-deep"></span>
+                <span class="pv-pill"></span>
+              </span>
+              <span class="txt"><b>深海</b><small>深蓝底 · 夜间发光</small></span>
+              <span class="check">✓</span>
+            </button>
+          </div>
+          <button class="done">完成</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <h2>交互规则</h2>
+      <ul class="rules">
+        <li><b>1</b><span><em>预览是真实渲染</em>：每个选项的预览窗用子树 <code>data-skin</code> 作用域，与正式界面共用同一套 token 和卡牌组件，不是截图。</span></li>
+        <li><b>2</b><span><em>点击即应用</em>：点选项立刻切换全局主题并写入本地存储；面板保持打开，方便连续对比，点「完成」收起。</span></li>
+        <li><b>3</b><span><em>跟随系统</em>：该选项显示当前系统解析结果（如「当前：纸感」）；系统深浅色变化时自动跟随。</span></li>
+        <li><b>4</b><span><em>不在悬停时全屏临时切换</em>：避免对局画面闪烁；桌面端仅高亮选项，移动端无悬停依赖。</span></li>
+        <li><b>5</b><span><em>对局不中断</em>：主题切换只改变 CSS 变量，不触发游戏状态与网络消息；切走再回来仍是对局现场。</span></li>
+        <li><b>6</b><span><em>可达性</em>：选项为 radio 组，键盘可切换，选中态有勾选与描边双重提示；预览区对读屏隐藏。</span></li>
+      </ul>
+
+  <div class="desktop" data-skin="paper">
+        <div class="dhead"><b>主题</b><span class="x">✕</span></div>
+        <div class="options">
+          <button class="opt selected">
+            <span class="preview split" aria-hidden="true">
+              <span class="fill"></span>
+              <span data-skin="paper" id="pv-dsys"></span>
+            </span>
+            <span class="txt"><b>跟随系统</b><small>当前：纸感（系统为浅色）</small></span>
+            <span class="check">✓</span>
+          </button>
+          <button class="opt">
+            <span class="preview" data-skin="paper" aria-hidden="true">
+              <span class="fill"></span>
+              <span id="pv-dpaper"></span>
+              <span class="pv-pill"></span>
+            </span>
+            <span class="txt"><b>纸感</b><small>米白纸底 · 手作折纸感</small></span>
+            <span class="check">✓</span>
+          </button>
+          <button class="opt">
+            <span class="preview" data-skin="deep" aria-hidden="true">
+              <span class="fill"></span>
+              <span id="pv-ddeep"></span>
+              <span class="pv-pill"></span>
+            </span>
+            <span class="txt"><b>深海</b><small>深蓝底 · 夜间发光</small></span>
+            <span class="check">✓</span>
+          </button>
+        </div>
+        <button class="done">完成</button>
+      </div>
+
+      <div class="foot">桌面端：设置按钮锚定弹层，宽度 380，选项行高 78，预览窗 86×64。</div>
+    </div>
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  var mini = function (type, color) {
+    return cardHtml(type, { color: color, w: 34, num: '', stroke: 5, compact: true });
+  };
+  document.getElementById('pv-sys').innerHTML = mini('shell', 'lightOrange');
+  document.getElementById('pv-paper').innerHTML = mini('shell', 'lightOrange');
+  document.getElementById('pv-deep').innerHTML = mini('shell', 'lightOrange');
+  document.getElementById('pv-dsys').innerHTML = mini('shell', 'lightOrange');
+  document.getElementById('pv-dpaper').innerHTML = mini('shell', 'lightOrange');
+  document.getElementById('pv-ddeep').innerHTML = mini('shell', 'lightOrange');
+
+  var backs = function (n) {
+    return new Array(n).fill('<span class="mini-back"></span>').join('');
+  };
+  document.getElementById('opp1').innerHTML = backs(4);
+  document.getElementById('opp2').innerHTML = backs(3);
+
+  var card = function (type, color) { return cardHtml(type, { color: color, w: 44, num: '', stroke: 4, compact: true }); };
+  document.getElementById('pile1').innerHTML = card('shell', 'lightOrange') + '<div class="cap">弃牌堆 ①</div>';
+  document.getElementById('pile2').innerHTML = card('fish', 'yellow') + '<div class="cap">弃牌堆 ②</div>';
+  document.getElementById('pile3').innerHTML = card('crab', 'deepBlue') + '<div class="cap">牌库 · 23</div>';
+  document.getElementById('myhand').innerHTML =
+    card('shell', 'lightOrange') + card('shell', 'lightOrange') + card('mermaid', 'white') + card('fish', 'yellow');
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 卡牌方案 A</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #EDE8DC;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #1E2A32;
+  }
+  .page { width: 1600px; padding: 44px 56px 60px; }
+  h1 { font-size: 32px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #6B6455; letter-spacing: 1px; line-height: 1.8; }
+  .section { margin-top: 40px; }
+  .section h2 {
+    font-size: 16px; letter-spacing: 2px; margin: 0 0 18px;
+    border-left: 4px solid #2C5F8A; padding-left: 10px; font-weight: 700;
+  }
+  .section h2 span { color: #8A8271; font-weight: 400; font-size: 12px; margin-left: 10px; letter-spacing: 1px; }
+
+  .card {
+    --w: 190px;
+    width: var(--w);
+    height: calc(var(--w) * 1.4);
+    background: #FBF7EC;
+    border: 1px solid rgba(30, 42, 50, .10);
+    border-radius: calc(var(--w) * 0.045);
+    box-shadow: 0 8px 20px rgba(46, 38, 22, .10), 0 1px 0 #fff inset;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .tape {
+    height: calc(var(--w) * 0.088);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .10);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 calc(var(--w) * 0.045);
+  }
+  .num {
+    font-size: calc(var(--w) * 0.046);
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--tapeink);
+    opacity: .9;
+  }
+  .glyph { width: calc(var(--w) * 0.052); height: calc(var(--w) * 0.052); display: block; }
+  .art {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #26353E;
+    padding: calc(var(--w) * 0.03) calc(var(--w) * 0.05) 0;
+  }
+  .art svg { width: 76%; height: 76%; }
+  .meta { text-align: center; padding-top: calc(var(--w) * 0.01); }
+  .name { font-size: calc(var(--w) * 0.095); font-weight: 800; letter-spacing: 3px; }
+  .en { font-size: calc(var(--w) * 0.042); color: #8A8271; letter-spacing: 1.6px; margin-top: 2px; }
+  .badge {
+    margin: calc(var(--w) * 0.03) auto calc(var(--w) * 0.05);
+    font-size: calc(var(--w) * 0.040);
+    background: rgba(44, 95, 138, .07);
+    color: #2C5F8A;
+    border: 1px solid rgba(44, 95, 138, .20);
+    border-radius: 999px;
+    padding: calc(var(--w) * 0.010) calc(var(--w) * 0.045);
+    white-space: nowrap;
+  }
+  .card.back { background: #1D3A4A; border-color: #16303D; }
+  .back-art { position: absolute; inset: 0; }
+  .back-art svg { width: 100%; height: 100%; color: #6FA3BF; }
+  .back-mark {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--w) * 0.058); letter-spacing: 4px; color: rgba(255, 255, 255, .78);
+    font-weight: 600;
+  }
+
+  .hero { display: flex; gap: 48px; align-items: flex-start; }
+  .hero-cards { display: flex; gap: 28px; }
+  .notes { width: 560px; padding-top: 8px; }
+  .note { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px dashed rgba(30, 42, 50, .14); }
+  .note b {
+    flex: 0 0 26px; height: 26px; border-radius: 50%; background: #2C5F8A; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .note p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #3A4A52; }
+  .note p em { font-style: normal; color: #2C5F8A; font-weight: 600; }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 22px 20px; }
+  .colors { display: flex; flex-wrap: wrap; gap: 20px 16px; }
+  .color-item { width: 118px; text-align: center; }
+  .color-item .cap { margin-top: 10px; font-size: 12px; color: #4A5A62; letter-spacing: .5px; }
+  .color-item .cap b { display: block; font-size: 13px; color: #1E2A32; letter-spacing: 1px; }
+
+  .sizes { display: flex; align-items: flex-end; gap: 40px; }
+  .size-item { text-align: center; }
+  .size-item .cap { margin-top: 10px; font-size: 12px; color: #4A5A62; letter-spacing: .5px; }
+  .size-note { font-size: 12px; color: #8A8271; line-height: 1.8; max-width: 420px; }
+
+  .footnote { margin-top: 36px; font-size: 12px; color: #8A8271; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>海盐折纸 · 卡牌设计方案 A</h1>
+  <div class="sub">纸感极简 ｜ 米白纸底 + 折纸线条 + 色带双编码 ｜ 原创视觉，不使用官方摄影资产</div>
+
+  <div class="section">
+    <h2>卡面信息架构<span>全尺寸 190 × 266（5:7）· 示例为贝壳与美人鱼</span></h2>
+    <div class="hero">
+      <div class="hero-cards" id="hero"></div>
+      <div class="notes">
+        <div class="note"><b>1</b><p><em>顶部色带</em>：11 种颜色各配一个独立符号（●○▲★◆◇✚■△♥✦），色盲或缩略尺寸下靠符号区分。</p></div>
+        <div class="note"><b>2</b><p><em>左上角编号</em>：如 03/06 表示该类型第 3 张（共 6 张），用于卡表核对与联机调试。</p></div>
+        <div class="note"><b>3</b><p><em>中央折纸图形</em>：统一线宽的几何化海洋生物，同一图形在 11 色间复用，保证类型识别不受颜色影响。</p></div>
+        <div class="note"><b>4</b><p><em>类型名称</em>：中文大字 + 英文小字，兼顾辨识与国际化。</p></div>
+        <div class="note"><b>5</b><p><em>计分徽章</em>：对子卡显示「对子 +1 + 效果」；收集卡显示分段分；倍增卡显示倍率。7 分/结算时无需查帮助卡。</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>14 种卡牌<span>颜色仅为示意分配，实际按卡表录入</span></h2>
+    <div class="grid" id="types"></div>
+  </div>
+
+  <div class="section">
+    <h2>11 色系统<span>同一张鱼卡换色 · 颜色 + 符号双编码</span></h2>
+    <div class="colors" id="colors"></div>
+  </div>
+
+  <div class="section">
+    <h2>尺寸档位与卡背<span>全尺寸 / 手牌缩略 / 对手背面</span></h2>
+    <div class="sizes">
+      <div class="size-item"><div id="size-full"></div><div class="cap">全尺寸 190×266</div></div>
+      <div class="size-item"><div id="size-hand"></div><div class="cap">手牌缩略 76×106</div></div>
+      <div class="size-item"><div id="size-mini"></div><div class="cap">对手视角 46×64</div></div>
+      <div class="size-item"><div id="size-back"></div><div class="cap">卡背 120×168</div></div>
+      <div class="size-note">缩略档只保留：色带 + 颜色符号 + 类型图形 + 编号。名称与计分徽章在全尺寸/长按详情中显示，保证 390px 宽手机上手牌不溢出。</div>
+    </div>
+  </div>
+
+  <div class="footnote">方案 A 特征：高留白、低饱和、纸感；适合长时间对局与「折纸手作」主题叙事。</div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  document.getElementById('hero').innerHTML =
+    cardHtml('shell', { color: 'lightBlue', w: 300, num: '03/06' }) +
+    cardHtml('mermaid', { color: 'white', w: 300, num: '02/04' });
+
+  var typeColors = {
+    crab: 'deepBlue', boat: 'lightBlue', fish: 'yellow', shark: 'gray',
+    swimmer: 'green', shell: 'lightOrange', octopus: 'purple', penguin: 'black',
+    sailor: 'pink', mermaid: 'white', lighthouse: 'orange', shoal: 'deepBlue',
+    colony: 'lightBlue', captain: 'black'
+  };
+  document.getElementById('types').innerHTML = TYPES.map(function (t) {
+    return cardHtml(t.id, { color: typeColors[t.id], w: 190 });
+  }).join('');
+
+  document.getElementById('colors').innerHTML = COLORS.map(function (c) {
+    return '<div class="color-item">' + cardHtml('fish', { color: c.id, w: 118 }) +
+      '<div class="cap"><b>' + c.name + '</b>' + c.hex + '</div></div>';
+  }).join('');
+
+  document.getElementById('size-full').innerHTML = cardHtml('shell', { color: 'lightOrange', w: 190, num: '04/06' });
+  document.getElementById('size-hand').innerHTML = cardHtml('shell', { color: 'lightOrange', w: 76, num: '04/06', stroke: 4, compact: true });
+  document.getElementById('size-mini').innerHTML = cardHtml('shell', { color: 'lightOrange', w: 46, num: '04', stroke: 5, compact: true });
+  document.getElementById('size-back').innerHTML = cardHtml('shell', { back: true, w: 120 });
+</script>
+</body>
+</html>

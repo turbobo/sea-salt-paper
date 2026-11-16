@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 卡牌方案 A/B 对比</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #151A1D;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #E9EDF0;
+  }
+  .page { width: 1600px; padding: 44px 56px 56px; }
+  h1 { font-size: 30px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93A0A8; letter-spacing: 1px; }
+  .row { display: flex; gap: 28px; margin-top: 32px; }
+
+  .panel {
+    width: 760px;
+    border-radius: 16px;
+    padding: 26px 28px 30px;
+    border: 1px solid rgba(255, 255, 255, .12);
+  }
+  .panel.a { background: #E5DED0; color: #1E2A32; }
+  .panel.b { background: #0B1B24; color: #E8F1F5; border-color: #1C3B49; }
+  .panel h2 { font-size: 15px; letter-spacing: 2px; margin: 0 0 4px; font-weight: 800; }
+  .panel .tag { font-size: 11px; letter-spacing: 1px; opacity: .62; margin-bottom: 18px; }
+  .cards { display: flex; gap: 22px; }
+
+  /* 通用卡结构 */
+  .card {
+    --w: 200px;
+    width: var(--w);
+    height: calc(var(--w) * 1.4);
+    border-radius: calc(var(--w) * 0.045);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .tape {
+    height: calc(var(--w) * 0.088);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 calc(var(--w) * 0.045);
+    position: relative;
+  }
+  .num { font-size: calc(var(--w) * 0.046); font-weight: 700; letter-spacing: 1px; }
+  .glyph { width: calc(var(--w) * 0.052); height: calc(var(--w) * 0.052); display: block; }
+  .art { flex: 1; display: flex; align-items: center; justify-content: center; padding: calc(var(--w) * 0.03) calc(var(--w) * 0.05) 0; }
+  .art svg { width: 76%; height: 76%; }
+  .meta { text-align: center; padding-top: calc(var(--w) * 0.01); }
+  .name { font-size: calc(var(--w) * 0.095); font-weight: 800; letter-spacing: 3px; }
+  .en { font-size: calc(var(--w) * 0.042); letter-spacing: 1.6px; margin-top: 2px; }
+  .badge {
+    margin: calc(var(--w) * 0.03) auto calc(var(--w) * 0.05);
+    font-size: calc(var(--w) * 0.040);
+    border-radius: 999px;
+    padding: calc(var(--w) * 0.010) calc(var(--w) * 0.045);
+    white-space: nowrap;
+  }
+
+  /* A：纸感 */
+  .panel.a .card { background: #FBF7EC; border: 1px solid rgba(30, 42, 50, .10); box-shadow: 0 8px 20px rgba(46, 38, 22, .12); }
+  .panel.a .tape { background: var(--accent); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .10); }
+  .panel.a .num { color: var(--tapeink); opacity: .9; }
+  .panel.a .glyph { color: var(--tapeink); }
+  .panel.a .art { color: #26353E; }
+  .panel.a .name { color: #1E2A32; }
+  .panel.a .en { color: #8A8271; }
+  .panel.a .badge { background: rgba(44, 95, 138, .07); color: #2C5F8A; border: 1px solid rgba(44, 95, 138, .20); }
+
+  /* B：深海 */
+  .panel.b .card {
+    background:
+      radial-gradient(120% 65% at 50% 0%, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 60%),
+      #122A36;
+    border: 1px solid rgba(120, 180, 205, .22);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+  }
+  .panel.b .tape { border-bottom: 1px solid rgba(120, 180, 205, .18); }
+  .panel.b .tape::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--accent); }
+  .panel.b .num { color: #CFE3EC; opacity: .8; }
+  .panel.b .glyph { color: var(--accent); }
+  .panel.b .art { color: var(--accent); filter: drop-shadow(0 0 6px rgba(120, 200, 230, .25)); }
+  .panel.b .name { color: #F2F8FB; }
+  .panel.b .en { color: #6E8792; }
+  .panel.b .badge { color: var(--accent); border: 1px solid var(--accent); opacity: .92; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 34px; font-size: 13px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, .10); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: 1px; color: #93A0A8; font-weight: 600; }
+  th:nth-child(1), td:nth-child(1) { width: 220px; color: #B7C4CB; }
+  td.two b { color: #6FC3E0; }
+  .verdict {
+    margin-top: 26px; padding: 18px 22px; border-radius: 12px;
+    background: rgba(73, 166, 200, .10); border: 1px solid rgba(73, 166, 200, .30);
+    font-size: 13.5px; line-height: 1.75; color: #C9DCE4;
+  }
+  .verdict b { color: #7FD0EB; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>卡牌方案 A / B 同卡对比</h1>
+  <div class="sub">同一套信息架构与图标，只切换视觉皮肤 ｜ 贝壳 · 鲨鱼 · 章鱼</div>
+
+  <div class="row">
+    <section class="panel a">
+      <h2>方案 A · 纸感极简</h2>
+      <div class="tag">米白纸底 / 实色顶带 / 单色线条</div>
+      <div class="cards" id="a-cards"></div>
+    </section>
+    <section class="panel b">
+      <h2>方案 B · 深海发光</h2>
+      <div class="tag">深蓝底 / 发光顶边 / 彩色描边</div>
+      <div class="cards" id="b-cards"></div>
+    </section>
+  </div>
+
+  <table>
+    <tr><th>维度</th><th>方案 A · 纸感极简</th><th>方案 B · 深海发光</th></tr>
+    <tr><td>主题契合</td><td>高：纸张、留白、手作折纸感，和「海盐折纸」名字一致</td><td>中：海洋氛围强，但折纸/纸张感弱，更像电子卡牌</td></tr>
+    <tr><td>11 色辨识</td><td>高：浅中色域差异稳定，色带 + 符号双编码清楚</td><td>中：黑/灰/深蓝在深底上接近，白色与浅色也接近，更依赖符号</td></tr>
+    <tr><td>390px 手牌可读</td><td>高：色带和深色线条在浅底上对比稳定</td><td>高：发光顶边醒目，但细描边在小尺寸下略糊</td></tr>
+    <tr><td>长时间对局舒适度</td><td>高：低亮度纸色，白天夜间都舒适</td><td>夜间好、白天反光环境下偏刺眼</td></tr>
+    <tr><td>实现成本</td><td>低：纯色 + 描边 + 纸色阴影</td><td>中：光晕、发光、描边透明度叠加</td></tr>
+    <tr><td>换皮扩展</td><td>易：换 11 色色板即可</td><td>易：换发光色板，但需重新调深底对比</td></tr>
+  </table>
+
+  <div class="verdict">
+    <b>推荐：A 作为主方案，B 作为可选「夜间皮肤」。</b>
+    两套共用同一套 DOM 结构与图标，只通过 CSS 变量切换色板；M2 实现时把皮肤做成 `data-skin="paper|deep"` 即可共存，不会增加逻辑复杂度。
+  </div>
+</div>
+
+<script src="render.js"></script>
+<script>
+  var picks = [
+    { type: 'shell', color: 'lightOrange', num: '04/06' },
+    { type: 'shark', color: 'gray', num: '03/05' },
+    { type: 'octopus', color: 'purple', num: '02/05' }
+  ];
+
+  document.getElementById('a-cards').innerHTML = picks.map(function (p) {
+    return cardHtml(p.type, { color: p.color, w: 200, num: p.num });
+  }).join('');
+
+  var BRIGHT = {
+    deepBlue: '#5B9BD5', lightBlue: '#9BD7F0', black: '#7A848A', yellow: '#F2CE5C',
+    green: '#7FC48C', white: '#F5F0E4', purple: '#B29AE0', gray: '#A7B0B6',
+    lightOrange: '#F5B987', pink: '#F0A8BE', orange: '#F08A50'
+  };
+  COLORS.forEach(function (c) { c.hex = BRIGHT[c.id]; });
+
+  document.getElementById('b-cards').innerHTML = picks.map(function (p) {
+    return cardHtml(p.type, { color: p.color, w: 200, num: p.num });
+  }).join('');
+</script>
+</body>
+</html>

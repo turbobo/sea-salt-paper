@@ -1,0 +1,95 @@
+import type { CSSProperties } from 'react';
+import { COLOR_META, TYPE_META, type CardColor, type CardType } from '../../core/cards';
+import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, UI } from '../i18n/strings.zh';
+import { CardIcon, ColorGlyphIcon } from '../icons/CardIcon';
+
+export type CardSize = 'lg' | 'hand' | 'mini';
+
+export interface CardViewProps {
+  type: CardType;
+  color: CardColor;
+  size?: CardSize;
+  num?: string;
+  compact?: boolean;
+  back?: boolean;
+  className?: string;
+}
+
+export function CardView({
+  type,
+  color,
+  size = 'lg',
+  num,
+  compact = false,
+  back = false,
+  className,
+}: CardViewProps) {
+  const colorMeta = COLOR_META[color];
+  const typeMeta = TYPE_META[type];
+  const cardNum = num !== undefined ? num : `01/${String(typeMeta.total).padStart(2, '0')}`;
+  const classes = [
+    'card',
+    `card--${size}`,
+    compact ? 'card--compact' : '',
+    back ? 'card--back' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const style = {
+    '--card-accent': `var(--gc-${color})`,
+    '--tape-ink': colorMeta.ink,
+  } as CSSProperties;
+
+  if (back) {
+    return (
+      <div className={classes} style={style} aria-label={UI.cardBack} role="img">
+        <div className="card__back-art">
+          <svg viewBox="0 0 200 280" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <pattern id="ssap-wave" width="40" height="28" patternUnits="userSpaceOnUse">
+                <path
+                  d="M0 20 Q10 12 20 20 T40 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  opacity="0.35"
+                />
+              </pattern>
+            </defs>
+            <rect width="200" height="280" fill="url(#ssap-wave)" />
+          </svg>
+        </div>
+        <div className="card__back-mark">{UI.appName}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={classes}
+      style={style}
+      role="img"
+      aria-label={`${CARD_NAMES[type]} ${cardNum}`}
+    >
+      <div className="card__tape">
+        <span className="card__num">{cardNum}</span>
+        <span className="card__glyph">
+          <ColorGlyphIcon glyph={colorMeta.glyph} />
+        </span>
+      </div>
+      <div className="card__art">
+        <CardIcon type={type} strokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3} />
+      </div>
+      {!compact && (
+        <>
+          <div className="card__meta">
+            <div className="card__name">{CARD_NAMES[type]}</div>
+            <div className="card__en">{CARD_EN_NAMES[type]}</div>
+          </div>
+          <div className="card__badge">{CARD_BADGES[type]}</div>
+        </>
+      )}
+    </div>
+  );
+}
