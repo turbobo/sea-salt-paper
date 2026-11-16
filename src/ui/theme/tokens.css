@@ -972,6 +972,31 @@
     box-shadow: 0 2px 3px rgba(60, 45, 20, 0.12), 0 18px 34px rgba(60, 45, 20, 0.28);
     transform: rotate(-0.6deg);
     position: relative;
+    --text: #26333a;
+    --text-muted: #5f594a;
+    --line: rgba(38, 51, 58, 0.16);
+  }
+
+  [data-skin='deep'] .lobby__copy .lobby__title {
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  [data-skin='deep'] .lobby__copy .paper-btn--ghost {
+    background: rgba(250, 245, 232, 0.55);
+    color: #26333a;
+    border-color: rgba(60, 52, 36, 0.35);
+    box-shadow: 0 2px 5px rgba(60, 45, 20, 0.1);
+  }
+
+  [data-skin='deep'] .lobby__copy .paper-btn--ghost:disabled {
+    opacity: 0.62;
+    filter: grayscale(0.15);
+  }
+
+  [data-skin='deep'] .lobby__copy .ticket {
+    background: color-mix(in srgb, var(--paper-sheet) 65%, transparent);
+    border-color: rgba(80, 66, 40, 0.28);
+    color: #26333a;
   }
 
   .lobby__copy::before {
