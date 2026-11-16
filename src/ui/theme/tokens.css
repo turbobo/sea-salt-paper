@@ -1598,6 +1598,7 @@
 }
 
 .gt-hand__item {
+  position: relative;
   flex: 0 0 auto;
   border: 0;
   background: none;
@@ -1643,6 +1644,23 @@
 .gt-hand__item--suggest .card {
   outline: 2px dashed var(--gold);
   outline-offset: 2px;
+}
+
+.gt-hand__check {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--seal);
+  color: #fff;
+  font-size: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
 }
 
 .gt-hand--waiting .gt-hand__item {
@@ -2145,6 +2163,25 @@
   font-size: 8.5px;
   color: #6f6553;
   margin-top: 1px;
+}
+
+.sheet-cards--crab {
+  gap: 12px 14px;
+}
+
+.sheet-card--crab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.sheet-card--crab .card {
+  --w: 72px;
+}
+
+.sheet-card--crab .sheet-card__meta {
+  width: auto;
 }
 
 .sheet-divider {

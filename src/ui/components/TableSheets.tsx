@@ -166,15 +166,20 @@ export function CrabSheet({
   return (
     <Sheet>
       <h3>挑一张加入手牌</h3>
-      <div className="sheet-cards sheet-cards--wrap">
+      <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
         {options.map((card) => (
           <button
             key={card.cardId}
             type="button"
-            className="sheet-card"
+            className="sheet-card sheet-card--crab"
+            aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），加入手牌`}
             onClick={() => onPick(card.cardId)}
           >
-            <CardView type={card.type} color={card.color} size="mini" compact num="" />
+            <CardView type={card.type} color={card.color} size="hand" compact num="" />
+            <span className="sheet-card__meta">
+              <b>{CARD_NAMES[card.type]}</b>
+              <small>{COLOR_NAMES[card.color]}</small>
+            </span>
           </button>
         ))}
       </div>
