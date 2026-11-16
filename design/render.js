@@ -78,7 +78,8 @@ function cardHtml(typeId, opts) {
   const cls = ['card'];
   if (opts.compact) cls.push('compact');
   if (opts.back) cls.push('back');
-  const style = '--w:' + w + 'px;--accent:' + color.hex + ';--tapeink:' + color.ink + ';';
+  const accentValue = opts.cssVars ? 'var(--gc-' + color.id + ')' : color.hex;
+  const style = '--w:' + w + 'px;--accent:' + accentValue + ';--tapeink:' + color.ink + ';';
   if (opts.back) {
     return '<div class="' + cls.join(' ') + '" style="' + style + '" aria-label="卡背">' +
       '<div class="back-art">' + backSvg() + '</div>' +
