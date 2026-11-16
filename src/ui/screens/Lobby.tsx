@@ -94,9 +94,14 @@ export function Lobby() {
               <b>3</b>满 7 分宣言停手
             </span>
           </div>
-          <a className="lobby__rules" href="#/rules">
-            {UI.viewRules} →
-          </a>
+          <div className="lobby__links">
+            <a className="lobby__rules" href="#/rules">
+              {UI.viewRules} →
+            </a>
+            <a className="lobby__rules" href="#/lan">
+              {UI.lanTitle} →
+            </a>
+          </div>
         </section>
 
         <section className="fan" aria-hidden="true">

@@ -1945,3 +1945,203 @@
     gap: 10px;
   }
 }
+
+.gt-back--button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lobby__links {
+  display: flex;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.lobby__links .lobby__rules {
+  margin-top: 0;
+}
+
+/* ---------- 局域网页面 ---------- */
+
+.lan-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.lan-paper {
+  width: min(560px, calc(100% - 32px));
+  margin: 24px auto 40px;
+  background: var(--paper-sheet);
+  color: #26333a;
+  border: 1px solid rgba(60, 48, 28, 0.18);
+  border-radius: 4px;
+  box-shadow: 0 4px 8px rgba(60, 45, 20, 0.12), 0 24px 48px rgba(60, 45, 20, 0.25);
+  padding: 30px 32px 32px;
+  position: relative;
+  z-index: 2;
+  --text: #26333a;
+  --text-muted: #6f6553;
+  --line: rgba(38, 51, 58, 0.16);
+}
+
+.lan-head {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+
+.lan-eyebrow {
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: #8a7f6a;
+}
+
+.lan-head h1 {
+  font-family: var(--serif);
+  font-size: 30px;
+  letter-spacing: 5px;
+  margin: 6px 0;
+  color: #1f2c33;
+}
+
+.lan-head p {
+  font-size: 12px;
+  color: #6f6553;
+  margin: 0;
+  line-height: 1.7;
+}
+
+.lan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.lan-label {
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.lan-divider {
+  text-align: center;
+  font-size: 10px;
+  color: #8a7f6a;
+  letter-spacing: 1px;
+  margin-top: 10px;
+}
+
+.lan-join {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.lan-join .field {
+  flex: 1;
+}
+
+.lan-note {
+  font-size: 11px;
+  color: #6f6553;
+  margin: 10px 0 0;
+  line-height: 1.6;
+}
+
+.lan-error-text {
+  font-size: 11px;
+  color: #b85c3e;
+  margin: 8px 0 0;
+}
+
+.lan-error {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lan-room {
+  margin-top: 18px;
+}
+
+.lan-code-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #8a7f6a;
+}
+
+.lan-code {
+  font-family: var(--serif);
+  font-size: 52px;
+  letter-spacing: 12px;
+  color: #1f2c33;
+  margin: 2px 0 12px;
+}
+
+.lan-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lan-players {
+  margin-top: 18px;
+}
+
+.lan-players h3 {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 2px;
+  margin: 0 0 6px;
+}
+
+.lan-players ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lan-players li {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 2px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.lan-players small {
+  color: #8a7f6a;
+  font-size: 10px;
+}
+
+.lan-room > .paper-btn {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.lan-waiting {
+  margin-top: 18px;
+}
+
+@media (max-width: 700px) {
+  .lan-paper {
+    padding: 22px 18px 24px;
+  }
+
+  .lan-code {
+    font-size: 38px;
+    letter-spacing: 8px;
+  }
+
+  .lan-join {
+    flex-direction: column;
+  }
+
+  .lan-join .paper-btn {
+    width: 100%;
+  }
+}

@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
-    "validate:cards": "tsx scripts/validate-cards.ts"
+    "validate:cards": "tsx scripts/validate-cards.ts",
+    "lan": "npm run build && node server/lan-server.mjs",
+    "lan:server": "node server/lan-server.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -21,11 +23,13 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "express": "^4.22.3",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.15",
     "typescript": "~5.6.3",
     "vite": "^6.0.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "ws": "^8.23.0"
   }
 }

@@ -1,0 +1,37 @@
+import type { Action, PrivateState, PublicState } from '../core/types';
+
+export interface LanPlayer {
+  clientId: string;
+  name: string;
+  seat: number | null;
+}
+
+export type ClientMessage =
+  | { type: 'create'; name: string }
+  | { type: 'join'; code: string; name: string }
+  | { type: 'start' }
+  | { type: 'relay'; to?: string; data: unknown }
+  | { type: 'leave' };
+
+export type ServerMessage =
+  | { type: 'created'; code: string; clientId: string }
+  | { type: 'joined'; code: string; clientId: string; hostId: string; players: LanPlayer[] }
+  | { type: 'room-info'; players: LanPlayer[]; started: boolean }
+  | { type: 'started'; players: LanPlayer[] }
+  | { type: 'relay'; from: string; data: unknown }
+  | { type: 'error'; message: string }
+  | { type: 'host-left' };
+
+export type GameRelay =
+  | { kind: 'view'; publicState: PublicState; privateState: PrivateState }
+  | { kind: 'action'; action: Action }
+  | { kind: 'error'; message: string };
+
+export function isGameRelay(data: unknown): data is GameRelay {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'kind' in data &&
+    typeof (data as { kind: unknown }).kind === 'string'
+  );
+}

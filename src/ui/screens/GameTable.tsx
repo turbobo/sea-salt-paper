@@ -13,8 +13,8 @@ import {
   GameOverSheet,
   RoundResultSheet,
 } from '../components/TableSheets';
-import { useLocalGame } from '../hooks/useLocalGame';
-import { toPrivateState, toPublicState } from '../../net/protocol';
+import { useGameView } from '../hooks/useGameView';
+import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import type { Action } from '../../core/types';
@@ -39,14 +39,21 @@ function chunk<T>(items: T[], size: number): T[][] {
   return result;
 }
 
-export function GameTable() {
-  const playerCount = readPlayerCount();
-  const names = PLAYER_NAMES.slice(0, playerCount);
-  const { state, dispatch: rawDispatch, newGame } = useLocalGame(names);
-  const publicState = toPublicState(state);
-  const viewSeat = state.currentSeat;
-  const privateState = toPrivateState(state, viewSeat);
+export function GameTable({
+  session,
+  title,
+  onExit,
+}: {
+  session: GameSession;
+  title?: string;
+  onExit?: () => void;
+}) {
+  const { publicState, privateState } = useGameView(session);
+  const viewSeat = privateState.seat;
   const me = publicState.players[viewSeat];
+  const currentPlayer = publicState.players[publicState.currentSeat];
+  const isMyTurn = publicState.currentSeat === viewSeat;
+  const phase = publicState.phase;
   const opponents = publicState.players.filter((player) => player.seat !== viewSeat);
   const [selected, setSelected] = useState<string[]>([]);
   const [declareOpen, setDeclareOpen] = useState(false);
@@ -66,15 +73,15 @@ export function GameTable() {
     .map((id) => myCards.find((card) => card.cardId === id))
     .filter((card): card is NonNullable<typeof card> => Boolean(card));
   const duo = selectedCards.length === 2 ? getDuoKind(selectedCards) : null;
-  const myLastChance = Boolean(state.lastChance?.pendingSeats.includes(viewSeat));
-  const canDraw = state.phase === 'turn-draw';
+  const myLastChance = publicState.lastChancePendingSeats.includes(viewSeat);
+  const canDraw = isMyTurn && phase === 'turn-draw';
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
     publicState.discards[1] === null,
   ];
 
   const dispatch = (action: Action) => {
-    const result = rawDispatch(action);
+    const result = session.dispatch(action);
     if (result.error) {
       setError(result.error);
       return;
@@ -84,6 +91,9 @@ export function GameTable() {
   };
 
   const toggleCard = (cardId: string) => {
+    if (!isMyTurn) {
+      return;
+    }
     setSelected((previous) => {
       if (previous.includes(cardId)) {
         return previous.filter((id) => id !== cardId);
@@ -107,74 +117,85 @@ export function GameTable() {
     setSelected([]);
     setDeclareOpen(false);
     setError('');
-    newGame();
+    session.restart?.();
   };
 
   const hint = (() => {
-    if (state.phase === 'turn-draw') {
+    if (!isMyTurn) {
+      return `等待 ${currentPlayer?.name ?? '对手'} 操作`;
+    }
+    if (phase === 'turn-draw') {
       return publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]
         ? '点击牌库抽 2 选 1，或点击弃牌堆取顶牌'
         : '没有牌可拿了，结束本回合';
     }
-    if (state.phase === 'turn-action') {
+    if (phase === 'turn-action') {
       if (selected.length === 2) {
         return duo ? '这两张可以打对子' : '这两张不能配对';
       }
       return '点击手牌选择两张，凑对子';
     }
-    if (state.phase === 'pending-crab') {
+    if (phase === 'pending-crab') {
       return '螃蟹对子：翻看一个弃牌堆并挑一张';
     }
-    if (state.phase === 'turn-choice') {
+    if (phase === 'turn-choice') {
       return '从两张里保留一张';
     }
     return '';
   })();
 
   const phaseLabel =
-    state.phase === 'turn-draw'
+    phase === 'turn-draw'
       ? '拿牌'
-      : state.phase === 'turn-choice'
+      : phase === 'turn-choice'
         ? '选牌'
-        : state.phase === 'turn-action'
+        : phase === 'turn-action'
           ? '行动'
-          : state.phase === 'pending-crab'
+          : phase === 'pending-crab'
             ? '翻堆'
-            : state.phase === 'round-end'
+            : phase === 'round-end'
               ? '结算'
               : '终局';
 
   const turnText =
-    state.phase === 'round-end' || state.phase === 'game-over'
+    phase === 'round-end' || phase === 'game-over'
       ? '本轮结束'
-      : myLastChance
-        ? `LAST CHANCE · ${me?.name ?? '你'} 的最后回合`
-        : `${me?.name ?? '你'} 的回合`;
+      : isMyTurn
+        ? myLastChance
+          ? `LAST CHANCE · ${me?.name ?? '你'} 的最后回合`
+          : `${me?.name ?? '你'} 的回合`
+        : `等待 ${currentPlayer?.name ?? '对手'}`;
 
   return (
     <div className="game-table desk-scene">
       <header className="gt-top">
-        <a className="gt-back" href="#/">
+        <button
+          type="button"
+          className="gt-back gt-back--button"
+          onClick={onExit ?? (() => { window.location.hash = '#/'; })}
+        >
           ← {UI.backHome}
-        </a>
+        </button>
         <div className="gt-room">
-          本地试玩 · 第 <b>{state.round}</b> 轮 · 牌库 <b>{publicState.deckCount}</b> ·{' '}
-          {playerCount} 人
+          {title ?? '本地试玩'} · 第 <b>{publicState.round}</b> 轮 · 牌库{' '}
+          <b>{publicState.deckCount}</b> · {publicState.players.length} 人
         </div>
         <div className="gt-tools">
-          <button
-            type="button"
-            className="theme-switch__trigger"
-            aria-label="新局"
-            title="新局"
-            onClick={() => {
-              if (window.confirm('重新开始一局？')) {
-                restart();
-              }
-            }}
-          >
-            ↻
-          </button>
+          {session.restart && (
+            <button
+              type="button"
+              className="theme-switch__trigger"
+              aria-label="新局"
+              title="新局"
+              onClick={() => {
+                if (window.confirm('重新开始一局？')) {
+                  restart();
+                }
+              }}
+            >
+              ↻
+            </button>
+          )}
           <button
             type="button"
             className="theme-switch__trigger"
@@ -192,7 +213,11 @@ export function GameTable() {
         <div className="gt-left">
           <div className="gt-seats">
             {opponents.map((player) => (
-              <SeatCard key={player.seat} player={player} isTurn={false} />
+              <SeatCard
+                key={player.seat}
+                player={player}
+                isTurn={player.seat === publicState.currentSeat}
+              />
             ))}
           </div>
 
@@ -253,7 +278,7 @@ export function GameTable() {
             <div className="gt-bottomline">
               <div className="gt-hint">{myCards.length === 0 ? '暂无手牌' : hint}</div>
               <div className="gt-actions">
-                {state.phase === 'turn-action' && (
+                {isMyTurn && phase === 'turn-action' && (
                   <>
                     <button
                       type="button"
@@ -278,7 +303,8 @@ export function GameTable() {
                     )}
                   </>
                 )}
-                {state.phase === 'turn-draw' &&
+                {isMyTurn &&
+                  phase === 'turn-draw' &&
                   privateState.legalActions.includes('end-turn') && (
                     <button
                       type="button"
@@ -296,13 +322,13 @@ export function GameTable() {
         <aside className="gt-journal">
           <h2>对局信息</h2>
           <div className="gt-journal__item">
-            <b>轮次</b> 第 {state.round} 轮
+            <b>轮次</b> 第 {publicState.round} 轮
           </div>
           <div className="gt-journal__item">
             <b>阶段</b> {phaseLabel}
           </div>
           <div className="gt-journal__item">
-            <b>当前</b> {me?.name ?? ''}
+            <b>当前</b> {currentPlayer?.name ?? ''}
           </div>
           <div className="gt-journal__item">
             <b>牌库</b> {publicState.deckCount} 张
@@ -315,14 +341,14 @@ export function GameTable() {
 
       <CompassMark />
 
-      {state.phase === 'turn-choice' && privateState.drawnChoices && (
+      {isMyTurn && phase === 'turn-choice' && privateState.drawnChoices && (
         <DrawChoiceSheet
           choices={privateState.drawnChoices}
           pilesEmpty={pilesEmpty}
           onChoose={(cardId, pile) => dispatch({ kind: 'choose-keep', cardId, pile })}
         />
       )}
-      {state.phase === 'pending-crab' && (
+      {isMyTurn && phase === 'pending-crab' && (
         <CrabSheet
           options={privateState.crabOptions}
           pilesEmpty={pilesEmpty}
@@ -340,17 +366,17 @@ export function GameTable() {
           onCancel={() => setDeclareOpen(false)}
         />
       )}
-      {state.phase === 'round-end' && publicState.roundResult && (
+      {phase === 'round-end' && publicState.roundResult && (
         <RoundResultSheet
           result={publicState.roundResult}
-          declarerSeat={state.declared?.seat ?? null}
+          declarerSeat={publicState.declared?.seat ?? null}
           onNext={() => dispatch({ kind: 'next-round' })}
         />
       )}
-      {state.phase === 'game-over' && (
+      {phase === 'game-over' && (
         <GameOverSheet
           winner={
-            publicState.players.find((player) => player.seat === state.winnerSeat) ?? null
+            publicState.players.find((player) => player.seat === publicState.winnerSeat) ?? null
           }
           players={publicState.players}
           onRestart={restart}
@@ -364,4 +390,12 @@ export function GameTable() {
       )}
     </div>
   );
+}
+
+export function HotseatGame() {
+  const playerCount = readPlayerCount();
+  const [session] = useState(() =>
+    createHotseatSession(PLAYER_NAMES.slice(0, playerCount)),
+  );
+  return <GameTable session={session} title="本地试玩" />;
 }

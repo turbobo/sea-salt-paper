@@ -1,0 +1,267 @@
+import express from 'express';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.LAN_PORT || 8787);
+const dist = path.join(__dirname, '..', 'dist');
+
+const app = express();
+app.use(express.static(dist));
+app.get('*', (req, res) => {
+  res.sendFile(path.join(dist, 'index.html'));
+});
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+let nextClientId = 1;
+const rooms = new Map();
+
+function send(ws, message) {
+  if (ws.readyState === ws.OPEN) {
+    ws.send(JSON.stringify(message));
+  }
+}
+
+function playersPayload(room) {
+  return Array.from(room.clients.values()).map((client) => ({
+    clientId: client.id,
+    name: client.name,
+    seat: client.seat ?? null,
+  }));
+}
+
+function broadcast(room, message, exceptId) {
+  for (const client of room.clients.values()) {
+    if (client.id !== exceptId) {
+      send(client.ws, message);
+    }
+  }
+}
+
+function newCode() {
+  let code = '';
+  do {
+    code = String(Math.floor(100000 + Math.random() * 900000));
+  } while (rooms.has(code));
+  return code;
+}
+
+function sanitizeName(value) {
+  const name = String(value ?? '').trim().slice(0, 12);
+  return name || '玩家';
+}
+
+function findRoom(client) {
+  if (!client.roomCode) {
+    return null;
+  }
+  return rooms.get(client.roomCode) ?? null;
+}
+
+function removeClient(client) {
+  const room = findRoom(client);
+  if (!room) {
+    return;
+  }
+  const isHost = room.hostId === client.id;
+  room.clients.delete(client.id);
+  client.roomCode = null;
+
+  if (isHost) {
+    broadcast(room, { type: 'host-left' });
+    rooms.delete(room.code);
+    console.log(`[room ${room.code}] host left, room closed`);
+    return;
+  }
+
+  broadcast(room, {
+    type: 'room-info',
+    players: playersPayload(room),
+    started: room.started,
+  });
+  console.log(`[room ${room.code}] ${client.name} left`);
+}
+
+wss.on('connection', (ws) => {
+  const client = {
+    id: `c${nextClientId++}`,
+    name: '',
+    ws,
+    roomCode: null,
+    seat: null,
+  };
+
+  ws.on('message', (raw) => {
+    let message;
+    try {
+      message = JSON.parse(raw.toString());
+    } catch (error) {
+      return;
+    }
+
+    if (message.type === 'create') {
+      const room = {
+        code: newCode(),
+        hostId: client.id,
+        started: false,
+        clients: new Map(),
+        createdAt: Date.now(),
+      };
+      client.name = sanitizeName(message.name);
+      room.clients.set(client.id, client);
+      client.roomCode = room.code;
+      rooms.set(room.code, room);
+      send(ws, { type: 'created', code: room.code, clientId: client.id });
+      broadcast(room, {
+        type: 'room-info',
+        players: playersPayload(room),
+        started: false,
+      });
+      console.log(`[room ${room.code}] created by ${client.name}`);
+      return;
+    }
+
+    if (message.type === 'join') {
+      const room = rooms.get(String(message.code ?? ''));
+      if (!room) {
+        send(ws, { type: 'error', message: '房间不存在' });
+        return;
+      }
+      if (room.started) {
+        send(ws, { type: 'error', message: '房间已开局' });
+        return;
+      }
+      if (room.clients.size >= 4) {
+        send(ws, { type: 'error', message: '房间已满' });
+        return;
+      }
+      client.name = sanitizeName(message.name);
+      room.clients.set(client.id, client);
+      client.roomCode = room.code;
+      send(ws, {
+        type: 'joined',
+        code: room.code,
+        clientId: client.id,
+        hostId: room.hostId,
+        players: playersPayload(room),
+      });
+      broadcast(room, {
+        type: 'room-info',
+        players: playersPayload(room),
+        started: false,
+      });
+      console.log(`[room ${room.code}] ${client.name} joined`);
+      return;
+    }
+
+    if (message.type === 'start') {
+      const room = findRoom(client);
+      if (!room || room.hostId !== client.id) {
+        send(ws, { type: 'error', message: '只有房主可以开始' });
+        return;
+      }
+      if (room.started) {
+        return;
+      }
+      if (room.clients.size < 2 || room.clients.size > 4) {
+        send(ws, { type: 'error', message: '需要 2-4 人才能开始' });
+        return;
+      }
+      room.started = true;
+      let seat = 0;
+      for (const member of room.clients.values()) {
+        member.seat = seat;
+        seat += 1;
+      }
+      broadcast(room, { type: 'started', players: playersPayload(room) });
+      console.log(`[room ${room.code}] started with ${room.clients.size} players`);
+      return;
+    }
+
+    if (message.type === 'relay') {
+      const room = findRoom(client);
+      if (!room) {
+        return;
+      }
+      if (message.to) {
+        const target = room.clients.get(String(message.to));
+        if (target) {
+          send(target.ws, { type: 'relay', from: client.id, data: message.data });
+        }
+        return;
+      }
+      broadcast(room, { type: 'relay', from: client.id, data: message.data }, client.id);
+      return;
+    }
+
+    if (message.type === 'leave') {
+      removeClient(client);
+    }
+  });
+
+  ws.on('close', () => removeClient(client));
+  ws.on('error', () => removeClient(client));
+});
+
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30000).unref();
+
+wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
+});
+
+setInterval(() => {
+  const cutoff = Date.now() - 2 * 60 * 60 * 1000;
+  for (const [code, room] of rooms) {
+    if (room.createdAt < cutoff && room.clients.size === 0) {
+      rooms.delete(code);
+    }
+  }
+}, 30 * 60 * 1000).unref();
+
+function lanUrls() {
+  const urls = [];
+  const interfaces = os.networkInterfaces();
+  for (const list of Object.values(interfaces)) {
+    for (const net of list ?? []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        urls.push(`http://${net.address}:${PORT}`);
+      }
+    }
+  }
+  return urls;
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('海盐折纸 · 局域网服务已启动');
+  console.log(`  本机：   http://localhost:${PORT}`);
+  for (const url of lanUrls()) {
+    console.log(`  局域网： ${url}`);
+  }
+  console.log('  手机与电脑连同一个 Wi-Fi，打开上面的局域网地址即可。');
+});
+
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`端口 ${PORT} 已被占用，可用 LAN_PORT=8788 npm run lan`);
+  } else {
+    console.error(error);
+  }
+  process.exit(1);
+});

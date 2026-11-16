@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Lobby } from './ui/screens/Lobby';
 import { DevCards } from './ui/screens/DevCards';
-import { GameTable } from './ui/screens/GameTable';
+import { HotseatGame } from './ui/screens/GameTable';
 import { Rules } from './ui/screens/Rules';
+import { LanLobby } from './ui/screens/LanLobby';
 
 function readRoute(): string {
   return typeof window === 'undefined' ? '' : window.location.hash;
@@ -22,7 +23,11 @@ export default function App() {
   }
 
   if (route.startsWith('#/table')) {
-    return <GameTable />;
+    return <HotseatGame />;
+  }
+
+  if (route.startsWith('#/lan')) {
+    return <LanLobby />;
   }
 
   if (route.startsWith('#/rules')) {
