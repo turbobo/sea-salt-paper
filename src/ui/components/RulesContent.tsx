@@ -323,6 +323,26 @@ export function RulesContent() {
         <p className="rule-loop__note">
           目标分按人数：2 人 40 分、3 人 35 分、4 人 30 分。最高分相同则比较最后一轮得分。
         </p>
+        <div className="rule-reset">
+          <div className="rule-reset__item">
+            <b>普通轮次结束</b>
+            <p>
+              手牌、桌面、两个弃牌堆和牌库全部收回洗混，重新翻两个弃牌堆；所有人清空手牌，上一轮结束者左手先手。
+            </p>
+          </div>
+          <div className="rule-reset__item">
+            <b>牌库耗尽</b>
+            <p>
+              本轮所有人不计分，但下一轮仍会把全部 58 张牌收回洗混，不是只洗牌库。
+            </p>
+          </div>
+          <div className="rule-reset__item is-end">
+            <b>整局结束</b>
+            <p>
+              累计分达到目标，或任何时刻集齐 4 张美人鱼；房主在终局面板点「再来一局」才会重置分数、轮次和整副牌。
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className="rules-section">
@@ -340,6 +360,7 @@ export function RulesContent() {
           <li>开局没有手牌，首回合直接拿牌。</li>
           <li>美人鱼算白色；任何时刻集齐 4 张美人鱼立即获胜。</li>
           <li>最高分相同，比较最后一轮得分，高者胜。</li>
+          <li>每轮结束都洗全部 58 张牌；牌库耗尽只作废本轮，下一轮照样重洗；整局结束由房主点「再来一局」才重置。</li>
         </ul>
       </section>
     </div>
