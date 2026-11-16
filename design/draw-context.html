@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海盐折纸 · 抽牌二选一时查看桌面</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --paper: #f8f2e3;
+    --ink: #26333a;
+    --muted: #5f594a;
+    --line: rgba(38,51,58,.2);
+    --sea: #2f5f6e;
+    --seal: #b85c3e;
+    --gold: #a3832f;
+  }
+  body { margin: 0; background: #14181a; color: #e9edf0; font-family: var(--sans); }
+  .page { width: 940px; padding: 40px 56px 56px; }
+  h1 { font-size: 28px; letter-spacing: 3px; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 13px; color: #93a0a8; letter-spacing: 1px; line-height: 1.7; }
+  .stage { display: grid; grid-template-columns: repeat(2, 390px); gap: 34px 40px; margin-top: 28px; }
+  .item { width: 390px; }
+  .cap { margin-top: 12px; font-size: 12px; color: #93a0a8; line-height: 1.7; min-height: 92px; }
+  .cap b { color: #cfdde4; font-size: 14px; letter-spacing: 1px; }
+  .cap em { font-style: normal; color: #6fc3e0; }
+
+  .phone { width: 390px; height: 844px; border-radius: 40px; padding: 10px; background: #05080a; border: 1px solid #2a353b; box-shadow: 0 30px 60px rgba(0,0,0,.5); position: relative; }
+  .screen { width: 100%; height: 100%; border-radius: 30px; overflow: hidden; position: relative; color: var(--ink); font-size: 10px; background:
+    radial-gradient(90% 60% at 30% 16%, rgba(255,252,240,.8), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(110,80,45,.07) 0 1px, transparent 1px 11px),
+    linear-gradient(150deg, #e7dcc5, #d2c3a6); }
+
+  .m-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 0; font-size: 9px; color: var(--muted); }
+  .m-tools { display: flex; gap: 7px; }
+  .m-tool { width: 30px; height: 30px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .m-seats { display: flex; gap: 8px; padding: 8px 14px 0; }
+  .m-seat { flex: 1; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; box-shadow: 0 6px 14px rgba(60,45,20,.14); }
+  .m-seat__top { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; }
+  .m-seat__state { font-size: 8px; color: var(--muted); margin-top: 1px; }
+  .m-seat__hand { display: flex; margin-top: 4px; }
+  .m-seat__hand .card { --w: 13px; margin-left: -5px; box-shadow: none; border-radius: 2px; }
+  .m-seat__hand .card:first-child { margin-left: 0; }
+
+  .m-center { position: absolute; left: 0; right: 0; top: 250px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .m-pairs { display: flex; align-items: center; gap: 6px; font-size: 8px; color: var(--muted); }
+  .m-pairs .pair { display: flex; gap: 2px; }
+  .m-piles { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
+  .pile { text-align: center; position: relative; }
+  .pile .cap2 { font-family: var(--serif); font-size: 8px; color: var(--muted); margin-top: 5px; }
+  .deck-count { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 15px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); font-family: var(--serif); font-size: 8px; display: flex; align-items: center; justify-content: center; z-index: 3; }
+
+  .m-status { position: absolute; left: 15px; right: 15px; bottom: 190px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 9px; color: var(--muted); }
+  .m-status .turn { color: var(--ink); font-family: var(--serif); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .m-status .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+  .m-status .score b { font-family: var(--serif); font-size: 16px; color: var(--ink); }
+  .m-hand { position: absolute; left: 0; right: 0; bottom: 106px; display: flex; justify-content: center; align-items: flex-end; min-height: 108px; }
+  .held { position: relative; flex: 0 0 auto; }
+  .m-hand .held + .held { margin-left: -18px; }
+  .m-hand .held:nth-child(odd) { transform: rotate(-2.5deg) translateY(4px); }
+  .m-hand .held:nth-child(even) { transform: rotate(2.5deg); }
+  .m-hint { position: absolute; left: 14px; right: 14px; bottom: 18px; min-height: 26px; padding: 5px 9px; background: var(--paper); border: 1px dashed var(--line); border-radius: 3px; font-size: 9px; color: var(--ink); }
+
+  .card { width: var(--w); height: calc(var(--w) * 1.4); flex: 0 0 auto; background: var(--paper); border: 1px solid rgba(60,48,28,.16); border-radius: 4px; box-shadow: 0 2px 3px rgba(60,45,20,.18), 0 10px 20px rgba(60,45,20,.2); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .card .tape { height: calc(var(--w) * .088); background: var(--accent); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--w) * .045); flex: 0 0 auto; }
+  .card .num { font-size: calc(var(--w) * .046); font-weight: 700; color: var(--tapeink); opacity: .9; }
+  .card .glyph { width: calc(var(--w) * .052); height: calc(var(--w) * .052); display: block; }
+  .card .art { flex: 1; display: flex; align-items: center; justify-content: center; color: #243139; padding: 3% 5% 0; }
+  .card .art svg { width: 76%; height: 76%; }
+  .card .meta { text-align: center; }
+  .card .name { font-family: var(--serif); font-size: calc(var(--w) * .095); font-weight: 700; letter-spacing: 2px; color: #223038; line-height: 1.15; }
+  .card .en { font-size: calc(var(--w) * .042); color: #8a7f6a; letter-spacing: 1.4px; margin-top: 1px; }
+  .card .badge { margin: calc(var(--w) * .025) auto calc(var(--w) * .045); font-size: calc(var(--w) * .038); padding: calc(var(--w) * .008) calc(var(--w) * .035); border: 1px solid rgba(47,95,110,.3); border-radius: 999px; background: rgba(47,95,110,.06); color: #2f5f6e; white-space: nowrap; }
+  .card.back { background: #1d3a4a; border-color: rgba(20,40,48,.5); }
+  .card .back-art { position: absolute; inset: 0; color: rgba(255,255,255,.15); }
+  .card .back-art svg { width: 100%; height: 100%; }
+  .card .back-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: calc(var(--w) * .075); letter-spacing: 2px; color: rgba(255,255,255,.55); }
+  .rule-band { position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 2; padding: 2px 1px; text-align: center; line-height: 1.08; background: rgba(250,246,234,.96); border: 1px solid rgba(60,48,28,.16); border-left-width: 2px; border-radius: 2px; color: #26333a; overflow: hidden; box-shadow: 0 1px 2px rgba(60,45,20,.12); }
+  .rule-band b { display: block; font-family: var(--serif); font-size: max(6.2px, calc(var(--w) * .078)); letter-spacing: .5px; white-space: nowrap; }
+  .rule-band span { display: block; margin-top: 1px; font-size: max(5.8px, calc(var(--w) * .068)); color: #6f6553; white-space: nowrap; }
+  .rule-band.seal { border-left-color: #b85c3e; }
+  .rule-band.seal b { color: #9e472d; }
+  .rule-band.gold { border-left-color: #a3832f; }
+  .rule-band.gold b { color: #7d621c; }
+  .rule-band.sea { border-left-color: #2f5f6e; }
+  .rule-band.sea b { color: #2f5f6e; }
+  .rule-band.pink { border-left-color: #b0607a; }
+  .rule-band.pink b { color: #98506a; }
+
+  /* 抽牌二选一 */
+  .dim { position: absolute; inset: 0; background: rgba(10,16,20,.5); backdrop-filter: blur(2px); z-index: 4; }
+  .choice { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-radius: 14px 14px 0 0; padding: 14px 14px 17px; box-shadow: 0 -20px 40px rgba(0,0,0,.3); }
+  .choice-head { display: flex; align-items: center; gap: 5px; font-size: 8px; color: var(--muted); }
+  .choice-step { background: var(--seal); color: #fff; border-radius: 2px; padding: 1px 5px; letter-spacing: 1px; }
+  .choice-step.next { background: rgba(38,51,58,.12); color: var(--muted); }
+  .choice h3 { font-family: var(--serif); font-size: 15px; letter-spacing: 2px; margin: 5px 0 3px; color: #1f2c33; }
+  .choice-sub { font-size: 8.5px; color: var(--muted); line-height: 1.5; }
+  .pick-row { display: flex; justify-content: center; gap: 24px; margin: 11px 0 5px; }
+  .pick { width: 92px; text-align: center; position: relative; }
+  .pick .card { width: 92px; }
+  .pick-tag { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #4f7a58; color: #fff; font-size: 8px; letter-spacing: 1px; padding: 1px 7px; border-radius: 9px; z-index: 3; white-space: nowrap; }
+  .pick.discard .card { opacity: .45; filter: grayscale(.35); }
+  .pick.discard .pick-tag { background: rgba(38,51,58,.55); }
+  .pick-label { margin-top: 5px; font-size: 8px; color: var(--muted); line-height: 1.4; }
+  .pick-label b { display: block; font-family: var(--serif); font-size: 11px; color: var(--ink); letter-spacing: 1px; }
+  .choice-divider { display: flex; align-items: center; gap: 8px; margin: 9px 0 7px; font-size: 9px; color: var(--muted); }
+  .choice-divider::before, .choice-divider::after { content: ""; flex: 1; border-top: 1px dashed rgba(38,51,58,.2); }
+  .choice-actions { display: flex; justify-content: center; gap: 8px; }
+  .choice-btn { flex: 1 1 0; max-width: 160px; min-height: 38px; border: 1px solid rgba(38,51,58,.22); border-radius: 4px; background: rgba(255,255,255,.35); color: var(--ink); font-size: 10px; }
+  .choice-note { font-size: 8px; color: var(--muted); text-align: center; margin-top: 5px; }
+
+  /* 桌面速览（方案 A） */
+  .overview { margin: 8px 0 4px; padding: 7px 8px; border: 1px dashed rgba(47,95,110,.34); border-radius: 4px; background: rgba(47,95,110,.055); }
+  .overview-head { display: flex; align-items: center; justify-content: space-between; font-size: 8px; color: var(--muted); }
+  .overview-head b { font-family: var(--serif); font-size: 9px; color: var(--sea); letter-spacing: 1px; }
+  .overview-link { color: var(--gold); font-size: 8px; }
+  .overview-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 8px; color: var(--muted); }
+  .overview-minis { display: flex; }
+  .overview-minis .card { --w: 20px; box-shadow: none; }
+  .overview-minis .card + .card { margin-left: 2px; }
+  .overview-tops { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .overview-tops .card { --w: 20px; box-shadow: none; }
+  .overview-tops span { font-size: 7px; }
+.overview-tops b { font-family: var(--serif); font-size: 8px; color: var(--ink); font-weight: 700; }
+  .overview-more { color: var(--gold); font-size: 8px; }
+
+  /* 查看桌面（方案 B） */
+  .peek-bar { position: absolute; left: 14px; right: 14px; top: 116px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 7px 9px; background: rgba(250,246,234,.97); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; box-shadow: 0 10px 24px rgba(60,45,20,.2); }
+  .peek-pair { display: flex; gap: 5px; }
+  .peek-pair .pick { width: 48px; }
+  .peek-pair .pick .card { width: 48px; }
+  .peek-pair .pick-tag { display: none; }
+  .peek-copy { flex: 1; min-width: 0; }
+  .peek-copy b { display: block; font-family: var(--serif); font-size: 12px; letter-spacing: 1px; color: var(--ink); }
+  .peek-copy span { display: block; font-size: 8px; color: var(--muted); margin-top: 1px; line-height: 1.4; }
+  .peek-return { flex: 0 0 auto; min-height: 30px; padding: 0 8px; border: 1px solid rgba(20,42,48,.4); border-radius: 4px; background: linear-gradient(180deg,#3a6a74,#2f5a64); color: #fff; font-family: var(--serif); font-size: 9px; letter-spacing: 1px; }
+  .peek-label { position: absolute; z-index: 4; background: rgba(250,246,234,.94); border: 1px dashed var(--gold); border-radius: 3px; padding: 3px 6px; font-size: 8px; color: var(--ink); }
+  .peek-label.hand { left: 50%; bottom: 236px; transform: translateX(-50%); }
+  .peek-label.piles { left: 50%; top: 486px; transform: translateX(-50%); }
+
+  /* 半屏拖拽（方案 C） */
+  .half { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--paper); border-radius: 14px 14px 0 0; padding: 8px 14px 15px; box-shadow: 0 -18px 40px rgba(0,0,0,.25); }
+  .half-handle { width: 42px; height: 4px; border-radius: 2px; background: rgba(38,51,58,.22); margin: 0 auto 8px; }
+  .half .choice h3 { margin-top: 3px; }
+  .half .pick { width: 76px; }
+  .half .pick .card { width: 76px; }
+  .half .pick-row { margin-top: 8px; }
+
+  .spec { margin-top: 40px; border-top: 1px solid #2a353b; padding-top: 26px; }
+  .spec h2 { font-family: var(--serif); font-size: 20px; letter-spacing: 2px; margin: 0 0 12px; }
+  .spec-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 26px; font-size: 12px; color: #b7c3ca; line-height: 1.7; }
+  .spec-row { padding: 9px 12px; background: #1b2226; border: 1px solid #2a353b; border-radius: 4px; }
+  .spec-row b { color: #e9edf0; display: block; margin-bottom: 2px; font-size: 12px; letter-spacing: 1px; }
+  .spec-row em { font-style: normal; color: #6fc3e0; }
+  .spec-note { margin-top: 14px; font-size: 12px; color: #93a0a8; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>抽牌二选一时，如何查看桌面</h1>
+  <div class="sub">目标：不丢两张候选牌和当前选择，随时看到自己的手牌、弃牌堆顶；网络与规则状态不变。</div>
+
+  <div class="stage">
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-a"></div></div>
+      <div class="cap"><b>现状 · 被弹层挡住</b><br>弹层遮住手牌与牌堆，只能看到两张候选和弃牌按钮；玩家要凭记忆判断留哪张、弃到哪堆。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-b"></div></div>
+      <div class="cap"><b>方案 A · 弹层内嵌「桌面速览」（推荐）</b><br>在二选一弹层里加一条：<em>自己手牌缩略 + 两个弃牌堆顶</em>，并给「查看整桌」入口。零跳转、状态不丢，最省操作。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-c"></div></div>
+      <div class="cap"><b>方案 B · 收起弹层看整桌</b><br>点「查看桌面」后，弹层收成顶部小条，只剩两张候选与「继续选牌」；整张桌面完全可见，只能看不能操作，返回后选择保持不变。</div>
+    </div>
+
+    <div class="item">
+      <div class="phone"><div class="screen" id="p-d"></div></div>
+      <div class="cap"><b>方案 C · 半屏可拖拽</b><br>弹层默认占下半屏，顶部有拖拽把手；向下拖可看到更多桌面，向上拖继续选。交互流畅，但需要处理手势与误触。</div>
+    </div>
+  </div>
+
+  <section class="spec">
+    <h2>方案对比与建议</h2>
+    <div class="spec-grid">
+      <div class="spec-row"><b>A 内嵌速览（推荐）</b>唯一不需要离开弹层的方案；一眼看到 9 张手牌缩略、两个弃牌堆顶。缺点是信息密度高、弹层更高。</div>
+      <div class="spec-row"><b>B 收起看整桌</b>完整空间感最好；需要一进一出两次点击，桌面只读；适合“必须看清桌面才决定”的玩家。</div>
+      <div class="spec-row"><b>C 半屏拖拽</b>最顺滑，但手势学习成本、误拖风险和实现复杂度最高；且半屏仍会挡住手牌。</div>
+      <div class="spec-row"><b>不推荐 · 直接关闭再回来</b>关闭弹层后需要额外的“继续选牌”浮按钮，容易忘记当前阶段，增加误操作。</div>
+      <div class="spec-row"><b>推荐组合</b>默认 A；在速览条右侧放「查看整桌」，点开进入 B，作为需要空间感时的补充。</div>
+      <div class="spec-row"><b>技术边界</b>仅本地 UI 展开/收起，`drawnChoices`、已选保留牌、弃牌目标都在组件状态里；不发网络消息，不触发引擎动作。</div>
+    </div>
+    <p class="spec-note">取舍：A 解决“我看不到手牌和弃牌堆顶”的高频问题；B 解决“我需要完整桌面构图”的少数情况。A+B 组合能让默认玩家不离开弹层、需要时再看全桌，且都保持当前选择。</p>
+  </section>
+</div>
+
+<script src="render.js"></script>
+<script>
+  const RULE = {
+    boat: { band: ['对子 +1', '额外回合'], tone: 'seal' },
+    crab: { band: ['对子 +1', '翻堆取牌'], tone: 'seal' },
+    shell: { band: ['收集', '2·4·6·8·10'], tone: 'gold' },
+    mermaid: { band: ['颜色计分', '4 张即胜'], tone: 'pink' },
+    lighthouse: { band: ['每张船', '+1'], tone: 'sea' },
+    octopus: { band: ['收集', '3·6·9·12'], tone: 'gold' }
+  };
+  function card(type, color, w, withBand) {
+    return '<div class="held" style="--w:' + w + 'px">' + cardHtml(type, { color: color, w: w, num: '', compact: true }) +
+      (withBand ? '<div class="rule-band ' + RULE[type].tone + '"><b>' + RULE[type].band[0] + '</b><span>' + RULE[type].band[1] + '</span></div>' : '') + '</div>';
+  }
+  function mini(type, color, w) { return cardHtml(type, { color: color, w: w, num: '', compact: true }); }
+  function pile(type, color, w, label, back, count) {
+    return '<div class="pile">' + (back ? '<div class="held" style="--w:' + w + 'px">' + cardHtml('crab', { color: 'deepBlue', w: w, num: '', compact: true, back: true }) + '</div>' : card(type, color, w, true)) + (count !== undefined ? '<div class="deck-count">' + count + '</div>' : '') + '<div class="cap2">' + label + '</div></div>';
+  }
+  function baseContent(options) {
+    return '<div class="m-top"><div>公网 · 房间 482 913 · 第 1 轮</div><div class="m-tools"><span class="m-tool">牌</span><span class="m-tool">?</span><span class="m-tool">♪</span><span class="m-tool">◐</span></div></div>' +
+      '<div class="m-seats">' +
+        '<div class="m-seat"><div class="m-seat__top"><span>阿福</span><span>0 分</span></div><div class="m-seat__state">6 张手牌</div><div class="m-seat__hand">' + mini('shell','lightOrange',13) + mini('crab','deepBlue',13) + '</div></div>' +
+        '<div class="m-seat"><div class="m-seat__top"><span>小美</span><span>0 分</span></div><div class="m-seat__state">6 张手牌</div><div class="m-seat__hand">' + mini('fish','yellow',13) + mini('octopus','purple',13) + '</div></div>' +
+      '</div>' +
+      '<div class="m-center"><div class="m-pairs"><span>我的对子</span><span class="pair">' + mini('crab','deepBlue',24) + mini('crab','lightBlue',24) + '</span></div>' +
+        '<div class="m-piles">' + pile('shell','lightOrange',70,'弃牌堆 · 壹',false) + pile('crab','deepBlue',70,'牌库',true,34) + pile('octopus','purple',70,'弃牌堆 · 贰',false) + '</div></div>' +
+      '<div class="m-status"><div class="turn"><i></i>你的回合</div><div class="score"><b>6</b> 本轮 · 总分 0</div></div>' +
+      '<div class="m-hand">' + ['boat','crab','shell','mermaid','lighthouse','octopus'].map(function (t, i) {
+        return card(t, ['deepBlue','lightBlue','lightOrange','white','yellow','purple'][i], 76, true);
+      }).join('') + '</div>' +
+      '<div class="m-hint">' + (options.hint || '点击手牌选择两张，凑对子 · 长按看详情') + '</div>';
+  }
+  function choiceSheet(options) {
+    return '<div class="dim"></div><div class="choice">' +
+      '<div class="choice-head"><span class="choice-step">第 2 步</span><span>保留已确定，选弃牌堆</span></div>' +
+      '<h3>另一张弃到哪一堆？</h3>' +
+      (options.overview ? '<div class="overview"><div class="overview-head"><b>桌面速览</b><span class="overview-link">查看整桌 ›</span></div>' +
+        '<div class="overview-row"><span>我的手牌 · 9 张</span><span class="overview-minis">' + ['boat','crab','shell','mermaid','lighthouse'].map(function (t, i) { return mini(t, ['deepBlue','lightBlue','lightOrange','white','yellow'][i], 20); }).join('') + '</span><span class="overview-more">+4</span></div>' +
+        '<div class="overview-row"><span>弃牌堆顶</span><span class="overview-tops"><span>壹</span>' + mini('shell','lightOrange',20) + '<b>贝壳</b><span>贰</span>' + mini('octopus','purple',20) + '<b>章鱼</b></span></div></div>' : '') +
+      '<div class="pick-row">' +
+        '<div class="pick"><span class="pick-tag">保留</span>' + mini('lighthouse','yellow',options.w) + '<div class="pick-label"><b>灯塔</b>每张船 +1</div></div>' +
+        '<div class="pick discard"><span class="pick-tag">将弃掉</span>' + mini('crab','deepBlue',options.w) + '<div class="pick-label"><b>螃蟹</b>对子 +1 · 翻堆</div></div>' +
+      '</div>' +
+      '<div class="choice-divider">把「螃蟹」弃到</div>' +
+      '<div class="choice-actions"><button class="choice-btn">弃牌堆 · 壹</button><button class="choice-btn">弃牌堆 · 贰</button></div>' +
+      '<div class="choice-note">点此弃入 · 空堆会强制</div>' +
+    '</div>';
+  }
+  function peekBar() {
+    return '<div class="peek-bar"><div class="peek-pair">' +
+      '<div class="pick"><span class="pick-tag">留</span>' + mini('lighthouse','yellow',48) + '</div>' +
+      '<div class="pick discard"><span class="pick-tag">弃</span>' + mini('crab','deepBlue',48) + '</div>' +
+      '</div><div class="peek-copy"><b>查看桌面中</b><span>保留 灯塔 · 弃 螃蟹<br>桌面只读，选择已保留</span></div><button class="peek-return">继续选牌</button></div>';
+  }
+
+  document.getElementById('p-a').innerHTML = baseContent({ hint: '请选择保留与弃牌堆' }) + choiceSheet({ w: 92 });
+  document.getElementById('p-b').innerHTML = baseContent({ hint: '请选择保留与弃牌堆' }) + choiceSheet({ w: 92, overview: true });
+  document.getElementById('p-c').innerHTML = baseContent({ hint: '查看桌面中 · 点顶部条回到选牌' }) + peekBar() +
+    '<div class="peek-label hand">我的手牌 · 9 张</div><div class="peek-label piles">弃牌堆顶：贝壳 / 章鱼</div>';
+  document.getElementById('p-d').innerHTML = baseContent({ hint: '上下拖动选牌面板' }) +
+    '<div class="half"><div class="half-handle"></div><div class="choice-head"><span class="choice-step">第 2 步</span><span>选弃牌堆</span></div><h3>另一张弃到哪一堆？</h3><div class="pick-row"><div class="pick"><span class="pick-tag">保留</span>' + mini('lighthouse','yellow',76) + '<div class="pick-label"><b>灯塔</b>每张船 +1</div></div><div class="pick discard"><span class="pick-tag">将弃掉</span>' + mini('crab','deepBlue',76) + '<div class="pick-label"><b>螃蟹</b>对子 +1 · 翻堆</div></div></div><div class="choice-actions"><button class="choice-btn">弃牌堆 · 壹</button><button class="choice-btn">弃牌堆 · 贰</button></div></div>';
+</script>
+</body>
+</html>
