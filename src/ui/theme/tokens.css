@@ -3082,6 +3082,9 @@
   width: min(520px, 100%);
   max-height: 88vh;
   overflow-y: auto;
+  /* 弹层内滚动不向页面/浏览器手势传递，只允许纵向触摸滚动 */
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--paper-sheet);
   color: #26333a;
   border-radius: 4px;

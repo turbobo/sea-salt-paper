@@ -460,12 +460,47 @@ export function GameTable({
     if (!window.confirm(message)) {
       return;
     }
+    exitApprovedRef.current = true;
     if (onExit) {
       onExit();
       return;
     }
     window.location.hash = '#/';
   };
+
+  // 浏览器后退手势（触控板双指右滑 / iOS 边缘返回）会直接改 hash 绕过 confirm，
+  // 用 hashchange 守卫拦截：非主动退出先确认，取消则恢复原路由。
+  const routeRef = useRef(window.location.hash);
+  const ignoreHashChangeRef = useRef(false);
+  const exitApprovedRef = useRef(false);
+  useEffect(() => {
+    const onHashChange = () => {
+      if (ignoreHashChangeRef.current) {
+        ignoreHashChangeRef.current = false;
+        return;
+      }
+      if (exitApprovedRef.current) {
+        exitApprovedRef.current = false;
+        routeRef.current = window.location.hash;
+        return;
+      }
+      if (window.location.hash !== routeRef.current) {
+        const inRoom = Boolean(title?.includes('房间'));
+        const message =
+          inRoom && session.isHost
+            ? '你是房主，离开会结束房间。确定退出？'
+            : '退出当前对局？当前进度不会保留。';
+        if (!window.confirm(message)) {
+          ignoreHashChangeRef.current = true;
+          window.location.hash = routeRef.current;
+        } else {
+          routeRef.current = window.location.hash;
+        }
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [title, session.isHost]);
 
   const phaseLabel =
     phase === 'turn-draw'
