@@ -1,5 +1,4 @@
 import type { PublicPlayer, PublicPlayEvent } from '../../core/types';
-import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { CardView } from './CardView';
 
 const DUO_LABELS: Record<PublicPlayEvent['duo'], string> = {
@@ -63,11 +62,6 @@ export function PublicPlayNotice({
           {actor?.name ?? '玩家'} 打出 {DUO_LABELS[event.duo]}
         </b>
         <span>{effect}</span>
-        <small>
-          {CARD_NAMES[event.cards[0].type]}（{COLOR_NAMES[event.cards[0].color]}）
-          {' · '}
-          {CARD_NAMES[event.cards[1].type]}（{COLOR_NAMES[event.cards[1].color]}）
-        </small>
       </div>
     </div>
   );

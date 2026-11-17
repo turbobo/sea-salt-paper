@@ -132,6 +132,8 @@ export function GameTable({
     }
     if (!event) {
       seenPublicPlayRef.current = null;
+      setActivePublicPlay(null);
+      setPublicPlayQueue([]);
       return;
     }
     if (event.id === seenPublicPlayRef.current) {

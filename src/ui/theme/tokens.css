@@ -1374,16 +1374,28 @@
 }
 
 .gt-seat__score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   margin-left: 2px;
   padding-left: 9px;
   border-left: 1px solid var(--line);
   font-family: var(--serif);
   font-size: 18px;
   font-weight: 700;
+  line-height: 1.05;
   color: var(--text);
 }
 
-.gt-seat__score small {
+.gt-seat__score-label {
+  font-family: var(--sans, inherit);
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+.gt-seat__score-value small {
   font-size: 8px;
   font-family: var(--sans, inherit);
   color: var(--text-muted);
@@ -1615,16 +1627,6 @@
   margin-top: 2px;
   font-size: 9px;
   color: #6f6553;
-}
-
-.public-play__copy small {
-  display: block;
-  margin-top: 2px;
-  overflow: hidden;
-  color: #8a7f6a;
-  font-size: 7px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 @keyframes public-play-in {
@@ -2445,6 +2447,10 @@
     font-size: 14px;
   }
 
+  .gt-seat__score-label {
+    font-size: 6px;
+  }
+
   .gt-stamp {
     font-size: 7px;
     padding: 0 3px;
@@ -2588,34 +2594,61 @@
 /* ---------- 平板竖屏牌面放大 ---------- */
 
 @media (min-width: 701px) and (max-width: 900px) and (orientation: portrait) {
+  .gt-seat {
+    gap: 7px;
+    padding: 9px 12px;
+  }
+
+  .gt-seat__pin {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .gt-seat__name {
+    font-size: 11px;
+  }
+
+  .gt-seat__state {
+    font-size: 9.5px;
+  }
+
+  .gt-seat__score {
+    font-size: 18px;
+  }
+
+  .gt-seat__score-label {
+    font-size: 7px;
+  }
+
   .gt-hand__inner {
-    min-height: 166px;
+    min-height: 180px;
   }
 
   .gt-hand__item .card {
-    --w: 112px;
+    --w: 120px;
   }
 
   .gt-pile .card {
-    --w: 108px;
+    --w: 116px;
   }
 
   .gt-pile__empty {
-    width: 108px;
-    height: 151px;
+    width: 116px;
+    height: 162px;
   }
 
   .gt-pair .card {
-    --w: 34px;
+    --w: 36px;
   }
 
   .gt-piles {
-    gap: 36px;
+    gap: 40px;
   }
 
   .gt-center {
-    gap: 16px;
-    padding: 16px 0;
+    gap: 18px;
+    padding: 20px 0;
   }
 }
 

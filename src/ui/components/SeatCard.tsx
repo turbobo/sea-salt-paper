@@ -34,7 +34,7 @@ export function SeatCard({
       }}
       aria-label={
         onOpenTable
-          ? `${player.name}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
+          ? `${player.name}，总分 ${player.score}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
           : undefined
       }
     >
@@ -50,7 +50,7 @@ export function SeatCard({
         </div>
         <div className="gt-seat__state">
           {shown ? '已亮牌' : `${player.handCount} 张手牌`}
-          {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组` : ''}
+          {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组 ›` : ''}
         </div>
         {tablePreview.length > 0 && (
           <div className="gt-seat__table" aria-hidden="true">
@@ -109,8 +109,11 @@ export function SeatCard({
         </div>
       )}
       <div className="gt-seat__score">
-        {player.score}
-        <small>分</small>
+        <span className="gt-seat__score-label">总分</span>
+        <span className="gt-seat__score-value">
+          {player.score}
+          <small>分</small>
+        </span>
       </div>
     </div>
   );
