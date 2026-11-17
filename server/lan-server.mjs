@@ -151,6 +151,9 @@ wss.on('connection', (ws) => {
     resumeToken: null,
   };
 
+  // 连接即广播局域网可访问地址（物理网卡），房主电脑以 localhost 打开时用于提示访客
+  send(ws, { type: 'lan-info', urls: lanUrls() });
+
   ws.on('message', (raw) => {
     let message;
     try {

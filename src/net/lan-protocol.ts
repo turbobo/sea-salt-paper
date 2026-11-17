@@ -18,6 +18,7 @@ export type ClientMessage =
   | { type: 'leave' };
 
 export type ServerMessage =
+  | { type: 'lan-info'; urls: string[] }
   | { type: 'created'; code: string; clientId: string; token: string }
   | {
       type: 'joined';

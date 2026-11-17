@@ -106,6 +106,7 @@ export function LanLobby() {
   );
   const [hostOnline, setHostOnline] = useState(true);
   const [socketNotice, setSocketNotice] = useState('');
+  const [lanUrls, setLanUrls] = useState<string[]>([]);
 
   const clientRef = useRef<LanClient | null>(null);
   const clientIdRef = useRef('');
@@ -233,6 +234,9 @@ export function LanLobby() {
 
   const handleMessage = (msg: ServerMessage) => {
     switch (msg.type) {
+      case 'lan-info':
+        setLanUrls(msg.urls);
+        break;
       case 'created':
         clientIdRef.current = msg.clientId;
         codeRef.current = msg.code;
@@ -664,7 +668,16 @@ export function LanLobby() {
 
   const address = (() => {
     try {
-      return window.location.origin;
+      const origin = window.location.origin;
+      // 本机以 localhost 打开时，给访客展示服务器广播的局域网地址（物理网卡）
+      if (
+        (origin.includes('localhost') || origin.includes('127.0.0.1')) &&
+        lanUrls.length > 0 &&
+        lanUrls[0]
+      ) {
+        return lanUrls[0];
+      }
+      return origin;
     } catch (error) {
       return '';
     }
