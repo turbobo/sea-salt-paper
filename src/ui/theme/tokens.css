@@ -1455,6 +1455,17 @@
   white-space: nowrap;
 }
 
+.gt-pair .card__corner-mark,
+.gt-seat__table .card__corner-mark,
+.public-play__card .card__corner-mark {
+  top: 1px;
+  left: 1px;
+  min-width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  font-size: 6.5px;
+}
+
 .gt-connection {
   width: 100%;
   max-width: 1200px;

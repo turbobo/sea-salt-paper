@@ -623,11 +623,11 @@ export function GameTable({
             <div
               className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
               role="group"
-              aria-label={`我的对子${myTable.length > 0 ? `，${Math.ceil(myTable.length / 2)} 组` : '，还没有牌'}；打出的牌放这里，仍然计分`}
+              aria-label={`我的桌面${myTable.length > 0 ? `，${Math.ceil(myTable.length / 2)} 组` : '，还没有牌'}；打出的牌放这里，仍然计分`}
             >
               <div className="gt-pairs__head">
                 <span className="gt-pairs__label">
-                  我的对子{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
+                  我的桌面{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
                 </span>
                 <span className="gt-pairs__note">打出的牌放这里 · 仍计分</span>
               </div>

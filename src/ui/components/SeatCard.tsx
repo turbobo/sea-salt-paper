@@ -61,6 +61,7 @@ export function SeatCard({
                 color={card.color}
                 size="mini"
                 compact
+                rule="tag"
                 num=""
               />
             ))}

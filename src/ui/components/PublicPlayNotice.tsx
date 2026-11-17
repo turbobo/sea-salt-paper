@@ -1,4 +1,5 @@
 import type { PublicPlayer, PublicPlayEvent } from '../../core/types';
+import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { CardView } from './CardView';
 
 const DUO_LABELS: Record<PublicPlayEvent['duo'], string> = {
@@ -34,6 +35,14 @@ export function PublicPlayNotice({
               : event.effect === 'steal'
                 ? `从${target?.name ?? '对手'}手中偷 1 张`
                 : '没有可偷的对手';
+  const cardColors = event.cards.map((card) => COLOR_NAMES[card.color]);
+  const colorText =
+    cardColors[0] === cardColors[1]
+      ? cardColors[0]
+      : `${cardColors[0]} / ${cardColors[1]}`;
+  const cardLabel = event.cards
+    .map((card) => `${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）`)
+    .join('、');
 
   return (
     <div
@@ -41,7 +50,7 @@ export function PublicPlayNotice({
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      aria-label={`${actor?.name ?? '玩家'}打出${DUO_LABELS[event.duo]}，${effect}`}
+      aria-label={`${actor?.name ?? '玩家'}打出${cardLabel}，${effect}`}
     >
       <span className="public-play__stamp">公开</span>
       <div className="public-play__cards">
@@ -52,6 +61,7 @@ export function PublicPlayNotice({
             color={card.color}
             size="mini"
             compact
+            rule="tag"
             num=""
             className="public-play__card"
           />
@@ -61,7 +71,9 @@ export function PublicPlayNotice({
         <b>
           {actor?.name ?? '玩家'} 打出 {DUO_LABELS[event.duo]}
         </b>
-        <span>{effect}</span>
+        <span>
+          {colorText} · {effect}
+        </span>
       </div>
     </div>
   );

@@ -104,13 +104,13 @@ export function RulesContent() {
             <em>隐藏 · 计分</em>
           </div>
           <div className="rule-zone is-table">
-            <b>我的对子</b>
+            <b>我的桌面</b>
             <span>打出的对子放到自己面前；公开，仍然计分。</span>
             <em>公开 · 计分</em>
           </div>
         </div>
         <p className="rule-zone__flow">
-          手牌 → 打出对子 → 我的对子；抽牌/弃牌 → 弃牌堆。
+          手牌 → 打出对子 → 我的桌面；抽牌/弃牌 → 弃牌堆。
         </p>
       </section>
 

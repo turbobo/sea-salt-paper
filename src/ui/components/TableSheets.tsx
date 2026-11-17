@@ -78,7 +78,7 @@ export function DrawChoiceSheet({
 
   if (peeking) {
     return (
-      <div className="draw-peek" role="region" aria-label="查看桌面">
+      <div className="draw-peek" role="region" aria-label="查看牌桌">
         <div className="draw-peek__picks">
           {[keepCard, discardCard].map((card, index) =>
             card ? (
@@ -92,12 +92,12 @@ export function DrawChoiceSheet({
           )}
         </div>
         <div className="draw-peek__copy">
-          <b>查看桌面中</b>
+          <b>查看牌桌中</b>
           <span>
             {keepCard ? `保留 ${CARD_NAMES[keepCard.type]}` : ''}
             {discardCard ? ` · 弃 ${CARD_NAMES[discardCard.type]}` : ''}
             <br />
-            桌面只读，选择已保留
+            牌桌只读，选择已保留
           </span>
         </div>
         <button
@@ -146,7 +146,7 @@ export function DrawChoiceSheet({
             aria-expanded={peeking}
             onClick={() => setPeeking(true)}
           >
-            查看整桌 ›
+            查看牌桌 ›
           </button>
         </div>
         <div className="sheet-overview__row">
