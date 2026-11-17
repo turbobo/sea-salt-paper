@@ -1,0 +1,15 @@
+{
+  "name": "海盐折纸 · Sea Salt & Paper",
+  "short_name": "海盐折纸",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#EDE8DC",
+  "theme_color": "#33586E",
+  "description": "2-4 人纸牌对局：抽牌、打对子、宣言停手。",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
