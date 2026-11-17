@@ -37,9 +37,9 @@
     .seat { flex: 1; background: rgba(247,241,227,.92); border: 1px solid rgba(60,52,36,.22); border-radius: 3px; padding: 4px 6px; display: flex; align-items: center; gap: 5px; font-size: 7.5px; color: var(--ink); }
     .avatar { width: 18px; height: 18px; border-radius: 50%; background: #e9dfca; border: 1px solid rgba(60,52,36,.2); display: grid; place-items: center; font-family: var(--serif); font-size: 8px; }
     .seat .meta { color: var(--muted); }
-    .center { position: relative; height: 300px; display: flex; flex-direction: column; align-items: center; }
+    .center { position: relative; height: 336px; display: flex; flex-direction: column; align-items: center; }
     .pairs-note { border: 1px dashed rgba(47,95,110,.4); background: rgba(247,241,227,.55); padding: 3px 8px; font-size: 7px; letter-spacing: 1px; color: #5c6c6d; border-radius: 2px; margin-top: 4px; }
-    .piles { display: flex; gap: 26px; margin-top: 14px; align-items: flex-start; }
+    .piles { display: flex; gap: 26px; margin-top: 6px; align-items: flex-start; }
     .pile { text-align: center; color: #5c5140; font-size: 7px; position: relative; }
     .pile.ring .card { outline: 2.5px dashed var(--gold); outline-offset: 4px; }
     .pile .tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #fff; padding: 1px 5px; border-radius: 7px; font-size: 6px; white-space: nowrap; }
@@ -50,7 +50,9 @@
     .card.back::before { display: none; }
     .card.back span { inset: 14px 0 auto; color: #cfe3de; font-size: 7px; letter-spacing: 2px; }
     .pile small { display: block; margin-top: 3px; color: #6d6250; }
-    .float { position: absolute; left: 50%; top: 176px; transform: translateX(-50%); display: flex; gap: 10px; z-index: 6; }
+    .dock { position: absolute; left: 50%; top: 196px; transform: translateX(-50%); width: min(232px, 88%); border: 1px dashed rgba(163,131,47,.45); border-radius: 6px; background: rgba(255,253,247,.32); padding: 14px 8px 8px; z-index: 6; }
+    .dock::before { content: "预留安全区 · 不遮弃牌堆与手牌"; position: absolute; top: 3px; left: 8px; font-size: 6px; letter-spacing: 1px; color: #8a7f6a; }
+    .float { display: flex; gap: 10px; justify-content: center; }
     .fcand { width: 74px; border: 2px solid #4f7a58; border-radius: 5px; background: rgba(255,253,247,.97); padding: 4px 4px 6px; box-shadow: 0 12px 24px rgba(34,26,12,.3); position: relative; }
     .fcand.dim { border-color: rgba(38,51,58,.25); opacity: .8; }
     .stamp { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #4f7a58; color: #fff; font-size: 6px; padding: 1px 5px; border-radius: 2px; white-space: nowrap; }
@@ -80,9 +82,9 @@
       <div>
         <div class="eyebrow">SEA SALT &amp; PAPER · DRAW DECISION</div>
         <h1>抽牌决策 · 牌桌浮层方案</h1>
-        <p class="sub">候选牌直接浮在牌桌中央，不遮手牌与弃牌堆顶——点一张标记保留，再点一个弃牌堆完成。参考炉石 Discover / MTGA 的“在棋盘上做选择”。</p>
+        <p class="sub">候选牌放进弃牌堆与手牌之间的安全区，不遮挡二者；点一张标记保留，再点一个弃牌堆完成。位置随竖屏/宽屏/横屏自动适配。</p>
       </div>
-      <div class="badge">棋盘上做选择 · BOARD-VISIBLE</div>
+      <div class="badge">安全区浮层 · SAFE-ZONE DOCK</div>
     </header>
 
     <section class="grid">
@@ -169,8 +171,8 @@
           <p>抽屉方案信息更全，但仍是一层“模式”；浮层方案把候选直接放到牌桌上下文里，**决策路径更短**：看手牌→看堆顶→点保留→点弃入，全程不离开牌桌。抽屉可作为长按/横屏下的补充。</p>
         </div>
         <div class="spec">
-          <h2>边界情况</h2>
-          <p>空堆强制「必须弃这里」；两堆都有牌时点选；横屏时候选移到右侧、牌桌在左；reduced-motion 下无浮起动效；候选牌与对子区重叠时把候选略微上移。</p>
+          <h2>位置与响应式</h2>
+          <p>候选牌放在「弃牌堆下方、手牌上方」的预留安全区；竖屏时把弃牌堆区略微上移腾出空间；宽屏时安全区居中于牌堆与手牌之间；横屏/矮屏（高度 ≤560px）自动切换为紧凑右侧窄栏，不使用居中浮层。空堆强制「必须弃这里」；reduced-motion 下无浮起动效。</p>
         </div>
       </div>
     </section>
