@@ -28,6 +28,7 @@ import { formatPrivateEffect } from '../effect-copy';
 import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
+import { getLastChanceRemaining, needsEndTurnConfirmation } from '../turn-actions';
 import type { Action, DuoKind } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -82,6 +83,7 @@ export function GameTable({
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   const [declareOpen, setDeclareOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
+  const [endTurnArmed, setEndTurnArmed] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
@@ -97,6 +99,16 @@ export function GameTable({
     const timer = window.setTimeout(() => setError(''), 3500);
     return () => window.clearTimeout(timer);
   }, [error]);
+  useEffect(() => {
+    if (!endTurnArmed) {
+      return;
+    }
+    const timer = window.setTimeout(() => setEndTurnArmed(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [endTurnArmed]);
+  useEffect(() => {
+    setEndTurnArmed(false);
+  }, [phase, viewSeat, publicState.round]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
@@ -211,6 +223,12 @@ export function GameTable({
       ? duoPartners(firstSelected, myCards).map((card) => card.cardId)
       : [];
   const myLastChance = publicState.lastChancePendingSeats.includes(viewSeat);
+  const lastChanceRemaining = getLastChanceRemaining(
+    publicState.declared?.mode,
+    publicState.lastChancePendingSeats,
+    phase,
+  );
+  const lastChanceActive = lastChanceRemaining > 0;
   const canDraw = isMyTurn && phase === 'turn-draw';
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
@@ -226,6 +244,7 @@ export function GameTable({
     setError('');
     setSelected([]);
     setTurnNotice(null);
+    setEndTurnArmed(false);
     if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
       playSound('draw');
     } else if (action.kind === 'play-duo') {
@@ -257,6 +276,20 @@ export function GameTable({
       return;
     }
     dispatch({ kind: 'play-duo', cardIds: [first, second] });
+  };
+
+  const requestEndTurn = () => {
+    const needsConfirm = needsEndTurnConfirmation(
+      phase,
+      Boolean(availableDuo),
+      privateState.legalActions.includes('declare'),
+    );
+    if (needsConfirm && !endTurnArmed) {
+      setEndTurnArmed(true);
+      return;
+    }
+    setEndTurnArmed(false);
+    dispatch({ kind: 'end-turn' });
   };
 
   const restart = () => {
@@ -423,12 +456,12 @@ export function GameTable({
 
       {phase !== 'round-end' && phase !== 'game-over' && (
         <div
-          className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${myLastChance ? ' is-last' : ''}`}
-          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}`}
+          className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
+          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
         >
           <span className="gt-turn-ribbon__dot" />
           <span className="gt-turn-ribbon__eyebrow">
-            {isMyTurn ? 'YOUR TURN' : 'WAITING'}
+            {lastChanceActive ? 'LAST CHANCE' : isMyTurn ? 'YOUR TURN' : 'WAITING'}
           </span>
           <span className="gt-turn-ribbon__title">
             {isMyTurn
@@ -437,6 +470,9 @@ export function GameTable({
                 : '你的回合'
               : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
           </span>
+          {lastChanceActive && (
+            <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
+          )}
           {isMyTurn && <span className="gt-turn-ribbon__phase">{phaseLabel}</span>}
         </div>
       )}
@@ -634,10 +670,11 @@ export function GameTable({
                   <>
                     <button
                       type="button"
-                      className="paper-btn paper-btn--ghost"
-                      onClick={() => dispatch({ kind: 'end-turn' })}
+                      className={`paper-btn paper-btn--ghost${endTurnArmed ? ' is-confirm' : ''}`}
+                      aria-label={endTurnArmed ? '再次点击确认结束回合' : '结束回合'}
+                      onClick={requestEndTurn}
                     >
-                      结束回合
+                      {endTurnArmed ? '确认结束' : '结束回合'}
                     </button>
                     {duo && (
                       <button type="button" className="paper-btn" onClick={playDuo}>
@@ -648,7 +685,10 @@ export function GameTable({
                       <button
                         type="button"
                         className="paper-btn paper-btn--seal"
-                        onClick={() => setDeclareOpen(true)}
+                        onClick={() => {
+                          setEndTurnArmed(false);
+                          setDeclareOpen(true);
+                        }}
                       >
                         宣言 {myScore.cardPoints} 分
                       </button>
@@ -661,7 +701,7 @@ export function GameTable({
                     <button
                       type="button"
                       className="paper-btn paper-btn--ghost"
-                      onClick={() => dispatch({ kind: 'end-turn' })}
+                      onClick={requestEndTurn}
                     >
                       结束回合
                     </button>

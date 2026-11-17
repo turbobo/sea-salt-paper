@@ -1497,6 +1497,27 @@
   white-space: nowrap;
 }
 
+.gt-turn-ribbon__last {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: 2px;
+  color: var(--gold);
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.gt-turn-ribbon__last + .gt-turn-ribbon__phase {
+  margin-left: 2px;
+}
+
+.gt-actions .paper-btn.is-confirm {
+  border-color: var(--seal);
+  color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 8%, var(--surface));
+}
+
 .gt-pile__tag {
   position: absolute;
   left: 50%;
@@ -2296,6 +2317,11 @@
 
   .gt-turn-ribbon__phase {
     font-size: 7.5px;
+  }
+
+  .gt-turn-ribbon__last {
+    padding: 1px 5px;
+    font-size: 7px;
   }
 
   .gt-pile__tag {
