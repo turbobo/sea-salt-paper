@@ -447,15 +447,21 @@ setInterval(() => {
 function lanUrls() {
   const urls = [];
   const interfaces = os.networkInterfaces();
-  const names = ['en0', ...Object.keys(interfaces).filter((name) => name !== 'en0')];
+  const physical = Object.keys(interfaces).filter((name) => /^en\d+$/.test(name));
+  const candidates = physical.length > 0 ? physical : Object.keys(interfaces);
+  const names = ['en0', ...candidates.filter((name) => name !== 'en0')];
   for (const name of names) {
     for (const net of interfaces[name] ?? []) {
       if (
         net.family === 'IPv4' &&
         !net.internal &&
-        !net.address.startsWith('169.254.')
+        !net.address.startsWith('169.254.') &&
+        !net.address.startsWith('127.')
       ) {
-        urls.push(`http://${net.address}:${PORT}`);
+        const url = `http://${net.address}:${PORT}`;
+        if (!urls.includes(url)) {
+          urls.push(url);
+        }
       }
     }
   }
