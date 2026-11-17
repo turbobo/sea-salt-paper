@@ -357,6 +357,56 @@ export function SharkTargetSheet({
   );
 }
 
+export function PublicTableSheet({
+  player,
+  onClose,
+}: {
+  player: PublicPlayer;
+  onClose: () => void;
+}) {
+  const pairs: CardRef[][] = [];
+  for (let index = 0; index < player.table.length; index += 2) {
+    pairs.push(player.table.slice(index, index + 2));
+  }
+
+  return (
+    <Sheet wide onEscape={onClose}>
+      <h3>{player.name} 的桌面</h3>
+      <p className="sheet-hint">
+        已打出 {player.table.length} 张 · {pairs.length} 组；桌面牌始终公开并计分。
+      </p>
+      {pairs.length === 0 ? (
+        <p className="sheet-hint sheet-hint--muted">暂无桌面牌。</p>
+      ) : (
+        <div className="public-table">
+          {pairs.map((pair, index) => (
+            <div className="public-table__pair" key={`${pair[0]?.cardId ?? index}`}>
+              {pair.map((card) => (
+                <div className="public-table__card" key={card.cardId}>
+                  <CardView
+                    type={card.type}
+                    color={card.color}
+                    size="hand"
+                    compact
+                    rule="short"
+                    num=""
+                  />
+                  <span>
+                    {CARD_NAMES[card.type]} · {COLOR_NAMES[card.color]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" className="paper-btn paper-btn--ghost" onClick={onClose}>
+        关闭
+      </button>
+    </Sheet>
+  );
+}
+
 export function DeclareSheet({
   score,
   onDeclare,

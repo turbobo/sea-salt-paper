@@ -75,9 +75,29 @@ export interface GameState {
   roundResult: RoundResult | null;
   winnerSeat: number | null;
   lastEffect: LastEffect | null;
+  playEvent: PublicPlayEvent | null;
+  playEventSeq: number;
 }
 
 export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
+
+export type PublicPlayEffect =
+  | 'crab'
+  | 'crab-empty'
+  | 'boat'
+  | 'fish'
+  | 'fish-empty'
+  | 'steal'
+  | 'steal-none';
+
+export interface PublicPlayEvent {
+  id: number;
+  seat: number;
+  cards: [CardRef, CardRef];
+  duo: DuoKind;
+  effect: PublicPlayEffect;
+  targetSeat?: number;
+}
 
 export type Action =
   | { kind: 'draw-deck' }
@@ -118,6 +138,7 @@ export interface PublicState {
   pendingCrabSeat: number | null;
   roundResult: RoundResult | null;
   winnerSeat: number | null;
+  playEvent: PublicPlayEvent | null;
 }
 
 export type ActionKind =

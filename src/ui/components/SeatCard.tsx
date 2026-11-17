@@ -1,14 +1,42 @@
 import { CardView } from './CardView';
 import type { PublicPlayer } from '../../core/types';
 
-export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boolean }) {
+export function SeatCard({
+  player,
+  isTurn,
+  onOpenTable,
+}: {
+  player: PublicPlayer;
+  isTurn: boolean;
+  onOpenTable?: () => void;
+}) {
   const shown = player.revealedHand !== null;
   const visibleHand = player.revealedHand?.slice(0, 4) ?? [];
   const extra = shown ? Math.max(0, (player.revealedHand?.length ?? 0) - visibleHand.length) : 0;
+  const tableGroups = Math.ceil(player.table.length / 2);
+  const tablePreview = player.table.slice(0, 4);
+  const tableExtra = Math.max(0, player.table.length - tablePreview.length);
 
   return (
     <div
       className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
+      role={onOpenTable ? 'button' : undefined}
+      tabIndex={onOpenTable ? 0 : undefined}
+      onClick={onOpenTable}
+      onKeyDown={(event) => {
+        if (!onOpenTable) {
+          return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpenTable();
+        }
+      }}
+      aria-label={
+        onOpenTable
+          ? `${player.name}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
+          : undefined
+      }
     >
       <div className="gt-seat__pin">{player.name.charAt(0)}</div>
       <div className="gt-seat__info">
@@ -22,7 +50,23 @@ export function SeatCard({ player, isTurn }: { player: PublicPlayer; isTurn: boo
         </div>
         <div className="gt-seat__state">
           {shown ? '已亮牌' : `${player.handCount} 张手牌`}
+          {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组` : ''}
         </div>
+        {tablePreview.length > 0 && (
+          <div className="gt-seat__table" aria-hidden="true">
+            {tablePreview.map((card) => (
+              <CardView
+                key={card.cardId}
+                type={card.type}
+                color={card.color}
+                size="mini"
+                compact
+                num=""
+              />
+            ))}
+            {tableExtra > 0 && <span className="gt-seat__table-more">+{tableExtra}</span>}
+          </div>
+        )}
       </div>
       {shown ? (
         <div className="gt-seat__shown">

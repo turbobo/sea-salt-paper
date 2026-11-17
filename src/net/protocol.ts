@@ -42,6 +42,12 @@ export function toPublicState(state: GameState): PublicState {
         }
       : null,
     winnerSeat: state.winnerSeat,
+    playEvent: state.playEvent
+      ? {
+          ...state.playEvent,
+          cards: [...state.playEvent.cards] as [CardRef, CardRef],
+        }
+      : null,
   };
 }
 

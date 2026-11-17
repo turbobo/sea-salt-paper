@@ -41,6 +41,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     roundResult: null,
     winnerSeat: null,
     lastEffect: null,
+    playEvent: null,
+    playEventSeq: 0,
     ...overrides,
   };
 }
@@ -88,6 +90,11 @@ describe('engine turn actions', () => {
     });
     expect(result.error).toBeUndefined();
     expect(result.state.extraTurns).toBe(1);
+    expect(result.state.playEvent?.effect).toBe('boat');
+    expect(result.state.playEvent?.cards.map((item) => item.cardId)).toEqual([
+      boats[0]?.cardId,
+      boats[1]?.cardId,
+    ]);
     result = reduce(result.state, { kind: 'end-turn' });
     expect(result.state.currentSeat).toBe(0);
     expect(result.state.phase).toBe('turn-draw');
@@ -107,6 +114,9 @@ describe('engine turn actions', () => {
     expect(result.error).toBeUndefined();
     expect(result.state.players[0]?.hand.map((item) => item.cardId)).toContain(top.cardId);
     expect(result.state.lastEffect?.type).toBe('fish-draw');
+    expect(result.state.playEvent?.effect).toBe('fish');
+    expect(result.state.playEvent?.cards.map((item) => item.type)).toEqual(['fish', 'fish']);
+    expect(JSON.stringify(result.state.playEvent)).not.toContain(top.cardId);
   });
 
   it('resolves a crab duo through open and pick', () => {
@@ -146,6 +156,7 @@ describe('engine turn actions', () => {
     expect(result.state.phase).toBe('turn-action');
     expect(result.state.pendingCrab).toBeNull();
     expect(result.state.players[0]?.table).toHaveLength(2);
+    expect(result.state.playEvent?.effect).toBe('crab-empty');
   });
 
   it('steals a random card from an unprotected opponent', () => {
@@ -163,6 +174,8 @@ describe('engine turn actions', () => {
     expect(result.state.players[0]?.hand.map((item) => item.cardId)).toContain(target.cardId);
     expect(result.state.players[1]?.hand).toHaveLength(0);
     expect(result.state.lastEffect?.type).toBe('steal');
+    expect(result.state.playEvent?.effect).toBe('steal');
+    expect(result.state.playEvent?.targetSeat).toBe(1);
   });
 
   it('does not steal from a protected opponent', () => {
@@ -178,6 +191,7 @@ describe('engine turn actions', () => {
     });
     expect(result.state.players[1]?.hand).toHaveLength(1);
     expect(result.state.lastEffect).toBeNull();
+    expect(result.state.playEvent?.effect).toBe('steal-none');
   });
 
   it('ends the round without scoring when the deck is empty', () => {

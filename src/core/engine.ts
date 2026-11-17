@@ -57,6 +57,10 @@ function cloneState(state: GameState): GameState {
           pendingSeats: [...state.lastChance.pendingSeats],
         }
       : null,
+    playEvent: state.playEvent
+      ? { ...state.playEvent, cards: [...state.playEvent.cards] as [CardRef, CardRef] }
+      : null,
+    playEventSeq: state.playEventSeq ?? 0,
   };
 }
 
@@ -182,6 +186,7 @@ function finishRound(
   draft.pendingCrab = null;
   draft.lastEffect = null;
   draft.lastChance = null;
+  draft.playEvent = null;
 }
 
 function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
@@ -203,6 +208,7 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.lastChance = null;
   draft.roundResult = null;
   draft.lastEffect = null;
+  draft.playEvent = null;
   draft.players = draft.players.map((player) => ({
     ...player,
     hand: [],
@@ -249,6 +255,8 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     roundResult: null,
     winnerSeat: null,
     lastEffect: null,
+    playEvent: null,
+    playEventSeq: 0,
   };
 }
 
@@ -349,8 +357,22 @@ function applyAction(
       current.table.push(first, second);
       draft.lastEffect = null;
 
+      const playEventSeq = (draft.playEventSeq ?? 0) + 1;
+      draft.playEventSeq = playEventSeq;
+      const playEventBase = {
+        id: playEventSeq,
+        seat: current.seat,
+        cards: [first, second] as [CardRef, CardRef],
+        duo,
+      };
+
       if (duo === 'crab') {
-        if (draft.discards[0].length === 0 && draft.discards[1].length === 0) {
+        const noDiscards = draft.discards[0].length === 0 && draft.discards[1].length === 0;
+        draft.playEvent = {
+          ...playEventBase,
+          effect: noDiscards ? 'crab-empty' : 'crab',
+        };
+        if (noDiscards) {
           return {};
         }
         draft.phase = 'pending-crab';
@@ -358,11 +380,16 @@ function applyAction(
         return {};
       }
       if (duo === 'boat') {
+        draft.playEvent = { ...playEventBase, effect: 'boat' };
         draft.extraTurns += 1;
         return {};
       }
       if (duo === 'fish') {
         const card = draft.deck.pop();
+        draft.playEvent = {
+          ...playEventBase,
+          effect: card ? 'fish' : 'fish-empty',
+        };
         if (card) {
           current.hand.push(card);
           draft.lastEffect = { type: 'fish-draw', seat: current.seat, card };
@@ -372,6 +399,11 @@ function applyAction(
       }
 
       const targetSeat = findStealTarget(draft, current.seat, action.targetSeat);
+      draft.playEvent = {
+        ...playEventBase,
+        effect: targetSeat === null ? 'steal-none' : 'steal',
+        ...(targetSeat === null ? {} : { targetSeat }),
+      };
       if (targetSeat === null) {
         return {};
       }

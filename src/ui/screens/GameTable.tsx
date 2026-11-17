@@ -9,6 +9,7 @@ import { TurnNotice } from '../components/TurnNotice';
 import { SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
 import { HandFan } from '../components/HandFan';
+import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import {
   CrabSheet,
@@ -17,6 +18,7 @@ import {
   GameOverSheet,
   RoundResultSheet,
   SharkTargetSheet,
+  PublicTableSheet,
 } from '../components/TableSheets';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
@@ -31,7 +33,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, needsEndTurnConfirmation } from '../turn-actions';
-import type { Action, DuoKind } from '../../core/types';
+import type { Action, DuoKind, PublicPlayEvent } from '../../core/types';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 const PLAYER_NAMES = ['你', '阿福', '小美', '大壮'];
@@ -88,6 +90,11 @@ export function GameTable({
   const [endTurnArmed, setEndTurnArmed] = useState(false);
   const [sharkTargetOpen, setSharkTargetOpen] = useState(false);
   const [pendingSharkDuo, setPendingSharkDuo] = useState<[string, string] | null>(null);
+  const [publicPlayQueue, setPublicPlayQueue] = useState<PublicPlayEvent[]>([]);
+  const [activePublicPlay, setActivePublicPlay] = useState<PublicPlayEvent | null>(null);
+  const [opponentTableSeat, setOpponentTableSeat] = useState<number | null>(null);
+  const seenPublicPlayRef = useRef<number | null>(null);
+  const publicPlayInitRef = useRef(false);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
@@ -114,7 +121,46 @@ export function GameTable({
     setEndTurnArmed(false);
     setSharkTargetOpen(false);
     setPendingSharkDuo(null);
+    setOpponentTableSeat(null);
   }, [phase, viewSeat, publicState.round]);
+  useEffect(() => {
+    const event = publicState.playEvent;
+    if (!publicPlayInitRef.current) {
+      publicPlayInitRef.current = true;
+      seenPublicPlayRef.current = event?.id ?? null;
+      return;
+    }
+    if (!event) {
+      seenPublicPlayRef.current = null;
+      return;
+    }
+    if (event.id === seenPublicPlayRef.current) {
+      return;
+    }
+    seenPublicPlayRef.current = event.id;
+    setPublicPlayQueue((previous) => [...previous, event].slice(-3));
+  }, [publicState.playEvent]);
+  useEffect(() => {
+    if (activePublicPlay || publicPlayQueue.length === 0) {
+      return;
+    }
+    const [next, ...rest] = publicPlayQueue;
+    setActivePublicPlay(next ?? null);
+    setPublicPlayQueue(rest);
+  }, [activePublicPlay, publicPlayQueue]);
+  useEffect(() => {
+    if (!activePublicPlay) {
+      return;
+    }
+    const timer = window.setTimeout(() => setActivePublicPlay(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [activePublicPlay]);
+  useEffect(() => {
+    if (phase === 'round-end' || phase === 'game-over') {
+      setActivePublicPlay(null);
+      setPublicPlayQueue([]);
+    }
+  }, [phase]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
@@ -218,6 +264,10 @@ export function GameTable({
   const previewCard = previewCardId
     ? (ownCards.find((card) => card.cardId === previewCardId) ?? null)
     : null;
+  const opponentTablePlayer =
+    opponentTableSeat === null
+      ? null
+      : (publicState.players.find((player) => player.seat === opponentTableSeat) ?? null);
   const selectedDetail =
     selectedCards.length === 1 && selectedCards[0]
       ? getCardDetail(selectedCards[0], ownCards)
@@ -253,6 +303,7 @@ export function GameTable({
     setEndTurnArmed(false);
     setSharkTargetOpen(false);
     setPendingSharkDuo(null);
+    setOpponentTableSeat(null);
     if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
       playSound('draw');
     } else if (action.kind === 'play-duo') {
@@ -334,6 +385,11 @@ export function GameTable({
     setError('');
     setTurnNotice(null);
     setPrivateNotice(null);
+    setActivePublicPlay(null);
+    setPublicPlayQueue([]);
+    setOpponentTableSeat(null);
+    publicPlayInitRef.current = false;
+    seenPublicPlayRef.current = null;
     privateEffectKeyRef.current = null;
     turnSnapshotRef.current = null;
     session.restart?.();
@@ -517,6 +573,10 @@ export function GameTable({
         </div>
       )}
 
+      {activePublicPlay && (
+        <PublicPlayNotice event={activePublicPlay} players={publicState.players} />
+      )}
+
       {turnNotice &&
         (turnNotice === 'extra' || myLastChance) &&
         (!requiresHandoff || turnNotice === 'extra') && (
@@ -544,6 +604,11 @@ export function GameTable({
                 key={player.seat}
                 player={player}
                 isTurn={player.seat === publicState.currentSeat}
+                onOpenTable={
+                  player.table.length > 0
+                    ? () => setOpponentTableSeat(player.seat)
+                    : undefined
+                }
               />
             ))}
           </div>
@@ -803,6 +868,12 @@ export function GameTable({
             setSharkTargetOpen(false);
             setPendingSharkDuo(null);
           }}
+        />
+      )}
+      {opponentTablePlayer && (
+        <PublicTableSheet
+          player={opponentTablePlayer}
+          onClose={() => setOpponentTableSeat(null)}
         />
       )}
       {declareOpen && (

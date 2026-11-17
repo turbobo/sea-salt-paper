@@ -40,6 +40,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     roundResult: null,
     winnerSeat: null,
     lastEffect: null,
+    playEvent: null,
+    playEventSeq: 0,
     ...overrides,
   };
 }
