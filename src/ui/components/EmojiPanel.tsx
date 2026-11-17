@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { EMOJIS } from '../emoji';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export function EmojiPanel({
   onSend,
@@ -11,9 +13,14 @@ export function EmojiPanel({
   onToggleMuted: () => void;
   onClose: () => void;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef, onClose, '.emoji-panel__item');
   return (
     <div className="table-sheet" role="dialog" aria-modal="true" aria-label="表情">
-      <div className="table-sheet__panel emoji-panel">
+      <div ref={panelRef} className="table-sheet__panel emoji-panel">
+        <button type="button" className="sheet-close" aria-label="关闭表情" onClick={onClose}>
+          ✕
+        </button>
         <h3>表情</h3>
         <p className="sheet-hint">发送给全桌 · 点任意表情立即发出</p>
         <div className="emoji-panel__grid">
@@ -37,9 +44,6 @@ export function EmojiPanel({
             onClick={onToggleMuted}
           >
             {muted ? '已静音表情' : '静音表情'}
-          </button>
-          <button type="button" className="paper-btn" onClick={onClose}>
-            关闭
           </button>
         </div>
       </div>

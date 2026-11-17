@@ -3121,6 +3121,7 @@
 }
 
 .table-sheet__panel {
+  position: relative;
   width: min(520px, 100%);
   max-height: 88vh;
   overflow-y: auto;
@@ -5409,7 +5410,7 @@
 }
 
 .tools-menu__item {
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   border-radius: 4px;
   background: none;
@@ -5609,7 +5610,7 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  min-height: 22px;
+  min-height: 36px;
 }
 
 .gt-log-ticker__title {
@@ -5721,4 +5722,34 @@
   .gt-bottom {
     margin-top: 12px;
   }
+}
+
+/* ---------- 弹层统一关闭按钮 ---------- */
+
+.sheet-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(38, 51, 58, 0.16);
+  background: rgba(255, 255, 255, 0.65);
+  color: #26333a;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.sheet-close:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.sheet-close:focus-visible {
+  outline: 2px solid var(--gold, #c9973f);
+  outline-offset: 2px;
 }

@@ -517,8 +517,8 @@
   position: sticky;
   top: 0;
   float: right;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.65);

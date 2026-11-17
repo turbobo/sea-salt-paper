@@ -191,7 +191,7 @@ export function MyCardsSheet({
         <section className="my-cards__section">
           <h4>桌面 · {table.length} 张</h4>
           {tablePairs.length === 0 && (
-            <p className="my-cards__empty">桌面还没有牌；打出的对子会放这里，仍然计分。</p>
+            <p className="my-cards__empty">暂无桌面牌。打出的对子会放这里，仍然计分。</p>
           )}
           {tablePairs.map((pair) => {
             const first = pair[0];

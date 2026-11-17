@@ -46,7 +46,7 @@ export function HistoryScreen() {
       <main className="history__body">
         {entries.length === 0 ? (
           <div className="history__empty">
-            <p>还没有战绩。</p>
+            <p>暂无战绩。</p>
             <p>完成一局对局后会自动记录在这里。</p>
           </div>
         ) : (
