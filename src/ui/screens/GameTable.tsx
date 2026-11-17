@@ -1023,19 +1023,6 @@ export function GameTable({
               )}
             </div>
             <div className="gt-piles">
-              <PileView
-                card={publicState.discards[0]}
-                count={publicState.discardCounts[0]}
-                label="弃牌堆 · 壹"
-                scan={phase === 'pending-crab' || recentPile === 0}
-                {...pileProps(0)}
-                onPreview={() => {
-                  const top = publicState.discards[0];
-                  if (top) {
-                    setPreviewCardId(top.cardId);
-                  }
-                }}
-              />
               <DeckPile
                 count={publicState.deckCount}
                 tag={
@@ -1049,19 +1036,46 @@ export function GameTable({
                 highlight={canDraw && publicState.deckCount > 0}
                 onClick={() => dispatch({ kind: 'draw-deck' })}
               />
-              <PileView
-                card={publicState.discards[1]}
-                count={publicState.discardCounts[1]}
-                label="弃牌堆 · 贰"
-                scan={phase === 'pending-crab' || recentPile === 1}
-                {...pileProps(1)}
-                onPreview={() => {
-                  const top = publicState.discards[1];
-                  if (top) {
-                    setPreviewCardId(top.cardId);
-                  }
-                }}
-              />
+              <span className="gt-piles__sep" aria-hidden="true" />
+              <div
+                className="gt-piles__discards"
+                role="group"
+                aria-label="弃牌堆，共两堆"
+              >
+                <span className="gt-piles__group-title" aria-hidden="true">
+                  弃牌堆
+                </span>
+                <div className="gt-piles__discard-pair">
+                  <PileView
+                    card={publicState.discards[0]}
+                    count={publicState.discardCounts[0]}
+                    label="弃牌堆 · 壹"
+                    shortLabel="壹"
+                    scan={phase === 'pending-crab' || recentPile === 0}
+                    {...pileProps(0)}
+                    onPreview={() => {
+                      const top = publicState.discards[0];
+                      if (top) {
+                        setPreviewCardId(top.cardId);
+                      }
+                    }}
+                  />
+                  <PileView
+                    card={publicState.discards[1]}
+                    count={publicState.discardCounts[1]}
+                    label="弃牌堆 · 贰"
+                    shortLabel="贰"
+                    scan={phase === 'pending-crab' || recentPile === 1}
+                    {...pileProps(1)}
+                    onPreview={() => {
+                      const top = publicState.discards[1];
+                      if (top) {
+                        setPreviewCardId(top.cardId);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
             </div>
             {choosing && drawnChoices.length > 0 && (
               <DrawChoiceDock

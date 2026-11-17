@@ -1939,7 +1939,44 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 42px;
+  gap: 16px;
+}
+
+.gt-piles__sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 10px 0;
+  background: rgba(38, 51, 58, 0.16);
+  border-radius: 1px;
+}
+
+.gt-piles__discards {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 8px 4px;
+  border: 1px solid rgba(47, 95, 110, 0.24);
+  border-radius: 6px;
+  background: rgba(47, 95, 110, 0.05);
+}
+
+.gt-piles__group-title {
+  display: block;
+  margin: 0 auto 14px;
+  padding: 0;
+  color: var(--text-muted);
+  font-family: var(--serif);
+  font-size: 8px;
+  line-height: 1.2;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.gt-piles__discard-pair {
+  display: flex;
+  gap: 8px;
 }
 
 .gt-pile {
@@ -2823,7 +2860,16 @@
   }
 
   .gt-piles {
-    gap: 22px;
+    gap: 10px;
+  }
+
+  .gt-piles__discards {
+    padding: 3px 7px 3px;
+  }
+
+  .gt-piles__group-title {
+    margin-bottom: 12px;
+    font-size: 8px;
   }
 
   .gt-pile .card {
@@ -2954,7 +3000,7 @@
   }
 
   .gt-piles {
-    gap: 40px;
+    gap: 22px;
   }
 
   .gt-center {
@@ -3098,7 +3144,16 @@
   }
 
   .gt-piles {
-    gap: 14px;
+    gap: 10px;
+  }
+
+  .gt-piles__discards {
+    padding: 3px 6px 2px;
+  }
+
+  .gt-piles__group-title {
+    margin-bottom: 10px;
+    font-size: 7.5px;
   }
 
   .gt-center--dock {
@@ -5876,4 +5931,15 @@
 .sheet-close:focus-visible {
   outline: 2px solid var(--gold, #c9973f);
   outline-offset: 2px;
+}
+
+/* 短竖屏：隐藏弃牌堆组标题，保留组框与壹/贰子标签，优先让出纵向空间 */
+@media (orientation: portrait) and (max-height: 700px) {
+  .gt-piles__discards {
+    padding-top: 3px;
+  }
+
+  .gt-piles__group-title {
+    display: none;
+  }
 }

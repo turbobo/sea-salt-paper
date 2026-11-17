@@ -9,6 +9,7 @@ const MOVE_TOLERANCE_PX = 10;
 export function PileView({
   card,
   label,
+  shortLabel,
   tag,
   count,
   clickable = false,
@@ -21,6 +22,7 @@ export function PileView({
 }: {
   card: CardRef | null;
   label: string;
+  shortLabel?: string;
   tag?: string;
   count?: number;
   clickable?: boolean;
@@ -110,7 +112,7 @@ export function PileView({
           {count}
         </span>
       )}
-      <span className="gt-pile__cap">{label}</span>
+      <span className="gt-pile__cap">{shortLabel ?? label}</span>
       {card && (
         <span className="gt-pile__meta">
           {CARD_NAMES[card.type]} · {COLOR_NAMES[card.color]}
