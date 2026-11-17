@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 回合提示方案示意</title>
+<style>
+  :root {
+    --wood: #e6d9bd;
+    --wood-line: #d3c09a;
+    --paper: #fbf6e9;
+    --paper-shadow: rgba(84, 63, 30, 0.16);
+    --ink: #26333a;
+    --muted: #6f6553;
+    --line: rgba(38, 51, 58, 0.22);
+    --gold: #c9973f;
+    --gold-soft: #f3e3bd;
+    --seal: #b3542f;
+    --blue: #33618a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #cfc4a8; font-family: "PingFang SC", "Songti SC", serif; padding: 24px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .col-label { font-size: 13px; color: #4a4232; margin-bottom: 8px; letter-spacing: 2px; }
+  .frame {
+    position: relative;
+    width: 390px; height: 844px;
+    background: var(--wood);
+    background-image: repeating-linear-gradient(90deg, rgba(150,120,70,.05) 0 2px, transparent 2px 46px);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(60,45,15,.35);
+    color: var(--ink);
+  }
+  .frame--wide { width: 667px; height: 375px; }
+  /* 顶栏 */
+  .top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
+  .back { font-size: 13px; color: var(--muted); }
+  .room {
+    flex: 1; background: rgba(251,246,233,.85); border: 1px solid var(--line);
+    border-radius: 4px; padding: 5px 10px; font-size: 11px; color: var(--muted);
+    box-shadow: 0 2px 5px var(--paper-shadow); text-align: center;
+  }
+  .ico { width: 26px; height: 26px; border-radius: 50%; background: rgba(251,246,233,.9); border: 1px solid var(--line); }
+  /* 回合横幅条（新增） */
+  .turnbar {
+    display: flex; align-items: center; gap: 8px;
+    margin: 2px 12px 8px; padding: 7px 12px;
+    border-radius: 4px; border: 1px solid var(--line);
+    background: rgba(251,246,233,.92);
+    box-shadow: 0 2px 6px var(--paper-shadow);
+    font-size: 12px;
+  }
+  .turnbar--mine { background: var(--gold-soft); border-color: var(--gold); }
+  .turnbar__pin {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--ink); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .turnbar--mine .turnbar__pin { background: var(--seal); }
+  .turnbar__body b { display: block; font-size: 13px; }
+  .turnbar__body span { font-size: 10.5px; color: var(--muted); }
+  .turnbar__phase {
+    margin-left: auto; font-size: 10px; color: var(--muted);
+    border: 1px dashed var(--line); border-radius: 3px; padding: 2px 7px;
+  }
+  .turnbar--mine .turnbar__phase { color: var(--seal); border-color: var(--seal); }
+  /* 座位 */
+  .seats { display: flex; gap: 8px; padding: 0 12px; }
+  .seat {
+    flex: 1; background: rgba(251,246,233,.95); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 10px; box-shadow: 0 2px 6px var(--paper-shadow);
+    display: flex; flex-direction: column; gap: 4px; position: relative;
+  }
+  .seat--turn { border: 2px solid var(--gold); box-shadow: 0 0 0 3px rgba(201,151,63,.25); }
+  .seat--next::after {
+    content: "下一个"; position: absolute; top: -8px; right: 8px;
+    font-size: 9px; color: var(--muted); border: 1px dashed var(--line);
+    background: var(--paper); border-radius: 3px; padding: 0 5px;
+  }
+  .seat__head { display: flex; align-items: center; gap: 6px; }
+  .seat__pin { width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .seat__name { font-size: 12px; font-weight: 700; }
+  .stamp { font-size: 8.5px; border-radius: 2px; padding: 1px 5px; color: #fff; background: var(--gold); letter-spacing: 1px; }
+  .seat__state { font-size: 10px; color: var(--muted); }
+  .seat__cards { display: flex; gap: 3px; }
+  .mini {
+    width: 24px; height: 34px; border-radius: 3px;
+    background: var(--blue); border: 1px solid #24455f; opacity: .9;
+  }
+  .seat__score { font-size: 10px; color: var(--muted); }
+  /* 中央区 */
+  .center { margin: 10px 12px; text-align: center; }
+  .pairs-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-bottom: 4px; }
+  .pairs-note { font-size: 9px; color: var(--muted); margin-bottom: 8px; }
+  .piles { display: flex; justify-content: center; gap: 16px; }
+  .pile { text-align: center; }
+  .pile__tag {
+    display: inline-block; font-size: 9px; color: #fff; background: var(--gold);
+    border-radius: 2px; padding: 1px 7px; margin-bottom: 4px; letter-spacing: 1px;
+  }
+  .card {
+    width: 72px; height: 101px; border-radius: 5px; background: var(--paper);
+    border: 1px solid var(--line); box-shadow: 0 3px 7px var(--paper-shadow);
+    position: relative; overflow: hidden;
+  }
+  .card::after { content: ""; position: absolute; inset: 5px; border: 1px dashed rgba(38,51,58,.25); border-radius: 3px; }
+  .card--back { background: var(--blue); }
+  .pile__cap { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .pile__meta { font-size: 9px; color: var(--muted); }
+  /* 分数面板 */
+  .status { display: flex; gap: 8px; margin: 8px 12px; }
+  .mycards {
+    flex: 0 0 auto; background: rgba(251,246,233,.95); border: 1px solid var(--line);
+    border-radius: 4px; padding: 10px 14px; font-size: 12px; box-shadow: 0 2px 5px var(--paper-shadow);
+  }
+  .score { flex: 1; background: rgba(251,246,233,.95); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font-size: 10px; color: var(--muted); box-shadow: 0 2px 5px var(--paper-shadow); }
+  .score b { font-size: 18px; color: var(--ink); }
+  /* 手牌（自己） */
+  .hand { margin: 2px 12px 0; }
+  .hand__label { font-size: 9.5px; color: var(--muted); margin-bottom: 4px; letter-spacing: 1px; }
+  .hand__fan {
+    display: flex; justify-content: center; gap: 4px;
+    background: rgba(251,246,233,.5); border-radius: 8px; padding: 10px 6px;
+  }
+  .hand--lit { box-shadow: 0 0 0 2px rgba(201,151,63,.55), 0 0 18px rgba(201,151,63,.35); background: rgba(243,227,189,.55); }
+  .hand__card { width: 58px; height: 81px; }
+  /* 底部提示条 */
+  .bottomline {
+    display: flex; align-items: center; gap: 8px; margin: 10px 12px 12px;
+    background: rgba(251,246,233,.95); border: 1px solid var(--line);
+    border-radius: 4px; padding: 8px 12px; font-size: 11.5px;
+    box-shadow: 0 2px 5px var(--paper-shadow);
+  }
+  .bottomline--mine { border-color: var(--gold); background: var(--gold-soft); }
+  .bottomline__tag {
+    font-size: 9.5px; color: #fff; background: var(--ink);
+    border-radius: 2px; padding: 2px 8px; letter-spacing: 1px; flex: 0 0 auto;
+  }
+  .bottomline--mine .bottomline__tag { background: var(--seal); }
+  .bottomline__hint { flex: 1; color: var(--ink); }
+  .bottomline--wait .bottomline__hint { color: var(--muted); }
+  .btn { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); padding: 6px 12px; font-size: 11px; color: var(--ink); }
+  .btn--primary { background: var(--seal); color: #fff; border-color: var(--seal); }
+  /* 中央盖印（新增，淡出态） */
+  .stamp-overlay {
+    position: absolute; left: 50%; top: 40%;
+    transform: translate(-50%, -50%) rotate(-6deg);
+    border: 4px solid var(--gold); color: var(--gold);
+    font-family: "Songti SC", "STSong", serif;
+    font-size: 34px; font-weight: 700; letter-spacing: 6px;
+    padding: 14px 26px; border-radius: 6px;
+    background: rgba(251,246,233,.82);
+    box-shadow: 0 10px 30px rgba(84,63,30,.25);
+    opacity: .55; animation: none;
+    white-space: nowrap;
+  }
+  .stamp-overlay small { display: block; text-align: center; font-size: 12px; letter-spacing: 4px; color: var(--muted); }
+  /* 横屏右栏 */
+  .wide { display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto 1fr; height: 375px; }
+  .wide .top { grid-column: 1 / 3; }
+  .wide .turnbar { grid-column: 1 / 3; margin-bottom: 4px; }
+  .wide-left { padding: 4px 10px 8px 12px; }
+  .wide-right { border-left: 1px solid var(--line); padding: 6px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .frame--wide .seats { padding: 0; }
+  .frame--wide .seat { padding: 6px 8px; }
+  .wide-right .hand__fan { padding: 6px 4px; }
+  .wide-right .hand__card { width: 46px; height: 64px; }
+  .frame--wide .bottomline { margin: 0; }
+  .callout {
+    position: absolute; z-index: 20; background: var(--seal); color: #fff;
+    font-size: 10px; padding: 3px 8px; border-radius: 3px; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="row">
+
+  <div>
+    <div class="col-label">竖屏 390×844 · 轮到自己（盖印 1.8s 淡出中 + 常驻横幅 + 操作区高亮）</div>
+    <div class="frame">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">本地试玩 · 第 2 轮 · 目标 35 分 · 牌库 41 · 3 人</span>
+        <span class="ico"></span><span class="ico"></span><span class="ico"></span>
+      </div>
+      <div class="turnbar turnbar--mine">
+        <span class="turnbar__pin">你</span>
+        <span class="turnbar__body"><b>你的回合</b><span>第 2 轮 · 先拿牌，再行动</span></span>
+        <span class="turnbar__phase">拿牌阶段</span>
+      </div>
+      <div class="seats">
+        <div class="seat"><div class="seat__head"><span class="seat__pin">阿</span><span class="seat__name">阿福</span></div><div class="seat__state">3 张手牌 · 桌面 1 组 ›</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 12 分</div></div>
+        <div class="seat"><div class="seat__head"><span class="seat__pin">小</span><span class="seat__name">小美</span></div><div class="seat__state">4 张手牌</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 8 分</div></div>
+      </div>
+      <div class="center">
+        <div class="pairs-label">我的桌面 · 0 组</div>
+        <div class="pairs-note">打出的牌放这里 · 仍计分</div>
+        <div class="piles">
+          <div class="pile"><span class="pile__tag">可取顶牌</span><div class="card"></div><div class="pile__cap">弃牌堆 · 壹</div><div class="pile__meta">螃蟹 · 黑</div></div>
+          <div class="pile"><span class="pile__tag">先拿牌</span><div class="card card--back"></div><div class="pile__cap">牌库</div></div>
+          <div class="pile"><span class="pile__tag">可取顶牌</span><div class="card"></div><div class="pile__cap">弃牌堆 · 贰</div><div class="pile__meta">鱼 · 粉</div></div>
+        </div>
+      </div>
+      <div class="status">
+        <span class="mycards">我的牌 <b>6</b></span>
+        <span class="score">本轮卡牌分 <b>8</b> 　总分 <b>21</b>/35</span>
+      </div>
+      <div class="hand">
+        <div class="hand__label">你的手牌 · 4 张</div>
+        <div class="hand__fan hand--lit">
+          <span class="card hand__card"></span><span class="card hand__card"></span><span class="card hand__card"></span><span class="card hand__card"></span>
+        </div>
+      </div>
+      <div class="bottomline bottomline--mine">
+        <span class="bottomline__tag">拿牌</span>
+        <span class="bottomline__hint">点牌库抽 2 选 1，或取弃牌堆顶牌</span>
+        <span class="btn btn--primary">结束回合</span>
+      </div>
+      <div class="stamp-overlay">轮到你了<small>YOUR TURN · 淡出中</small></div>
+      <span class="callout" style="left:14px; top:66px;">① 常驻回合横幅</span>
+      <span class="callout" style="left:150px; top:44%;">② 全屏盖印 1.8s</span>
+      <span class="callout" style="left:14px; top:612px;">③ 手牌暖光</span>
+      <span class="callout" style="left:14px; top:772px;">④ 提示条高亮</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="col-label">竖屏 390×844 · 轮到阿福（等待横幅 + 阿福座位金框 + 盖印淡出中）</div>
+    <div class="frame">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">本地试玩 · 第 2 轮 · 目标 35 分 · 牌库 41 · 3 人</span>
+        <span class="ico"></span><span class="ico"></span><span class="ico"></span>
+      </div>
+      <div class="turnbar">
+        <span class="turnbar__pin">阿</span>
+        <span class="turnbar__body"><b>等待 阿福 操作…</b><span>他正在拿牌 · 下一个轮到你</span></span>
+        <span class="turnbar__phase">拿牌阶段</span>
+      </div>
+      <div class="seats">
+        <div class="seat seat--turn"><div class="seat__head"><span class="seat__pin">阿</span><span class="seat__name">阿福</span><span class="stamp">行动中</span></div><div class="seat__state">3 张手牌 · 桌面 1 组 ›</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 12 分</div></div>
+        <div class="seat"><div class="seat__head"><span class="seat__pin">小</span><span class="seat__name">小美</span></div><div class="seat__state">4 张手牌</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 8 分</div></div>
+      </div>
+      <div class="center">
+        <div class="pairs-label">我的桌面 · 0 组</div>
+        <div class="pairs-note">打出的牌放这里 · 仍计分</div>
+        <div class="piles">
+          <div class="pile"><div class="card"></div><div class="pile__cap">弃牌堆 · 壹</div><div class="pile__meta">螃蟹 · 黑</div></div>
+          <div class="pile"><div class="card card--back"></div><div class="pile__cap">牌库</div></div>
+          <div class="pile"><div class="card"></div><div class="pile__cap">弃牌堆 · 贰</div><div class="pile__meta">鱼 · 粉</div></div>
+        </div>
+      </div>
+      <div class="status">
+        <span class="mycards">我的牌 <b>6</b></span>
+        <span class="score">本轮卡牌分 <b>8</b> 　总分 <b>21</b>/35</span>
+      </div>
+      <div class="hand">
+        <div class="hand__label">你的手牌 · 4 张</div>
+        <div class="hand__fan">
+          <span class="card hand__card"></span><span class="card hand__card"></span><span class="card hand__card"></span><span class="card hand__card"></span>
+        </div>
+      </div>
+      <div class="bottomline bottomline--wait">
+        <span class="bottomline__tag">等待</span>
+        <span class="bottomline__hint">等待 阿福 操作…（下一个：你）</span>
+        <span class="btn">查看规则</span>
+      </div>
+      <div class="stamp-overlay">轮到 阿福<small>AFU'S TURN · 淡出中</small></div>
+      <span class="callout" style="left:14px; top:66px;">① 等待横幅（灰）</span>
+      <span class="callout" style="left:14px; top:110px;">② 阿福座位金框</span>
+      <span class="callout" style="left:150px; top:44%;">③ 盖印自动淡出</span>
+      <span class="callout" style="left:14px; top:772px;">④ 提示条明说等谁</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="col-label">横屏 667×375 · 轮到阿福（右栏提示 + 座位金框 + 「下一个」章）</div>
+    <div class="frame frame--wide wide">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">本地试玩 · 第 2 轮 · 目标 35 分 · 牌库 41 · 3 人</span>
+        <span class="ico"></span><span class="ico"></span><span class="ico"></span>
+      </div>
+      <div class="turnbar">
+        <span class="turnbar__pin">阿</span>
+        <span class="turnbar__body"><b>等待 阿福 操作…</b><span>他正在拿牌 · 下一个轮到你</span></span>
+        <span class="turnbar__phase">拿牌阶段</span>
+      </div>
+      <div class="wide-left">
+        <div class="seats">
+          <div class="seat seat--turn"><div class="seat__head"><span class="seat__pin">阿</span><span class="seat__name">阿福</span><span class="stamp">行动中</span></div><div class="seat__state">3 张手牌</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 12 分</div></div>
+          <div class="seat"><div class="seat__head"><span class="seat__pin">小</span><span class="seat__name">小美</span></div><div class="seat__state">4 张手牌</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 8 分</div></div>
+          <div class="seat seat--next"><div class="seat__head"><span class="seat__pin">你</span><span class="seat__name">你</span></div><div class="seat__state">4 张手牌</div><div class="seat__cards"><span class="mini"></span><span class="mini"></span></div><div class="seat__score">总分 21 分</div></div>
+        </div>
+        <div class="center" style="margin-top:8px;">
+          <div class="piles">
+            <div class="pile"><div class="card" style="width:56px;height:79px;"></div><div class="pile__cap">弃牌堆 · 壹</div></div>
+            <div class="pile"><div class="card card--back" style="width:56px;height:79px;"></div><div class="pile__cap">牌库</div></div>
+            <div class="pile"><div class="card" style="width:56px;height:79px;"></div><div class="pile__cap">弃牌堆 · 贰</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="wide-right">
+        <div class="status" style="margin:0; gap:6px;">
+          <span class="mycards" style="padding:6px 10px;">我的牌 <b>6</b></span>
+          <span class="score" style="padding:6px 10px;">本轮 <b>8</b> · 总分 <b>21</b>/35</span>
+        </div>
+        <div class="hand">
+          <div class="hand__fan">
+            <span class="card hand__card"></span><span class="card hand__card"></span><span class="card hand__card"></span><span class="card hand__card"></span>
+          </div>
+        </div>
+        <div class="bottomline bottomline--wait">
+          <span class="bottomline__tag">等待</span>
+          <span class="bottomline__hint">等待 阿福 操作…（下一个：你）</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

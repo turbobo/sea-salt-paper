@@ -68,6 +68,7 @@ describe('view privacy', () => {
     expect(json).not.toContain(crab.cardId);
     expect(json).not.toContain(buried.cardId);
     expect(publicState.discards[0]?.cardId).toBe(top.cardId);
+    expect(publicState.discardCounts).toEqual([2, 0]);
     expect(publicState.players[0]?.handCount).toBe(2);
   });
 

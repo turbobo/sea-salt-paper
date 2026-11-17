@@ -467,6 +467,7 @@ export function GameTable({
     setActivePublicPlay(null);
     setPublicPlayQueue([]);
     setOpponentTableSeat(null);
+    setLogOpen(false);
     publicPlayInitRef.current = false;
     seenPublicPlayRef.current = null;
     autoPlayInitRef.current = false;
@@ -865,6 +866,7 @@ export function GameTable({
             <div className="gt-piles">
               <PileView
                 card={publicState.discards[0]}
+                count={publicState.discardCounts[0]}
                 label="弃牌堆 · 壹"
                 {...pileProps(0)}
                 onPreview={() => {
@@ -883,6 +885,7 @@ export function GameTable({
               />
               <PileView
                 card={publicState.discards[1]}
+                count={publicState.discardCounts[1]}
                 label="弃牌堆 · 贰"
                 {...pileProps(1)}
                 onPreview={() => {
@@ -1120,6 +1123,7 @@ export function GameTable({
           playerCount={playerCount}
           nextStarterName={nextStarterName}
           viewSeat={viewSeat}
+          players={publicState.players}
           onNext={() => dispatch({ kind: 'next-round' })}
         />
       )}

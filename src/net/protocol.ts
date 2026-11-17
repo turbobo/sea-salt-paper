@@ -29,6 +29,7 @@ export function toPublicState(state: GameState): PublicState {
     currentSeat: state.currentSeat,
     deckCount: state.deck.length,
     discards: [topOf(state.discards[0]), topOf(state.discards[1])],
+    discardCounts: [state.discards[0].length, state.discards[1].length],
     players,
     declared: state.declared ? { ...state.declared } : null,
     lastChancePendingSeats: state.lastChance

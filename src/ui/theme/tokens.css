@@ -52,14 +52,14 @@
   --gc-deepBlue: #2c5f8a;
   --gc-lightBlue: #7db6d8;
   --gc-black: #2f3437;
-  --gc-yellow: #e9c46a;
+  --gc-yellow: #f2d97e;
   --gc-green: #6e9e77;
   --gc-white: #f5f0e4;
   --gc-purple: #8b7bb5;
   --gc-gray: #a3abb0;
-  --gc-lightOrange: #ebaf7a;
-  --gc-pink: #dfa0b4;
-  --gc-orange: #d97941;
+  --gc-lightOrange: #e8966b;
+  --gc-pink: #e09cc0;
+  --gc-orange: #c96530;
 }
 
 [data-skin='deep'] {
@@ -99,14 +99,14 @@
   --gc-deepBlue: #5b9bd5;
   --gc-lightBlue: #9bd7f0;
   --gc-black: #7a848a;
-  --gc-yellow: #f2ce5c;
+  --gc-yellow: #f8dd7d;
   --gc-green: #7fc48c;
   --gc-white: #f5f0e4;
   --gc-purple: #b29ae0;
   --gc-gray: #a7b0b6;
-  --gc-lightOrange: #f5b987;
-  --gc-pink: #f0a8be;
-  --gc-orange: #f08a50;
+  --gc-lightOrange: #f2a37c;
+  --gc-pink: #eea2cc;
+  --gc-orange: #e0703a;
 }
 
 /* ---------- 通用面板 ---------- */
@@ -238,13 +238,16 @@
 
 .card__badge {
   margin: calc(var(--w) * 0.03) auto calc(var(--w) * 0.05);
+  max-width: 94%;
   font-size: max(8px, calc(var(--w) * 0.04));
   background: var(--card-badge-bg);
   color: var(--card-badge-text);
   border: 1px solid var(--card-badge-border);
   border-radius: 999px;
   padding: calc(var(--w) * 0.01) calc(var(--w) * 0.045);
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
 }
 
 [data-skin='deep'] .card__badge {
@@ -2184,6 +2187,26 @@
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
 }
 
+.gt-pile__count {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  z-index: 3;
+  min-width: 21px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
 .gt-bottom {
   margin-top: auto;
   padding-top: 6px;
@@ -4018,6 +4041,136 @@
   margin-top: 3px;
   font-size: 9px;
   color: #6f6553;
+}
+
+.settle__stamp {
+  display: inline-block;
+  margin: 4px auto 10px;
+  padding: 6px 16px;
+  border: 2px solid #b85c3e;
+  border-radius: 3px;
+  color: #b85c3e;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 4px;
+  transform: rotate(-1.5deg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.settle__stamp.is-last-chance {
+  border-color: #2f5f6e;
+  color: #2f5f6e;
+}
+
+.settle__stamp.is-deck-empty {
+  border-color: #6f6553;
+  color: #6f6553;
+}
+
+.settle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.settle__progress {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.settle__dot {
+  width: 20px;
+  height: 20px;
+  border: 1px dashed rgba(47, 95, 110, 0.5);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.settle__dot.is-done {
+  background: #2f5f6e;
+  border-style: solid;
+  color: #fdfbf0;
+}
+
+.settle__player {
+  margin: 2px 0 6px;
+}
+
+.settle__player h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: #1f2c33;
+}
+
+.settle__player-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #6f6553;
+}
+
+.settle__player-sub b {
+  font-family: var(--serif);
+  color: #2f5f6e;
+}
+
+.settle__zone {
+  margin: 0 auto;
+  width: min(460px, 100%);
+  padding: 8px 10px;
+  border: 1px dashed rgba(47, 95, 110, 0.35);
+  border-radius: 4px;
+  background: rgba(47, 95, 110, 0.05);
+  text-align: left;
+}
+
+.settle__zone-label {
+  margin-bottom: 6px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #6f6553;
+}
+
+.settle__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 34px;
+}
+
+.settle__cards .card {
+  box-shadow: 0 2px 6px rgba(60, 45, 20, 0.18);
+}
+
+.settle__empty {
+  font-size: 11px;
+  color: #6f6553;
+  align-self: center;
+}
+
+.settle__breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  margin: 6px 0 2px;
+  font-size: 11px;
+  color: #4c4638;
+}
+
+.settle__breakdown b {
+  font-family: var(--serif);
+  color: #1f2c33;
 }
 
 .sheet-end-note {

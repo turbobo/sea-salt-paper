@@ -10,6 +10,7 @@ export function PileView({
   card,
   label,
   tag,
+  count,
   clickable = false,
   disabled = false,
   highlight = false,
@@ -19,6 +20,7 @@ export function PileView({
   card: CardRef | null;
   label: string;
   tag?: string;
+  count?: number;
   clickable?: boolean;
   disabled?: boolean;
   highlight?: boolean;
@@ -47,7 +49,7 @@ export function PileView({
   };
 
   const ariaLabel = card
-    ? `${label}，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${tag ? `，${tag}` : ''}${onPreview ? '，长按查看牌面' : ''}`
+    ? `${label}，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${count !== undefined ? `，堆内共 ${count} 张` : ''}${tag ? `，${tag}` : ''}${onPreview ? '，长按查看牌面' : ''}`
     : `${label}，空${tag ? `，${tag}` : ''}`;
 
   return (
@@ -98,6 +100,11 @@ export function PileView({
         <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
       ) : (
         <span className="gt-pile__empty">空</span>
+      )}
+      {card && count !== undefined && count > 0 && (
+        <span className="gt-pile__count" title={`堆内共 ${count} 张`}>
+          {count}
+        </span>
       )}
       <span className="gt-pile__cap">{label}</span>
       {card && (
