@@ -934,6 +934,7 @@ export function GameTable({
               onPreview={setPreviewCardId}
               suggestedIds={suggestedIds}
               waiting={!isMyTurn}
+              shaken={stolenNotice}
             />
             {selectedDetail && firstSelected && (
               <button

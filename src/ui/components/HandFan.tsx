@@ -15,6 +15,7 @@ export function HandFan({
   onPreview,
   suggestedIds = [],
   waiting = false,
+  shaken = false,
 }: {
   cards: CardRef[];
   selectedIds: string[];
@@ -22,6 +23,7 @@ export function HandFan({
   onPreview?: (cardId: string) => void;
   suggestedIds?: string[];
   waiting?: boolean;
+  shaken?: boolean;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
@@ -83,7 +85,7 @@ export function HandFan({
 
   return (
     <div
-      className={`gt-hand${waiting ? ' gt-hand--waiting' : ''}`}
+      className={`gt-hand${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className="gt-hand__inner">

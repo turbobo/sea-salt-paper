@@ -4728,3 +4728,58 @@
 .public-play--pick .public-play__stamp {
   background: var(--blue, #33618a);
 }
+
+/* ---------- 操作反馈动效 ---------- */
+
+@keyframes gt-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gt-hand__item {
+  animation: gt-card-in 180ms ease-out;
+}
+
+@keyframes gt-pile-empty-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.gt-pile__empty {
+  animation: gt-pile-empty-in 200ms ease-out;
+}
+
+@keyframes gt-hand-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.gt-hand--shake {
+  animation: gt-hand-shake 220ms ease-in-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-hand__item,
+  .gt-pile__empty,
+  .gt-hand--shake {
+    animation: none;
+  }
+}
