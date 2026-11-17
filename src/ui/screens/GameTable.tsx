@@ -111,24 +111,29 @@ export function GameTable({
   const [activeEmoji, setActiveEmoji] = useState<EmojiEvent | null>(null);
   const seenEmojiRef = useRef<number | null>(null);
   const emojiInitRef = useRef(false);
+  const emojiEventId = publicState.emojiEvent?.id ?? null;
   useEffect(() => {
-    const event = publicState.emojiEvent;
     if (!emojiInitRef.current) {
       emojiInitRef.current = true;
-      seenEmojiRef.current = event?.id ?? null;
+      seenEmojiRef.current = emojiEventId;
       return;
     }
-    if (!event || event.id === seenEmojiRef.current) {
+    const event = publicState.emojiEvent;
+    if (!event) {
+      seenEmojiRef.current = null;
+      setActiveEmoji(null);
       return;
     }
-    seenEmojiRef.current = event.id;
-    if (emojiMuted) {
-      return;
+    if (event.id !== seenEmojiRef.current) {
+      seenEmojiRef.current = event.id;
+      if (!emojiMuted) {
+        setActiveEmoji(event);
+      }
     }
-    setActiveEmoji(event);
+    // 每次运行都重设定时器：状态广播会重建事件对象，按 id 依赖防止 cleanup 清掉计时
     const timer = window.setTimeout(() => setActiveEmoji(null), 2500);
     return () => window.clearTimeout(timer);
-  }, [publicState.emojiEvent, emojiMuted]);
+  }, [emojiEventId, emojiMuted]);
   const [starterDrawVisible, setStarterDrawVisible] = useState(
     () => publicState.round === 1 && publicState.starterReveal !== null,
   );
@@ -225,49 +230,49 @@ export function GameTable({
   const [autoPlayNotice, setAutoPlayNotice] = useState<AutoPlayNotice | null>(null);
   const seenAutoPlayRef = useRef<number | null>(null);
   const autoPlayInitRef = useRef(false);
+  const autoPlayId = publicState.autoPlay?.id ?? null;
   useEffect(() => {
-    const event = publicState.autoPlay;
     if (!autoPlayInitRef.current) {
       autoPlayInitRef.current = true;
-      seenAutoPlayRef.current = event?.id ?? null;
+      seenAutoPlayRef.current = autoPlayId;
       return;
     }
+    const event = publicState.autoPlay;
     if (!event) {
       seenAutoPlayRef.current = null;
       setAutoPlayNotice(null);
       return;
     }
-    if (event.id === seenAutoPlayRef.current) {
-      return;
+    if (event.id !== seenAutoPlayRef.current) {
+      seenAutoPlayRef.current = event.id;
+      setAutoPlayNotice(event);
     }
-    seenAutoPlayRef.current = event.id;
-    setAutoPlayNotice(event);
     const timer = window.setTimeout(() => setAutoPlayNotice(null), 3200);
     return () => window.clearTimeout(timer);
-  }, [publicState.autoPlay]);
+  }, [autoPlayId]);
   const [publicPickNotice, setPublicPickNotice] = useState<PublicPickNotice | null>(null);
   const seenPublicPickRef = useRef<number | null>(null);
   const publicPickInitRef = useRef(false);
+  const publicPickId = publicState.publicPick?.id ?? null;
   useEffect(() => {
-    const event = publicState.publicPick;
     if (!publicPickInitRef.current) {
       publicPickInitRef.current = true;
-      seenPublicPickRef.current = event?.id ?? null;
+      seenPublicPickRef.current = publicPickId;
       return;
     }
+    const event = publicState.publicPick;
     if (!event) {
       seenPublicPickRef.current = null;
       setPublicPickNotice(null);
       return;
     }
-    if (event.id === seenPublicPickRef.current) {
-      return;
+    if (event.id !== seenPublicPickRef.current) {
+      seenPublicPickRef.current = event.id;
+      setPublicPickNotice(event);
     }
-    seenPublicPickRef.current = event.id;
-    setPublicPickNotice(event);
     const timer = window.setTimeout(() => setPublicPickNotice(null), 3200);
     return () => window.clearTimeout(timer);
-  }, [publicState.publicPick]);
+  }, [publicPickId]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
