@@ -303,7 +303,7 @@ function applyAction(
       }
       const count = Math.min(2, draft.deck.length);
       const drawn = draft.deck.splice(draft.deck.length - count, count);
-      pushLog(draft, { kind: 'draw-deck', seat: current.seat });
+      pushLog(draft, { kind: 'draw-deck', seat: current.seat, count });
       if (count === 1) {
         const card = drawn[0];
         if (!card) {

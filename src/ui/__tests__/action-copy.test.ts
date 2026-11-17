@@ -37,6 +37,12 @@ describe('action notice copy', () => {
     expect(copy?.sub).toContain('不公开');
   });
 
+  it('describes taking the last deck card when only one remains', () => {
+    const copy = formatActionNotice(entry({ kind: 'draw-deck', count: 1 }), players);
+    expect(copy?.title).toBe('阿福 抽走牌库最后 1 张');
+    expect(copy?.sub).toContain('直接加入手牌');
+  });
+
   it('describes discarding to a pile and ignores non-action entries', () => {
     const copy = formatActionNotice(
       entry({ kind: 'discard', pile: 0, card: { cardId: 'y', type: 'boat', color: 'lightBlue' } }),

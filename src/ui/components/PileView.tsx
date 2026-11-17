@@ -137,13 +137,17 @@ export function DeckPile({
       className={`gt-pile gt-deck${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={!clickable}
       onClick={onClick}
-      aria-label={`牌库，还剩 ${count} 张${tag ? `，${tag}` : ''}${clickable ? '，点击抽 2 选 1' : ''}`}
+      aria-label={`牌库，${count > 0 ? `还剩 ${count} 张` : '已空'}${tag ? `，${tag}` : ''}${clickable ? '，点击抽 2 选 1' : ''}`}
     >
       {tag && <span className="gt-pile__tag">{tag}</span>}
-      <span className="gt-deck__stack">
-        <CardView type="crab" color="deepBlue" size="hand" compact back />
-        <span className="gt-deck__count">{count}</span>
-      </span>
+      {count > 0 ? (
+        <span className="gt-deck__stack">
+          <CardView type="crab" color="deepBlue" size="hand" compact back />
+          <span className="gt-deck__count">{count}</span>
+        </span>
+      ) : (
+        <span className="gt-pile__empty">空</span>
+      )}
       <span className="gt-pile__cap">牌库</span>
     </button>
   );

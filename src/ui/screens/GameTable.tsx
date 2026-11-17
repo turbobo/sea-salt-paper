@@ -653,6 +653,9 @@ export function GameTable({
       return getWaitingHint(publicState.players, publicState.currentSeat, viewSeat, phase);
     }
     if (phase === 'turn-draw') {
+      if (publicState.deckCount === 0 && (!pilesEmpty[0] || !pilesEmpty[1])) {
+        return '牌库已空 · 请取弃牌堆顶牌';
+      }
       if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
         return '点牌库抽 2 选 1，或取弃牌堆顶牌';
       }
@@ -678,6 +681,10 @@ export function GameTable({
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';
+      }
+      const declareGap = 7 - myScore.cardPoints;
+      if (!myLastChance && declareGap > 0 && declareGap <= 6) {
+        return `没有可打的对子，直接结束回合（宣言需 7 分 · 还差 ${declareGap} 分）`;
       }
       return '没有可打的对子，直接结束回合';
     }
@@ -1022,7 +1029,13 @@ export function GameTable({
               />
               <DeckPile
                 count={publicState.deckCount}
-                tag={canDraw && publicState.deckCount > 0 ? '先拿牌' : undefined}
+                tag={
+                  canDraw && publicState.deckCount > 0
+                    ? '先拿牌'
+                    : canDraw && publicState.deckCount === 0
+                      ? '牌库已空'
+                      : undefined
+                }
                 clickable={canDraw && publicState.deckCount > 0}
                 highlight={canDraw && publicState.deckCount > 0}
                 onClick={() => dispatch({ kind: 'draw-deck' })}

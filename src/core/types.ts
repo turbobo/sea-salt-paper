@@ -143,6 +143,7 @@ export interface GameLogEntry {
   seat: number;
   card?: CardRef;
   pile?: 0 | 1;
+  count?: number;
   duo?: DuoKind;
   effect?: PublicPlayEffect;
   targetSeat?: number;

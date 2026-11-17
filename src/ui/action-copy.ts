@@ -29,6 +29,13 @@ export function formatActionNotice(
     };
   }
   if (entry.kind === 'draw-deck') {
+    if (entry.count === 1) {
+      return {
+        title: `${name} 抽走牌库最后 1 张`,
+        sub: '直接加入手牌（牌面不公开）',
+        tag: '拿牌',
+      };
+    }
     return {
       title: `${name} 从牌库抽了 2 张`,
       sub: '保留 1 张 · 弃 1 张（牌面不公开）',
