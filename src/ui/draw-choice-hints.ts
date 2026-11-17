@@ -17,6 +17,46 @@ export function getForcedDiscardPile(
   return null;
 }
 
+export interface DrawPileUi {
+  clickable: boolean;
+  disabled: boolean;
+  locked: boolean;
+  highlight: boolean;
+  tag?: string;
+}
+
+export function getDrawPileUi(
+  step: 1 | 2,
+  pile: 0 | 1,
+  forcedPile: 0 | 1 | null,
+): DrawPileUi {
+  if (step === 1) {
+    return {
+      clickable: false,
+      disabled: true,
+      locked: true,
+      highlight: false,
+      tag: '先选牌',
+    };
+  }
+  if (forcedPile !== null && forcedPile !== pile) {
+    return {
+      clickable: false,
+      disabled: true,
+      locked: true,
+      highlight: false,
+      tag: '不可选',
+    };
+  }
+  return {
+    clickable: true,
+    disabled: false,
+    locked: false,
+    highlight: true,
+    tag: forcedPile === pile ? '空堆 · 只能放这里' : '放这里',
+  };
+}
+
 export interface DrawChoiceHint {
   detail: CardDetail;
   canPair: boolean;

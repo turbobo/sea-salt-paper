@@ -42,7 +42,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
-import { getForcedDiscardPile } from '../draw-choice-hints';
+import { getDrawPileUi, getForcedDiscardPile } from '../draw-choice-hints';
 import type { Action, AutoPlayNotice, DuoKind, EmojiEvent, PublicPickNotice, PublicPlayEvent } from '../../core/types';
 import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -97,6 +97,7 @@ export function GameTable({
   const [selected, setSelected] = useState<string[]>([]);
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   const [drawKeepId, setDrawKeepId] = useState('');
+  const [drawStep, setDrawStep] = useState<1 | 2>(1);
   const [declareOpen, setDeclareOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
@@ -451,18 +452,12 @@ export function GameTable({
   ];
   const forcedPile = getForcedDiscardPile(pilesEmpty);
   const keepChoice =
-    drawnChoices.find((card) => card.cardId === drawKeepId) ?? drawnChoices[0] ?? null;
+    drawnChoices.find((card) => card.cardId === drawKeepId) ?? null;
+  const drawChoiceStep: 1 | 2 = drawStep === 2 && keepChoice ? 2 : 1;
   const drawnChoiceKey = drawnChoices.map((card) => card.cardId).join('|');
   useEffect(() => {
-    if (drawnChoices.length === 0) {
-      setDrawKeepId('');
-      return;
-    }
-    setDrawKeepId((previous) =>
-      drawnChoices.some((card) => card.cardId === previous)
-        ? previous
-        : (drawnChoices[0]?.cardId ?? ''),
-    );
+    setDrawStep(1);
+    setDrawKeepId('');
   }, [drawnChoiceKey]);
 
   const dispatch = (action: Action) => {
@@ -692,9 +687,12 @@ export function GameTable({
       return '螃蟹对子：翻看一个弃牌堆并挑一张';
     }
     if (phase === 'turn-choice') {
+      if (drawChoiceStep === 1) {
+        return '第 1 步：点一张作为手牌 · 长按候选可看牌面';
+      }
       return forcedPile !== null
-        ? '这张必须弃到空弃牌堆，点「弃这里」完成'
-        : '点一张保留，再点弃牌堆完成 · 长按候选可看牌面';
+        ? '第 2 步：空弃牌堆必须先填 · 点「空堆 · 只能放这里」完成'
+        : '第 2 步：点一个点亮的弃牌堆完成';
     }
     return '';
   })();
@@ -710,17 +708,19 @@ export function GameTable({
 
   const pileProps = (pile: 0 | 1) => {
     if (choosing) {
-      const enabled = forcedPile === null || forcedPile === pile;
+      const ui = getDrawPileUi(drawChoiceStep, pile, forcedPile);
       return {
-        clickable: enabled,
-        disabled: false,
-        highlight: enabled,
-        tag: forcedPile === pile ? '空堆 · 必须弃这里' : enabled ? '弃这里' : undefined,
-        onClick: () => {
-          if (keepChoice) {
-            dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
-          }
-        },
+        clickable: ui.clickable,
+        disabled: ui.disabled,
+        locked: ui.locked,
+        highlight: ui.highlight,
+        tag: ui.tag,
+        onClick:
+          ui.clickable && keepChoice
+            ? () => {
+                dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
+              }
+            : undefined,
       };
     }
     return {
@@ -1067,9 +1067,15 @@ export function GameTable({
               <DrawChoiceDock
                 choices={drawnChoices}
                 keepId={drawKeepId}
+                step={drawChoiceStep}
+                forcedPile={forcedPile}
                 hand={myCards}
                 ownCards={ownCards}
-                onSelect={setDrawKeepId}
+                onSelect={(cardId) => {
+                  setDrawKeepId(cardId);
+                  setDrawStep(2);
+                }}
+                onBack={() => setDrawStep(1)}
                 onPreview={setPreviewCardId}
               />
             )}

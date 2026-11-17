@@ -1973,6 +1973,11 @@
   cursor: pointer;
 }
 
+.gt-pile--locked {
+  opacity: 0.5;
+  filter: saturate(0.75);
+}
+
 .gt-pile--clickable:hover .card {
   transform: translateY(-4px);
 }
@@ -2056,9 +2061,10 @@
   transform: translateY(-2px);
 }
 
-.gt-dock__cand.is-discard .card {
-  opacity: 0.55;
-  filter: grayscale(0.35);
+.gt-dock__cand.is-pending .card {
+  outline: 2px solid rgba(179, 84, 47, 0.65);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .gt-dock__cand:focus-visible {
@@ -2082,8 +2088,40 @@
   white-space: nowrap;
 }
 
-.gt-dock__cand.is-discard .gt-dock__stamp {
-  background: color-mix(in srgb, var(--ink) 45%, transparent);
+.gt-dock__cand.is-pending .gt-dock__stamp {
+  background: #b3542f;
+  color: var(--surface);
+}
+
+.gt-dock__kept-chip {
+  align-self: center;
+  margin: 1px 0 2px;
+  padding: 2px 9px;
+  border: 1px dashed rgba(47, 95, 110, 0.45);
+  border-radius: 11px;
+  background: rgba(47, 95, 110, 0.07);
+  color: #2f5f6e;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+}
+
+.gt-dock__back {
+  min-height: 40px;
+  margin-top: 1px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.gt-dock__back:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .gt-dock__meta {
