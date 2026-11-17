@@ -15,6 +15,7 @@ import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
+import { ToolsMenu } from '../components/ToolsMenu';
 import { readEmojiMuted, writeEmojiMuted } from '../emoji';
 import { addHistoryEntry, readHistory, writeHistory, type HistoryEntry } from '../history';
 import {
@@ -611,9 +612,7 @@ export function GameTable({
     }
     if (phase === 'turn-draw') {
       if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
-        return myCards.length === 0
-          ? '先拿牌：点牌库抽 2 选 1，或取弃牌堆顶牌'
-          : '点牌库抽 2 选 1，或取弃牌堆顶牌';
+        return '点牌库抽 2 选 1，或取弃牌堆顶牌';
       }
       return '没有牌可拿了，结束本回合';
     }
@@ -646,13 +645,11 @@ export function GameTable({
     if (phase === 'turn-choice') {
       return forcedPile !== null
         ? '这张必须弃到空弃牌堆，点「弃这里」完成'
-        : '点一张候选牌保留，再点弃牌堆「弃这里」完成（长按候选牌可看牌面）';
+        : '点一张保留，再点弃牌堆完成 · 长按候选可看牌面';
     }
     return '';
   })();
 
-  const hintTag =
-    !isMyTurn && phase !== 'round-end' && phase !== 'game-over' ? '等待' : phaseLabel;
   const nextStarterName = publicState.roundResult
     ? getNextStarterName(publicState.players, publicState.roundResult.enderSeat)
     : '';
@@ -699,24 +696,9 @@ export function GameTable({
         </button>
         <div className="gt-room">
           {title ?? '本地试玩'} · 第 <b>{publicState.round}</b> 轮 · 目标{' '}
-          <b>{targetScore}</b> 分 · 牌库 <b>{publicState.deckCount}</b> · {playerCount} 人
+          <b>{targetScore}</b> 分 · {playerCount} 人
         </div>
         <div className="gt-tools">
-          {session.restart && (
-            <button
-              type="button"
-              className="theme-switch__trigger"
-              aria-label="新局"
-              title="新局"
-              onClick={() => {
-                if (window.confirm('重新开始一局？')) {
-                  restart();
-                }
-              }}
-            >
-              ↻
-            </button>
-          )}
           <button
             type="button"
             className="theme-switch__trigger"
@@ -726,31 +708,17 @@ export function GameTable({
           >
             ?
           </button>
-          <button
-            type="button"
-            className="theme-switch__trigger"
-            aria-label="对局日志"
-            title="对局日志"
-            onClick={() => setLogOpen(true)}
-          >
-            记
-          </button>
-          <button
-            type="button"
-            className="theme-switch__trigger"
-            aria-label="表情"
-            title="表情"
-            onClick={() => setEmojiOpen(true)}
-          >
-            😊
-          </button>
-          <button
-            type="button"
-            className={`theme-switch__trigger gt-sound${soundEnabled ? '' : ' is-off'}`}
-            aria-label={soundEnabled ? '关闭音效' : '开启音效'}
-            aria-pressed={soundEnabled}
-            title={soundEnabled ? '音效：开' : '音效：关'}
-            onClick={() => {
+          <ToolsMenu
+            canRestart={Boolean(session.restart)}
+            soundEnabled={soundEnabled}
+            onRestart={() => {
+              if (window.confirm('重新开始一局？')) {
+                restart();
+              }
+            }}
+            onOpenLog={() => setLogOpen(true)}
+            onOpenEmoji={() => setEmojiOpen(true)}
+            onToggleSound={() => {
               const next = !soundEnabled;
               setSoundEnabled(next);
               writeSoundEnabled(next);
@@ -758,9 +726,7 @@ export function GameTable({
                 playSound('turn');
               }
             }}
-          >
-            ♪
-          </button>
+          />
           <ThemeSwitch />
         </div>
       </header>
@@ -778,13 +744,12 @@ export function GameTable({
             {isMyTurn
               ? myLastChance
                 ? '你的最后回合'
-                : '你的回合'
+                : `你的回合 · ${phaseLabel}`
               : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
           </span>
           {lastChanceActive && (
             <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
           )}
-          <span className="gt-turn-ribbon__phase">{phaseLabel}</span>
           {!isMyTurn && (
             <span className="gt-turn-ribbon__next">
               {iAmNext ? '下一个：你' : `下一个：${publicState.players[nextSeat]?.name ?? ''}`}
@@ -897,7 +862,9 @@ export function GameTable({
                 <span className="gt-pairs__label">
                   我的桌面{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
                 </span>
-                <span className="gt-pairs__note">打出的牌放这里 · 仍计分</span>
+                {myTable.length > 0 && (
+                  <span className="gt-pairs__note">打出的牌放这里 · 仍计分</span>
+                )}
               </div>
               {myTable.length > 0 && (
                 <div className="gt-pairs__list">
@@ -988,7 +955,7 @@ export function GameTable({
                 onClick={() => setMyCardsOpen(true)}
               >
                 <span className="gt-score__item">
-                  <span className="gt-score__label">本轮卡牌分</span>
+                  <span className="gt-score__label">本轮</span>
                   <b>{myScore.cardPoints}</b>
                 </span>
                 <span className="gt-score__item gt-score__item--total">
@@ -999,9 +966,9 @@ export function GameTable({
                   </em>
                 </span>
                 <span className="gt-score__detail">明细 ›</span>
-                <span className="gt-score__color">
-                  颜色奖励 +{myScore.colorBonus} · 仅 LAST CHANCE
-                </span>
+                {lastChanceActive && (
+                  <span className="gt-score__color">颜色奖励 +{myScore.colorBonus}</span>
+                )}
               </button>
             </div>
             <HandFan
@@ -1045,11 +1012,16 @@ export function GameTable({
               className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}`}
             >
               <div className="gt-hint" role="status">
-                <span
-                  className={`gt-hint__tag${privateNotice?.seat === viewSeat ? (stolenNotice ? ' is-stolen' : ' is-private') : isMyTurn ? '' : ' is-waiting'}`}
-                >
-                  {privateNotice?.seat === viewSeat ? (stolenNotice ? '被偷' : '私密') : hintTag}
-                </span>
+                {privateNotice?.seat !== viewSeat && !isMyTurn && (
+                  <span className="gt-hint__tag is-waiting">等待</span>
+                )}
+                {privateNotice?.seat === viewSeat && (
+                  <span
+                    className={`gt-hint__tag${stolenNotice ? ' is-stolen' : ' is-private'}`}
+                  >
+                    {stolenNotice ? '被偷' : '私密'}
+                  </span>
+                )}
                 <span>
                   {privateNotice?.seat === viewSeat ? privateNotice.text : hint}
                   {privateNotice?.seat !== viewSeat && myCards.length > 4

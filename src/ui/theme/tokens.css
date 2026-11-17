@@ -5398,3 +5398,44 @@
     gap: 6px;
   }
 }
+
+/* ---------- 更多工具菜单 ---------- */
+
+.tools-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: rgba(20, 28, 34, 0.25);
+}
+
+.tools-menu__panel {
+  margin: 56px 14px 0 0;
+  min-width: 168px;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-sheet, #fbf6e9);
+  color: #26333a;
+  border-radius: 6px;
+  padding: 6px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+}
+
+.tools-menu__item {
+  min-height: 40px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: left;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.tools-menu__item:hover {
+  background: rgba(38, 51, 58, 0.06);
+}
