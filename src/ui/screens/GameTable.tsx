@@ -744,8 +744,11 @@ export function GameTable({
           ← {UI.backHome}
         </button>
         <div className="gt-room">
-          {title ?? '本地试玩'} · 第 <b>{publicState.round}</b> 轮 · 目标{' '}
-          <b>{targetScore}</b> 分 · {playerCount} 人
+          <span className="gt-room__title">{title ?? '本地试玩'}</span>
+          <span className="gt-room__details">
+            {' '}· 第 <b>{publicState.round}</b> 轮 · 目标 <b>{targetScore}</b> 分 ·{' '}
+            {playerCount} 人
+          </span>
         </div>
         <div className="gt-tools">
           <button
@@ -795,6 +798,9 @@ export function GameTable({
                 ? '你的最后回合'
                 : `你的回合 · ${phaseLabel}`
               : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
+          </span>
+          <span className="gt-turn-ribbon__meta">
+            第 {publicState.round} 轮 · 目标 {targetScore} 分
           </span>
           {lastChanceActive && (
             <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
@@ -991,9 +997,9 @@ export function GameTable({
                 <span className="gt-pairs__label">
                   我的桌面{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
                 </span>
-                {myTable.length > 0 && (
-                  <span className="gt-pairs__note">打出的牌放这里 · 仍计分</span>
-                )}
+                <span className="gt-pairs__note">
+                  {myTable.length > 0 ? '打出的牌放这里 · 仍计分' : '打出的对子放这里'}
+                </span>
               </div>
               {myTable.length > 0 && (
                 <div className="gt-pairs__list">

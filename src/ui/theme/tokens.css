@@ -1274,6 +1274,7 @@
 /* ---------- 对局桌面 ---------- */
 
 .game-table {
+  font-variant-numeric: tabular-nums;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -1458,6 +1459,7 @@
 }
 
 .gt-seat__name {
+  flex: 1 1 auto;
   min-width: 0;
   font-size: 11px;
   font-weight: 700;
@@ -1480,6 +1482,7 @@
 }
 
 .gt-seat__score {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1646,6 +1649,14 @@
   font-size: 12px;
   letter-spacing: 1px;
   color: var(--text);
+}
+
+.gt-turn-ribbon__meta {
+  display: none;
+  align-items: center;
+  font-size: 8px;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .gt-turn-ribbon__phase {
@@ -1899,10 +1910,9 @@
 }
 
 .gt-pairs--empty {
-  padding: 6px 12px;
-  border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .gt-pair {
@@ -2193,7 +2203,19 @@
 }
 
 .gt-deck__stack {
+  position: relative;
   display: block;
+}
+
+.gt-deck__stack::before {
+  content: '';
+  position: absolute;
+  inset: 5px -5px -5px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent) 32%, var(--surface));
+  z-index: 1;
+  pointer-events: none;
 }
 
 .gt-pile .card {
@@ -2873,7 +2895,12 @@
   }
 
   .gt-pile .card {
-    --w: 70px;
+    --w: 76px;
+  }
+
+  .gt-pile__empty {
+    width: 76px;
+    height: 106px;
   }
 
   .gt-hand__inner {
@@ -2987,12 +3014,12 @@
   }
 
   .gt-pile .card {
-    --w: 116px;
+    --w: 120px;
   }
 
   .gt-pile__empty {
-    width: 116px;
-    height: 162px;
+    width: 120px;
+    height: 168px;
   }
 
   .gt-pair .card {
@@ -4894,12 +4921,12 @@
   }
 
   .gt-pile .card {
-    --w: 104px;
+    --w: 112px;
   }
 
   .gt-pile__empty {
-    width: 104px;
-    height: 146px;
+    width: 112px;
+    height: 157px;
   }
 
   .gt-pair .card {
@@ -5699,6 +5726,21 @@
   z-index: 8;
 }
 
+.gt-log-ticker.is-empty {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.gt-log-ticker.is-empty .gt-log-ticker__head {
+  min-height: 30px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.gt-log-ticker.is-empty .gt-log-ticker__empty {
+  display: none;
+}
+
 .gt-log-ticker__head {
   display: flex;
   align-items: baseline;
@@ -5862,12 +5904,9 @@
     padding-bottom: 2px;
   }
 
-  .gt-log-ticker__list {
-    padding-top: 3px;
-    gap: 1px;
-  }
-
-  .gt-log-ticker__list .gt-log-ticker__row:nth-child(-n + 2) {
+  /* 矮屏只留可点击的标题行，避免 1–2 条时被 nth-child 全部隐藏后留下空白 */
+  .gt-log-ticker__list,
+  .gt-log-ticker__empty {
     display: none;
   }
 }
@@ -5933,8 +5972,79 @@
   outline-offset: 2px;
 }
 
-/* 短竖屏：隐藏弃牌堆组标题，保留组框与壹/贰子标签，优先让出纵向空间 */
+/* 短竖屏：顶栏合并房间信息、底部操作单行、空手牌收窄，优先保证操作可见 */
 @media (orientation: portrait) and (max-height: 700px) {
+  .gt-top {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 2px 10px 0;
+  }
+
+  .gt-back {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+
+  .gt-room {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 2px 6px;
+    font-size: 8.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gt-room__details {
+    display: none;
+  }
+
+  .gt-tools {
+    order: 3;
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .gt-turn-ribbon__eyebrow {
+    display: none;
+  }
+
+  .gt-turn-ribbon__meta {
+    display: inline-flex;
+  }
+
+  .gt-turn-ribbon__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gt-bottomline {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .gt-hint {
+    flex: 1;
+    max-width: none;
+  }
+
+  .gt-actions {
+    flex: 0 0 auto;
+  }
+
+  .gt-actions .paper-btn {
+    min-height: 44px;
+  }
+
+  .gt-hand--empty .gt-hand__inner {
+    min-height: 64px;
+  }
+
   .gt-piles__discards {
     padding-top: 3px;
   }
@@ -5942,4 +6052,9 @@
   .gt-piles__group-title {
     display: none;
   }
+}
+
+/* 选牌阶段：组标题让位给待弃牌与弃牌堆提示，避免 852 高竖屏多出 16px 滚动 */
+.gt-center--dock .gt-piles__group-title {
+  display: none;
 }

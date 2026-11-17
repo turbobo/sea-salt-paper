@@ -85,7 +85,7 @@ export function HandFan({
 
   return (
     <div
-      className={`gt-hand${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
+      className={`gt-hand${cards.length === 0 ? ' gt-hand--empty' : ''}${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className="gt-hand__inner">

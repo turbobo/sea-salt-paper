@@ -61,11 +61,19 @@ export function GameLogTicker({
     previousTopsRef.current = nextTops;
   }, [latestKey]);
 
+  const empty = log.length === 0;
+
   return (
-    <div className={`gt-log-ticker gt-log-ticker--${variant}`} role="log" aria-label="公开日志">
+    <div
+      className={`gt-log-ticker gt-log-ticker--${variant}${empty ? ' is-empty' : ''}`}
+      role="log"
+      aria-label="公开日志"
+    >
       <button type="button" className="gt-log-ticker__head" onClick={onOpen}>
         <span className="gt-log-ticker__title">公开日志</span>
-        <span className="gt-log-ticker__count">{log.length} 条 · 查看全部 ›</span>
+        <span className="gt-log-ticker__count">
+          {log.length} 条{empty ? '' : ' · 查看全部 ›'}
+        </span>
       </button>
       {latest.length === 0 ? (
         <div className="gt-log-ticker__empty">暂无公开动作</div>
