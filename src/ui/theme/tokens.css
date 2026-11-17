@@ -1440,6 +1440,7 @@
   margin-left: 2px;
   color: var(--text-muted);
   font-size: 7px;
+  white-space: nowrap;
 }
 
 .gt-connection {
@@ -1723,6 +1724,7 @@
   font-size: 8px;
   color: var(--text-muted);
   margin-left: 3px;
+  white-space: nowrap;
 }
 
 .gt-center {

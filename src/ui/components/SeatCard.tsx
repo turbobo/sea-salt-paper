@@ -64,7 +64,14 @@ export function SeatCard({
                 num=""
               />
             ))}
-            {tableExtra > 0 && <span className="gt-seat__table-more">+{tableExtra}</span>}
+            {tableExtra > 0 && (
+              <span
+                className="gt-seat__table-more"
+                title={`桌面另有 ${tableExtra} 张未展开`}
+              >
+                +{tableExtra} 张
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -80,14 +87,25 @@ export function SeatCard({
               num=""
             />
           ))}
-          {extra > 0 && <span className="gt-seat__more">+{extra}</span>}
+          {extra > 0 && (
+            <span className="gt-seat__more" title={`另有 ${extra} 张亮牌未展开`}>
+              +{extra} 张
+            </span>
+          )}
         </div>
       ) : (
         <div className="gt-seat__stack">
           {Array.from({ length: Math.min(player.handCount, 3) }, (_, index) => (
             <CardView key={index} type="crab" color="deepBlue" size="mini" compact back />
           ))}
-          {player.handCount > 3 && <span className="gt-seat__more">+{player.handCount - 3}</span>}
+          {player.handCount > 3 && (
+            <span
+              className="gt-seat__more"
+              title={`另有 ${player.handCount - 3} 张手牌未展开`}
+            >
+              +{player.handCount - 3} 张
+            </span>
+          )}
         </div>
       )}
       <div className="gt-seat__score">
