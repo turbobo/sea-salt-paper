@@ -80,7 +80,7 @@ export function getCardDetail(card: CardRef, ownCards: readonly CardRef[]): Card
   if (card.type === 'fish') {
     return {
       ...base,
-      rule: `两张鱼组成一对：+1 分，并从牌库或弃牌堆抽 1 张。你手牌与桌面共 ${count} 张。`,
+      rule: `两张鱼组成一对：+1 分，并从牌库顶抽 1 张。你手牌与桌面共 ${count} 张。`,
       short: '对子 +1 · 抽牌',
     };
   }
@@ -104,7 +104,7 @@ export function getCardDetail(card: CardRef, ownCards: readonly CardRef[]): Card
   if (card.type === 'mermaid') {
     return {
       ...base,
-      rule: `每张美人鱼按你数量最多的一种颜色计分；集齐 4 张美人鱼直接获胜。你已有 ${count} 张。`,
+      rule: `每张美人鱼按一种颜色的张数计分；多张美人鱼取不同颜色、从多到少。集齐 4 张美人鱼直接获胜。你已有 ${count} 张。`,
       short: `按颜色计分 · ${count} 张`,
     };
   }

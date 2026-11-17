@@ -516,7 +516,7 @@ export function GameOverSheet({
   players: PublicPlayer[];
   target: number;
   playerCount: number;
-  onRestart: () => void;
+  onRestart?: () => void;
 }) {
   const ranked = [...players].sort((left, right) => right.score - left.score);
   return (
@@ -536,9 +536,15 @@ export function GameOverSheet({
       <p className="sheet-end-note">
         终局条件：达到目标分，或集齐 4 张美人鱼；平局比较最后一轮得分。
       </p>
-      <button type="button" className="paper-btn" onClick={onRestart}>
-        再来一局
-      </button>
+      {onRestart ? (
+        <button type="button" className="paper-btn" onClick={onRestart}>
+          再来一局
+        </button>
+      ) : (
+        <p className="sheet-end-note" role="status">
+          等待房主开启下一局…
+        </p>
+      )}
     </Sheet>
   );
 }

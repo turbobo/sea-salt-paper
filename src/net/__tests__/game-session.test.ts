@@ -104,6 +104,7 @@ describe('game sessions', () => {
     });
     expect(guest.getView().publicState.players).toHaveLength(2);
     expect(guest.isHost).toBe(false);
+    expect(guest.restart).toBeUndefined();
     guest.dispatch({ kind: 'end-turn' });
     expect(sent).toHaveLength(1);
   });

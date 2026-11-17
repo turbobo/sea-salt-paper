@@ -81,7 +81,7 @@ export const CARD_BADGES: Record<CardType, string> = {
   octopus: '收集 0·3·6·9·12',
   penguin: '收集 1·3·5',
   sailor: '收集 0·5',
-  mermaid: '按最多颜色计分 · 4 张即胜',
+  mermaid: '多张取不同颜色 · 4 张即胜',
   lighthouse: '每张船 +1',
   shoal: '每张鱼 +1',
   colony: '每张企鹅 +2',

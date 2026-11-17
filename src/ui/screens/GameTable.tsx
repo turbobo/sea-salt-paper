@@ -750,7 +750,7 @@ export function GameTable({
           players={publicState.players}
           target={targetScore}
           playerCount={playerCount}
-          onRestart={restart}
+          onRestart={session.isHost ? restart : undefined}
         />
       )}
       {myCardsOpen && (
