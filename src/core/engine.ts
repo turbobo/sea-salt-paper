@@ -187,6 +187,7 @@ function finishRound(
   draft.lastEffect = null;
   draft.lastChance = null;
   draft.playEvent = null;
+  draft.publicPick = null;
 }
 
 function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
@@ -209,6 +210,7 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.roundResult = null;
   draft.lastEffect = null;
   draft.playEvent = null;
+  draft.publicPick = null;
   draft.players = draft.players.map((player) => ({
     ...player,
     hand: [],
@@ -258,6 +260,7 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     playEvent: null,
     playEventSeq: 0,
     autoPlay: null,
+    publicPick: null,
   };
 }
 
@@ -462,6 +465,12 @@ function applyAction(
       draft.pendingCrab = null;
       draft.phase = 'turn-action';
       draft.lastEffect = { type: 'crab-take', seat: current.seat, card };
+      // 翻堆时整堆牌对所有玩家公开，取走哪张也公开，全桌提示。
+      draft.publicPick = {
+        id: (draft.publicPick?.id ?? 0) + 1,
+        seat: current.seat,
+        card,
+      };
       checkFourMermaids(draft, current.seat);
       return {};
     }

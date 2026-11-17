@@ -35,7 +35,7 @@ import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
 import { getForcedDiscardPile } from '../draw-choice-hints';
-import type { Action, AutoPlayNotice, DuoKind, PublicPlayEvent } from '../../core/types';
+import type { Action, AutoPlayNotice, DuoKind, PublicPickNotice, PublicPlayEvent } from '../../core/types';
 import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -190,6 +190,29 @@ export function GameTable({
     const timer = window.setTimeout(() => setAutoPlayNotice(null), 3200);
     return () => window.clearTimeout(timer);
   }, [publicState.autoPlay]);
+  const [publicPickNotice, setPublicPickNotice] = useState<PublicPickNotice | null>(null);
+  const seenPublicPickRef = useRef<number | null>(null);
+  const publicPickInitRef = useRef(false);
+  useEffect(() => {
+    const event = publicState.publicPick;
+    if (!publicPickInitRef.current) {
+      publicPickInitRef.current = true;
+      seenPublicPickRef.current = event?.id ?? null;
+      return;
+    }
+    if (!event) {
+      seenPublicPickRef.current = null;
+      setPublicPickNotice(null);
+      return;
+    }
+    if (event.id === seenPublicPickRef.current) {
+      return;
+    }
+    seenPublicPickRef.current = event.id;
+    setPublicPickNotice(event);
+    const timer = window.setTimeout(() => setPublicPickNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [publicState.publicPick]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
@@ -237,6 +260,10 @@ export function GameTable({
   }, [turnNotice]);
 
   const lastEffect = privateState.lastEffect;
+  const stolenNotice =
+    privateNotice !== null &&
+    lastEffect?.type === 'steal' &&
+    lastEffect.fromSeat === viewSeat;
   const effectKey = lastEffect
     ? `${lastEffect.type}:${lastEffect.seat}:${lastEffect.card.cardId}:${lastEffect.fromSeat ?? ''}`
     : null;
@@ -443,6 +470,9 @@ export function GameTable({
     autoPlayInitRef.current = false;
     seenAutoPlayRef.current = null;
     setAutoPlayNotice(null);
+    publicPickInitRef.current = false;
+    seenPublicPickRef.current = null;
+    setPublicPickNotice(null);
     privateEffectKeyRef.current = null;
     turnSnapshotRef.current = null;
     session.restart?.();
@@ -715,6 +745,36 @@ export function GameTable({
         </div>
       )}
 
+      {publicPickNotice && publicState.players[publicPickNotice.seat] && (
+        <div
+          className="public-play public-play--pick"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label={`${publicState.players[publicPickNotice.seat]?.name ?? '玩家'} 翻堆取走 ${CARD_NAMES[publicPickNotice.card.type]}（${COLOR_NAMES[publicPickNotice.card.color]}）`}
+        >
+          <span className="public-play__stamp">公开</span>
+          <div className="public-play__cards">
+            <CardView
+              type={publicPickNotice.card.type}
+              color={publicPickNotice.card.color}
+              size="mini"
+              compact
+              rule="tag"
+              num=""
+              className="public-play__card"
+            />
+          </div>
+          <div className="public-play__copy">
+            <b>{publicState.players[publicPickNotice.seat]?.name} 翻堆取牌</b>
+            <span>
+              取走 {CARD_NAMES[publicPickNotice.card.type]}（
+              {COLOR_NAMES[publicPickNotice.card.color]}）
+            </span>
+          </div>
+        </div>
+      )}
+
       {turnNotice &&
         (turnNotice === 'extra' || myLastChance) &&
         (!requiresHandoff || turnNotice === 'extra') && (
@@ -908,9 +968,9 @@ export function GameTable({
             >
               <div className="gt-hint" role="status">
                 <span
-                  className={`gt-hint__tag${privateNotice?.seat === viewSeat ? ' is-private' : isMyTurn ? '' : ' is-waiting'}`}
+                  className={`gt-hint__tag${privateNotice?.seat === viewSeat ? (stolenNotice ? ' is-stolen' : ' is-private') : isMyTurn ? '' : ' is-waiting'}`}
                 >
-                  {privateNotice?.seat === viewSeat ? '私密' : hintTag}
+                  {privateNotice?.seat === viewSeat ? (stolenNotice ? '被偷' : '私密') : hintTag}
                 </span>
                 <span>
                   {privateNotice?.seat === viewSeat ? privateNotice.text : hint}

@@ -4718,3 +4718,13 @@
     animation: none;
   }
 }
+
+/* ---------- 效果牌提示强化（方案批次） ---------- */
+
+.gt-hint__tag.is-stolen {
+  background: var(--seal, #b3542f);
+}
+
+.public-play--pick .public-play__stamp {
+  background: var(--blue, #33618a);
+}

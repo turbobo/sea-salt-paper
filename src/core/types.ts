@@ -78,6 +78,7 @@ export interface GameState {
   playEvent: PublicPlayEvent | null;
   playEventSeq: number;
   autoPlay: AutoPlayNotice | null;
+  publicPick: PublicPickNotice | null;
 }
 
 export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
@@ -104,6 +105,12 @@ export interface PublicPlayEvent {
 export interface AutoPlayNotice {
   id: number;
   seat: number;
+}
+
+export interface PublicPickNotice {
+  id: number;
+  seat: number;
+  card: CardRef;
 }
 
 export type Action =
@@ -139,6 +146,7 @@ export interface PublicState {
   currentSeat: number;
   deckCount: number;
   discards: [CardRef | null, CardRef | null];
+  discardCounts: [number, number];
   players: PublicPlayer[];
   declared: { seat: number; mode: DeclareMode } | null;
   lastChancePendingSeats: number[];
