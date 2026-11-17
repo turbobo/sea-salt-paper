@@ -1,4 +1,5 @@
 import { CardView } from './CardView';
+import { getStarterColor } from '../../core/starter';
 import type { PublicPlayer } from '../../core/types';
 
 export function SeatCard({
@@ -40,7 +41,13 @@ export function SeatCard({
           : undefined
       }
     >
-      <div className="gt-seat__pin">{player.name.charAt(0)}</div>
+      <div
+        className="gt-seat__pin"
+        style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
+        aria-hidden="true"
+      >
+        {player.name.charAt(0)}
+      </div>
       <div className="gt-seat__info">
         <div className="gt-seat__name">
           <span className="gt-seat__name-text" title={player.name}>

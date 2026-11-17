@@ -55,6 +55,7 @@ export function toPublicState(state: GameState): PublicState {
       ...entry,
       card: entry.card ? { ...entry.card } : undefined,
     })),
+    starterReveal: state.starterReveal ? { ...state.starterReveal } : null,
   };
 }
 

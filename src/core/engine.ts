@@ -2,6 +2,7 @@ import { CARDS, type CardRef, type CardType } from './cards';
 import { isValidAction } from './action-validation';
 import { createRng, pickIndex, shuffle, type RngBox } from './rng';
 import { scoreCards } from './scoring';
+import { getStarterColor } from './starter';
 import type {
   Action,
   ActionKind,
@@ -214,6 +215,7 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.lastEffect = null;
   draft.playEvent = null;
   draft.publicPick = null;
+  draft.starterReveal = null;
   draft.players = draft.players.map((player) => ({
     ...player,
     hand: [],
@@ -265,6 +267,10 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     autoPlay: null,
     publicPick: null,
     eventLog: [],
+    starterReveal: {
+      seat: starterSeat % names.length,
+      color: getStarterColor(starterSeat % names.length),
+    },
   };
 }
 

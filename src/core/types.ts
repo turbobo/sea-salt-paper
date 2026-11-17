@@ -80,6 +80,7 @@ export interface GameState {
   autoPlay: AutoPlayNotice | null;
   publicPick: PublicPickNotice | null;
   eventLog: GameLogEntry[];
+  starterReveal: StarterReveal | null;
 }
 
 export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
@@ -112,6 +113,11 @@ export interface PublicPickNotice {
   id: number;
   seat: number;
   card: CardRef;
+}
+
+export interface StarterReveal {
+  seat: number;
+  color: CardColor;
 }
 
 export type GameLogKind =
@@ -180,6 +186,7 @@ export interface PublicState {
   autoPlay: AutoPlayNotice | null;
   publicPick: PublicPickNotice | null;
   eventLog: GameLogEntry[];
+  starterReveal: StarterReveal | null;
 }
 
 export type ActionKind =

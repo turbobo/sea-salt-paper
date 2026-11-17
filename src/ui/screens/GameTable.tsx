@@ -13,6 +13,7 @@ import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
+import { StarterDraw } from '../components/StarterDraw';
 import {
   CrabSheet,
   DeclareSheet,
@@ -101,6 +102,9 @@ export function GameTable({
   const seenPublicPlayRef = useRef<number | null>(null);
   const publicPlayInitRef = useRef(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [starterDrawVisible, setStarterDrawVisible] = useState(
+    () => publicState.round === 1 && publicState.starterReveal !== null,
+  );
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
@@ -468,6 +472,7 @@ export function GameTable({
     setPublicPlayQueue([]);
     setOpponentTableSeat(null);
     setLogOpen(false);
+    setStarterDrawVisible(true);
     publicPlayInitRef.current = false;
     seenPublicPlayRef.current = null;
     autoPlayInitRef.current = false;
@@ -1072,6 +1077,14 @@ export function GameTable({
         phase={phase}
         viewSeat={viewSeat}
       />
+
+      {starterDrawVisible && publicState.starterReveal && (
+        <StarterDraw
+          players={publicState.players}
+          reveal={publicState.starterReveal}
+          onDone={() => setStarterDrawVisible(false)}
+        />
+      )}
 
       {requiresHandoff && handoffSeat !== null && (
         <HandoffOverlay

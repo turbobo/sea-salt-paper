@@ -1,5 +1,6 @@
 import { isValidAction } from '../core/action-validation';
 import { createGame, getLegalActions, reduce } from '../core/engine';
+import { rollStarterSeat } from '../core/starter';
 import type { Action, GameState, PrivateState, PublicState } from '../core/types';
 import {
   AUTO_PILOT_MAX_STEPS,
@@ -30,7 +31,14 @@ export function createHostSession(options: {
 }): HostSession {
   let state = options.initialState
     ? cloneState(options.initialState)
-    : createGame({ names: options.names, seed: Date.now() });
+    : (() => {
+        const seed = Date.now();
+        return createGame({
+          names: options.names,
+          seed,
+          starterSeat: rollStarterSeat(options.names.length, seed),
+        });
+      })();
   let view = buildView(state, 0);
   const listeners = new Set<() => void>();
   let autoTimer: ReturnType<typeof setTimeout> | null = null;
@@ -139,7 +147,12 @@ export function createHostSession(options: {
     },
     restart() {
       const connections = state.players.map((player) => player.connected);
-      state = createGame({ names: options.names, seed: Date.now() });
+      const seed = Date.now();
+      state = createGame({
+        names: options.names,
+        seed,
+        starterSeat: rollStarterSeat(options.names.length, seed),
+      });
       state = {
         ...state,
         players: state.players.map((player, index) => ({

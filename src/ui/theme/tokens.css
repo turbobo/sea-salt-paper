@@ -5051,3 +5051,167 @@
 .game-log__close {
   margin-top: 16px;
 }
+
+/* ---------- 开局主题抽签 ---------- */
+
+.starter-draw {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg, #e6d9bd) 72%, rgba(20, 28, 34, 0.28));
+  cursor: pointer;
+}
+
+.starter-draw__stage {
+  width: min(420px, calc(100% - 32px));
+  text-align: center;
+  padding: 26px 18px 20px;
+  background: var(--paper-sheet, #fbf6e9);
+  color: #26333a;
+  border-radius: 6px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  cursor: default;
+}
+
+.starter-draw__eyebrow {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--seal, #b3542f);
+}
+
+.starter-draw__title {
+  font-family: var(--serif);
+  font-size: 24px;
+  letter-spacing: 6px;
+  margin: 8px 0 2px;
+  color: #1f2c33;
+}
+
+.starter-draw__sub {
+  font-size: 11px;
+  color: #6f6553;
+  margin-bottom: 22px;
+}
+
+.starter-draw__tokens {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.starter-token {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.starter-token.is-dull {
+  opacity: 0.45;
+}
+
+.starter-token.is-winner {
+  transform: translateY(-6px);
+}
+
+.starter-token__slot {
+  width: 66px;
+  height: 92px;
+  border-radius: 5px;
+  margin: 0 auto;
+  background: linear-gradient(160deg, #33586e, #24455f);
+  border: 1px solid #24455f;
+  box-shadow: 0 4px 9px rgba(54, 40, 18, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.starter-token__slot::after {
+  content: '❋';
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 22px;
+}
+
+.starter-token.is-winner .starter-token__slot {
+  background: var(--paper-sheet, #fbf6e9);
+  border: 3px solid var(--gold, #c9973f);
+  box-shadow: 0 0 0 4px rgba(201, 151, 63, 0.28), 0 10px 22px rgba(84, 63, 30, 0.25);
+}
+
+.starter-token.is-winner .starter-token__slot::after {
+  content: '';
+}
+
+.starter-token__card {
+  width: 42px;
+  height: 59px;
+  border-radius: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 2px 5px rgba(84, 63, 30, 0.25);
+  animation: gt-card-in 220ms ease-out;
+}
+
+.starter-token__card--deepBlue { background: var(--gc-deepBlue); }
+.starter-token__card--pink { background: var(--gc-pink); }
+.starter-token__card--orange { background: var(--gc-orange); }
+.starter-token__card--green { background: var(--gc-green); }
+
+.starter-token__name {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.starter-token__dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+
+.starter-token__dot--deepBlue { background: var(--gc-deepBlue); }
+.starter-token__dot--pink { background: var(--gc-pink); }
+.starter-token__dot--orange { background: var(--gc-orange); }
+.starter-token__dot--green { background: var(--gc-green); }
+
+.starter-draw__seal {
+  margin-top: 22px;
+  display: inline-block;
+  border: 3px solid var(--gold, #c9973f);
+  color: var(--gold, #c9973f);
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  padding: 8px 18px;
+  border-radius: 5px;
+  transform: rotate(-3deg);
+  animation: gt-stamp-in 220ms ease-out;
+}
+
+.starter-draw__seal small {
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #6f6553;
+}
+
+.starter-draw__hint {
+  margin-top: 20px;
+  font-size: 10.5px;
+  color: #6f6553;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starter-token,
+  .starter-draw__seal,
+  .starter-token__card {
+    animation: none;
+    transition: none;
+  }
+}

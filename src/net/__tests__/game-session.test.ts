@@ -10,7 +10,7 @@ describe('game sessions', () => {
     const session = createHotseatSession(['A', 'B', 'C']);
     const before = session.getView();
     expect(before.publicState.players).toHaveLength(3);
-    expect(before.privateState.seat).toBe(0);
+    expect(before.privateState.seat).toBe(before.publicState.currentSeat);
     expect(session.requiresHandoff).toBe(true);
 
     let notified = 0;
@@ -31,6 +31,7 @@ describe('game sessions', () => {
       sendToSeat: (seat, data) => {
         sends.push({ seat, data });
       },
+      initialState: createGame({ names: ['A', 'B', 'C'], seed: 1, starterSeat: 0 }),
     });
     expect(sends.map((item) => item.seat).sort()).toEqual([1, 2]);
 
@@ -56,6 +57,7 @@ describe('game sessions', () => {
       sendToSeat: (_seat, data) => {
         sends.push(data);
       },
+      initialState: createGame({ names: ['A', 'B'], seed: 1, starterSeat: 0 }),
     });
     sends.length = 0;
 
@@ -117,7 +119,11 @@ describe('game sessions', () => {
   });
 
   it('host session exports and restores game state', () => {
-    const host = createHostSession({ names: ['A', 'B'], sendToSeat: () => undefined });
+    const host = createHostSession({
+      names: ['A', 'B'],
+      sendToSeat: () => undefined,
+      initialState: createGame({ names: ['A', 'B'], seed: 1, starterSeat: 0 }),
+    });
     host.dispatch({ kind: 'draw-deck' });
     const saved = host.exportState();
     expect(saved.phase).toBe('turn-choice');

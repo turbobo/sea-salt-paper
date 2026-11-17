@@ -45,6 +45,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     autoPlay: null,
     publicPick: null,
     eventLog: [],
+    starterReveal: null,
     ...overrides,
   };
 }
