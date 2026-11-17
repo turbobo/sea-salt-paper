@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 开局主题抽签定先手示意</title>
+<style>
+  :root {
+    --wood: #e6d9bd;
+    --paper: #fbf6e9;
+    --paper-shadow: rgba(84, 63, 30, 0.16);
+    --ink: #26333a;
+    --muted: #6f6553;
+    --line: rgba(38, 51, 58, 0.22);
+    --gold: #c9973f;
+    --gold-soft: #f3e3bd;
+    --seal: #b3542f;
+    --deep: #33586e;
+    --pink: #c96f7e;
+    --orange: #d08a3c;
+    --green: #6f8f5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #cfc4a8; font-family: "PingFang SC", "Songti SC", serif; padding: 24px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .col-label { font-size: 13px; color: #4a4232; margin-bottom: 8px; letter-spacing: 2px; }
+  .frame {
+    position: relative; width: 390px; height: 844px;
+    background: var(--wood);
+    background-image: repeating-linear-gradient(90deg, rgba(150,120,70,.05) 0 2px, transparent 2px 46px);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 12px 30px rgba(60,45,15,.35); color: var(--ink);
+  }
+  .top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
+  .back { font-size: 13px; color: var(--muted); }
+  .room {
+    flex: 1; background: rgba(251,246,233,.85); border: 1px solid var(--line);
+    border-radius: 4px; padding: 5px 10px; font-size: 11px; color: var(--muted);
+    box-shadow: 0 2px 5px var(--paper-shadow); text-align: center;
+  }
+  .ico { width: 26px; height: 26px; border-radius: 50%; background: rgba(251,246,233,.9); border: 1px solid var(--line); }
+  .stage {
+    margin: 40px 24px 0; text-align: center;
+  }
+  .stage__eyebrow { font-size: 11px; letter-spacing: 4px; color: var(--seal); }
+  .stage__title { font-family: "Songti SC", "STSong", serif; font-size: 26px; letter-spacing: 6px; margin: 8px 0 2px; }
+  .stage__sub { font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .tokens {
+    display: flex; justify-content: center; gap: 10px; margin: 44px 0 12px;
+  }
+  .token { text-align: center; }
+  .token__slot {
+    width: 72px; height: 101px; border-radius: 5px; position: relative;
+    background: linear-gradient(160deg, #33586e, #24455f);
+    border: 1px solid #24455f;
+    box-shadow: 0 4px 9px var(--paper-shadow);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .token__slot::after {
+    content: "❋"; color: rgba(255,255,255,.35); font-size: 26px;
+  }
+  .token__name { font-size: 12px; font-weight: 700; margin-top: 8px; }
+  .token__dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+  .dot-deep { background: var(--deep); } .dot-pink { background: var(--pink); }
+  .dot-orange { background: var(--orange); } .dot-green { background: var(--green); }
+  .token--flipped .token__slot {
+    background: var(--paper); border: 3px solid var(--gold);
+    box-shadow: 0 0 0 4px rgba(201,151,63,.28), 0 10px 22px rgba(84,63,30,.25);
+    transform: translateY(-8px);
+  }
+  .token--flipped .token__slot::after { content: ""; }
+  .token__card {
+    width: 44px; height: 62px; border-radius: 4px;
+    background: var(--pink);
+    border: 2px solid rgba(255,255,255,.75);
+    box-shadow: 0 2px 5px rgba(84,63,30,.25);
+  }
+  .token__card--deep { background: var(--deep); }
+  .token__card--pink { background: var(--pink); }
+  .token__card--orange { background: var(--orange); }
+  .token__card--green { background: var(--green); }
+  .token--dull { opacity: .55; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 20px; }
+  .btn {
+    display: inline-block; margin-top: 26px; padding: 12px 44px;
+    background: var(--seal); color: #fff; border-radius: 3px;
+    font-size: 15px; letter-spacing: 4px;
+    box-shadow: 0 4px 10px rgba(120, 60, 30, .3);
+  }
+  .seal {
+    position: absolute; left: 50%; top: 62%;
+    transform: translate(-50%, -50%) rotate(-5deg);
+    border: 4px solid var(--gold); color: var(--gold);
+    font-family: "Songti SC", "STSong", serif;
+    font-size: 30px; font-weight: 700; letter-spacing: 4px;
+    padding: 12px 24px; border-radius: 6px;
+    background: rgba(251,246,233,.88);
+    box-shadow: 0 10px 30px rgba(84,63,30,.25);
+    white-space: nowrap;
+  }
+  .seal small { display: block; text-align: center; font-size: 11px; letter-spacing: 3px; color: var(--muted); }
+  .callout {
+    position: absolute; z-index: 20; background: var(--seal); color: #fff;
+    font-size: 10px; padding: 3px 8px; border-radius: 3px; letter-spacing: 1px;
+  }
+  .legend { margin-top: 16px; font-size: 11px; color: var(--muted); }
+  .legend b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="row">
+
+  <div>
+    <div class="col-label">① 开局抽签画面（390×844）：N 张牌背对应座位，房主点「开始抽签」</div>
+    <div class="frame">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">在线 · 房间 482913 · 3 人</span>
+        <span class="ico"></span><span class="ico"></span><span class="ico"></span>
+      </div>
+      <div class="stage">
+        <div class="stage__eyebrow">ROUND 1 · STARTER DRAW</div>
+        <div class="stage__title">翻牌定先手</div>
+        <div class="stage__sub">翻到谁的代表色，谁第一轮先拿牌</div>
+      </div>
+      <div class="tokens">
+        <div class="token"><div class="token__slot"></div><div class="token__name"><span class="token__dot dot-deep"></span>你 · 深蓝</div></div>
+        <div class="token"><div class="token__slot"></div><div class="token__name"><span class="token__dot dot-pink"></span>阿福 · 粉</div></div>
+        <div class="token"><div class="token__slot"></div><div class="token__name"><span class="token__dot dot-orange"></span>小美 · 橙</div></div>
+      </div>
+      <div class="hint">三张签已洗混 · 房主点击抽签</div>
+      <div class="btn">开始抽签</div>
+      <div class="legend">说明：座位代表色在加入房间时分配（深蓝/粉/橙/绿），<b>座位卡与头像同色圆点</b>，整局沿用。</div>
+      <span class="callout" style="left:14px; top:66px;">房间信息条</span>
+      <span class="callout" style="left:14px; top:260px;">① N 张签（=人数）</span>
+      <span class="callout" style="left:14px; top:352px;">② 座位名+代表色</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="col-label">② 揭晓画面：翻出「粉」→ 阿福先手，1.8s 后自动进入第 1 轮</div>
+    <div class="frame">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">在线 · 房间 482913 · 3 人</span>
+        <span class="ico"></span><span class="ico"></span><span class="ico"></span>
+      </div>
+      <div class="stage">
+        <div class="stage__eyebrow">ROUND 1 · STARTER DRAW</div>
+        <div class="stage__title">翻牌定先手</div>
+        <div class="stage__sub">翻到谁的代表色，谁第一轮先拿牌</div>
+      </div>
+      <div class="tokens">
+        <div class="token token--dull"><div class="token__slot"></div><div class="token__name"><span class="token__dot dot-deep"></span>你 · 深蓝</div></div>
+        <div class="token token--flipped"><div class="token__slot"><div class="token__card token__card--pink"></div></div><div class="token__name"><span class="token__dot dot-pink"></span>阿福 · 粉</div></div>
+        <div class="token token--dull"><div class="token__slot"></div><div class="token__name"><span class="token__dot dot-orange"></span>小美 · 橙</div></div>
+      </div>
+      <div class="hint">阿福 第一轮先拿牌 · 即将进入对局…</div>
+      <div class="seal">阿福 先手<small>STARTER · 粉</small></div>
+      <span class="callout" style="left:14px; top:260px;">① 翻开的签=粉</span>
+      <span class="callout" style="left:14px; top:352px;">② 未翻的签压暗</span>
+      <span class="callout" style="left:150px; top:56%;">③ 盖印「阿福 先手」</span>
+      <span class="callout" style="left:14px; top:430px;">④ 1.8s 后自动进对局</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
