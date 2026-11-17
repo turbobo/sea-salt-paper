@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { CARDS } from '../../core/cards';
+import { createGame, reduce } from '../../core/engine';
+import type { Action } from '../../core/types';
 import { createHotseatSession } from '../game-session';
 import { createGuestSession, createHostSession } from '../session-adapters';
 
@@ -42,8 +45,52 @@ describe('game sessions', () => {
     if (!choice) {
       return;
     }
-    host.receiveAction({ kind: 'choose-keep', cardId: choice.cardId, pile: 0 });
+    host.receiveAction(0, { kind: 'choose-keep', cardId: choice.cardId, pile: 0 });
     expect(host.getView().publicState.phase).toBe('turn-action');
+  });
+
+  it('ignores actions from the wrong seat or with malformed payloads', () => {
+    const sends: unknown[] = [];
+    const host = createHostSession({
+      names: ['A', 'B'],
+      sendToSeat: (_seat, data) => {
+        sends.push(data);
+      },
+    });
+    sends.length = 0;
+
+    host.receiveAction(1, { kind: 'draw-deck' });
+    expect(host.getView().publicState.phase).toBe('turn-draw');
+    expect(sends).toHaveLength(0);
+
+    host.receiveAction(0, { kind: 'take-discard', pile: 9 } as unknown as Action);
+    expect(host.getView().publicState.phase).toBe('turn-draw');
+
+    host.receiveAction(0, { kind: 'draw-deck' });
+    expect(host.getView().publicState.phase).toBe('turn-choice');
+  });
+
+  it('allows next-round from any seat at round end', () => {
+    const base = createGame({ names: ['A', 'B'], seed: 99 });
+    const shells = CARDS.filter((card) => card.type === 'shell').slice(0, 5);
+    const actionState = {
+      ...base,
+      phase: 'turn-action' as const,
+      currentSeat: 0,
+      players: base.players.map((player, index) =>
+        index === 0 ? { ...player, hand: shells } : player,
+      ),
+    };
+    const ended = reduce(actionState, { kind: 'declare', mode: 'stop' });
+    expect(ended.state.phase).toBe('round-end');
+
+    const host = createHostSession({
+      names: ['A', 'B'],
+      sendToSeat: () => undefined,
+      initialState: ended.state,
+    });
+    host.receiveAction(1, { kind: 'next-round' });
+    expect(host.getView().publicState.round).toBe(2);
   });
 
   it('guest session stores views and forwards actions', () => {

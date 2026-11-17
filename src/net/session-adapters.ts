@@ -1,11 +1,12 @@
-import { createGame, reduce } from '../core/engine';
+import { isValidAction } from '../core/action-validation';
+import { createGame, getLegalActions, reduce } from '../core/engine';
 import type { Action, GameState, PrivateState, PublicState } from '../core/types';
 import { toPrivateState, toPublicState } from './protocol';
 import type { GameRelay } from './lan-protocol';
 import type { GameSession, GameView } from './game-session';
 
 export interface HostSession extends GameSession {
-  receiveAction(action: Action): void;
+  receiveAction(seat: number, action: Action): void;
   getSeatView(seat: number): GameView | null;
   exportState(): GameState;
   setConnected(seat: number, connected: boolean): void;
@@ -80,7 +81,13 @@ export function createHostSession(options: {
       };
       publish();
     },
-    receiveAction(action: Action) {
+    receiveAction(seat: number, action: Action) {
+      if (!state.players[seat] || !isValidAction(action)) {
+        return;
+      }
+      if (!getLegalActions(state, seat).includes(action.kind)) {
+        return;
+      }
       const result = reduce(state, action);
       if (result.error) {
         return;

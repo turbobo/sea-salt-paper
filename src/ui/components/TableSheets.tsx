@@ -262,6 +262,19 @@ export function CrabSheet({
   onPick: (cardId: string) => void;
 }) {
   if (options === null) {
+    if (pilesEmpty[0] && pilesEmpty[1]) {
+      return (
+        <Sheet>
+          <h3>螃蟹对子 · 无牌可取</h3>
+          <p className="sheet-hint">两个弃牌堆都是空的，本次对子效果跳过。</p>
+          <div className="sheet-actions">
+            <button type="button" className="paper-btn" onClick={() => onOpen(0)}>
+              继续行动
+            </button>
+          </div>
+        </Sheet>
+      );
+    }
     return (
       <Sheet>
         <h3>螃蟹对子 · 选一个弃牌堆翻看</h3>

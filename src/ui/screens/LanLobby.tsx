@@ -412,7 +412,12 @@ export function LanLobby() {
             setStatus('game');
           }
         } else if (data.kind === 'action') {
-          hostRef.current?.receiveAction(data.action);
+          const sender = roomPlayersRef.current.find(
+            (player) => player.clientId === msg.from,
+          );
+          if (sender && sender.seat !== null) {
+            hostRef.current?.receiveAction(sender.seat, data.action);
+          }
         } else {
           setError(data.message);
         }

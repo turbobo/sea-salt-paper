@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEnvelope,
+  isOnlineEnvelope,
   makeRoomCode,
   nextSeat,
   shouldHandle,
@@ -35,5 +36,14 @@ describe('online protocol', () => {
     const targeted = createEnvelope('123456', 'p1', 'welcome', {}, 'p2');
     expect(shouldHandle(targeted, 'p2')).toBe(true);
     expect(shouldHandle(targeted, 'p3')).toBe(false);
+  });
+
+  it('rejects malformed envelopes before dispatch', () => {
+    expect(isOnlineEnvelope(null)).toBe(false);
+    expect(isOnlineEnvelope('hello')).toBe(false);
+    expect(isOnlineEnvelope({})).toBe(false);
+    expect(isOnlineEnvelope({ ...createEnvelope('123456', 'p1', 'hello', {}), v: 2 })).toBe(false);
+    expect(isOnlineEnvelope({ ...createEnvelope('123456', 'p1', 'hello', {}), type: 'bogus' })).toBe(false);
+    expect(isOnlineEnvelope(createEnvelope('123456', 'p1', 'hello', {}))).toBe(true);
   });
 });

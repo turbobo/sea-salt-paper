@@ -337,8 +337,8 @@ export function OnlineLobby() {
         startedRef.current = true;
         guestHostSeenRef.current = Date.now();
         setHostOnline(true);
-        const payload = msg.payload as OnlineRelay;
-        if (payload.kind !== 'view') {
+        const payload = msg.payload as OnlineRelay | null;
+        if (!payload || typeof payload !== 'object' || payload.kind !== 'view') {
           return;
         }
         if (guestRef.current) {
@@ -363,13 +363,23 @@ export function OnlineLobby() {
         return;
       }
       case 'action': {
-        if (isHostRef.current) {
-          markPresence(msg.from);
+        const payload = msg.payload as OnlineRelay | null;
+        if (
+          !isHostRef.current ||
+          !payload ||
+          typeof payload !== 'object' ||
+          payload.kind !== 'action'
+        ) {
+          return;
         }
-        const payload = msg.payload as OnlineRelay;
-        if (payload.kind === 'action') {
-          hostRef.current?.receiveAction(payload.action);
+        const sender = hostPlayersRef.current.find(
+          (player) => player.clientId === msg.from,
+        );
+        if (!sender) {
+          return;
         }
+        markPresence(msg.from);
+        hostRef.current?.receiveAction(sender.seat, payload.action);
         return;
       }
       case 'ping': {

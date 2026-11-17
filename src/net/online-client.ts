@@ -1,7 +1,7 @@
 // @ts-expect-error GoEasy SDK 没有完整的类型定义
 import GoEasySDK from 'goeasy';
 import type { OnlineEnvelope, OnlineType } from './online-protocol';
-import { createEnvelope, shouldHandle } from './online-protocol';
+import { createEnvelope, isOnlineEnvelope, shouldHandle } from './online-protocol';
 
 const APP_KEY = String(import.meta.env.VITE_GOEASY_APPKEY ?? '').trim();
 const HOST = String(import.meta.env.VITE_GOEASY_HOST ?? 'hangzhou.goeasy.io').trim();
@@ -112,13 +112,13 @@ export async function createOnlineClient(options: {
     sdk.pubsub.subscribe({
       channel,
       onMessage: (message) => {
-        let envelope: OnlineEnvelope;
+        let envelope: unknown;
         try {
-          envelope = JSON.parse(message.content) as OnlineEnvelope;
+          envelope = JSON.parse(message.content);
         } catch (error) {
           return;
         }
-        if (!shouldHandle(envelope, clientId)) {
+        if (!isOnlineEnvelope(envelope) || !shouldHandle(envelope, clientId)) {
           return;
         }
         options.onMessage(envelope);

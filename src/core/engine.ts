@@ -1,4 +1,5 @@
 import { CARDS, type CardRef, type CardType } from './cards';
+import { isValidAction } from './action-validation';
 import { createRng, pickIndex, shuffle, type RngBox } from './rng';
 import { scoreCards } from './scoring';
 import type {
@@ -349,6 +350,9 @@ function applyAction(
       draft.lastEffect = null;
 
       if (duo === 'crab') {
+        if (draft.discards[0].length === 0 && draft.discards[1].length === 0) {
+          return {};
+        }
         draft.phase = 'pending-crab';
         draft.pendingCrab = { seat: current.seat, pileIndex: null };
         return {};
@@ -575,6 +579,9 @@ function findStealTarget(
 export function reduce(state: GameState, action: Action): ReduceResult {
   if (state.phase === 'game-over') {
     return { state, error: 'game is over' };
+  }
+  if (!isValidAction(action)) {
+    return { state, error: 'invalid action' };
   }
   const draft = cloneState(state);
   const box = createRng(state.rngState);

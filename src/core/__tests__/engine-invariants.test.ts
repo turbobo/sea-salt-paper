@@ -129,4 +129,14 @@ describe('engine invariants', () => {
     expect(result.error).toBeTruthy();
     expect(result.state).toBe(state);
   });
+
+  it('returns an error instead of throwing for malformed actions', () => {
+    const state = createGame({ names: ['A', 'B'], seed: 8 });
+    expect(() =>
+      reduce(state, { kind: 'take-discard', pile: 9 } as never),
+    ).not.toThrow();
+    const result = reduce(state, { kind: 'take-discard', pile: 9 } as never);
+    expect(result.error).toBe('invalid action');
+    expect(result.state).toBe(state);
+  });
 });

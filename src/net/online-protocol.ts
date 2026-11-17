@@ -66,6 +66,37 @@ export function shouldHandle(message: OnlineEnvelope, clientId: string): boolean
   return true;
 }
 
+const ONLINE_TYPES = new Set<string>([
+  'hello',
+  'welcome',
+  'room',
+  'start',
+  'view',
+  'action',
+  'reject',
+  'leave',
+  'host-left',
+  'ping',
+  'pong',
+]);
+
+export function isOnlineEnvelope(value: unknown): value is OnlineEnvelope {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const message = value as Partial<OnlineEnvelope>;
+  return (
+    message.v === 1 &&
+    typeof message.id === 'string' &&
+    typeof message.roomId === 'string' &&
+    typeof message.from === 'string' &&
+    typeof message.type === 'string' &&
+    ONLINE_TYPES.has(message.type) &&
+    typeof message.ts === 'number' &&
+    (message.to === undefined || typeof message.to === 'string')
+  );
+}
+
 export function createEnvelope(
   roomId: string,
   from: string,

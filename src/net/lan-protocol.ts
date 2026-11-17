@@ -1,3 +1,4 @@
+import { isValidAction } from '../core/action-validation';
 import type { Action, PrivateState, PublicState } from '../core/types';
 
 export interface LanPlayer {
@@ -58,10 +59,26 @@ export type GameRelay =
   | { kind: 'error'; message: string };
 
 export function isGameRelay(data: unknown): data is GameRelay {
-  return (
-    typeof data === 'object' &&
-    data !== null &&
-    'kind' in data &&
-    typeof (data as { kind: unknown }).kind === 'string'
-  );
+  if (typeof data !== 'object' || data === null || !('kind' in data)) {
+    return false;
+  }
+  const relay = data as {
+    kind: unknown;
+    action?: unknown;
+    publicState?: unknown;
+    privateState?: unknown;
+    message?: unknown;
+  };
+  if (relay.kind === 'action') {
+    return isValidAction(relay.action);
+  }
+  if (relay.kind === 'view') {
+    return (
+      typeof relay.publicState === 'object' &&
+      relay.publicState !== null &&
+      typeof relay.privateState === 'object' &&
+      relay.privateState !== null
+    );
+  }
+  return relay.kind === 'error' && typeof relay.message === 'string';
 }

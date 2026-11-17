@@ -132,6 +132,22 @@ describe('engine turn actions', () => {
     expect(result.state.phase).toBe('turn-action');
   });
 
+  it('skips the crab effect when both discard piles are empty', () => {
+    const crabs = [card('crab'), card('crab')];
+    const state = makeState({
+      players: [player(0, crabs), player(1)],
+      discards: [[], []],
+    });
+    const result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [crabs[0]?.cardId ?? '', crabs[1]?.cardId ?? ''],
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.state.phase).toBe('turn-action');
+    expect(result.state.pendingCrab).toBeNull();
+    expect(result.state.players[0]?.table).toHaveLength(2);
+  });
+
   it('steals a random card from an unprotected opponent', () => {
     const duo = [card('shark'), card('swimmer')];
     const target = card('fish', 'yellow');
