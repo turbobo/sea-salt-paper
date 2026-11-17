@@ -60,11 +60,53 @@ export function CardView({
                   opacity="0.35"
                 />
               </pattern>
+              <pattern
+                id="ssap-fold"
+                width="36"
+                height="36"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <path
+                  d="M0 36 L18 18 L36 36 Z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  opacity="0.3"
+                />
+              </pattern>
             </defs>
             <rect width="200" height="280" fill="url(#ssap-wave)" />
+            <rect className="card__back-fold" width="200" height="280" fill="url(#ssap-fold)" />
+            <rect
+              className="card__back-rim"
+              x="9"
+              y="9"
+              width="182"
+              height="262"
+              rx="5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              opacity="0.55"
+            />
+            <rect
+              className="card__back-rim"
+              x="14"
+              y="14"
+              width="172"
+              height="252"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.7"
+              opacity="0.3"
+            />
           </svg>
         </div>
-        <div className="card__back-mark">{UI.appName}</div>
+        <div className="card__back-mark">
+          <span className="card__back-mark-inner">{UI.appName}</span>
+        </div>
       </div>
     );
   }

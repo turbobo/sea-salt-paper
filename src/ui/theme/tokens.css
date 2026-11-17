@@ -399,6 +399,38 @@
   font-weight: 600;
 }
 
+/* 牌背纹章：旋转菱形/罗盘环（伪元素）+ 内部文字保持正立，双皮肤微调 */
+.card__back-mark-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--w) * 0.56);
+  height: calc(var(--w) * 0.56);
+  padding: 6px;
+  text-align: center;
+  line-height: 1.15;
+  letter-spacing: 2px;
+}
+
+.card__back-mark-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+
+[data-skin='deep'] .card__back-mark-inner::before {
+  border-radius: 50%;
+  border-width: 1px;
+}
+
+[data-skin='deep'] .card__back-fold {
+  opacity: 0.25;
+}
+
 /* ---------- 主题切换 ---------- */
 
 .theme-switch {
