@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>抽牌决策 · 牌桌浮层方案</title>
+  <style>
+    :root {
+      --paper: #f7f1e3; --ink: #26333a; --muted: #6f6553; --line: rgba(60,52,36,.24);
+      --seal: #b85c3e; --gold: #a3832f; --sea: #2f5f6e; --desk: #171d20;
+      --serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+      --sans: "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 15% 6%, rgba(190,216,210,.10), transparent 36%), radial-gradient(circle at 88% 94%, rgba(184,92,62,.10), transparent 34%), var(--desk); color: var(--paper); font-family: var(--sans); min-height: 100vh; }
+    .board { width: min(1260px, calc(100% - 48px)); margin: 0 auto; padding: 32px 0 40px; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .eyebrow { font-size: 10px; letter-spacing: 4px; color: #b7a98c; }
+    h1 { margin: 8px 0 8px; font-family: var(--serif); font-size: 30px; letter-spacing: 4px; font-weight: 700; }
+    .sub { margin: 0; color: #c9bda4; font-size: 12px; line-height: 1.7; }
+    .badge { flex: 0 0 auto; border: 1px solid rgba(201,165,78,.45); color: #d8bc78; padding: 6px 12px; border-radius: 2px; font-size: 10px; letter-spacing: 2px; }
+    .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; align-items: start; }
+    .panel { background: var(--paper); color: var(--ink); border: 1px solid rgba(60,52,36,.35); border-radius: 5px; box-shadow: 0 18px 38px rgba(0,0,0,.3); padding: 18px; }
+    .panel-label { display: flex; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 2px; color: var(--muted); margin-bottom: 12px; }
+    .panel-label b { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: var(--seal); color: #fff; font-size: 10px; letter-spacing: 0; }
+    .phones { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .phone { width: 300px; border-radius: 22px; padding: 8px; background: #0e1214; border: 1px solid rgba(247,241,227,.18); box-shadow: 0 16px 44px rgba(0,0,0,.42); }
+    .cap { text-align: center; font-size: 8px; letter-spacing: 1px; color: #8a7f6a; margin: 6px 0 2px; }
+    .screen { position: relative; border-radius: 15px; overflow: hidden; height: 560px; background: repeating-linear-gradient(88deg, rgba(80,66,42,.035) 0 2px, transparent 2px 7px), linear-gradient(180deg, #e8dcc2, #d9c8a9 55%, #cdbb9a); }
+    .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 26%, transparent 0 48%, rgba(77,57,31,.14) 100%); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px 2px; font-size: 8px; color: #5f5544; }
+    .room { background: rgba(255,255,255,.45); border: 1px solid rgba(60,52,36,.18); padding: 3px 6px; border-radius: 2px; }
+    .turn { margin: 4px 10px 6px; display: flex; align-items: center; gap: 6px; background: rgba(247,241,227,.9); border: 1px solid rgba(60,52,36,.2); border-left: 3px solid var(--seal); border-radius: 3px; padding: 4px 7px; font-size: 9px; color: var(--ink); }
+    .turn i { width: 6px; height: 6px; border-radius: 50%; background: var(--seal); }
+    .turn small { margin-left: auto; border: 1px solid rgba(47,95,110,.3); color: var(--sea); padding: 1px 4px; font-size: 7px; }
+    .seats { display: flex; gap: 5px; margin: 0 10px 8px; }
+    .seat { flex: 1; background: rgba(247,241,227,.92); border: 1px solid rgba(60,52,36,.22); border-radius: 3px; padding: 4px 6px; display: flex; align-items: center; gap: 5px; font-size: 7.5px; color: var(--ink); }
+    .avatar { width: 18px; height: 18px; border-radius: 50%; background: #e9dfca; border: 1px solid rgba(60,52,36,.2); display: grid; place-items: center; font-family: var(--serif); font-size: 8px; }
+    .seat .meta { color: var(--muted); }
+    .center { position: relative; height: 300px; display: flex; flex-direction: column; align-items: center; }
+    .pairs-note { border: 1px dashed rgba(47,95,110,.4); background: rgba(247,241,227,.55); padding: 3px 8px; font-size: 7px; letter-spacing: 1px; color: #5c6c6d; border-radius: 2px; margin-top: 4px; }
+    .piles { display: flex; gap: 26px; margin-top: 14px; align-items: flex-start; }
+    .pile { text-align: center; color: #5c5140; font-size: 7px; position: relative; }
+    .pile.ring .card { outline: 2.5px dashed var(--gold); outline-offset: 4px; }
+    .pile .tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #fff; padding: 1px 5px; border-radius: 7px; font-size: 6px; white-space: nowrap; }
+    .card { width: 52px; height: 73px; background: #fbf7ec; border: 1px solid rgba(60,52,36,.32); border-radius: 3px; box-shadow: 0 4px 9px rgba(54,40,18,.2); position: relative; overflow: hidden; }
+    .card::before { content: ""; display: block; height: 6px; background: var(--tape, #2f5f6e); }
+    .card span { position: absolute; inset: 12px 0 auto; text-align: center; font-family: var(--serif); font-size: 9px; color: var(--ink); }
+    .card.back { background: #24444d; border-color: #173139; }
+    .card.back::before { display: none; }
+    .card.back span { inset: 14px 0 auto; color: #cfe3de; font-size: 7px; letter-spacing: 2px; }
+    .pile small { display: block; margin-top: 3px; color: #6d6250; }
+    .float { position: absolute; left: 50%; top: 176px; transform: translateX(-50%); display: flex; gap: 10px; z-index: 6; }
+    .fcand { width: 74px; border: 2px solid #4f7a58; border-radius: 5px; background: rgba(255,253,247,.97); padding: 4px 4px 6px; box-shadow: 0 12px 24px rgba(34,26,12,.3); position: relative; }
+    .fcand.dim { border-color: rgba(38,51,58,.25); opacity: .8; }
+    .stamp { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #4f7a58; color: #fff; font-size: 6px; padding: 1px 5px; border-radius: 2px; white-space: nowrap; }
+    .fcand.dim .stamp { background: rgba(38,51,58,.55); }
+    .fcand .card { width: 100%; height: 86px; }
+    .fcand .card span { font-size: 10px; }
+    .fcand .name { text-align: center; font-size: 7.5px; margin-top: 3px; }
+    .fcand .rule { text-align: center; font-size: 6px; color: var(--muted); margin-top: 1px; }
+    .hand { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 4px; }
+    .hand .card { width: 50px; height: 70px; }
+    .bottom { position: absolute; left: 10px; right: 10px; bottom: 6px; display: flex; gap: 6px; align-items: center; background: rgba(247,241,227,.92); border: 1px dashed rgba(60,52,36,.25); border-radius: 2px; padding: 4px 7px; font-size: 7.5px; color: var(--ink); }
+    .bottom b { background: var(--seal); color: #fff; padding: 0 4px; border-radius: 2px; font-size: 6px; }
+    .specs { display: grid; gap: 12px; }
+    .spec { background: var(--paper); color: var(--ink); border: 1px solid rgba(60,52,36,.32); border-radius: 4px; padding: 14px; box-shadow: 0 12px 26px rgba(0,0,0,.25); }
+    .spec h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 15px; letter-spacing: 1px; }
+    .spec p { margin: 0; font-size: 10px; line-height: 1.75; color: var(--muted); }
+    .refs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .ref { border: 1px solid rgba(60,52,36,.24); background: #fbf7ec; border-radius: 2px; padding: 4px 8px; font-size: 8.5px; color: var(--ink); }
+    .ref b { color: var(--sea); }
+    .footer { margin-top: 16px; color: #9f927c; font-size: 10px; line-height: 1.7; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .head { flex-direction: column; align-items: flex-start; } h1 { font-size: 24px; } }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="head">
+      <div>
+        <div class="eyebrow">SEA SALT &amp; PAPER · DRAW DECISION</div>
+        <h1>抽牌决策 · 牌桌浮层方案</h1>
+        <p class="sub">候选牌直接浮在牌桌中央，不遮手牌与弃牌堆顶——点一张标记保留，再点一个弃牌堆完成。参考炉石 Discover / MTGA 的“在棋盘上做选择”。</p>
+      </div>
+      <div class="badge">棋盘上做选择 · BOARD-VISIBLE</div>
+    </header>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-label"><b>1</b> 390×844 双状态示意</div>
+        <div class="phones">
+          <div>
+            <div class="phone"><div class="screen">
+              <div class="topbar"><span>← 返回大厅</span><span class="room">本地试玩 · 第 1 轮 · 牌库 54</span><span>♪</span></div>
+              <div class="turn"><i></i> 你的回合 <small>选牌</small></div>
+              <div class="seats">
+                <div class="seat"><span class="avatar">阿</span><div>阿福<div class="meta">2 张手牌 · 总分 4</div></div></div>
+                <div class="seat"><span class="avatar">小</span><div>小美<div class="meta">3 张手牌 · 总分 2</div></div></div>
+              </div>
+              <div class="center">
+                <div class="pairs-note">我的桌面 · 打出的牌放这里 · 仍计分</div>
+                <div class="piles">
+                  <div class="pile"><span class="tag">弃这里</span><div class="card" style="--tape:#d88fa4"><span>鱼</span></div><small>弃牌堆 · 壹</small></div>
+                  <div class="pile"><div class="card back"><span>海盐折纸</span></div><small>牌库 54</small></div>
+                  <div class="pile"><div class="card" style="--tape:#e7c96a"><span>章鱼</span></div><small>弃牌堆 · 贰</small></div>
+                </div>
+                <div class="float">
+                  <div class="fcand"><span class="stamp">保留</span><div class="card" style="--tape:#d88fa4"><span>鲨鱼</span></div><div class="name">鲨鱼 · 粉</div><div class="rule">对子 +1 · 偷 1 张</div></div>
+                  <div class="fcand dim"><span class="stamp">将弃掉</span><div class="card" style="--tape:#e6a36b"><span>船</span></div><div class="name">船 · 橙</div><div class="rule">对子 +1 · 额外回合</div></div>
+                </div>
+                <div class="hand">
+                  <div class="card" style="--tape:#2f5f6e"><span>螃蟹</span></div>
+                  <div class="card" style="--tape:#82c8e0"><span>船</span></div>
+                  <div class="card" style="--tape:#6fa287"><span>贝壳</span></div>
+                </div>
+                <div class="bottom"><b>选牌</b> 点一张牌标记保留 · 牌桌保持可见</div>
+              </div>
+            </div></div>
+            <div class="cap">状态 1 · 抽到两张</div>
+          </div>
+          <div>
+            <div class="phone"><div class="screen">
+              <div class="topbar"><span>← 返回大厅</span><span class="room">本地试玩 · 第 1 轮 · 牌库 54</span><span>♪</span></div>
+              <div class="turn"><i></i> 你的回合 <small>选牌</small></div>
+              <div class="seats">
+                <div class="seat"><span class="avatar">阿</span><div>阿福<div class="meta">2 张手牌 · 总分 4</div></div></div>
+                <div class="seat"><span class="avatar">小</span><div>小美<div class="meta">3 张手牌 · 总分 2</div></div></div>
+              </div>
+              <div class="center">
+                <div class="pairs-note">我的桌面 · 打出的牌放这里 · 仍计分</div>
+                <div class="piles">
+                  <div class="pile ring"><span class="tag">弃这里</span><div class="card" style="--tape:#d88fa4"><span>鱼</span></div><small>弃牌堆 · 壹</small></div>
+                  <div class="pile"><div class="card back"><span>海盐折纸</span></div><small>牌库 54</small></div>
+                  <div class="pile ring"><span class="tag">弃这里</span><div class="card" style="--tape:#e7c96a"><span>章鱼</span></div><small>弃牌堆 · 贰</small></div>
+                </div>
+                <div class="float">
+                  <div class="fcand"><span class="stamp">保留</span><div class="card" style="--tape:#d88fa4"><span>鲨鱼</span></div><div class="name">鲨鱼 · 粉</div><div class="rule">对子 +1 · 偷 1 张</div></div>
+                  <div class="fcand dim"><span class="stamp">将弃掉</span><div class="card" style="--tape:#e6a36b"><span>船</span></div><div class="name">船 · 橙</div><div class="rule">对子 +1 · 额外回合</div></div>
+                </div>
+                <div class="hand">
+                  <div class="card" style="--tape:#2f5f6e"><span>螃蟹</span></div>
+                  <div class="card" style="--tape:#82c8e0"><span>船</span></div>
+                  <div class="card" style="--tape:#6fa287"><span>贝壳</span></div>
+                </div>
+                <div class="bottom"><b>弃牌</b> 已保留「鲨鱼」· 点一个弃牌堆把「船」弃进去</div>
+              </div>
+            </div></div>
+            <div class="cap">状态 2 · 选定保留后</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="specs">
+        <div class="spec">
+          <h2>主流游戏参考</h2>
+          <p>主流数字卡牌游戏在做“N 选 1”时普遍**不弹全屏遮罩**，而是把选择浮在棋盘上：</p>
+          <div class="refs">
+            <span class="ref"><b>炉石 Discover</b>：三张牌浮在中央，棋盘和手牌可见</span>
+            <span class="ref"><b>MTGA / LoR</b>：选项覆盖在场上，手牌条保持可读</span>
+            <span class="ref"><b>杀戮尖塔</b>：奖励卡独立页但全尺寸（不适用本场景）</span>
+          </div>
+        </div>
+        <div class="spec">
+          <h2>交互流</h2>
+          <p>① 抽 2 张 → 两张候选牌浮在牌桌中央，手牌、弃牌堆顶保持可见。<br />② 点一张 → 保留章 + 另一张降灰「将弃掉」。<br />③ 两个弃牌堆亮起「弃这里」虚线环 → 点一个完成。<br />长按候选牌看大卡；点牌桌其他区域不会误操作。</p>
+        </div>
+        <div class="spec">
+          <h2>与抽屉方案对比</h2>
+          <p>抽屉方案信息更全，但仍是一层“模式”；浮层方案把候选直接放到牌桌上下文里，**决策路径更短**：看手牌→看堆顶→点保留→点弃入，全程不离开牌桌。抽屉可作为长按/横屏下的补充。</p>
+        </div>
+        <div class="spec">
+          <h2>边界情况</h2>
+          <p>空堆强制「必须弃这里」；两堆都有牌时点选；横屏时候选移到右侧、牌桌在左；reduced-motion 下无浮起动效；候选牌与对子区重叠时把候选略微上移。</p>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer">设计说明：沿用纸感视觉与 44px 触控；信息层级为「牌桌可见 &gt; 候选牌 &gt; 弃入动作」。名字与文案均为示意。</p>
+  </main>
+</body>
+</html>
