@@ -13,6 +13,7 @@ import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
+import { GameLogTicker } from '../components/GameLogTicker';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -1048,6 +1049,13 @@ export function GameTable({
                 ownCards={ownCards}
                 onSelect={setDrawKeepId}
                 onPreview={setPreviewCardId}
+              />
+            )}
+            {!choosing && (
+              <GameLogTicker
+                log={publicState.eventLog}
+                players={publicState.players}
+                onOpen={() => setLogOpen(true)}
               />
             )}
           </div>
