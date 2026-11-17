@@ -2414,6 +2414,40 @@
   }
 }
 
+/* ---------- 平板竖屏牌面放大 ---------- */
+
+@media (min-width: 701px) and (max-width: 900px) and (orientation: portrait) {
+  .gt-hand__inner {
+    min-height: 166px;
+  }
+
+  .gt-hand__item .card {
+    --w: 112px;
+  }
+
+  .gt-pile .card {
+    --w: 108px;
+  }
+
+  .gt-pile__empty {
+    width: 108px;
+    height: 151px;
+  }
+
+  .gt-pair .card {
+    --w: 34px;
+  }
+
+  .gt-piles {
+    gap: 36px;
+  }
+
+  .gt-center {
+    gap: 16px;
+    padding: 16px 0;
+  }
+}
+
 /* ---------- 手机横屏两栏紧凑布局 ---------- */
 
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 1100px) {

@@ -16,6 +16,7 @@ import {
   DrawChoiceSheet,
   GameOverSheet,
   RoundResultSheet,
+  SharkTargetSheet,
 } from '../components/TableSheets';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
@@ -23,6 +24,7 @@ import { getDuoKind } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
+import { getStealTargets } from '../shark-targets';
 import { toUserError } from '../error-copy';
 import { formatPrivateEffect } from '../effect-copy';
 import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
@@ -84,6 +86,8 @@ export function GameTable({
   const [declareOpen, setDeclareOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
+  const [sharkTargetOpen, setSharkTargetOpen] = useState(false);
+  const [pendingSharkDuo, setPendingSharkDuo] = useState<[string, string] | null>(null);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
@@ -108,6 +112,8 @@ export function GameTable({
   }, [endTurnArmed]);
   useEffect(() => {
     setEndTurnArmed(false);
+    setSharkTargetOpen(false);
+    setPendingSharkDuo(null);
   }, [phase, viewSeat, publicState.round]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
@@ -245,6 +251,8 @@ export function GameTable({
     setSelected([]);
     setTurnNotice(null);
     setEndTurnArmed(false);
+    setSharkTargetOpen(false);
+    setPendingSharkDuo(null);
     if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
       playSound('draw');
     } else if (action.kind === 'play-duo') {
@@ -275,7 +283,33 @@ export function GameTable({
     if (!first || !second || !duo) {
       return;
     }
+    if (duo === 'shark-swimmer') {
+      const targets = getStealTargets(publicState.players, viewSeat);
+      if (targets.length === 0) {
+        setError('没有可偷的对手（手牌为空或已受保护）');
+        return;
+      }
+      if (targets.length > 1) {
+        setPendingSharkDuo([first, second]);
+        setSharkTargetOpen(true);
+        return;
+      }
+      const onlyTarget = targets[0];
+      if (onlyTarget) {
+        dispatch({ kind: 'play-duo', cardIds: [first, second], targetSeat: onlyTarget.seat });
+        return;
+      }
+    }
     dispatch({ kind: 'play-duo', cardIds: [first, second] });
+  };
+
+  const chooseSharkTarget = (seat: number) => {
+    const pair = pendingSharkDuo;
+    setSharkTargetOpen(false);
+    setPendingSharkDuo(null);
+    if (pair) {
+      dispatch({ kind: 'play-duo', cardIds: pair, targetSeat: seat });
+    }
   };
 
   const requestEndTurn = () => {
@@ -759,6 +793,16 @@ export function GameTable({
           pilesEmpty={pilesEmpty}
           onOpen={(pile) => dispatch({ kind: 'crab-open', pile })}
           onPick={(cardId) => dispatch({ kind: 'crab-pick', cardId })}
+        />
+      )}
+      {sharkTargetOpen && (
+        <SharkTargetSheet
+          targets={getStealTargets(publicState.players, viewSeat)}
+          onPick={chooseSharkTarget}
+          onCancel={() => {
+            setSharkTargetOpen(false);
+            setPendingSharkDuo(null);
+          }}
         />
       )}
       {declareOpen && (

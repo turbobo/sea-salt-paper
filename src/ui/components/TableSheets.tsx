@@ -320,6 +320,43 @@ export function CrabSheet({
   );
 }
 
+export function SharkTargetSheet({
+  targets,
+  onPick,
+  onCancel,
+}: {
+  targets: readonly PublicPlayer[];
+  onPick: (seat: number) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Sheet onEscape={onCancel}>
+      <h3>偷谁的手牌？</h3>
+      <p className="sheet-hint">
+        随机偷 1 张；手牌为空或已摊牌受保护的对手不可选。
+      </p>
+      <div className="sheet-options">
+        {targets.map((target) => (
+          <button
+            key={target.seat}
+            type="button"
+            className="sheet-option"
+            onClick={() => onPick(target.seat)}
+          >
+            <b>{target.name}</b>
+            <span>
+              手牌 {target.handCount} 张{target.connected ? '' : ' · 离线'}
+            </span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="paper-btn paper-btn--ghost" onClick={onCancel}>
+        取消
+      </button>
+    </Sheet>
+  );
+}
+
 export function DeclareSheet({
   score,
   onDeclare,
