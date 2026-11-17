@@ -732,6 +732,7 @@
 
 .lobby {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
@@ -1280,6 +1281,7 @@
 
 .game-table {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -5301,6 +5303,7 @@
 
 .history-screen {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 }
@@ -5366,4 +5369,35 @@
 
 .history__player b {
   color: var(--text, #26333a);
+}
+
+/* ---------- 竖屏短视口（含 iOS Safari 工具栏展开）浮层压缩 ---------- */
+
+@media (orientation: portrait) and (max-height: 720px) {
+  .gt-center--dock {
+    padding: 4px 0 170px;
+  }
+
+  .gt-center--dock .gt-pile .card {
+    --w: 56px;
+  }
+
+  .gt-center--dock .gt-pile__empty {
+    width: 56px;
+    height: 78px;
+  }
+
+  .gt-dock__meta,
+  .gt-dock__tags,
+  .gt-dock__divider {
+    display: none;
+  }
+
+  .gt-dock__cand .card {
+    --w: 60px;
+  }
+
+  .gt-dock__cands {
+    gap: 6px;
+  }
 }

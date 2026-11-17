@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 对局信息展示优化示意</title>
+<style>
+  :root {
+    --wood: #e6d9bd; --paper: #fbf6e9; --ink: #26333a; --muted: #6f6553;
+    --line: rgba(38,51,58,.22); --gold: #c9973f; --gold-soft: #f3e3bd; --seal: #b3542f;
+    --deep: #33586e; --pink: #e09cc0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #cfc4a8; font-family: "PingFang SC", "Songti SC", serif; padding: 24px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .col-label { font-size: 13px; color: #4a4232; margin-bottom: 8px; letter-spacing: 2px; }
+  .frame {
+    position: relative; width: 390px; height: 844px;
+    background: var(--wood);
+    background-image: repeating-linear-gradient(90deg, rgba(150,120,70,.05) 0 2px, transparent 2px 46px);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 12px 30px rgba(60,45,15,.35); color: var(--ink);
+  }
+  .top { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+  .back { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .room {
+    flex: 1; background: rgba(251,246,233,.85); border: 1px solid var(--line);
+    border-radius: 4px; padding: 4px 8px; font-size: 10.5px; color: var(--muted);
+    box-shadow: 0 2px 5px rgba(84,63,30,.14); text-align: center;
+  }
+  .ico { width: 22px; height: 22px; border-radius: 50%; background: rgba(251,246,233,.9); border: 1px solid var(--line); font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .ribbon { display: flex; align-items: center; gap: 6px; margin: 2px 12px 6px; padding: 5px 10px; border-radius: 4px; background: rgba(251,246,233,.92); border: 1px solid var(--line); font-size: 11px; }
+  .ribbon__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--seal); }
+  .ribbon__eyebrow { font-size: 9px; letter-spacing: 2px; color: var(--seal); font-weight: 700; }
+  .ribbon__title { font-weight: 600; }
+  .ribbon__phase { margin-left: auto; font-size: 9.5px; color: var(--muted); border: 1px dashed var(--line); border-radius: 3px; padding: 1px 6px; }
+  .seats { display: flex; gap: 8px; padding: 0 12px; }
+  .seat { flex: 1; background: rgba(251,246,233,.95); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; box-shadow: 0 2px 6px rgba(84,63,30,.14); display: flex; flex-direction: column; gap: 3px; position: relative; }
+  .seat__head { display: flex; align-items: center; gap: 5px; }
+  .seat__pin { width: 20px; height: 20px; border-radius: 50%; background: var(--pink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .seat__name { font-size: 11.5px; font-weight: 700; }
+  .stamp { font-size: 8px; border-radius: 2px; padding: 1px 4px; color: #fff; background: var(--gold); }
+  .seat__state { font-size: 9.5px; color: var(--muted); }
+  .seat__score { font-size: 9.5px; color: var(--muted); }
+  .center { margin: 8px 12px; text-align: center; }
+  .pairs-note { font-size: 9.5px; color: var(--muted); margin-bottom: 6px; }
+  .piles { display: flex; justify-content: center; gap: 14px; }
+  .pile { text-align: center; position: relative; }
+  .pile__tag { display: inline-block; font-size: 8.5px; color: #fff; background: var(--gold); border-radius: 2px; padding: 1px 6px; margin-bottom: 3px; }
+  .card { width: 66px; height: 92px; border-radius: 5px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 3px 7px rgba(84,63,30,.18); position: relative; margin: 0 auto; }
+  .card--back { background: linear-gradient(160deg, #33586e, #24455f); border-color: #24455f; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.8); font-size: 9px; }
+  .badge { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid var(--line); font-size: 9px; display: flex; align-items: center; justify-content: center; }
+  .pile__cap { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+  .pile__meta { font-size: 8.5px; color: var(--muted); }
+  .status { display: flex; gap: 8px; margin: 6px 12px; align-items: stretch; }
+  .mycards { flex: 0 0 auto; background: rgba(251,246,233,.95); border: 1px solid var(--line); border-radius: 4px; padding: 9px 13px; font-size: 11px; box-shadow: 0 2px 5px rgba(84,63,30,.14); }
+  .score { flex: 1; background: rgba(251,246,233,.95); border: 1px solid var(--line); border-radius: 4px; padding: 7px 11px; font-size: 9.5px; color: var(--muted); box-shadow: 0 2px 5px rgba(84,63,30,.14); }
+  .score b { font-size: 16px; color: var(--ink); }
+  .score__link { color: var(--deep); }
+  .hand { margin: 2px 12px 0; }
+  .hand__label { font-size: 9px; color: var(--muted); margin-bottom: 3px; }
+  .hand__fan { display: flex; justify-content: center; gap: 4px; background: rgba(251,246,233,.5); border-radius: 8px; padding: 8px 6px; }
+  .hand__card { width: 52px; height: 73px; }
+  .bottomline { display: flex; align-items: center; gap: 7px; margin: 8px 12px 12px; background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 4px; padding: 7px 11px; font-size: 11px; }
+  .bottomline__tag { font-size: 9px; color: #fff; background: var(--seal); border-radius: 2px; padding: 2px 7px; }
+  .bottomline__hint { flex: 1; }
+  .btn { border: 1px solid var(--line); border-radius: 3px; background: var(--paper); padding: 5px 11px; font-size: 10.5px; }
+  .callout { position: absolute; z-index: 20; background: var(--seal); color: #fff; font-size: 9.5px; padding: 2px 7px; border-radius: 3px; letter-spacing: 1px; }
+  .callout--ok { background: #4f7a58; }
+  .mark { position: absolute; border: 2px dashed var(--seal); border-radius: 4px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="row">
+
+  <div>
+    <div class="col-label">现状（冗余点标记）</div>
+    <div class="frame">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">本地试玩 · 第 1 轮 · 目标 35 分 · <b>牌库 56</b> · 3 人</span>
+        <span class="ico">↻</span><span class="ico">?</span><span class="ico">记</span><span class="ico">😊</span><span class="ico">✏</span><span class="ico">◐</span>
+      </div>
+      <div class="ribbon">
+        <span class="ribbon__dot"></span>
+        <span class="ribbon__eyebrow">YOUR TURN</span>
+        <span class="ribbon__title">你的回合</span>
+        <span class="ribbon__phase">拿牌</span>
+      </div>
+      <div class="seats">
+        <div class="seat"><div class="seat__head"><span class="seat__pin">阿</span><span class="seat__name">阿福</span></div><div class="seat__state">0 张手牌</div><div class="seat__score">总分 0 分</div></div>
+        <div class="seat"><div class="seat__head"><span class="seat__pin">小</span><span class="seat__name">小美</span></div><div class="seat__state">0 张手牌</div><div class="seat__score">总分 0 分</div></div>
+      </div>
+      <div class="center">
+        <div class="pairs-note">我的桌面 · 打出的牌放这里 · 仍计分</div>
+        <div class="piles">
+          <div class="pile"><span class="pile__tag">可取顶牌</span><div class="card"></div><span class="badge">1</span><div class="pile__cap">弃牌堆 · 壹</div><div class="pile__meta">章鱼 · 灰</div></div>
+          <div class="pile"><span class="pile__tag">先拿牌</span><div class="card card--back">海盐</div><span class="badge">56</span><div class="pile__cap">牌库</div></div>
+          <div class="pile"><span class="pile__tag">可取顶牌</span><div class="card"></div><span class="badge">1</span><div class="pile__cap">弃牌堆 · 贰</div><div class="pile__meta">鲨鱼 · 灰</div></div>
+        </div>
+      </div>
+      <div class="status">
+        <span class="mycards">我的牌 <b>0</b></span>
+        <span class="score">本轮卡牌分 <b>0</b> · 总分 <b>0</b>/35<br/><span class="score__link">明细 ›</span><br/>颜色奖励 +0 · 仅 LAST CHANCE</span>
+      </div>
+      <div class="hand"><div class="hand__label">你的手牌 · 0 张</div><div class="hand__fan"></div></div>
+      <div class="bottomline">
+        <span class="bottomline__tag">拿牌</span>
+        <span class="bottomline__hint">先拿牌：点牌库抽 2 选 1，或取弃牌堆顶牌</span>
+        <span class="btn">结束回合</span>
+      </div>
+      <span class="callout" style="left:10px; top:44px;">① 牌库数量出现两次</span>
+      <span class="callout" style="left:10px; top:70px;">② 工具 6 个过密</span>
+      <span class="callout" style="left:10px; top:148px;">③ 阶段章+提示条 tag 重复</span>
+      <span class="callout" style="left:10px; top:210px;">④ note 三句可减</span>
+      <span class="callout" style="left:10px; top:332px;">⑤ 牌堆 tag 与底部长文案重复</span>
+      <span class="callout" style="left:10px; top:520px;">⑥ 颜色奖励常驻但仅终局有用</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="col-label">优化后（单一事实源 · 常驻最小集）</div>
+    <div class="frame">
+      <div class="top">
+        <span class="back">← 返回大厅</span>
+        <span class="room">第 1 轮 · 目标 35 分 · 3 人</span>
+        <span class="ico">?</span><span class="ico">⋯</span>
+      </div>
+      <div class="ribbon">
+        <span class="ribbon__dot"></span>
+        <span class="ribbon__eyebrow">YOUR TURN</span>
+        <span class="ribbon__title">你的回合 · 拿牌</span>
+      </div>
+      <div class="seats">
+        <div class="seat"><div class="seat__head"><span class="seat__pin">阿</span><span class="seat__name">阿福</span></div><div class="seat__state">0 张手牌</div><div class="seat__score">总分 0 分</div></div>
+        <div class="seat"><div class="seat__head"><span class="seat__pin">小</span><span class="seat__name">小美</span></div><div class="seat__state">0 张手牌</div><div class="seat__score">总分 0 分</div></div>
+      </div>
+      <div class="center">
+        <div class="pairs-note">我的桌面</div>
+        <div class="piles">
+          <div class="pile"><span class="pile__tag">可取顶牌</span><div class="card"></div><span class="badge">1</span><div class="pile__cap">弃牌堆 · 壹</div><div class="pile__meta">章鱼 · 灰</div></div>
+          <div class="pile"><span class="pile__tag">先拿牌</span><div class="card card--back">海盐</div><span class="badge">56</span><div class="pile__cap">牌库</div></div>
+          <div class="pile"><span class="pile__tag">可取顶牌</span><div class="card"></div><span class="badge">1</span><div class="pile__cap">弃牌堆 · 贰</div><div class="pile__meta">鲨鱼 · 灰</div></div>
+        </div>
+      </div>
+      <div class="status">
+        <span class="mycards">我的牌 <b>0</b></span>
+        <span class="score">本轮 <b>0</b> · 总分 <b>0</b>/35 <span class="score__link">明细 ›</span></span>
+      </div>
+      <div class="hand"><div class="hand__label">你的手牌 · 0 张</div><div class="hand__fan"></div></div>
+      <div class="bottomline">
+        <span class="bottomline__hint">点牌库或弃牌堆拿牌</span>
+        <span class="btn">结束回合</span>
+      </div>
+      <span class="callout callout--ok" style="left:10px; top:44px;">① 牌库数量只在牌堆徽章</span>
+      <span class="callout callout--ok" style="left:10px; top:70px;">② 工具收进「⋯」菜单</span>
+      <span class="callout callout--ok" style="left:10px; top:148px;">③ 阶段并入回合标题</span>
+      <span class="callout callout--ok" style="left:10px; top:210px;">④ 空态只留「我的桌面」</span>
+      <span class="callout callout--ok" style="left:10px; top:332px;">⑤ 提示条只留下一步短句</span>
+      <span class="callout callout--ok" style="left:10px; top:500px;">⑥ 分数面板收敛为一行</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
