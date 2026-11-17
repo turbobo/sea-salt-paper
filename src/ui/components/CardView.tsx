@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { COLOR_META, TYPE_META, type CardColor, type CardType } from '../../core/cards';
-import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, UI } from '../i18n/strings.zh';
+import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, COLOR_NAMES, UI } from '../i18n/strings.zh';
 import { CardIcon, ColorGlyphIcon } from '../icons/CardIcon';
 import { CARD_RULES } from '../card-rules';
 
@@ -74,7 +74,14 @@ export function CardView({
       className={classes}
       style={style}
       role="img"
-      aria-label={`${CARD_NAMES[type]} ${cardNum}${rule ? `，${ruleMeta.band.join('，')}` : ''}`}
+      aria-label={[
+        CARD_NAMES[type],
+        COLOR_NAMES[color],
+        cardNum,
+        rule ? ruleMeta.band.join('，') : '',
+      ]
+        .filter(Boolean)
+        .join('，')}
     >
       {rule && (
         <span className={`card__corner-mark is-${ruleMeta.tone}`} aria-hidden="true">

@@ -190,8 +190,8 @@
 }
 
 .card__glyph {
-  width: calc(var(--w) * 0.052);
-  height: calc(var(--w) * 0.052);
+  width: max(4px, calc(var(--w) * 0.052));
+  height: max(4px, calc(var(--w) * 0.052));
   color: var(--tape-ink, #fff);
   display: block;
 }
@@ -238,7 +238,7 @@
 
 .card__badge {
   margin: calc(var(--w) * 0.03) auto calc(var(--w) * 0.05);
-  font-size: calc(var(--w) * 0.04);
+  font-size: max(8px, calc(var(--w) * 0.04));
   background: var(--card-badge-bg);
   color: var(--card-badge-text);
   border: 1px solid var(--card-badge-border);
@@ -264,7 +264,7 @@
   bottom: 3%;
   z-index: 2;
   display: block;
-  padding: 2px 2px;
+  padding: 3px 2px;
   border: 1px solid var(--line);
   border-left-width: 2px;
   border-radius: 2px;
@@ -281,8 +281,8 @@
   overflow: hidden;
   color: var(--text);
   font-family: var(--serif);
-  font-size: max(6px, calc(var(--w) * 0.078));
-  letter-spacing: 0.5px;
+  font-size: max(8px, calc(var(--w) * 0.1));
+  letter-spacing: 0.2px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -292,7 +292,7 @@
   overflow: hidden;
   margin-top: 1px;
   color: var(--text-muted);
-  font-size: max(5.8px, calc(var(--w) * 0.068));
+  font-size: max(7px, calc(var(--w) * 0.085));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1681,12 +1681,40 @@
   --w: 92px;
 }
 
+.gt-hand__item .card__tape,
+.gt-pile .card__tape {
+  height: 10px;
+}
+
+.gt-hand__item .card__glyph,
+.gt-pile .card__glyph {
+  width: max(8px, calc(var(--w) * 0.08));
+  height: max(8px, calc(var(--w) * 0.08));
+}
+
+.gt-hand__item .card__corner-mark,
+.gt-pile .card__corner-mark {
+  min-width: max(15px, calc(var(--w) * 0.2));
+  height: max(15px, calc(var(--w) * 0.2));
+  border-radius: 3px;
+  font-size: max(9.5px, calc(var(--w) * 0.13));
+}
+
 .gt-pile__cap {
   font-family: var(--serif);
   font-size: 10px;
   color: var(--text-muted);
   margin-top: 6px;
   letter-spacing: 1px;
+}
+
+.gt-pile__meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 8px;
+  line-height: 1.3;
+  letter-spacing: 0.4px;
 }
 
 .gt-pile--target .card {
@@ -1876,7 +1904,7 @@
 }
 
 .gt-hand__group + .gt-hand__group {
-  margin-left: -8px;
+  margin-left: 8px;
 }
 
 .gt-hand::-webkit-scrollbar {
@@ -1898,7 +1926,7 @@
 }
 
 .gt-hand__item + .gt-hand__item {
-  margin-left: -12px;
+  margin-left: 4px;
 }
 
 .gt-hand__item:nth-child(odd) {
@@ -1935,8 +1963,10 @@
 .gt-hand__check {
   position: absolute;
   top: -7px;
-  right: -5px;
+  left: 50%;
+  right: auto;
   z-index: 3;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2022,6 +2052,12 @@
   font-size: 11px;
   letter-spacing: 1px;
   color: var(--text);
+  white-space: nowrap;
+}
+
+.gt-selected__color {
+  color: var(--text-muted);
+  font-size: 10px;
   white-space: nowrap;
 }
 
@@ -2285,11 +2321,11 @@
   }
 
   .gt-hand__group + .gt-hand__group {
-    margin-left: -18px;
+    margin-left: 8px;
   }
 
   .gt-hand__item + .gt-hand__item {
-    margin-left: -22px;
+    margin-left: 4px;
   }
 
   .gt-hand__item .card {
@@ -3509,14 +3545,14 @@
 
 .gt-preview__close {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
+  top: 2px;
+  right: 2px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: none;
   color: #6f6553;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
   border-radius: 50%;
 }
@@ -3536,6 +3572,11 @@
 .gt-preview__card {
   --w: 220px;
   margin: 0 auto;
+}
+
+.gt-preview__card .card__badge {
+  padding: 3px 10px;
+  font-size: 11px;
 }
 
 .gt-preview__caption {

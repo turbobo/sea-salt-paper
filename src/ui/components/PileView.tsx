@@ -1,5 +1,6 @@
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
+import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 export function PileView({
   card,
@@ -18,13 +19,17 @@ export function PileView({
   highlight?: boolean;
   onClick?: () => void;
 }) {
+  const ariaLabel = card
+    ? `${label}，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${tag ? `，${tag}` : ''}`
+    : `${label}，空${tag ? `，${tag}` : ''}`;
+
   return (
     <button
       type="button"
       className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={disabled || !clickable}
       onClick={onClick}
-      aria-label={label}
+      aria-label={ariaLabel}
     >
       {tag && <span className="gt-pile__tag">{tag}</span>}
       {card ? (
@@ -33,6 +38,11 @@ export function PileView({
         <span className="gt-pile__empty">空</span>
       )}
       <span className="gt-pile__cap">{label}</span>
+      {card && (
+        <span className="gt-pile__meta">
+          {CARD_NAMES[card.type]} · {COLOR_NAMES[card.color]}
+        </span>
+      )}
     </button>
   );
 }
@@ -56,7 +66,7 @@ export function DeckPile({
       className={`gt-pile gt-deck${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={!clickable}
       onClick={onClick}
-      aria-label="牌库"
+      aria-label={`牌库，还剩 ${count} 张${tag ? `，${tag}` : ''}${clickable ? '，点击抽 2 选 1' : ''}`}
     >
       {tag && <span className="gt-pile__tag">{tag}</span>}
       <span className="gt-deck__stack">

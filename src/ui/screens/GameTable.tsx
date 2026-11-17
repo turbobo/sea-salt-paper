@@ -595,14 +595,23 @@ export function GameTable({
               >
                 <i style={{ background: `var(--gc-${firstSelected.color})` }} />
                 <b>{selectedDetail.name}</b>
+                <span className="gt-selected__color">{COLOR_NAMES[firstSelected.color]}</span>
                 <span>{selectedDetail.short}</span>
                 <span className="gt-selected__more">查看详情 ›</span>
               </button>
             )}
             {selectedCards.length === 2 && firstSelected && (
               <div className={`gt-selected gt-selected--pair${duo ? ' is-valid' : ' is-invalid'}`}>
-                <i style={{ background: `var(--gc-${firstSelected.color})` }} />
-                <b>已选 2 张</b>
+                {selectedCards.map((card) => (
+                  <i key={card.cardId} style={{ background: `var(--gc-${card.color})` }} />
+                ))}
+                <b>
+                  {selectedCards[0]?.type === selectedCards[1]?.type
+                    ? `${CARD_NAMES[firstSelected.type]} ×2`
+                    : selectedCards
+                        .map((card) => CARD_NAMES[card.type])
+                        .join(' + ')}
+                </b>
                 <span>{duo ? `可打对子 · ${DUO_LABELS[duo]}` : '这两张不能配对'}</span>
               </div>
             )}
@@ -615,7 +624,7 @@ export function GameTable({
                 </span>
                 <span>
                   {privateNotice?.seat === viewSeat ? privateNotice.text : hint}
-                  {privateNotice?.seat !== viewSeat && myCards.length > 6
+                  {privateNotice?.seat !== viewSeat && myCards.length > 4
                     ? ' · 手牌可左右滑动查看'
                     : ''}
                 </span>
