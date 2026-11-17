@@ -3145,6 +3145,45 @@
   margin-top: 1px;
 }
 
+.sheet-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  max-width: 122px;
+  margin-top: 2px;
+}
+
+.sheet-tag {
+  padding: 1px 5px;
+  border: 1px solid rgba(60, 52, 36, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.45);
+  color: #6f6553;
+  font-size: 8px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.sheet-tag.is-pair {
+  border-color: rgba(163, 131, 47, 0.5);
+  background: rgba(201, 165, 78, 0.14);
+  color: #7a6120;
+}
+
+.sheet-tag.is-score {
+  border-color: rgba(47, 95, 110, 0.4);
+  background: rgba(47, 95, 110, 0.1);
+  color: #2f5f6e;
+}
+
+.sheet-tag.is-win {
+  border-color: rgba(184, 92, 62, 0.5);
+  background: rgba(184, 92, 62, 0.12);
+  color: var(--seal);
+}
+
 .sheet-cards--crab {
   gap: 12px 14px;
 }
@@ -4048,6 +4087,10 @@
 
   .sheet-card__meta small {
     font-size: 8px;
+  }
+
+  .sheet-card__tags {
+    max-width: 112px;
   }
 
   .sheet-discard__btn {

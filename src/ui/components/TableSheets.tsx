@@ -3,6 +3,7 @@ import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import type { PublicPlayer, RoundResult } from '../../core/types';
 import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
+import { getDrawChoiceHint } from '../draw-choice-hints';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { sortHand } from '../hand-order';
 
@@ -35,12 +36,14 @@ export function DrawChoiceSheet({
   choices,
   pilesEmpty,
   hand,
+  ownCards,
   discardTops,
   onChoose,
 }: {
   choices: CardRef[];
   pilesEmpty: [boolean, boolean];
   hand: readonly CardRef[];
+  ownCards: readonly CardRef[];
   discardTops: readonly [CardRef | null, CardRef | null];
   onChoose: (cardId: string, pile: 0 | 1) => void;
 }) {
@@ -177,6 +180,7 @@ export function DrawChoiceSheet({
       <div className="sheet-cards sheet-cards--pick">
         {choices.map((card) => {
           const selected = card.cardId === keepCard?.cardId;
+          const hint = getDrawChoiceHint(card, hand, ownCards);
           return (
             <button
               key={card.cardId}
@@ -201,6 +205,14 @@ export function DrawChoiceSheet({
                 <small>
                   {COLOR_NAMES[card.color]} · {CARD_BADGES[card.type]}
                 </small>
+              </span>
+              <span className="sheet-card__tags">
+                {hint.winNow && <span className="sheet-tag is-win">第 4 张 · 立即获胜</span>}
+                {hint.canPair && <span className="sheet-tag is-pair">可成对</span>}
+                {hint.showProgress && <span className="sheet-tag">{hint.detail.short}</span>}
+                {hint.scoreDelta > 0 && (
+                  <span className="sheet-tag is-score">本轮 +{hint.scoreDelta}</span>
+                )}
               </span>
             </button>
           );
@@ -234,7 +246,7 @@ export function DrawChoiceSheet({
                   : disabled
                     ? '有弃牌堆为空，本轮不可选'
                     : discardTops[pile]
-                      ? `顶牌：${CARD_NAMES[discardTops[pile].type]}`
+                      ? `顶牌：${CARD_NAMES[discardTops[pile].type]} · ${COLOR_NAMES[discardTops[pile].color]}`
                       : '点此弃入'}
               </span>
             </button>

@@ -34,6 +34,7 @@ import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, needsEndTurnConfirmation } from '../turn-actions';
 import type { Action, DuoKind, PublicPlayEvent } from '../../core/types';
+import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 const PLAYER_NAMES = ['你', '阿福', '小美', '大壮'];
@@ -264,7 +265,10 @@ export function GameTable({
   const duo = selectedCards.length === 2 ? getDuoKind(selectedCards) : null;
   const ownCards = [...myCards, ...myTable];
   const previewCard = previewCardId
-    ? (ownCards.find((card) => card.cardId === previewCardId) ?? null)
+    ? ([
+        ...ownCards,
+        ...publicState.discards.filter((card): card is CardRef => Boolean(card)),
+      ].find((card) => card.cardId === previewCardId) ?? null)
     : null;
   const opponentTablePlayer =
     opponentTableSeat === null
@@ -663,6 +667,12 @@ export function GameTable({
                 disabled={pilesEmpty[0]}
                 highlight={canDraw && !pilesEmpty[0]}
                 onClick={() => dispatch({ kind: 'take-discard', pile: 0 })}
+                onPreview={() => {
+                  const top = publicState.discards[0];
+                  if (top) {
+                    setPreviewCardId(top.cardId);
+                  }
+                }}
               />
               <DeckPile
                 count={publicState.deckCount}
@@ -679,6 +689,12 @@ export function GameTable({
                 disabled={pilesEmpty[1]}
                 highlight={canDraw && !pilesEmpty[1]}
                 onClick={() => dispatch({ kind: 'take-discard', pile: 1 })}
+                onPreview={() => {
+                  const top = publicState.discards[1];
+                  if (top) {
+                    setPreviewCardId(top.cardId);
+                  }
+                }}
               />
             </div>
           </div>
@@ -850,6 +866,7 @@ export function GameTable({
           choices={privateState.drawnChoices}
           pilesEmpty={pilesEmpty}
           hand={myCards}
+          ownCards={ownCards}
           discardTops={publicState.discards}
           onChoose={(cardId, pile) => dispatch({ kind: 'choose-keep', cardId, pile })}
         />

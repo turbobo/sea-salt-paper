@@ -1,6 +1,10 @@
+import { useEffect, useRef } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
+
+const LONG_PRESS_MS = 380;
+const MOVE_TOLERANCE_PX = 10;
 
 export function PileView({
   card,
@@ -10,6 +14,7 @@ export function PileView({
   disabled = false,
   highlight = false,
   onClick,
+  onPreview,
 }: {
   card: CardRef | null;
   label: string;
@@ -18,9 +23,31 @@ export function PileView({
   disabled?: boolean;
   highlight?: boolean;
   onClick?: () => void;
+  onPreview?: () => void;
 }) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startPoint = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+      }
+    },
+    [],
+  );
+
+  const cancelLongPress = () => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    startPoint.current = null;
+  };
+
   const ariaLabel = card
-    ? `${label}，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${tag ? `，${tag}` : ''}`
+    ? `${label}，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${tag ? `，${tag}` : ''}${onPreview ? '，长按查看牌面' : ''}`
     : `${label}，空${tag ? `，${tag}` : ''}`;
 
   return (
@@ -28,7 +55,42 @@ export function PileView({
       type="button"
       className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={disabled || !clickable}
-      onClick={onClick}
+      onClick={() => {
+        if (suppressClick.current) {
+          suppressClick.current = false;
+          return;
+        }
+        onClick?.();
+      }}
+      onPointerDown={(event) => {
+        if (!card || !onPreview || event.pointerType === 'mouse') {
+          return;
+        }
+        suppressClick.current = false;
+        cancelLongPress();
+        startPoint.current = { x: event.clientX, y: event.clientY };
+        timer.current = setTimeout(() => {
+          timer.current = null;
+          startPoint.current = null;
+          suppressClick.current = true;
+          onPreview();
+        }, LONG_PRESS_MS);
+      }}
+      onPointerMove={(event) => {
+        if (!startPoint.current) {
+          return;
+        }
+        if (
+          Math.hypot(event.clientX - startPoint.current.x, event.clientY - startPoint.current.y) >
+          MOVE_TOLERANCE_PX
+        ) {
+          cancelLongPress();
+        }
+      }}
+      onPointerUp={cancelLongPress}
+      onPointerCancel={cancelLongPress}
+      onPointerLeave={cancelLongPress}
+      onContextMenu={(event) => event.preventDefault()}
       aria-label={ariaLabel}
     >
       {tag && <span className="gt-pile__tag">{tag}</span>}
