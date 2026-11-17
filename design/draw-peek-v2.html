@@ -55,7 +55,7 @@
     .card::before { content: ""; display: block; height: 8px; background: var(--tape, #2f5f6e); }
     .card span { position: absolute; inset: 20px 0 auto; text-align: center; font-family: var(--serif); font-size: 10px; color: var(--ink); }
     .cand .name { font-size: 8px; margin-top: 4px; }
-    .drawer { flex: 1; min-height: 0; border: 1px dashed rgba(47,95,110,.5); border-radius: 5px; background: rgba(47,95,110,.05); padding: 8px; display: flex; flex-direction: column; }
+    .drawer { flex: 1; min-height: 0; border: 1px dashed rgba(47,95,110,.5); border-radius: 5px; background: rgba(47,95,110,.05); padding: 8px; display: flex; flex-direction: column; overflow-y: auto; }
     .drawer-head { display: flex; align-items: center; gap: 6px; font-family: var(--serif); font-size: 12px; letter-spacing: 1px; }
     .drawer-head em { margin-left: auto; font-style: normal; font-size: 8px; color: var(--muted); }
     .zone { margin-top: 8px; }
@@ -64,6 +64,12 @@
     .mini { width: 22px; height: 31px; border: 1px solid rgba(60,52,36,.26); border-radius: 2px; background: #fffdf7; position: relative; overflow: hidden; flex: 0 0 auto; }
     .mini::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--tape); }
     .mini span { position: absolute; inset: 9px 0 auto; text-align: center; font-size: 5.5px; color: var(--ink); }
+    .scard { width: 56px; flex: 0 0 auto; border: 1px solid rgba(60,52,36,.3); border-radius: 3px; background: #fbf7ec; overflow: hidden; position: relative; box-shadow: 0 3px 7px rgba(54,40,18,.18); }
+    .scard::before { content: ""; display: block; height: 7px; background: var(--tape, #2f5f6e); }
+    .scard .t { position: absolute; top: 13px; left: 3px; right: 3px; text-align: center; font-family: var(--serif); font-size: 9px; letter-spacing: 1px; color: var(--ink); }
+    .scard .c { position: absolute; top: 26px; left: 3px; right: 3px; text-align: center; font-size: 6px; color: var(--muted); }
+    .scard .r { position: absolute; left: 3px; right: 3px; bottom: 3px; border: 1px solid rgba(60,52,36,.18); border-left-width: 2px; border-radius: 2px; background: rgba(255,255,255,.6); padding: 1px 2px; text-align: center; font-size: 5.5px; line-height: 1.25; color: #435052; }
+    .scard .r b { display: block; font-weight: 700; }
     .tag { font-size: 7px; color: var(--ink); background: rgba(255,255,255,.7); border: 1px solid rgba(60,52,36,.2); border-radius: 7px; padding: 1px 5px; }
     .tag.gold { border-color: rgba(163,131,47,.5); color: #7a6120; }
     .empty { font-size: 8px; color: var(--muted); }
@@ -90,7 +96,7 @@
       <div>
         <div class="eyebrow">SEA SALT &amp; PAPER · DRAW &amp; PEEK</div>
         <h1>抽牌候选 · 看牌桌方案</h1>
-        <p class="sub">在「保留哪一张」弹层里，用底部抽屉直接查看我的手牌、已打出的桌面和两个弃牌堆顶，不必来回切换模式。</p>
+        <p class="sub">在「保留哪一张」弹层里，用底部抽屉以小尺寸完整卡面展示我的手牌、桌面和弃牌堆顶，可上下滑动，不必来回切换模式。</p>
       </div>
       <div class="badge">抽屉式 · 推荐方案</div>
     </header>
@@ -122,35 +128,33 @@
               <div class="drawer">
                 <div class="drawer-head">我的牌桌 <em>抽屉可收起 · 选择不丢失</em></div>
                 <div class="zone">
-                  <b>我的手牌 · 4 张</b>
+                  <b>我的手牌 · 4 张（可滑动）</b>
                   <div class="row">
-                    <span class="mini" style="--tape:#2f5f6e"><span>螃蟹</span></span>
-                    <span class="mini" style="--tape:#82c8e0"><span>船</span></span>
-                    <span class="mini" style="--tape:#e7c96a"><span>鱼</span></span>
-                    <span class="mini" style="--tape:#d88fa4"><span>鲨鱼</span></span>
-                    <span class="tag">长按可看大卡</span>
+                    <div class="scard" style="--tape:#2f5f6e"><span class="t">螃蟹</span><span class="c">深蓝</span><span class="r"><b>对子 +1</b>翻堆取牌</span></div>
+                    <div class="scard" style="--tape:#82c8e0"><span class="t">船</span><span class="c">浅蓝</span><span class="r"><b>对子 +1</b>额外回合</span></div>
+                    <div class="scard" style="--tape:#e7c96a"><span class="t">鱼</span><span class="c">黄</span><span class="r"><b>对子 +1</b>抽 1 张</span></div>
+                    <div class="scard" style="--tape:#d88fa4"><span class="t">鲨鱼</span><span class="c">粉</span><span class="r"><b>对子 +1</b>偷 1 张</span></div>
                   </div>
                 </div>
                 <div class="zone">
                   <b>我的桌面 · 1 组</b>
                   <div class="row">
-                    <span class="mini" style="--tape:#6fa287"><span>贝壳</span></span>
-                    <span class="mini" style="--tape:#6fa287"><span>贝壳</span></span>
-                    <span class="tag gold">对子 +1</span>
+                    <div class="scard" style="--tape:#6fa287"><span class="t">贝壳</span><span class="c">绿</span><span class="r"><b>收集</b>2·4·6·8·10</span></div>
+                    <div class="scard" style="--tape:#6fa287"><span class="t">贝壳</span><span class="c">绿</span><span class="r"><b>收集</b>2·4·6·8·10</span></div>
                   </div>
                 </div>
                 <div class="zone">
                   <b>弃牌堆顶</b>
                   <div class="row">
-                    <span class="mini" style="--tape:#d88fa4"><span>鱼</span></span>
-                    <span class="tag">壹 · 鱼 · 粉 · 抽 1 张</span>
+                    <div class="scard" style="--tape:#d88fa4"><span class="t">鱼</span><span class="c">粉</span><span class="r"><b>对子 +1</b>抽 1 张</span></div>
+                    <span class="tag">壹 · 弃牌堆</span>
                   </div>
                   <div class="row">
-                    <span class="mini" style="--tape:#e7c96a"><span>章鱼</span></span>
-                    <span class="tag">贰 · 章鱼 · 黄 · 收集</span>
+                    <div class="scard" style="--tape:#e7c96a"><span class="t">章鱼</span><span class="c">黄</span><span class="r"><b>收集</b>3·6·9·12</span></div>
+                    <span class="tag">贰 · 弃牌堆</span>
                   </div>
                 </div>
-                <div class="drawer-foot">点任意一张小牌打开 220px 详情；收起抽屉继续选牌。</div>
+                <div class="drawer-foot">抽屉内上下滑动查看全部；点任意一张卡可开 220px 详情；收起抽屉继续选牌。</div>
               </div>
             </div>
             <div class="callout">① 候选卡保持在上方<br />选择状态不丢失</div>
@@ -164,7 +168,7 @@
           <h2>方案对比</h2>
           <table>
             <tr><th>方案</th><th>做法</th><th>直观性</th><th>改动量</th></tr>
-            <tr><td class="rec">A · 抽屉（推荐）</td><td>弹层内底部抽屉展示手牌/桌面/弃牌堆顶，可点开详情</td><td>高，一屏看完</td><td>中</td></tr>
+            <tr><td class="rec">A · 抽屉（推荐）</td><td>弹层内底部抽屉展示 56px 完整卡面，可上下滑动</td><td>高，一屏看完</td><td>中</td></tr>
             <tr><td>B · 增强查看牌桌</td><td>保留模式切换，顶部小条加数量与牌名</td><td>中</td><td>小</td></tr>
             <tr><td>C · 同屏并排</td><td>候选卡与牌桌同屏（桌面端可行）</td><td>高</td><td>大，移动端拥挤</td></tr>
             <tr><td>D · 长按预览</td><td>只给缩略牌加长按大卡</td><td>低，一次一张</td><td>最小</td></tr>
@@ -173,11 +177,11 @@
         </div>
         <div class="spec">
           <h2>推荐交互</h2>
-          <p>弹层内始终保留候选卡与保留章；点「我的牌桌」或上拉手柄展开抽屉：手牌按类型分组、桌面按对子、弃牌堆顶显示「牌名 · 颜色 · 效果」。点任意小牌开大卡预览，收起抽屉回到选牌，保留选择不丢失。</p>
+          <p>弹层内始终保留候选卡与保留章；点「我的牌桌」或上拉手柄展开抽屉：手牌按类型分组、桌面按对子、弃牌堆顶用 56px 完整卡面展示「牌名 · 颜色 · 玩法条」，抽屉可上下滑动。点任意卡开大卡预览，收起抽屉回到选牌，保留选择不丢失。</p>
         </div>
         <div class="spec">
           <h2>边界情况</h2>
-          <p>手牌 0 张 / 桌面为空时显示空态文案；两个弃牌堆为空时显示「空堆」；抽屉在横屏时改为右侧窄栏或可滚动区域。</p>
+          <p>手牌 0 张 / 桌面为空时显示空态文案；两个弃牌堆为空时显示「空堆」；抽屉内容超过一屏时上下滑动；横屏时抽屉改为右侧窄栏。</p>
         </div>
       </div>
     </section>
