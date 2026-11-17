@@ -355,6 +355,7 @@ export function OnlineLobby() {
                 hostId: client.clientId,
               },
               msg.from,
+              { qos: 1 },
             );
             sendSeatView(client, msg.from, existing.seat);
             return;
@@ -372,6 +373,7 @@ export function OnlineLobby() {
               hostId: client.clientId,
             },
             msg.from,
+            { qos: 1 },
           );
           client.send('room', { players: playersRef.current, started: false });
           return;
@@ -392,6 +394,7 @@ export function OnlineLobby() {
           'welcome',
           { seat, players: next, started: false, hostId: client.clientId },
           msg.from,
+          { qos: 1 },
         );
         client.send('room', { players: next, started: false });
         return;
@@ -753,6 +756,7 @@ export function OnlineLobby() {
                 hostId: client.clientId,
               },
               guest.clientId,
+              { qos: 1 },
             );
             sendSeatView(client, guest.clientId, guest.seat);
           }
@@ -774,10 +778,15 @@ export function OnlineLobby() {
         clearHostSnapshot();
         setSavedHost(null);
         welcomeRef.current = false;
-        client.send('hello', {
-          name: nextName || '玩家',
-          reconnect: Boolean(options?.reconnect),
-        });
+        client.send(
+          'hello',
+          {
+            name: nextName || '玩家',
+            reconnect: Boolean(options?.reconnect),
+          },
+          undefined,
+          { qos: 1 },
+        );
         try {
           sessionStorage.setItem(
             'ssap.online',
