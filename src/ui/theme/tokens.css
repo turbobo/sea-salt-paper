@@ -1778,8 +1778,8 @@
 }
 
 .gt-mycards {
-  min-height: 34px;
-  padding: 3px 9px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -2023,6 +2023,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-height: 44px;
   margin-top: 6px;
   padding: 6px 10px;
   background: var(--surface);
@@ -2187,8 +2188,8 @@
   }
 
   .game-table .gt-tools .theme-switch__trigger {
-    width: var(--control-icon-compact);
-    height: var(--control-icon-compact);
+    width: 44px;
+    height: 44px;
     font-size: 15px;
   }
 
@@ -2376,7 +2377,7 @@
   }
 
   .gt-actions .paper-btn {
-    min-height: var(--control-h-compact);
+    min-height: 44px;
     padding: 0 10px;
     font-size: 12px;
     letter-spacing: 1.5px;
@@ -2405,7 +2406,7 @@
 
   .gt-back {
     flex: 0 0 auto;
-    min-height: 40px;
+    min-height: 44px;
     white-space: nowrap;
   }
 

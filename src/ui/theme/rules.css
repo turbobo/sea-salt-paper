@@ -471,7 +471,10 @@
 }
 
 .lobby__rules {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
   margin-top: 12px;
   font-size: 11px;
   color: var(--text-muted);
