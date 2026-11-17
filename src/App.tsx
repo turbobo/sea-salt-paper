@@ -5,6 +5,7 @@ import { HotseatGame } from './ui/screens/GameTable';
 import { Rules } from './ui/screens/Rules';
 import { LanLobby } from './ui/screens/LanLobby';
 import { OnlineLobby } from './ui/screens/OnlineLobby';
+import { HistoryScreen } from './ui/screens/HistoryScreen';
 
 function readRoute(): string {
   return typeof window === 'undefined' ? '' : window.location.hash;
@@ -37,6 +38,10 @@ export default function App() {
 
   if (route.startsWith('#/rules')) {
     return <Rules />;
+  }
+
+  if (route.startsWith('#/history')) {
+    return <HistoryScreen />;
   }
 
   return <Lobby />;

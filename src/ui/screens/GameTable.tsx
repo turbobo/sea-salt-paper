@@ -16,6 +16,7 @@ import { GameLogSheet } from '../components/GameLogSheet';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { readEmojiMuted, writeEmojiMuted } from '../emoji';
+import { addHistoryEntry, readHistory, writeHistory, type HistoryEntry } from '../history';
 import {
   CrabSheet,
   DeclareSheet,
@@ -198,6 +199,28 @@ export function GameTable({
       setPublicPlayQueue([]);
     }
   }, [phase]);
+  const historyWrittenRef = useRef(false);
+  useEffect(() => {
+    if (phase !== 'game-over' || publicState.winnerSeat === null) {
+      historyWrittenRef.current = false;
+      return;
+    }
+    if (historyWrittenRef.current) {
+      return;
+    }
+    historyWrittenRef.current = true;
+    const winner = publicState.players[publicState.winnerSeat];
+    const entry: HistoryEntry = {
+      id: `${Date.now()}-${publicState.winnerSeat}`,
+      time: Date.now(),
+      players: publicState.players.map((player) => ({
+        name: player.name,
+        score: player.score,
+      })),
+      winnerName: winner?.name ?? '?',
+    };
+    writeHistory(addHistoryEntry(readHistory(), entry));
+  }, [phase, publicState.winnerSeat, publicState.players]);
   const [autoPlayNotice, setAutoPlayNotice] = useState<AutoPlayNotice | null>(null);
   const seenAutoPlayRef = useRef<number | null>(null);
   const autoPlayInitRef = useRef(false);

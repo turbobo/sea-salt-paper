@@ -141,6 +141,9 @@ export function Lobby() {
             <a className="lobby__rules" href="#/rules">
               {UI.viewRules} →
             </a>
+            <a className="lobby__rules" href="#/history">
+              战绩回顾 →
+            </a>
           </div>
         </section>
 
