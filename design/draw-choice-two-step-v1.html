@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>抽牌二选一 · 两步交互方案</title>
+<style>
+  :root {
+    --paper: #f2e9d6;
+    --sheet: #fbf6e9;
+    --ink: #26333a;
+    --muted: #6f6553;
+    --line: rgba(38, 51, 58, 0.2);
+    --accent: #2f5f6e;
+    --gold: #a3832f;
+    --danger: #b3542f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 26px 24px;
+    width: 880px;
+    background:
+      radial-gradient(circle at 16% 6%, rgba(255,255,255,.6), transparent 40%),
+      linear-gradient(90deg, rgba(140,110,60,.05) 1px, transparent 1px) 0 0 / 26px 26px,
+      var(--paper);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  header { text-align: center; margin-bottom: 10px; }
+  h1 { margin: 0; font-family: "Songti SC", "STSong", serif; font-size: 26px; letter-spacing: 4px; color: #1f2c33; }
+  .sub { margin-top: 6px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .flow {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin: 14px auto 18px; padding: 10px 14px; width: fit-content;
+    border: 1px dashed rgba(47,95,110,.45); border-radius: 8px;
+    background: rgba(47,95,110,.06); font-size: 11px; color: #33434b;
+  }
+  .flow b { font-family: "Songti SC", "STSong", serif; color: var(--accent); }
+  .flow .arrow { color: var(--gold); letter-spacing: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card {
+    background: rgba(251,246,233,.88); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 10px 12px; box-shadow: 0 8px 24px rgba(84,63,30,.1);
+  }
+  .card-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
+  .card-head b { font-family: "Songti SC", "STSong", serif; font-size: 14px; letter-spacing: 2px; }
+  .badge { margin-left: auto; font-size: 9px; letter-spacing: 1px; padding: 3px 8px; border-radius: 10px; border: 1px solid currentColor; }
+  .badge.is-issue { color: var(--danger); }
+  .badge.is-reco { color: var(--accent); background: rgba(47,95,110,.08); }
+  .badge.is-branch { color: var(--gold); }
+  .frame { position: relative; width: 393px; height: 852px; margin: 0 auto; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #d8cdb5; }
+  .frame img { display: block; width: 393px; height: 852px; }
+  .anno { position: absolute; border: 1.5px dashed currentColor; border-radius: 6px; pointer-events: none; }
+  .anno::after { content: attr(data-label); position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 9px; letter-spacing: 1px; padding: 2px 7px; border-radius: 9px; background: var(--sheet); border: 1px solid currentColor; }
+  .anno.is-issue { color: var(--danger); }
+  .anno.tag-top::after { top: -11px; }
+  .anno.tag-bottom::after { bottom: -11px; }
+  .anno-piles { top: 197px; left: 66px; width: 266px; height: 122px; }
+  .anno-dock { top: 382px; left: 80px; width: 234px; height: 154px; }
+  .tagline { position: absolute; font-size: 9px; letter-spacing: 1px; padding: 2px 7px; border-radius: 9px; background: var(--sheet); border: 1px solid var(--danger); color: var(--danger); }
+  .tag-a { top: 248px; right: 12px; }
+  .tag-b { top: 548px; left: 12px; }
+  .caption { margin: 10px 4px 0; font-size: 10.5px; line-height: 1.7; color: #4c4638; }
+  .caption b { color: #1f2c33; }
+  footer { margin-top: 16px; padding: 12px 16px; border: 1px dashed rgba(47,95,110,.45); border-radius: 6px; background: rgba(47,95,110,.06); font-size: 11px; line-height: 1.85; color: #33434b; }
+  footer b { font-family: "Songti SC", "STSong", serif; letter-spacing: 1px; color: var(--accent); }
+  footer ul { margin: 6px 0 0; padding-left: 18px; }
+  .note { margin-top: 8px; font-size: 9.5px; color: var(--muted); line-height: 1.7; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>抽牌二选一 · 两步交互</h1>
+    <div class="sub">真实对局截图 + DOM 交互模拟 · 393 × 852 · 2026-11-17</div>
+  </header>
+
+  <div class="flow">
+    <span><b>第 1 步</b> 选一张入手</span>
+    <span class="arrow">→</span>
+    <span><b>第 2 步</b> 另一张自动成为「待弃牌」</span>
+    <span class="arrow">→</span>
+    <span>点亮弃牌堆 · <b>点哪个放哪堆</b></span>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head"><b>现状 · 两个决定同屏</b><span class="badge is-issue">容易误解</span></div>
+      <div class="frame">
+        <img src="../assets/verify/draw-choice-current-20261117.png" alt="现状：保留选择与弃牌堆同时出现" />
+        <span class="tagline tag-a">① 两堆先亮「弃这里」</span>
+        <span class="tagline tag-b">② 点堆实际弃掉另一张</span>
+      </div>
+      <p class="caption">候选牌还在选，两个弃牌堆已经同时可点；而且<b>默认已选中一张</b>。点堆时实际弃掉的是“另一张”，与“把选中的牌丢进去”的直觉相反。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><b>第 1 步 · 只选入手牌</b><span class="badge is-reco">分离决定</span></div>
+      <div class="frame">
+        <img src="../assets/verify/draw-choice-step1-20261117.png" alt="第 1 步：选择一张作为手牌，弃牌堆先锁定" />
+      </div>
+      <p class="caption">两张候选都写<b>「选这张入手」</b>，没有预设答案；两个弃牌堆变灰并标「先选牌」，这一步不可能误触弃牌。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><b>第 2 步 · 只剩待弃牌</b><span class="badge is-reco">目标明确</span></div>
+      <div class="frame">
+        <img src="../assets/verify/draw-choice-step2-20261117.png" alt="第 2 步：只剩待弃牌，两个弃牌堆点亮" />
+      </div>
+      <p class="caption">未选的一张自动变成<b>「待弃牌」</b>独占一屏；两个弃牌堆点亮并写「放这里」。顶部「已入手」胶囊回显选择，<b>返回重选</b>可撤销。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><b>第 2 步 · 空堆分支</b><span class="badge is-branch">规则分支</span></div>
+      <div class="frame">
+        <img src="../assets/verify/draw-choice-step2-empty-20261117.png" alt="第 2 步分支：一个弃牌堆为空时只能弃到空堆" />
+      </div>
+      <p class="caption">只有一个空堆时，只点亮空堆并写<b>「空堆 · 只能放这里」</b>；另一堆灰掉标「不可选」，并说明“空堆必须先填”。</p>
+    </section>
+  </div>
+
+  <footer>
+    <b>建议采用两步方案。</b>点击次数不变（选牌 + 点堆），只是把“哪张入手”和“另一张去哪”拆开；实现上只增加本地步骤状态，最终仍是一次 <b>choose-keep</b> 提交，引擎与联机协议不动。
+    <ul>
+      <li>拍板 1：第 2 步是否保留「已入手」胶囊 —— <b>推荐保留</b>，回显选择、减少不确定感。</li>
+      <li>拍板 2：是否提供「返回重选」 —— <b>推荐提供</b>，避免选错后只能硬着头皮弃牌。</li>
+      <li>拍板 3：空堆时是否自动跳过第 2 步直接弃牌 —— <b>不推荐</b>，保留一次确认更符合“我把它放到哪”的心智。</li>
+    </ul>
+    <div class="note">示意图由真实对局页面加 DOM/CSS 变体模拟，未改代码；第 1/2 步未接入真实状态。长按预览、抽牌标签、牌面信息均保留。</div>
+  </footer>
+</body>
+</html>
