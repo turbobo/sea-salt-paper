@@ -4,6 +4,7 @@ import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
 import { CompassMark } from '../components/CompassMark';
 import { HandoffOverlay } from '../components/HandoffOverlay';
+import { TurnStamp } from '../components/TurnStamp';
 import { MyCardsSheet } from '../components/MyCardsSheet';
 import { TurnNotice } from '../components/TurnNotice';
 import { SeatCard } from '../components/SeatCard';
@@ -32,7 +33,7 @@ import { formatPrivateEffect } from '../effect-copy';
 import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
-import { getLastChanceRemaining, needsEndTurnConfirmation } from '../turn-actions';
+import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
 import { getForcedDiscardPile } from '../draw-choice-hints';
 import type { Action, AutoPlayNotice, DuoKind, PublicPlayEvent } from '../../core/types';
 import type { CardRef } from '../../core/cards';
@@ -515,9 +516,12 @@ export function GameTable({
               ? '结算'
               : '终局';
 
+  const nextSeat = (publicState.currentSeat + 1) % playerCount;
+  const iAmNext = isNextSeat(playerCount, publicState.currentSeat, viewSeat) && !isMyTurn;
+
   const hint = (() => {
     if (!isMyTurn) {
-      return '点击手牌可查看详情';
+      return getWaitingHint(publicState.players, publicState.currentSeat, viewSeat, phase);
     }
     if (phase === 'turn-draw') {
       if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
@@ -676,7 +680,12 @@ export function GameTable({
           {lastChanceActive && (
             <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
           )}
-          {isMyTurn && <span className="gt-turn-ribbon__phase">{phaseLabel}</span>}
+          <span className="gt-turn-ribbon__phase">{phaseLabel}</span>
+          {!isMyTurn && (
+            <span className="gt-turn-ribbon__next">
+              {iAmNext ? '下一个：你' : `下一个：${publicState.players[nextSeat]?.name ?? ''}`}
+            </span>
+          )}
         </div>
       )}
 
@@ -733,6 +742,7 @@ export function GameTable({
                 key={player.seat}
                 player={player}
                 isTurn={player.seat === publicState.currentSeat}
+                isNext={nextSeat === player.seat && !isMyTurn}
                 onOpenTable={
                   player.table.length > 0
                     ? () => setOpponentTableSeat(player.seat)
@@ -893,7 +903,9 @@ export function GameTable({
                 <span>{duo ? `可打对子 · ${DUO_LABELS[duo]}` : '这两张不能配对'}</span>
               </div>
             )}
-            <div className="gt-bottomline">
+            <div
+              className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}`}
+            >
               <div className="gt-hint" role="status">
                 <span
                   className={`gt-hint__tag${privateNotice?.seat === viewSeat ? ' is-private' : isMyTurn ? '' : ' is-waiting'}`}
@@ -977,6 +989,14 @@ export function GameTable({
       </div>
 
       <CompassMark />
+
+      <TurnStamp
+        players={publicState.players}
+        round={publicState.round}
+        currentSeat={publicState.currentSeat}
+        phase={phase}
+        viewSeat={viewSeat}
+      />
 
       {requiresHandoff && handoffSeat !== null && (
         <HandoffOverlay

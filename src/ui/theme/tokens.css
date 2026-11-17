@@ -4636,3 +4636,85 @@
     padding-bottom: 170px;
   }
 }
+
+/* ---------- 回合盖印与强化（方案 A） ---------- */
+
+.gt-turnstamp {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gt-turnstamp__seal {
+  border: 4px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  padding: 12px 26px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper-sheet) 88%, transparent);
+  box-shadow: 0 10px 30px rgba(84, 63, 30, 0.25);
+  transform: rotate(-5deg);
+  white-space: nowrap;
+  animation: gt-stamp-in 220ms ease-out;
+}
+
+.gt-turnstamp__seal small {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--text-muted, #6f6553);
+}
+
+@keyframes gt-stamp-in {
+  from {
+    opacity: 0;
+    transform: rotate(-5deg) scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-5deg) scale(1);
+  }
+}
+
+.gt-turn-ribbon__next {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-muted, #6f6553);
+  border: 1px dashed currentColor;
+  border-radius: 3px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.gt-stamp--next {
+  background: transparent;
+  color: var(--text-muted, #6f6553);
+  border: 1px dashed currentColor;
+}
+
+.gt-seat--next {
+  border-style: dashed;
+}
+
+.gt-bottomline--mine {
+  border-color: var(--gold);
+  background: var(--gold-soft, #f3e3bd);
+}
+
+.gt-bottomline--wait .gt-hint__tag {
+  background: color-mix(in srgb, var(--ink, #26333a) 72%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-turnstamp__seal {
+    animation: none;
+  }
+}

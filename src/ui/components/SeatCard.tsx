@@ -4,10 +4,12 @@ import type { PublicPlayer } from '../../core/types';
 export function SeatCard({
   player,
   isTurn,
+  isNext = false,
   onOpenTable,
 }: {
   player: PublicPlayer;
   isTurn: boolean;
+  isNext?: boolean;
   onOpenTable?: () => void;
 }) {
   const shown = player.revealedHand !== null;
@@ -19,7 +21,7 @@ export function SeatCard({
 
   return (
     <div
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
+      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
       role={onOpenTable ? 'button' : undefined}
       tabIndex={onOpenTable ? 0 : undefined}
       onClick={onOpenTable}
@@ -45,6 +47,7 @@ export function SeatCard({
             {player.name}
           </span>
           {isTurn && <span className="gt-stamp gt-stamp--turn">行动中</span>}
+          {isNext && <span className="gt-stamp gt-stamp--next">下一个</span>}
           {!player.connected && <span className="gt-stamp gt-stamp--offline">离线</span>}
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>
