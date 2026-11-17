@@ -1,4 +1,4 @@
-const CACHE = 'ssap-v1';
+const CACHE = 'ssap-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

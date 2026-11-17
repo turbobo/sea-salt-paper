@@ -2001,7 +2001,7 @@
 
 .gt-center--dock {
   justify-content: flex-start;
-  padding: 4px 0 192px;
+  padding: 4px 0 8px;
 }
 
 .gt-center--dock .gt-pile .card {
@@ -2013,12 +2013,10 @@
   height: 90px;
 }
 
+/* 流内布局：候选浮层排在弃牌堆下方，结构上不可能重叠 */
 .gt-dock {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  width: min(340px, calc(100% - 16px));
+  position: static;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3078,7 +3076,7 @@
   }
 
   .gt-center--dock {
-    padding: 4px 0 76px;
+    padding: 4px 0 8px;
   }
 
   .gt-center--dock .gt-pile .card {
@@ -3100,8 +3098,7 @@
   }
 
   .gt-dock {
-    width: min(240px, calc(100% - 16px));
-    bottom: 2px;
+    width: 100%;
     gap: 2px;
   }
 
@@ -4820,7 +4817,7 @@
   }
 
   .gt-center--dock {
-    padding-bottom: 170px;
+    padding-bottom: 8px;
   }
 }
 
@@ -5375,7 +5372,7 @@
 
 @media (orientation: portrait) and (max-height: 720px) {
   .gt-center--dock {
-    padding: 4px 0 170px;
+    padding: 4px 0 8px;
   }
 
   .gt-center--dock .gt-pile .card {
