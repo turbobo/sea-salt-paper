@@ -9,12 +9,21 @@ const DUO_LABELS: Record<PublicPlayEvent['duo'], string> = {
   'shark-swimmer': '鲨鱼 + 游泳者',
 };
 
+const DUO_ICONS: Record<PublicPlayEvent['duo'], string> = {
+  crab: '🦀',
+  boat: '⛵',
+  fish: '🐟',
+  'shark-swimmer': '🦈',
+};
+
 export function PublicPlayNotice({
   event,
   players,
+  viewSeat,
 }: {
   event: PublicPlayEvent;
   players: readonly PublicPlayer[];
+  viewSeat: number;
 }) {
   const actor = players.find((player) => player.seat === event.seat);
   const target =
@@ -31,12 +40,12 @@ export function PublicPlayNotice({
           : event.effect === 'boat-no-extra'
             ? 'LAST CHANCE · 不触发额外回合'
             : event.effect === 'fish'
-            ? '从牌库顶抽 1 张'
-            : event.effect === 'fish-empty'
-              ? '牌库已空 · 未抽牌'
-              : event.effect === 'steal'
-                ? `从${target?.name ?? '对手'}手中偷 1 张`
-                : '没有可偷的对手';
+              ? '从牌库顶抽 1 张（牌面不公开）'
+              : event.effect === 'fish-empty'
+                ? '牌库已空 · 未抽牌'
+                : event.effect === 'steal'
+                  ? `从${target?.name ?? '对手'}手中偷 1 张（牌面不公开）`
+                  : '没有可偷的对手';
   const cardColors = event.cards.map((card) => COLOR_NAMES[card.color]);
   const colorText =
     cardColors[0] === cardColors[1]
@@ -45,16 +54,20 @@ export function PublicPlayNotice({
   const cardLabel = event.cards
     .map((card) => `${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）`)
     .join('、');
+  const isActor = event.seat === viewSeat;
 
   return (
     <div
-      className="public-play"
+      className={`public-play public-play--effect is-${event.duo}`}
       role="status"
       aria-live="polite"
       aria-atomic="true"
       aria-label={`${actor?.name ?? '玩家'}打出${cardLabel}，${effect}`}
     >
-      <span className="public-play__stamp">公开</span>
+      <span className="public-play__icon" aria-hidden="true">
+        {DUO_ICONS[event.duo]}
+      </span>
+      <span className="public-play__stamp">效果</span>
       <div className="public-play__cards">
         {event.cards.map((card) => (
           <CardView
@@ -71,7 +84,7 @@ export function PublicPlayNotice({
       </div>
       <div className="public-play__copy">
         <b>
-          {actor?.name ?? '玩家'} 打出 {DUO_LABELS[event.duo]}
+          {isActor ? '你' : (actor?.name ?? '玩家')} 打出 {DUO_LABELS[event.duo]}
         </b>
         <span>
           {colorText} · {effect}

@@ -331,7 +331,7 @@ function applyAction(
       pile.pop();
       current.hand.push(card);
       draft.phase = 'turn-action';
-      pushLog(draft, { kind: 'take-discard', seat: current.seat, card });
+      pushLog(draft, { kind: 'take-discard', seat: current.seat, card, pile: action.pile });
       checkFourMermaids(draft, current.seat);
       return {};
     }

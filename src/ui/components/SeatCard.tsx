@@ -6,12 +6,14 @@ export function SeatCard({
   player,
   isTurn,
   isNext = false,
+  alert = false,
   emoji,
   onOpenTable,
 }: {
   player: PublicPlayer;
   isTurn: boolean;
   isNext?: boolean;
+  alert?: boolean;
   emoji?: string;
   onOpenTable?: () => void;
 }) {
@@ -24,7 +26,7 @@ export function SeatCard({
 
   return (
     <div
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
+      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
       role={onOpenTable ? 'button' : undefined}
       tabIndex={onOpenTable ? 0 : undefined}
       onClick={onOpenTable}
@@ -62,6 +64,7 @@ export function SeatCard({
           </span>
           {isTurn && <span className="gt-stamp gt-stamp--turn">行动中</span>}
           {isNext && <span className="gt-stamp gt-stamp--next">下一个</span>}
+          {alert && <span className="gt-stamp gt-stamp--stolen">被偷</span>}
           {!player.connected && <span className="gt-stamp gt-stamp--offline">离线</span>}
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>

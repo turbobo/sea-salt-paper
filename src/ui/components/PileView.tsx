@@ -14,6 +14,7 @@ export function PileView({
   clickable = false,
   disabled = false,
   highlight = false,
+  scan = false,
   onClick,
   onPreview,
 }: {
@@ -24,6 +25,7 @@ export function PileView({
   clickable?: boolean;
   disabled?: boolean;
   highlight?: boolean;
+  scan?: boolean;
   onClick?: () => void;
   onPreview?: () => void;
 }) {
@@ -55,7 +57,7 @@ export function PileView({
   return (
     <button
       type="button"
-      className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
+      className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}${scan ? ' gt-pile--scan' : ''}`}
       disabled={disabled || !clickable}
       onClick={() => {
         if (suppressClick.current) {

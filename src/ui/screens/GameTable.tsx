@@ -18,6 +18,7 @@ import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
 import { readEmojiMuted, writeEmojiMuted } from '../emoji';
 import { addHistoryEntry, readHistory, writeHistory, type HistoryEntry } from '../history';
+import { formatActionNotice, type ActionNoticeCopy } from '../action-copy';
 import {
   CrabSheet,
   DeclareSheet,
@@ -273,6 +274,41 @@ export function GameTable({
     const timer = window.setTimeout(() => setPublicPickNotice(null), 3200);
     return () => window.clearTimeout(timer);
   }, [publicPickId]);
+  const [actionNotice, setActionNotice] = useState<ActionNoticeCopy | null>(null);
+  const [recentPile, setRecentPile] = useState<0 | 1 | null>(null);
+  const seenLogIdRef = useRef<number | null>(null);
+  const actionInitRef = useRef(false);
+  const lastLog = publicState.eventLog[publicState.eventLog.length - 1] ?? null;
+  const lastLogId = lastLog?.id ?? null;
+  useEffect(() => {
+    if (!actionInitRef.current) {
+      actionInitRef.current = true;
+      seenLogIdRef.current = lastLogId;
+      return;
+    }
+    if (!lastLog || lastLog.id === seenLogIdRef.current) {
+      if (!lastLog) {
+        setActionNotice(null);
+      }
+      return;
+    }
+    seenLogIdRef.current = lastLog.id;
+    // 只给其他玩家提示拿牌/弃牌动作（操作者自己刚点过，不重复打扰）
+    if (lastLog.seat === viewSeat) {
+      return;
+    }
+    const copy = formatActionNotice(lastLog, publicState.players);
+    if (!copy) {
+      return;
+    }
+    setActionNotice(copy);
+    if (copy.pile !== undefined) {
+      setRecentPile(copy.pile);
+      window.setTimeout(() => setRecentPile(null), 900);
+    }
+    const timer = window.setTimeout(() => setActionNotice(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [lastLogId]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
@@ -769,22 +805,87 @@ export function GameTable({
         </div>
       )}
 
-      {activePublicPlay && (
-        <PublicPlayNotice event={activePublicPlay} players={publicState.players} />
+      {(activePublicPlay || autoPlayNotice || actionNotice || publicPickNotice || (stolenNotice && lastEffect?.type === 'steal')) && (
+        <div className="public-play-stack">
+        {activePublicPlay && (
+          <PublicPlayNotice
+            event={activePublicPlay}
+            players={publicState.players}
+            viewSeat={viewSeat}
+          />
+        )}
+
+        {autoPlayNotice && publicState.players[autoPlayNotice.seat] && (
+          <div
+            className="public-play public-play--auto"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            aria-label={`${publicState.players[autoPlayNotice.seat]?.name ?? '玩家'} 离线超时，已自动代打`}
+          >
+            <span className="public-play__stamp">自动</span>
+            <div className="public-play__copy">
+              <b>{publicState.players[autoPlayNotice.seat]?.name} 离线超时</b>
+              <span>已自动代打最简操作</span>
+            </div>
+        </div>
       )}
 
-      {autoPlayNotice && publicState.players[autoPlayNotice.seat] && (
+      {actionNotice && (
         <div
-          className="public-play public-play--auto"
+          className="public-play public-play--action"
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          aria-label={`${publicState.players[autoPlayNotice.seat]?.name ?? '玩家'} 离线超时，已自动代打`}
+          aria-label={`${actionNotice.title}，${actionNotice.sub}`}
         >
-          <span className="public-play__stamp">自动</span>
+          <span className="public-play__stamp">{actionNotice.tag}</span>
+          {actionNotice.card && (
+            <div className="public-play__cards">
+              <CardView
+                type={actionNotice.card.type}
+                color={actionNotice.card.color}
+                size="mini"
+                compact
+                rule="tag"
+                num=""
+                className="public-play__card"
+              />
+            </div>
+          )}
           <div className="public-play__copy">
-            <b>{publicState.players[autoPlayNotice.seat]?.name} 离线超时</b>
-            <span>已自动代打最简操作</span>
+            <b>{actionNotice.title}</b>
+            <span>{actionNotice.sub}</span>
+          </div>
+        </div>
+      )}
+
+      {stolenNotice && lastEffect?.type === 'steal' && (
+        <div
+          className="public-play public-play--victim"
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          aria-label={`${publicState.players[lastEffect.seat]?.name ?? '对手'} 偷走了你的 ${CARD_NAMES[lastEffect.card.type]}（${COLOR_NAMES[lastEffect.card.color]}）`}
+        >
+          <span className="public-play__stamp">被偷</span>
+          <div className="public-play__cards">
+            <CardView
+              type={lastEffect.card.type}
+              color={lastEffect.card.color}
+              size="mini"
+              compact
+              rule="tag"
+              num=""
+              className="public-play__card"
+            />
+          </div>
+          <div className="public-play__copy">
+            <b>
+              {publicState.players[lastEffect.seat]?.name ?? '对手'} 偷走了你的「
+              {CARD_NAMES[lastEffect.card.type]}（{COLOR_NAMES[lastEffect.card.color]}）」
+            </b>
+            <span>手牌 -1 · 牌面只有你知道</span>
           </div>
         </div>
       )}
@@ -818,6 +919,8 @@ export function GameTable({
           </div>
         </div>
       )}
+        </div>
+      )}
 
       {turnNotice &&
         (turnNotice === 'extra' || myLastChance) &&
@@ -847,6 +950,10 @@ export function GameTable({
                 player={player}
                 isTurn={player.seat === publicState.currentSeat}
                 isNext={nextSeat === player.seat && !isMyTurn}
+                alert={
+                  activePublicPlay?.targetSeat !== undefined &&
+                  activePublicPlay.targetSeat === player.seat
+                }
                 emoji={activeEmoji?.seat === player.seat ? activeEmoji.emoji : undefined}
                 onOpenTable={
                   player.table.length > 0
@@ -903,6 +1010,7 @@ export function GameTable({
                 card={publicState.discards[0]}
                 count={publicState.discardCounts[0]}
                 label="弃牌堆 · 壹"
+                scan={phase === 'pending-crab' || recentPile === 0}
                 {...pileProps(0)}
                 onPreview={() => {
                   const top = publicState.discards[0];
@@ -922,6 +1030,7 @@ export function GameTable({
                 card={publicState.discards[1]}
                 count={publicState.discardCounts[1]}
                 label="弃牌堆 · 贰"
+                scan={phase === 'pending-crab' || recentPile === 1}
                 {...pileProps(1)}
                 onPreview={() => {
                   const top = publicState.discards[1];
@@ -1027,7 +1136,18 @@ export function GameTable({
                     {stolenNotice ? '被偷' : '私密'}
                   </span>
                 )}
-                <span>
+                <span className="gt-hint__text">
+                  {privateNotice?.seat === viewSeat && lastEffect?.card && (
+                    <CardView
+                      type={lastEffect.card.type}
+                      color={lastEffect.card.color}
+                      size="mini"
+                      compact
+                      rule="tag"
+                      num=""
+                      className="gt-hint__mini"
+                    />
+                  )}
                   {privateNotice?.seat === viewSeat ? privateNotice.text : hint}
                   {privateNotice?.seat !== viewSeat && myCards.length > 4
                     ? ' · 手牌可左右滑动查看'
