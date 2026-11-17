@@ -461,8 +461,8 @@ const REASON_LABEL: Record<RoundResult['reason'], string> = {
 
 export function RoundResultSheet({
   result,
-  declarerSeat,
   target,
+  declarerSeat,
   playerCount,
   nextStarterName,
   viewSeat,
@@ -470,15 +470,14 @@ export function RoundResultSheet({
   onNext,
 }: {
   result: RoundResult;
-  declarerSeat: number | null;
   target: number;
+  declarerSeat: number | null;
   playerCount: number;
   nextStarterName: string;
   viewSeat: number;
   players: readonly PublicPlayer[];
   onNext: () => void;
 }) {
-  const [step, setStep] = useState(0);
   const declarer = result.entries.find((entry) => entry.seat === declarerSeat);
   const localEntry = result.entries.find((entry) => entry.seat === viewSeat);
   const localScore = localEntry?.scoreAfter ?? 0;
@@ -489,19 +488,11 @@ export function RoundResultSheet({
     .reduce((best, entry) => Math.max(best, entry.cardPoints), 0);
   const lastChanceWon = declarer ? declarer.cardPoints >= maxOther : true;
 
-  const revealIndex = step - 1;
-  const revealing = revealIndex >= 0 && revealIndex < result.entries.length;
-  const currentEntry = revealing ? (result.entries[revealIndex] ?? null) : null;
-  const currentPlayer = currentEntry
-    ? players.find((player) => player.seat === currentEntry.seat) ?? null
-    : null;
-  const handCards = currentPlayer ? sortHand(currentPlayer.revealedHand ?? []) : [];
-  const tableCards = currentPlayer ? [...currentPlayer.table] : [];
-  const isLastReveal = revealIndex === result.entries.length - 1;
-
   const reasonLine = (() => {
     if (result.reason === 'stop') {
-      return declarer ? `「${declarer.name}」喊停，本轮结束，所有人亮牌结算。` : '有人喊停，本轮结束，所有人亮牌结算。';
+      return declarer
+        ? `「${declarer.name}」喊停，本轮结束，所有人亮牌结算。`
+        : '有人喊停，本轮结束，所有人亮牌结算。';
     }
     if (result.reason === 'last-chance') {
       return `LAST CHANCE 结算：${declarer ? `宣言者「${declarer.name}」` : '宣言者'}${
@@ -513,163 +504,118 @@ export function RoundResultSheet({
 
   return (
     <Sheet wide>
-      {step === 0 ? (
-        <div className="settle">
-          <div className={`settle__stamp is-${result.reason}`}>
-            {REASON_LABEL[result.reason]}
-          </div>
-          <p className="sheet-hint">{reasonLine}</p>
-          {result.reason === 'stop' && (
-            <p className="sheet-hint sheet-hint--muted">STOP 只计卡牌分，颜色奖励本轮不发。</p>
-          )}
-          {result.reason === 'deck-empty' && (
-            <p className="sheet-hint sheet-hint--muted">牌库耗尽，本轮所有人不计分，总分不变。</p>
-          )}
-          <div className="settle__progress">
-            {result.entries.map((entry, index) => (
-              <span key={entry.seat} className="settle__dot" aria-hidden="true">
-                {index + 1}
-              </span>
-            ))}
-          </div>
-          <button type="button" className="paper-btn" onClick={() => setStep(1)}>
-            开始结算 · 依次亮牌
-          </button>
+      <div className="settle">
+        <div className={`settle__stamp is-${result.reason}`}>{REASON_LABEL[result.reason]}</div>
+        <p className="sheet-hint">{reasonLine}</p>
+        {result.reason === 'stop' && (
+          <p className="sheet-hint sheet-hint--muted">STOP 只计卡牌分，颜色奖励本轮不发。</p>
+        )}
+        {result.reason === 'deck-empty' && (
+          <p className="sheet-hint sheet-hint--muted">牌库耗尽，本轮所有人不计分，总分不变。</p>
+        )}
+        <div className="settle__blocks">
+          {result.entries.map((entry) => {
+            const player = players.find((item) => item.seat === entry.seat) ?? null;
+            const handCards = player ? sortHand(player.revealedHand ?? []) : [];
+            const tableCards = player ? [...player.table] : [];
+            return (
+              <section key={entry.seat} className="settle__block">
+                <div className="settle__block-head">
+                  <h4>
+                    {entry.name}
+                    {entry.seat === viewSeat ? ' · 你' : ''}
+                    {entry.seat === declarerSeat ? ' · 宣言者' : ''}
+                  </h4>
+                  <span className="settle__block-score">
+                    本轮 <b>{entry.total}</b> 分 · 总分 <b>{entry.scoreAfter}</b>
+                  </span>
+                </div>
+                <div className="settle__zone">
+                  <div className="settle__zone-label">
+                    手牌 · {handCards.length} 张
+                    {handCards.length === 0 && player?.handCount ? '（未亮牌）' : ''}
+                  </div>
+                  <div className="settle__cards">
+                    {handCards.length > 0 ? (
+                      handCards.map((card) => (
+                        <CardView
+                          key={card.cardId}
+                          type={card.type}
+                          color={card.color}
+                          size="mini"
+                          compact
+                          num=""
+                        />
+                      ))
+                    ) : (
+                      <span className="settle__empty">无</span>
+                    )}
+                  </div>
+                </div>
+                <div className="settle__zone">
+                  <div className="settle__zone-label">桌面 · {tableCards.length} 张</div>
+                  <div className="settle__cards">
+                    {tableCards.length > 0 ? (
+                      tableCards.map((card) => (
+                        <CardView
+                          key={card.cardId}
+                          type={card.type}
+                          color={card.color}
+                          size="mini"
+                          compact
+                          num=""
+                        />
+                      ))
+                    ) : (
+                      <span className="settle__empty">无</span>
+                    )}
+                  </div>
+                </div>
+                <div className="settle__breakdown">
+                  <span>
+                    卡牌 <b>{entry.cardPoints}</b>
+                  </span>
+                  <span>
+                    收集 <b>+{entry.breakdown.collection}</b>
+                  </span>
+                  <span>
+                    对子 <b>+{entry.breakdown.pairs}</b>
+                  </span>
+                  <span>
+                    倍率 <b>+{entry.breakdown.multipliers}</b>
+                  </span>
+                  <span>
+                    美人鱼 <b>+{entry.breakdown.mermaids}</b>
+                  </span>
+                  <span>
+                    颜色{' '}
+                    <b>{colorAwarded ? `+${entry.breakdown.colorBonus}` : '本轮不发'}</b>
+                  </span>
+                </div>
+              </section>
+            );
+          })}
         </div>
-      ) : revealing && currentEntry && currentPlayer ? (
-        <div className="settle" key={currentEntry.seat}>
-          <div className="settle__progress">
-            {result.entries.map((entry, index) => (
-              <span
-                key={entry.seat}
-                className={`settle__dot${index <= revealIndex ? ' is-done' : ''}`}
-                aria-hidden="true"
-              >
-                {index + 1}
-              </span>
-            ))}
+        <div className="sheet-round-goal">
+          <div className="sheet-round-goal__head">
+            <b>目标 {target} 分</b>
+            <span>{playerCount} 人局 · 本轮结束后达标即终局</span>
           </div>
-          <div className="settle__player">
-            <h3>{currentEntry.name}</h3>
-            <span className="settle__player-sub">
-              {currentEntry.seat === viewSeat ? '你' : '亮牌'} · 卡牌分{' '}
-              <b>{currentEntry.cardPoints}</b>
-              {colorAwarded ? ` + 颜色奖励 ${currentEntry.colorBonus}` : ''} = 本轮{' '}
-              <b>{currentEntry.total}</b> 分
-            </span>
+          <div className="sheet-round-goal__line">
+            你：总分 <b>{localScore}/{target}</b>
+            {localScore >= target ? ' · 已达标' : ` · 还差 ${remaining} 分`}
           </div>
-          <div className="settle__zone">
-            <div className="settle__zone-label">桌面 · {tableCards.length} 张</div>
-            <div className="settle__cards">
-              {tableCards.length > 0 ? (
-                tableCards.map((card) => (
-                  <CardView key={card.cardId} type={card.type} color={card.color} size="mini" compact num="" />
-                ))
-              ) : (
-                <span className="settle__empty">无</span>
-              )}
-            </div>
+          <div className="sheet-round-goal__line is-muted">
+            下一轮先手：{nextStarterName || '—'}（上一轮结束者左手）
           </div>
-          <div className="settle__zone">
-            <div className="settle__zone-label">手牌 · {handCards.length} 张</div>
-            <div className="settle__cards">
-              {handCards.length > 0 ? (
-                handCards.map((card) => (
-                  <CardView key={card.cardId} type={card.type} color={card.color} size="mini" compact num="" />
-                ))
-              ) : (
-                <span className="settle__empty">无</span>
-              )}
-            </div>
+          <div className="sheet-round-goal__note">
+            4 张美人鱼立即获胜；平局比较最后一轮得分。
           </div>
-          <div className="settle__breakdown">
-            <span>
-              收集 <b>+{currentEntry.breakdown.collection}</b>
-            </span>
-            <span>
-              对子 <b>+{currentEntry.breakdown.pairs}</b>
-            </span>
-            <span>
-              倍率 <b>+{currentEntry.breakdown.multipliers}</b>
-            </span>
-            <span>
-              美人鱼 <b>+{currentEntry.breakdown.mermaids}</b>
-            </span>
-            <span>
-              颜色奖励{' '}
-              <b>{colorAwarded ? `+${currentEntry.breakdown.colorBonus}` : '本轮不发'}</b>
-            </span>
-          </div>
-          <button
-            type="button"
-            className="paper-btn"
-            onClick={() => setStep(step + 1)}
-          >
-            {isLastReveal ? '看总分' : `下一位（${result.entries[revealIndex + 1]?.name ?? '—'}）`}
-          </button>
         </div>
-      ) : (
-        <div className="settle">
-          <div className="settle__player">
-            <h3>第 {result.round} 轮结算 · 总分</h3>
-            <span className="settle__player-sub">
-              {result.reason === 'last-chance'
-                ? `LAST CHANCE ${lastChanceWon ? '宣言者赢' : '宣言者输'}`
-                : REASON_LABEL[result.reason]}
-            </span>
-          </div>
-          <table className="sheet-table">
-            <thead>
-              <tr>
-                <th>玩家</th>
-                <th>卡牌分</th>
-                <th>颜色奖励</th>
-                <th>本轮</th>
-                <th>总分</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.entries.map((entry) => (
-                <tr key={entry.seat} className={entry.seat === declarerSeat ? 'is-declarer' : ''}>
-                  <td>
-                    <span className="sheet-player">
-                      <span>
-                        {entry.name}
-                        {entry.seat === declarerSeat ? ' · 宣言者' : ''}
-                      </span>
-                    </span>
-                  </td>
-                  <td>{entry.cardPoints}</td>
-                  <td>{colorAwarded ? entry.colorBonus : '—'}</td>
-                  <td>
-                    <b>{entry.total}</b>
-                  </td>
-                  <td>{entry.scoreAfter}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="sheet-round-goal">
-            <div className="sheet-round-goal__head">
-              <b>目标 {target} 分</b>
-              <span>{playerCount} 人局 · 本轮结束后达标即终局</span>
-            </div>
-            <div className="sheet-round-goal__line">
-              你：总分 <b>{localScore}/{target}</b>
-              {localScore >= target ? ' · 已达标' : ` · 还差 ${remaining} 分`}
-            </div>
-            <div className="sheet-round-goal__line is-muted">
-              下一轮先手：{nextStarterName || '—'}（上一轮结束者左手）
-            </div>
-            <div className="sheet-round-goal__note">
-              4 张美人鱼立即获胜；平局比较最后一轮得分。
-            </div>
-          </div>
-          <button type="button" className="paper-btn" onClick={onNext}>
-            下一轮
-          </button>
-        </div>
-      )}
+        <button type="button" className="paper-btn" onClick={onNext}>
+          确认 · 下一轮
+        </button>
+      </div>
     </Sheet>
   );
 }

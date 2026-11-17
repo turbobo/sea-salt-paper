@@ -5424,3 +5424,59 @@
 .tools-menu__item:hover {
   background: rgba(38, 51, 58, 0.06);
 }
+
+/* ---------- 结算亮牌全览 ---------- */
+
+.settle__blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+
+.settle__block {
+  border: 1px solid rgba(38, 51, 58, 0.14);
+  border-radius: 5px;
+  padding: 10px 12px;
+  background: rgba(251, 246, 233, 0.6);
+}
+
+.settle__block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.settle__block-head h4 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: #1f2c33;
+}
+
+.settle__block-score {
+  font-size: 11px;
+  color: #6f6553;
+}
+
+.settle__block-score b {
+  color: #26333a;
+}
+
+.settle__block .settle__zone {
+  margin-top: 4px;
+}
+
+.settle__block .settle__cards {
+  flex-wrap: wrap;
+}
+
+.settle__block .settle__breakdown {
+  margin-top: 6px;
+  flex-wrap: wrap;
+  font-size: 10px;
+}
