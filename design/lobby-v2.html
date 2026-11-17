@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>首页入口优化 · 默认局域网联机</title>
+  <style>
+    :root {
+      --paper: #f7f1e3;
+      --ink: #26333a;
+      --muted: #6f6553;
+      --line: rgba(60, 52, 36, .24);
+      --seal: #b85c3e;
+      --gold: #a3832f;
+      --sea: #2f5f6e;
+      --desk: #171d20;
+      --serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+      --sans: "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 16% 6%, rgba(190, 216, 210, .10), transparent 36%),
+        radial-gradient(circle at 86% 94%, rgba(184, 92, 62, .10), transparent 34%),
+        var(--desk);
+      color: var(--paper);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+    .board { width: min(1260px, calc(100% - 48px)); margin: 0 auto; padding: 34px 0 40px; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+    .eyebrow { font-size: 10px; letter-spacing: 4px; color: #b7a98c; }
+    h1 { margin: 8px 0 8px; font-family: var(--serif); font-size: 32px; letter-spacing: 4px; font-weight: 700; }
+    .sub { margin: 0; color: #c9bda4; font-size: 12px; line-height: 1.7; }
+    .badge { flex: 0 0 auto; border: 1px solid rgba(201, 165, 78, .45); color: #d8bc78; padding: 6px 12px; border-radius: 2px; font-size: 10px; letter-spacing: 2px; }
+    .grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; align-items: start; }
+    .panel { background: var(--paper); color: var(--ink); border: 1px solid rgba(60,52,36,.35); border-radius: 5px; box-shadow: 0 18px 38px rgba(0,0,0,.3); padding: 18px; position: relative; }
+    .panel-label { display: flex; align-items: center; gap: 8px; font-size: 10px; letter-spacing: 2px; color: var(--muted); margin-bottom: 14px; }
+    .panel-label b { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: var(--seal); color: #fff; font-size: 10px; letter-spacing: 0; }
+    .phone { width: 344px; max-width: 100%; margin: 0 auto; border-radius: 24px; padding: 9px; background: #0e1214; border: 1px solid rgba(247,241,227,.18); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+    .screen { position: relative; border-radius: 16px; overflow: hidden; min-height: 620px; background: repeating-linear-gradient(88deg, rgba(80,66,42,.035) 0 2px, transparent 2px 7px), linear-gradient(180deg, #e8dcc2, #d9c8a9 55%, #cdbb9a); }
+    .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 20%, transparent 0 46%, rgba(77,57,31,.16) 100%); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 4px; color: #5f5544; }
+    .brand b { font-family: var(--serif); font-size: 14px; letter-spacing: 2px; color: var(--ink); }
+    .brand span { display: block; font-size: 7px; letter-spacing: 3px; color: var(--muted); }
+    .theme { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.5); display: grid; place-items: center; font-size: 13px; color: var(--ink); }
+    .copy { padding: 14px 22px 0; }
+    .copy .eyebrow { font-size: 7px; letter-spacing: 3px; color: #8a7f6a; }
+    .copy h2 { margin: 4px 0 4px; font-family: var(--serif); font-size: 24px; letter-spacing: 3px; color: var(--ink); }
+    .copy p { margin: 0; font-size: 9px; line-height: 1.7; color: var(--muted); }
+    .tickets { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+    .ticket { font-size: 8px; color: #5c5140; border: 1px solid rgba(60,52,36,.2); background: rgba(255,255,255,.4); border-radius: 12px 2px 12px 2px; padding: 3px 9px 3px 13px; letter-spacing: 1px; }
+    .form { margin: 0 22px; background: rgba(247,241,227,.92); border: 1px solid rgba(60,52,36,.24); border-radius: 5px; box-shadow: 0 8px 20px rgba(54,40,18,.12); padding: 12px 12px 14px; }
+    .form-title { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+    .form-title b { font-family: var(--serif); font-size: 14px; letter-spacing: 2px; color: var(--ink); }
+    .form-title span { font-size: 7px; letter-spacing: 2px; color: var(--sea); }
+    .label { display: block; font-size: 8px; letter-spacing: 1px; color: var(--muted); margin: 6px 0 3px; }
+    .field { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-bottom: 2px solid rgba(60,52,36,.4); background: #fdf9ef; border-radius: 3px; font-size: 12px; color: var(--ink); }
+    .btn { width: 100%; min-height: 46px; border-radius: 3px; border: 1px solid rgba(20,42,48,.55); background: linear-gradient(180deg, #3a6a74, #2f5a64); color: #f7f1e3; font-size: 12px; letter-spacing: 3px; cursor: pointer; }
+    .btn.ghost { background: rgba(250,245,232,.55); border-color: rgba(60,52,36,.35); color: var(--ink); min-height: 42px; }
+    .divider { display: flex; align-items: center; gap: 8px; margin: 10px 0; color: #8a7f6a; font-size: 8px; letter-spacing: 2px; }
+    .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px dashed rgba(60,52,36,.28); }
+    .join-row { display: grid; grid-template-columns: 1fr 96px; gap: 8px; }
+    .join-row .btn { min-height: 40px; }
+    .form-note { margin-top: 9px; font-size: 8px; line-height: 1.6; color: var(--muted); }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 22px 18px; font-size: 9px; }
+    .links a { color: #7a6f5a; text-decoration: none; letter-spacing: 1px; }
+    .links .gone { color: #a99e8a; text-decoration: line-through; opacity: .7; }
+    .callout { position: absolute; right: -96px; top: 122px; width: 84px; border-top: 1px solid rgba(163,131,47,.55); padding-top: 5px; color: #7b6c52; font-size: 7px; line-height: 1.6; }
+    .callout::before { content: ""; position: absolute; right: 0; top: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+    .callout.b { top: 216px; border-top-color: rgba(47,95,110,.55); }
+    .callout.b::before { background: var(--sea); }
+    .specs { display: grid; gap: 12px; }
+    .spec { background: var(--paper); color: var(--ink); border: 1px solid rgba(60,52,36,.32); border-radius: 4px; padding: 14px; box-shadow: 0 12px 26px rgba(0,0,0,.25); }
+    .spec h2 { margin: 0 0 6px; font-family: var(--serif); font-size: 15px; letter-spacing: 1px; }
+    .spec p { margin: 0; font-size: 10px; line-height: 1.75; color: var(--muted); }
+    .old { margin-top: 8px; border: 1px dashed rgba(184,92,62,.4); border-radius: 4px; padding: 8px; display: flex; align-items: center; gap: 6px; background: #fbf7ec; }
+    .old .mini { flex: 0 0 auto; min-height: 30px; padding: 0 10px; border: 1px solid rgba(20,42,48,.4); border-radius: 3px; background: #3a6a74; color: #fff; display: inline-flex; align-items: center; font-size: 8px; }
+    .old .input { flex: 1; min-height: 30px; border: 1px solid rgba(60,52,36,.25); border-radius: 3px; background: #fdf9ef; display: flex; align-items: center; padding: 0 8px; color: #a99e8a; font-size: 8px; }
+    .old .ghost { flex: 0 0 auto; min-height: 30px; padding: 0 10px; border: 1px solid rgba(60,52,36,.35); border-radius: 3px; background: rgba(250,245,232,.55); display: inline-flex; align-items: center; font-size: 8px; }
+    .old-label { color: var(--seal); font-size: 8px; margin-top: 6px; }
+    .footer { margin-top: 16px; color: #9f927c; font-size: 10px; line-height: 1.7; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .head { flex-direction: column; align-items: flex-start; } h1 { font-size: 26px; } .callout { right: 6px; top: auto; bottom: 8px; } }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="head">
+      <div>
+        <div class="eyebrow">SEA SALT &amp; PAPER · LOBBY ENTRY</div>
+        <h1>首页入口优化 · 默认局域网联机</h1>
+        <p class="sub">把「创建房间 / 房间码 / 加入房间」拆成两个明确区块，避免一行并列造成诱导；首页只保留局域网入口，移除公网联机入口。</p>
+      </div>
+      <div class="badge">局域网优先 · LAN FIRST</div>
+    </header>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-label"><b>1</b> 新首页 · 390×844 示意</div>
+        <div class="phone">
+          <div class="screen">
+            <div class="topbar">
+              <div class="brand"><b>海盐折纸</b><span>SEA SALT &amp; PAPER</span></div>
+              <div class="theme">◐</div>
+            </div>
+            <div class="copy">
+              <div class="eyebrow">A POCKET-SIZED CARD GAME</div>
+              <h2>海盐折纸</h2>
+              <p>抽牌、组套，在最好的时机停手。<br />连上同一个 Wi-Fi，一个房间码开局。</p>
+              <div class="tickets">
+                <span class="ticket">2–4 人</span>
+                <span class="ticket">一局 3–8 分钟</span>
+                <span class="ticket">局域网 · 房间码</span>
+              </div>
+            </div>
+            <div class="form">
+              <div class="form-title"><b>局域网联机</b><span>LAN PLAY</span></div>
+              <label class="label">昵称</label>
+              <input class="field" value="给自己起个名字" readonly />
+              <button class="btn" style="margin-top:10px">创建房间</button>
+              <div class="divider">或</div>
+              <label class="label">房间码</label>
+              <div class="join-row">
+                <input class="field" placeholder="6 位数字" readonly />
+                <button class="btn ghost">加入房间</button>
+              </div>
+              <div class="form-note">创建后把 6 位房间码告诉同 Wi-Fi 的朋友即可加入；手机与电脑需在同一网络。</div>
+            </div>
+            <div class="links">
+              <a href="#">规则说明 →</a>
+              <a href="#">对局预览</a>
+              <a href="#">卡牌展示</a>
+              <span class="gone">公网联机 →</span>
+            </div>
+            <div class="callout">① 创建与加入分区<br />按钮不再并列诱导</div>
+            <div class="callout b">② 默认局域网<br />公网入口移除</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="specs">
+        <div class="spec">
+          <h2>① 主次与分区</h2>
+          <p>昵称 → <b>创建房间（主按钮）</b> →「或」分割线 → 房间码 + <b>加入房间（次级）</b>。加入不再和创建排在同一行，避免“输入码”被误读为创建的一部分。</p>
+        </div>
+        <div class="spec">
+          <h2>② 默认局域网、移除公网入口</h2>
+          <p>首页表单即局域网联机；底部入口只保留「规则说明 / 对局预览 / 卡牌展示」，删除「公网联机 →」。公网深链 `#/online` 代码保留，只是首页不再入口。</p>
+        </div>
+        <div class="spec">
+          <h2>③ 状态与边界</h2>
+          <p>昵称为空 → 创建/加入禁用；房间码不足 6 位 → 加入禁用；局域网服务未启动 → 创建后提示「正在连接局域网服务…」并允许重试。手机和房主需同一 Wi-Fi。</p>
+        </div>
+        <div class="spec">
+          <h2>改动前（问题）</h2>
+          <div class="old">
+            <span class="mini">创建房间</span>
+            <span class="input">6 位数字</span>
+            <span class="ghost">加入房间</span>
+          </div>
+          <div class="old-label">「加入房间」紧贴创建按钮和输入框，视觉上像创建流程的一部分 → 用户易误点/误以为要先输码再创建。</div>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer">设计说明：保持纸感/盐渍木桌视觉语言与 44px 触控；按钮角色沿用深青主操作、纸白次操作。名字与文案均为示意，不涉及真实用户信息。</p>
+  </main>
+</body>
+</html>
