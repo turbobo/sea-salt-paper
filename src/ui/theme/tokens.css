@@ -5706,3 +5706,19 @@
     display: none;
   }
 }
+
+/* ---------- 高屏桌面：内容聚合居中（取消底部吸底与中间区撑满） ---------- */
+
+@media (min-width: 901px) and (min-height: 880px) {
+  .gt-left {
+    justify-content: center;
+  }
+
+  .gt-center {
+    flex: 0 1 auto;
+  }
+
+  .gt-bottom {
+    margin-top: 12px;
+  }
+}
