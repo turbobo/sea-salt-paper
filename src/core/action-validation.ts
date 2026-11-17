@@ -10,6 +10,7 @@ const ACTION_KINDS = new Set([
   'declare',
   'end-turn',
   'next-round',
+  'send-emoji',
 ]);
 
 function isPile(value: unknown): value is 0 | 1 {
@@ -44,6 +45,8 @@ export function isValidAction(value: unknown): value is Action {
       );
     case 'declare':
       return action.mode === 'stop' || action.mode === 'last-chance';
+    case 'send-emoji':
+      return typeof action.emoji === 'string' && action.emoji.length > 0 && action.emoji.length <= 8;
     default:
       return true;
   }

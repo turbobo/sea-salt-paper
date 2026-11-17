@@ -6,11 +6,13 @@ export function SeatCard({
   player,
   isTurn,
   isNext = false,
+  emoji,
   onOpenTable,
 }: {
   player: PublicPlayer;
   isTurn: boolean;
   isNext?: boolean;
+  emoji?: string;
   onOpenTable?: () => void;
 }) {
   const shown = player.revealedHand !== null;
@@ -48,6 +50,11 @@ export function SeatCard({
       >
         {player.name.charAt(0)}
       </div>
+      {emoji && (
+        <span className="gt-seat__emoji" role="img" aria-label={`${player.name} 发送了表情`}>
+          {emoji}
+        </span>
+      )}
       <div className="gt-seat__info">
         <div className="gt-seat__name">
           <span className="gt-seat__name-text" title={player.name}>

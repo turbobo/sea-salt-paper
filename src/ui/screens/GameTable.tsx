@@ -14,6 +14,8 @@ import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
 import { StarterDraw } from '../components/StarterDraw';
+import { EmojiPanel } from '../components/EmojiPanel';
+import { readEmojiMuted, writeEmojiMuted } from '../emoji';
 import {
   CrabSheet,
   DeclareSheet,
@@ -37,7 +39,7 @@ import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
 import { getForcedDiscardPile } from '../draw-choice-hints';
-import type { Action, AutoPlayNotice, DuoKind, PublicPickNotice, PublicPlayEvent } from '../../core/types';
+import type { Action, AutoPlayNotice, DuoKind, EmojiEvent, PublicPickNotice, PublicPlayEvent } from '../../core/types';
 import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -102,6 +104,29 @@ export function GameTable({
   const seenPublicPlayRef = useRef<number | null>(null);
   const publicPlayInitRef = useRef(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [emojiMuted, setEmojiMuted] = useState(readEmojiMuted);
+  const [activeEmoji, setActiveEmoji] = useState<EmojiEvent | null>(null);
+  const seenEmojiRef = useRef<number | null>(null);
+  const emojiInitRef = useRef(false);
+  useEffect(() => {
+    const event = publicState.emojiEvent;
+    if (!emojiInitRef.current) {
+      emojiInitRef.current = true;
+      seenEmojiRef.current = event?.id ?? null;
+      return;
+    }
+    if (!event || event.id === seenEmojiRef.current) {
+      return;
+    }
+    seenEmojiRef.current = event.id;
+    if (emojiMuted) {
+      return;
+    }
+    setActiveEmoji(event);
+    const timer = window.setTimeout(() => setActiveEmoji(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [publicState.emojiEvent, emojiMuted]);
   const [starterDrawVisible, setStarterDrawVisible] = useState(
     () => publicState.round === 1 && publicState.starterReveal !== null,
   );
@@ -689,6 +714,15 @@ export function GameTable({
           </button>
           <button
             type="button"
+            className="theme-switch__trigger"
+            aria-label="表情"
+            title="表情"
+            onClick={() => setEmojiOpen(true)}
+          >
+            😊
+          </button>
+          <button
+            type="button"
             className={`theme-switch__trigger gt-sound${soundEnabled ? '' : ' is-off'}`}
             aria-label={soundEnabled ? '关闭音效' : '开启音效'}
             aria-pressed={soundEnabled}
@@ -820,6 +854,7 @@ export function GameTable({
                 player={player}
                 isTurn={player.seat === publicState.currentSeat}
                 isNext={nextSeat === player.seat && !isMyTurn}
+                emoji={activeEmoji?.seat === player.seat ? activeEmoji.emoji : undefined}
                 onOpenTable={
                   player.table.length > 0
                     ? () => setOpponentTableSeat(player.seat)
@@ -1178,6 +1213,32 @@ export function GameTable({
           players={publicState.players}
           onClose={() => setLogOpen(false)}
         />
+      )}
+
+      {emojiOpen && (
+        <EmojiPanel
+          muted={emojiMuted}
+          onToggleMuted={() => {
+            const next = !emojiMuted;
+            setEmojiMuted(next);
+            writeEmojiMuted(next);
+          }}
+          onSend={(emoji) => {
+            dispatch({ kind: 'send-emoji', emoji });
+            setEmojiOpen(false);
+          }}
+          onClose={() => setEmojiOpen(false)}
+        />
+      )}
+
+      {activeEmoji?.seat === viewSeat && (
+        <div
+          className="gt-self-emoji"
+          role="img"
+          aria-label={`你发送了表情 ${activeEmoji.emoji}`}
+        >
+          {activeEmoji.emoji}
+        </div>
       )}
       {error && (
         <div className="gt-toast" role="alert">

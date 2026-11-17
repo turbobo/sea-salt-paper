@@ -136,6 +136,21 @@ export function createHostSession(options: {
       };
     },
     dispatch(action: Action) {
+      if (action.kind === 'send-emoji') {
+        if (!isValidAction(action) || state.phase === 'game-over') {
+          return { error: 'invalid action' };
+        }
+        state = {
+          ...state,
+          emojiEvent: {
+            id: (state.emojiEvent?.id ?? 0) + 1,
+            seat: 0,
+            emoji: action.emoji,
+          },
+        };
+        publish();
+        return {};
+      }
       const result = reduce(state, action);
       if (result.error) {
         return { error: result.error };
@@ -165,6 +180,21 @@ export function createHostSession(options: {
     },
     receiveAction(seat: number, action: Action) {
       if (!state.players[seat] || !isValidAction(action)) {
+        return;
+      }
+      if (action.kind === 'send-emoji') {
+        if (state.phase === 'game-over') {
+          return;
+        }
+        state = {
+          ...state,
+          emojiEvent: {
+            id: (state.emojiEvent?.id ?? 0) + 1,
+            seat,
+            emoji: action.emoji,
+          },
+        };
+        publish();
         return;
       }
       if (!getLegalActions(state, seat).includes(action.kind)) {

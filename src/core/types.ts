@@ -81,6 +81,7 @@ export interface GameState {
   publicPick: PublicPickNotice | null;
   eventLog: GameLogEntry[];
   starterReveal: StarterReveal | null;
+  emojiEvent: EmojiEvent | null;
 }
 
 export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
@@ -120,6 +121,12 @@ export interface StarterReveal {
   color: CardColor;
 }
 
+export interface EmojiEvent {
+  id: number;
+  seat: number;
+  emoji: string;
+}
+
 export type GameLogKind =
   | 'take-discard'
   | 'draw-deck'
@@ -150,6 +157,7 @@ export type Action =
   | { kind: 'crab-open'; pile: 0 | 1 }
   | { kind: 'crab-pick'; cardId: string }
   | { kind: 'declare'; mode: DeclareMode }
+  | { kind: 'send-emoji'; emoji: string }
   | { kind: 'end-turn' }
   | { kind: 'next-round' };
 
@@ -187,6 +195,7 @@ export interface PublicState {
   publicPick: PublicPickNotice | null;
   eventLog: GameLogEntry[];
   starterReveal: StarterReveal | null;
+  emojiEvent: EmojiEvent | null;
 }
 
 export type ActionKind =
@@ -198,6 +207,7 @@ export type ActionKind =
   | 'crab-pick'
   | 'declare'
   | 'end-turn'
+  | 'send-emoji'
   | 'next-round';
 
 export interface PrivateState {

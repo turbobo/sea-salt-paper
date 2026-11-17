@@ -47,6 +47,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     publicPick: null,
     eventLog: [],
     starterReveal: null,
+    emojiEvent: null,
     ...overrides,
   };
 }

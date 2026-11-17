@@ -56,6 +56,7 @@ export function toPublicState(state: GameState): PublicState {
       card: entry.card ? { ...entry.card } : undefined,
     })),
     starterReveal: state.starterReveal ? { ...state.starterReveal } : null,
+    emojiEvent: state.emojiEvent ? { ...state.emojiEvent } : null,
   };
 }
 

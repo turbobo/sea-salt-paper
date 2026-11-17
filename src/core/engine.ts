@@ -192,6 +192,7 @@ function finishRound(
   draft.lastChance = null;
   draft.playEvent = null;
   draft.publicPick = null;
+  draft.emojiEvent = null;
 }
 
 function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
@@ -216,6 +217,7 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.playEvent = null;
   draft.publicPick = null;
   draft.starterReveal = null;
+  draft.emojiEvent = null;
   draft.players = draft.players.map((player) => ({
     ...player,
     hand: [],
@@ -271,6 +273,7 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
       seat: starterSeat % names.length,
       color: getStarterColor(starterSeat % names.length),
     },
+    emojiEvent: null,
   };
 }
 
@@ -523,6 +526,21 @@ function applyAction(
       };
       pushLog(draft, { kind: 'crab-pick', seat: current.seat, card });
       checkFourMermaids(draft, current.seat);
+      return {};
+    }
+
+    case 'send-emoji': {
+      if (draft.phase === 'game-over') {
+        return { error: 'game is over' };
+      }
+      if (!action.emoji || action.emoji.length > 8) {
+        return { error: 'invalid emoji' };
+      }
+      draft.emojiEvent = {
+        id: (draft.emojiEvent?.id ?? 0) + 1,
+        seat: current.seat,
+        emoji: action.emoji,
+      };
       return {};
     }
 
