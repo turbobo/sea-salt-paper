@@ -5585,10 +5585,8 @@
 /* ---------- 常驻公开日志（屏幕悬浮条） ---------- */
 
 .gt-log-ticker {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
+  position: static;
+  margin: 6px auto 0;
   width: min(340px, calc(100% - 16px));
   background: color-mix(in srgb, var(--surface, #fbf6e9) 82%, transparent);
   border: 1px solid var(--line, rgba(38, 51, 58, 0.22));
@@ -5674,8 +5672,37 @@
   white-space: nowrap;
 }
 
-@media (max-height: 640px) {
-  .gt-log-ticker__list .gt-log-ticker__row:nth-child(-n + 1) {
+/* 矮视口（含手机浏览器工具栏展开）：日志只留最近 1 条 */
+@media (max-height: 700px) {
+  .gt-log-ticker {
+    padding: 4px 8px 4px;
+  }
+
+  .gt-log-ticker__head {
+    padding-bottom: 2px;
+  }
+
+  .gt-log-ticker__list {
+    padding-top: 3px;
+    gap: 1px;
+  }
+
+  .gt-log-ticker__list .gt-log-ticker__row:nth-child(-n + 2) {
+    display: none;
+  }
+}
+
+/* 横屏矮屏：只保留可点击的标题行，展开看全部 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .gt-log-ticker {
+    margin-top: 4px;
+  }
+
+  .gt-log-ticker__list {
+    display: none;
+  }
+
+  .gt-log-ticker__empty {
     display: none;
   }
 }
