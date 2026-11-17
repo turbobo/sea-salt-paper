@@ -1324,6 +1324,8 @@ export function GameTable({
           players={publicState.players}
           target={targetScore}
           playerCount={playerCount}
+          result={publicState.roundResult}
+          viewSeat={viewSeat}
           onRestart={session.isHost ? restart : undefined}
         />
       )}

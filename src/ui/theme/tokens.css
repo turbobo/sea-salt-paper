@@ -4086,6 +4086,15 @@
   color: #6f6553;
 }
 
+.settle__stamp.is-game-over {
+  border-color: #a3832f;
+  color: #a3832f;
+}
+
+.settle__stamp:focus {
+  outline: none;
+}
+
 .settle {
   display: flex;
   flex-direction: column;

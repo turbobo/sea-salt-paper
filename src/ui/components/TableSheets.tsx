@@ -625,41 +625,120 @@ export function GameOverSheet({
   players,
   target,
   playerCount,
+  result,
+  viewSeat,
   onRestart,
 }: {
   winner: PublicPlayer | null;
   players: PublicPlayer[];
   target: number;
   playerCount: number;
+  result: RoundResult | null;
+  viewSeat: number;
   onRestart?: () => void;
 }) {
   const ranked = [...players].sort((left, right) => right.score - left.score);
+  const ordered = winner
+    ? [winner, ...ranked.filter((player) => player.seat !== winner.seat)]
+    : ranked;
+  const rankOf = (seat: number) => ranked.findIndex((player) => player.seat === seat) + 1;
   return (
-    <Sheet>
-      <h3>{winner ? `${winner.name} 获胜` : '游戏结束'}</h3>
-      <p className="sheet-hint">
-        最终总分 · {playerCount} 人局目标 {target} 分
-      </p>
-      <ol className="sheet-ranking">
-        {ranked.map((player) => (
-          <li key={player.seat}>
-            <span>{player.name}</span>
-            <b>{player.score} 分</b>
-          </li>
-        ))}
-      </ol>
-      <p className="sheet-end-note">
-        终局条件：达到目标分，或集齐 4 张美人鱼；平局比较最后一轮得分。
-      </p>
-      {onRestart ? (
-        <button type="button" className="paper-btn" onClick={onRestart}>
-          再来一局
-        </button>
-      ) : (
-        <p className="sheet-end-note" role="status">
-          等待房主开启下一局…
+    <Sheet wide initialFocus=".settle__stamp">
+      <div className="settle">
+        <div className="settle__stamp is-game-over" tabIndex={-1}>
+          终局
+        </div>
+        <h3>{winner ? `${winner.name} 获胜` : '游戏结束'}</h3>
+        <p className="sheet-hint">
+          最终总分 · {playerCount} 人局目标 {target} 分
         </p>
-      )}
+        {result === null && (
+          <p className="sheet-hint sheet-hint--muted">
+            集齐 4 张美人鱼 · 立即获胜，本轮未计分。
+          </p>
+        )}
+        <div className="settle__blocks">
+          {ordered.map((player) => {
+            const handCards = sortHand(player.revealedHand ?? []);
+            const tableCards = [...player.table];
+            const lastTotal = result?.entries.find(
+              (entry) => entry.seat === player.seat,
+            )?.total;
+            return (
+              <section key={player.seat} className="settle__block">
+                <div className="settle__block-head">
+                  <h4>
+                    第 {rankOf(player.seat)} 名 · {player.name}
+                    {player.seat === viewSeat ? ' · 你' : ''}
+                    {winner?.seat === player.seat ? ' · 获胜' : ''}
+                  </h4>
+                  <span className="settle__block-score">
+                    最终 <b>{player.score}</b> 分
+                    {lastTotal === undefined ? null : (
+                      <>
+                        {' '}· 最后一轮 <b>+{lastTotal}</b> 分
+                      </>
+                    )}
+                  </span>
+                </div>
+                <div className="settle__zone">
+                  <div className="settle__zone-label">
+                    手牌 · {handCards.length} 张
+                    {handCards.length === 0 && player.handCount ? '（未亮牌）' : ''}
+                  </div>
+                  <div className="settle__cards">
+                    {handCards.length > 0 ? (
+                      handCards.map((card) => (
+                        <CardView
+                          key={card.cardId}
+                          type={card.type}
+                          color={card.color}
+                          size="mini"
+                          compact
+                          num=""
+                        />
+                      ))
+                    ) : (
+                      <span className="settle__empty">无</span>
+                    )}
+                  </div>
+                </div>
+                <div className="settle__zone">
+                  <div className="settle__zone-label">桌面 · {tableCards.length} 张</div>
+                  <div className="settle__cards">
+                    {tableCards.length > 0 ? (
+                      tableCards.map((card) => (
+                        <CardView
+                          key={card.cardId}
+                          type={card.type}
+                          color={card.color}
+                          size="mini"
+                          compact
+                          num=""
+                        />
+                      ))
+                    ) : (
+                      <span className="settle__empty">无</span>
+                    )}
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+        <p className="sheet-end-note">
+          终局条件：达到目标分，或集齐 4 张美人鱼；平局比较最后一轮得分。
+        </p>
+        {onRestart ? (
+          <button type="button" className="paper-btn" onClick={onRestart}>
+            再来一局
+          </button>
+        ) : (
+          <p className="sheet-end-note" role="status">
+            等待房主开启下一局…
+          </p>
+        )}
+      </div>
     </Sheet>
   );
 }

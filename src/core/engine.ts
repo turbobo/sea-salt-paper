@@ -121,6 +121,10 @@ function checkFourMermaids(draft: GameState, seat: number): boolean {
     (card) => card.type === 'mermaid',
   ).length;
   if (count >= 4) {
+    // 美人鱼即时终局跳过轮末结算，先亮出所有手牌，终局页才能展示每人成绩与牌。
+    for (const item of draft.players) {
+      item.revealed = true;
+    }
     draft.phase = 'game-over';
     draft.winnerSeat = seat;
     return true;
