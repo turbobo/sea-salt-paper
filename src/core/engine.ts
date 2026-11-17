@@ -6,12 +6,15 @@ import type {
   Action,
   ActionKind,
   DuoKind,
+  GameLogEntry,
   GameState,
   PlayerState,
   ReduceResult,
   RoundEntry,
   RoundEndReason,
 } from './types';
+
+const MAX_LOG_ENTRIES = 200;
 
 const TARGET_SCORES: Record<number, number> = { 2: 40, 3: 35, 4: 30 };
 const DECLARE_THRESHOLD = 7;
@@ -261,7 +264,17 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     playEventSeq: 0,
     autoPlay: null,
     publicPick: null,
+    eventLog: [],
   };
+}
+
+function pushLog(
+  draft: GameState,
+  entry: Omit<GameLogEntry, 'id' | 'round'>,
+): void {
+  const log = draft.eventLog ?? [];
+  const id = log.length > 0 ? (log[log.length - 1]?.id ?? 0) + 1 : 1;
+  draft.eventLog = [...log, { id, round: draft.round, ...entry }].slice(-MAX_LOG_ENTRIES);
 }
 
 function applyAction(
@@ -281,6 +294,7 @@ function applyAction(
       }
       const count = Math.min(2, draft.deck.length);
       const drawn = draft.deck.splice(draft.deck.length - count, count);
+      pushLog(draft, { kind: 'draw-deck', seat: current.seat });
       if (count === 1) {
         const card = drawn[0];
         if (!card) {
@@ -308,6 +322,7 @@ function applyAction(
       pile.pop();
       current.hand.push(card);
       draft.phase = 'turn-action';
+      pushLog(draft, { kind: 'take-discard', seat: current.seat, card });
       checkFourMermaids(draft, current.seat);
       return {};
     }
@@ -333,6 +348,8 @@ function applyAction(
       draft.discards[pile].push(discard);
       draft.drawnChoices = null;
       draft.phase = 'turn-action';
+      // 保留的那张来自牌库、保持私密；弃掉的那张进弃牌堆顶、公开记录。
+      pushLog(draft, { kind: 'discard', seat: current.seat, card: discard, pile });
       checkFourMermaids(draft, current.seat);
       return {};
     }
@@ -376,6 +393,12 @@ function applyAction(
           ...playEventBase,
           effect: noDiscards ? 'crab-empty' : 'crab',
         };
+        pushLog(draft, {
+          kind: 'play-duo',
+          seat: current.seat,
+          duo,
+          effect: draft.playEvent.effect,
+        });
         if (noDiscards) {
           return {};
         }
@@ -389,6 +412,12 @@ function applyAction(
           ...playEventBase,
           effect: extraTurnAllowed ? 'boat' : 'boat-no-extra',
         };
+        pushLog(draft, {
+          kind: 'play-duo',
+          seat: current.seat,
+          duo,
+          effect: draft.playEvent.effect,
+        });
         if (extraTurnAllowed) {
           draft.extraTurns += 1;
         }
@@ -400,6 +429,13 @@ function applyAction(
           ...playEventBase,
           effect: card ? 'fish' : 'fish-empty',
         };
+        // 抽到的牌面私密，日志只记动作与效果。
+        pushLog(draft, {
+          kind: 'play-duo',
+          seat: current.seat,
+          duo,
+          effect: draft.playEvent.effect,
+        });
         if (card) {
           current.hand.push(card);
           draft.lastEffect = { type: 'fish-draw', seat: current.seat, card };
@@ -414,6 +450,14 @@ function applyAction(
         effect: targetSeat === null ? 'steal-none' : 'steal',
         ...(targetSeat === null ? {} : { targetSeat }),
       };
+      // 偷到的牌面私密，日志只记动作、效果与目标。
+      pushLog(draft, {
+        kind: 'play-duo',
+        seat: current.seat,
+        duo,
+        effect: draft.playEvent.effect,
+        ...(targetSeat === null ? {} : { targetSeat }),
+      });
       if (targetSeat === null) {
         return {};
       }
@@ -471,6 +515,7 @@ function applyAction(
         seat: current.seat,
         card,
       };
+      pushLog(draft, { kind: 'crab-pick', seat: current.seat, card });
       checkFourMermaids(draft, current.seat);
       return {};
     }
@@ -488,11 +533,13 @@ function applyAction(
 
       if (action.mode === 'stop') {
         draft.declared = { seat: current.seat, mode: 'stop' };
+        pushLog(draft, { kind: 'declare', seat: current.seat, mode: 'stop' });
         finishRound(draft, 'stop', current.seat);
         return {};
       }
 
       draft.declared = { seat: current.seat, mode: 'last-chance' };
+      pushLog(draft, { kind: 'declare', seat: current.seat, mode: 'last-chance' });
       current.revealed = true;
       current.protected = true;
       const pendingSeats: number[] = [];

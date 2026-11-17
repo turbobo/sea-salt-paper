@@ -4783,3 +4783,86 @@
     animation: none;
   }
 }
+
+/* ---------- 对局全局日志 ---------- */
+
+.game-log .sheet-hint {
+  margin-bottom: 10px;
+}
+
+.game-log__empty {
+  padding: 28px 0;
+  text-align: center;
+  font-size: 12px;
+  color: #6f6553;
+  border: 1px dashed rgba(38, 51, 58, 0.16);
+  border-radius: 4px;
+}
+
+.game-log__round h4 {
+  margin: 14px 0 6px;
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: #1f2c33;
+  border-bottom: 1px solid rgba(38, 51, 58, 0.12);
+  padding-bottom: 4px;
+}
+
+.game-log__round ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.game-log__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(38, 51, 58, 0.08);
+}
+
+.game-log__pin {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink, #26333a);
+  color: #fff;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-log__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.game-log__body b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.game-log__body span {
+  font-size: 10.5px;
+  color: #6f6553;
+}
+
+.game-log__card {
+  flex: 0 0 auto;
+}
+
+.game-log__card .card {
+  --w: 30px;
+  box-shadow: 0 2px 4px rgba(54, 40, 18, 0.18);
+}
+
+.game-log__close {
+  margin-top: 16px;
+}

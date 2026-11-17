@@ -12,6 +12,7 @@ import { PileView, DeckPile } from '../components/PileView';
 import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
+import { GameLogSheet } from '../components/GameLogSheet';
 import {
   CrabSheet,
   DeclareSheet,
@@ -99,6 +100,7 @@ export function GameTable({
   const [opponentTableSeat, setOpponentTableSeat] = useState<number | null>(null);
   const seenPublicPlayRef = useRef<number | null>(null);
   const publicPlayInitRef = useRef(false);
+  const [logOpen, setLogOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
@@ -672,6 +674,15 @@ export function GameTable({
           </button>
           <button
             type="button"
+            className="theme-switch__trigger"
+            aria-label="对局日志"
+            title="对局日志"
+            onClick={() => setLogOpen(true)}
+          >
+            记
+          </button>
+          <button
+            type="button"
             className={`theme-switch__trigger gt-sound${soundEnabled ? '' : ' is-off'}`}
             aria-label={soundEnabled ? '关闭音效' : '开启音效'}
             aria-pressed={soundEnabled}
@@ -1143,6 +1154,14 @@ export function GameTable({
         />
       )}
       {rulesOpen && <RulesSheet onClose={() => setRulesOpen(false)} />}
+
+      {logOpen && (
+        <GameLogSheet
+          log={publicState.eventLog}
+          players={publicState.players}
+          onClose={() => setLogOpen(false)}
+        />
+      )}
       {error && (
         <div className="gt-toast" role="alert">
           {error}

@@ -79,6 +79,7 @@ export interface GameState {
   playEventSeq: number;
   autoPlay: AutoPlayNotice | null;
   publicPick: PublicPickNotice | null;
+  eventLog: GameLogEntry[];
 }
 
 export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
@@ -111,6 +112,28 @@ export interface PublicPickNotice {
   id: number;
   seat: number;
   card: CardRef;
+}
+
+export type GameLogKind =
+  | 'take-discard'
+  | 'draw-deck'
+  | 'discard'
+  | 'crab-pick'
+  | 'play-duo'
+  | 'declare'
+  | 'auto-play';
+
+export interface GameLogEntry {
+  id: number;
+  round: number;
+  kind: GameLogKind;
+  seat: number;
+  card?: CardRef;
+  pile?: 0 | 1;
+  duo?: DuoKind;
+  effect?: PublicPlayEffect;
+  targetSeat?: number;
+  mode?: DeclareMode;
 }
 
 export type Action =
@@ -155,6 +178,8 @@ export interface PublicState {
   winnerSeat: number | null;
   playEvent: PublicPlayEvent | null;
   autoPlay: AutoPlayNotice | null;
+  publicPick: PublicPickNotice | null;
+  eventLog: GameLogEntry[];
 }
 
 export type ActionKind =

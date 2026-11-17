@@ -68,9 +68,15 @@ export function createHostSession(options: {
   function runAutoPilot(seat: number): void {
     autoTimer = null;
     autoSeat = null;
+    const log = state.eventLog ?? [];
+    const entryId = log.length > 0 ? (log[log.length - 1]?.id ?? 0) + 1 : 1;
     state = {
       ...state,
       autoPlay: { id: (state.autoPlay?.id ?? 0) + 1, seat },
+      eventLog: [
+        ...log,
+        { id: entryId, round: state.round, kind: 'auto-play' as const, seat },
+      ].slice(-200),
     };
     let steps = 0;
     while (steps < AUTO_PILOT_MAX_STEPS && state.currentSeat === seat && needsAutoPilot(state)) {
