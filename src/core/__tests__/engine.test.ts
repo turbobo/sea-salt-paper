@@ -43,6 +43,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     lastEffect: null,
     playEvent: null,
     playEventSeq: 0,
+    autoPlay: null,
     ...overrides,
   };
 }
@@ -98,6 +99,22 @@ describe('engine turn actions', () => {
     result = reduce(result.state, { kind: 'end-turn' });
     expect(result.state.currentSeat).toBe(0);
     expect(result.state.phase).toBe('turn-draw');
+  });
+
+  it('does not grant an extra turn for a boat duo during last chance', () => {
+    const boats = [card('boat'), card('boat')];
+    const state = makeState({
+      players: [player(0, boats), player(1), player(2)],
+      deck: [card('fish', 'green')],
+      lastChance: { declarerSeat: 2, pendingSeats: [0, 1] },
+    });
+    const result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [boats[0]?.cardId ?? '', boats[1]?.cardId ?? ''],
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.state.extraTurns).toBe(0);
+    expect(result.state.playEvent?.effect).toBe('boat-no-extra');
   });
 
   it('draws a card with a fish duo', () => {

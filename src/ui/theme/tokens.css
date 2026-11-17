@@ -1689,6 +1689,11 @@
   letter-spacing: 1px;
 }
 
+.public-play--auto .public-play__stamp {
+  background: var(--ink);
+  color: var(--surface);
+}
+
 .public-play__cards {
   display: flex;
   flex: 0 0 auto;

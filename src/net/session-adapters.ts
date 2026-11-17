@@ -1,6 +1,13 @@
 import { isValidAction } from '../core/action-validation';
 import { createGame, getLegalActions, reduce } from '../core/engine';
 import type { Action, GameState, PrivateState, PublicState } from '../core/types';
+import {
+  AUTO_PILOT_MAX_STEPS,
+  AUTO_PILOT_STEP_DELAY_MS,
+  AUTO_PILOT_TIMEOUT_MS,
+  getAutoAction,
+  needsAutoPilot,
+} from './auto-pilot';
 import { toPrivateState, toPublicState } from './protocol';
 import type { GameRelay } from './lan-protocol';
 import type { GameSession, GameView } from './game-session';
@@ -26,6 +33,15 @@ export function createHostSession(options: {
     : createGame({ names: options.names, seed: Date.now() });
   let view = buildView(state, 0);
   const listeners = new Set<() => void>();
+  let autoTimer: ReturnType<typeof setTimeout> | null = null;
+  let autoSeat: number | null = null;
+
+  function clearAutoTimer(): void {
+    if (autoTimer !== null) {
+      clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  }
 
   function buildView(current: GameState, seat: number): GameView {
     return {
@@ -49,7 +65,52 @@ export function createHostSession(options: {
     }
   }
 
+  function runAutoPilot(seat: number): void {
+    autoTimer = null;
+    autoSeat = null;
+    state = {
+      ...state,
+      autoPlay: { id: (state.autoPlay?.id ?? 0) + 1, seat },
+    };
+    let steps = 0;
+    while (steps < AUTO_PILOT_MAX_STEPS && state.currentSeat === seat && needsAutoPilot(state)) {
+      steps += 1;
+      const action = getAutoAction(state);
+      if (!action) {
+        break;
+      }
+      const result = reduce(state, action);
+      if (result.error) {
+        break;
+      }
+      state = result.state;
+      publish();
+    }
+    if (state.currentSeat === seat && needsAutoPilot(state)) {
+      autoSeat = seat;
+      autoTimer = setTimeout(() => runAutoPilot(seat), AUTO_PILOT_STEP_DELAY_MS);
+      return;
+    }
+    syncAutoTimer();
+  }
+
+  function syncAutoTimer(): void {
+    if (!needsAutoPilot(state)) {
+      clearAutoTimer();
+      autoSeat = null;
+      return;
+    }
+    const seat = state.currentSeat;
+    if (autoSeat === seat && autoTimer !== null) {
+      return;
+    }
+    clearAutoTimer();
+    autoSeat = seat;
+    autoTimer = setTimeout(() => runAutoPilot(seat), AUTO_PILOT_TIMEOUT_MS);
+  }
+
   publish();
+  syncAutoTimer();
 
   return {
     isHost: true,
@@ -67,6 +128,7 @@ export function createHostSession(options: {
       }
       state = result.state;
       publish();
+      syncAutoTimer();
       return {};
     },
     restart() {
@@ -80,6 +142,7 @@ export function createHostSession(options: {
         })),
       };
       publish();
+      syncAutoTimer();
     },
     receiveAction(seat: number, action: Action) {
       if (!state.players[seat] || !isValidAction(action)) {
@@ -94,6 +157,7 @@ export function createHostSession(options: {
       }
       state = result.state;
       publish();
+      syncAutoTimer();
     },
     getSeatView(seat: number): GameView | null {
       if (!state.players[seat]) {
@@ -116,6 +180,7 @@ export function createHostSession(options: {
         ),
       };
       publish();
+      syncAutoTimer();
     },
   };
 }

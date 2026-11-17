@@ -77,6 +77,7 @@ export interface GameState {
   lastEffect: LastEffect | null;
   playEvent: PublicPlayEvent | null;
   playEventSeq: number;
+  autoPlay: AutoPlayNotice | null;
 }
 
 export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
@@ -85,6 +86,7 @@ export type PublicPlayEffect =
   | 'crab'
   | 'crab-empty'
   | 'boat'
+  | 'boat-no-extra'
   | 'fish'
   | 'fish-empty'
   | 'steal'
@@ -97,6 +99,11 @@ export interface PublicPlayEvent {
   duo: DuoKind;
   effect: PublicPlayEffect;
   targetSeat?: number;
+}
+
+export interface AutoPlayNotice {
+  id: number;
+  seat: number;
 }
 
 export type Action =
@@ -139,6 +146,7 @@ export interface PublicState {
   roundResult: RoundResult | null;
   winnerSeat: number | null;
   playEvent: PublicPlayEvent | null;
+  autoPlay: AutoPlayNotice | null;
 }
 
 export type ActionKind =

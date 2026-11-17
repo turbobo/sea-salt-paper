@@ -34,7 +34,7 @@ import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, needsEndTurnConfirmation } from '../turn-actions';
 import { getForcedDiscardPile } from '../draw-choice-hints';
-import type { Action, DuoKind, PublicPlayEvent } from '../../core/types';
+import type { Action, AutoPlayNotice, DuoKind, PublicPlayEvent } from '../../core/types';
 import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -166,6 +166,29 @@ export function GameTable({
       setPublicPlayQueue([]);
     }
   }, [phase]);
+  const [autoPlayNotice, setAutoPlayNotice] = useState<AutoPlayNotice | null>(null);
+  const seenAutoPlayRef = useRef<number | null>(null);
+  const autoPlayInitRef = useRef(false);
+  useEffect(() => {
+    const event = publicState.autoPlay;
+    if (!autoPlayInitRef.current) {
+      autoPlayInitRef.current = true;
+      seenAutoPlayRef.current = event?.id ?? null;
+      return;
+    }
+    if (!event) {
+      seenAutoPlayRef.current = null;
+      setAutoPlayNotice(null);
+      return;
+    }
+    if (event.id === seenAutoPlayRef.current) {
+      return;
+    }
+    seenAutoPlayRef.current = event.id;
+    setAutoPlayNotice(event);
+    const timer = window.setTimeout(() => setAutoPlayNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [publicState.autoPlay]);
   const requiresHandoff = session.requiresHandoff === true;
   const [handoffSeat, setHandoffSeat] = useState<number | null>(
     requiresHandoff ? viewSeat : null,
@@ -416,6 +439,9 @@ export function GameTable({
     setOpponentTableSeat(null);
     publicPlayInitRef.current = false;
     seenPublicPlayRef.current = null;
+    autoPlayInitRef.current = false;
+    seenAutoPlayRef.current = null;
+    setAutoPlayNotice(null);
     privateEffectKeyRef.current = null;
     turnSnapshotRef.current = null;
     session.restart?.();
@@ -507,7 +533,7 @@ export function GameTable({
     : '';
   const offlineNotice =
     currentPlayer && !currentPlayer.connected && phase !== 'game-over'
-      ? `${currentPlayer.name} 已离线，等待重连…`
+      ? `${currentPlayer.name} 已离线，等待重连（90 秒后自动代打）…`
       : '';
   const notice = connectionNotice || offlineNotice;
 
@@ -627,6 +653,22 @@ export function GameTable({
 
       {activePublicPlay && (
         <PublicPlayNotice event={activePublicPlay} players={publicState.players} />
+      )}
+
+      {autoPlayNotice && publicState.players[autoPlayNotice.seat] && (
+        <div
+          className="public-play public-play--auto"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label={`${publicState.players[autoPlayNotice.seat]?.name ?? '玩家'} 离线超时，已自动代打`}
+        >
+          <span className="public-play__stamp">自动</span>
+          <div className="public-play__copy">
+            <b>{publicState.players[autoPlayNotice.seat]?.name} 离线超时</b>
+            <span>已自动代打最简操作</span>
+          </div>
+        </div>
       )}
 
       {turnNotice &&

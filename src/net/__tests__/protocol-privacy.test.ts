@@ -42,6 +42,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     lastEffect: null,
     playEvent: null,
     playEventSeq: 0,
+    autoPlay: null,
     ...overrides,
   };
 }

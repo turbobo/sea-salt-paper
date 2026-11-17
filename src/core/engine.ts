@@ -257,6 +257,7 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     lastEffect: null,
     playEvent: null,
     playEventSeq: 0,
+    autoPlay: null,
   };
 }
 
@@ -380,8 +381,14 @@ function applyAction(
         return {};
       }
       if (duo === 'boat') {
-        draft.playEvent = { ...playEventBase, effect: 'boat' };
-        draft.extraTurns += 1;
+        const extraTurnAllowed = draft.lastChance === null;
+        draft.playEvent = {
+          ...playEventBase,
+          effect: extraTurnAllowed ? 'boat' : 'boat-no-extra',
+        };
+        if (extraTurnAllowed) {
+          draft.extraTurns += 1;
+        }
         return {};
       }
       if (duo === 'fish') {

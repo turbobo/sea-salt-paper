@@ -48,6 +48,7 @@ export function toPublicState(state: GameState): PublicState {
           cards: [...state.playEvent.cards] as [CardRef, CardRef],
         }
       : null,
+    autoPlay: state.autoPlay ? { ...state.autoPlay } : null,
   };
 }
 
