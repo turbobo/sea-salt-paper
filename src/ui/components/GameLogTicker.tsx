@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { GameLogEntry, PublicPlayer } from '../../core/types';
 import { formatLogEntry } from '../log-copy';
 
@@ -5,15 +6,63 @@ export function GameLogTicker({
   log,
   players,
   onOpen,
+  variant = 'desktop',
 }: {
   log: readonly GameLogEntry[];
   players: readonly PublicPlayer[];
   onOpen: () => void;
+  variant?: 'desktop' | 'mobile';
 }) {
   const latest = log.slice(-3);
+  const listRef = useRef<HTMLUListElement>(null);
+  const previousTopsRef = useRef(new Map<number, number>());
+  const latestKey = latest.map((entry) => entry.id).join(',');
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    if (list.getClientRects().length === 0) {
+      previousTopsRef.current = new Map();
+      return;
+    }
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-log-id]'));
+    const nextTops = new Map<number, number>();
+    for (const row of rows) {
+      const id = Number(row.dataset.logId);
+      const top = row.offsetTop;
+      nextTops.set(id, top);
+      if (reduceMotion) {
+        continue;
+      }
+      const previousTop = previousTopsRef.current.get(id);
+      if (previousTop === undefined) {
+        if (previousTopsRef.current.size > 0) {
+          row.animate(
+            [
+              { transform: 'translateY(12px)', opacity: 0 },
+              { transform: 'translateY(0)', opacity: 1 },
+            ],
+            { duration: 220, easing: 'ease-out' },
+          );
+        }
+      } else if (Math.abs(previousTop - top) > 1) {
+        row.animate(
+          [
+            { transform: `translateY(${previousTop - top}px)` },
+            { transform: 'translateY(0)' },
+          ],
+          { duration: 200, easing: 'ease-out' },
+        );
+      }
+    }
+    previousTopsRef.current = nextTops;
+  }, [latestKey]);
 
   return (
-    <div className="gt-log-ticker" role="log" aria-label="公开日志">
+    <div className={`gt-log-ticker gt-log-ticker--${variant}`} role="log" aria-label="公开日志">
       <button type="button" className="gt-log-ticker__head" onClick={onOpen}>
         <span className="gt-log-ticker__title">公开日志</span>
         <span className="gt-log-ticker__count">{log.length} 条 · 查看全部 ›</span>
@@ -21,11 +70,11 @@ export function GameLogTicker({
       {latest.length === 0 ? (
         <div className="gt-log-ticker__empty">暂无公开动作</div>
       ) : (
-        <ul className="gt-log-ticker__list">
+        <ul ref={listRef} className="gt-log-ticker__list">
           {latest.map((entry) => {
             const copy = formatLogEntry(entry, players);
             return (
-              <li key={entry.id} className="gt-log-ticker__row">
+              <li key={entry.id} data-log-id={entry.id} className="gt-log-ticker__row">
                 <span className={`gt-log-ticker__dot is-${entry.kind}`} aria-hidden="true" />
                 <span className="gt-log-ticker__text">
                   {copy.title}

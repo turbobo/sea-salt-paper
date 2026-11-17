@@ -972,6 +972,15 @@ export function GameTable({
             ))}
           </div>
 
+          {!choosing && (
+            <GameLogTicker
+              variant="mobile"
+              log={publicState.eventLog}
+              players={publicState.players}
+              onOpen={() => setLogOpen(true)}
+            />
+          )}
+
           <div className={`gt-center${choosing ? ' gt-center--dock' : ''}`}>
             <div
               className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
@@ -1066,6 +1075,7 @@ export function GameTable({
             )}
             {!choosing && (
               <GameLogTicker
+                variant="desktop"
                 log={publicState.eventLog}
                 players={publicState.players}
                 onOpen={() => setLogOpen(true)}
