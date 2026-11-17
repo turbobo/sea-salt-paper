@@ -48,7 +48,7 @@ export function Lobby() {
           <p className="lobby__tagline">
             抽牌、组套，在最好的时机停手。
             <br />
-            一个房间码，和朋友开一局。
+            一个房间码，和朋友远程开一局。
           </p>
 
           <div className="lobby__tickets">
@@ -58,6 +58,10 @@ export function Lobby() {
           </div>
 
           <div className="lobby__form">
+            <div className="lobby__form-title">
+              <b>在线联机</b>
+              <span>ONLINE</span>
+            </div>
             <label className="lobby__note" htmlFor="nickname">
               昵称
             </label>
@@ -73,16 +77,23 @@ export function Lobby() {
               }}
               onBlur={rememberName}
             />
-            <div className="lobby__actions">
-              <button
-                type="button"
-                className="paper-btn"
-                onClick={() => openOnline('create')}
-                disabled={!canCreateRoom(nickname)}
-              >
-                {UI.createRoom}
-              </button>
+            <button
+              type="button"
+              className="paper-btn"
+              onClick={() => openOnline('create')}
+              disabled={!canCreateRoom(nickname)}
+            >
+              {UI.createRoom}
+            </button>
+            <div className="lobby__divider" aria-hidden="true">
+              <span>或</span>
+            </div>
+            <label className="lobby__note" htmlFor="roomcode">
+              房间码
+            </label>
+            <div className="lobby__join-row">
               <input
+                id="roomcode"
                 className="field field--line lobby__code"
                 placeholder={UI.roomCodePlaceholder}
                 inputMode="numeric"
@@ -105,7 +116,17 @@ export function Lobby() {
             </div>
           </div>
 
-          <div className="lobby__steps">
+          <a className="lobby__lan-entry" href="#/lan">
+            <span className="lobby__lan-entry-copy">
+              <b>{UI.lanTitle}</b>
+              <small>同一 Wi-Fi · 免联网 · 更快更稳</small>
+            </span>
+            <span className="lobby__lan-entry-arrow" aria-hidden="true">
+              →
+            </span>
+          </a>
+
+<div className="lobby__steps">
             <span className="lobby__step">
               <b>1</b>拿一张牌
             </span>
@@ -119,12 +140,6 @@ export function Lobby() {
           <div className="lobby__links">
             <a className="lobby__rules" href="#/rules">
               {UI.viewRules} →
-            </a>
-            <a className="lobby__rules" href="#/lan">
-              {UI.lanTitle} →
-            </a>
-            <a className="lobby__rules" href="#/online">
-              {UI.onlineTitle} →
             </a>
           </div>
         </section>

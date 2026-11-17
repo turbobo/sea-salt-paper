@@ -783,7 +783,7 @@ export function OnlineLobby() {
     return (
       <GameTable
         session={session}
-        title={`公网 · 房间 ${code}`}
+        title={`在线 · 房间 ${code}`}
         onExit={leave}
         connectionNotice={!hostOnline ? '房主连接中断，正在等待恢复…' : ''}
       />
@@ -819,7 +819,7 @@ export function OnlineLobby() {
 
         {status === 'unconfigured' && (
           <div className="lan-error">
-            <p className="lan-error-text">未配置 GoEasy AppKey，公网联机不可用。</p>
+            <p className="lan-error-text">未配置 GoEasy AppKey，在线联机不可用。</p>
             <p className="lan-note">
               在项目根目录的 <code>.env.local</code> 中设置{' '}
               <code>VITE_GOEASY_APPKEY</code>，然后重新构建。
@@ -830,7 +830,7 @@ export function OnlineLobby() {
           </div>
         )}
 
-        {status === 'connecting' && <p className="lan-note">正在连接公网服务…</p>}
+        {status === 'connecting' && <p className="lan-note">正在连接在线服务…</p>}
 
         {status === 'error' && (
           <div className="lan-error">
