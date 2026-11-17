@@ -393,12 +393,17 @@ export function LanLobby() {
           reconnectAttemptsRef.current = 0;
           setSocketNotice('');
           if (guestRef.current) {
-            guestRef.current.applyView(data.publicState, data.privateState);
+            guestRef.current.applyView(data.publicState, data.privateState, {
+              rev: data.rev,
+              epoch: data.epoch,
+            });
           } else {
             const guest = createGuestSession({
               initialView: {
                 publicState: data.publicState,
                 privateState: data.privateState,
+                rev: data.rev,
+                epoch: data.epoch,
               },
               sendAction: (action) => {
                 const hostId = hostIdRef.current;

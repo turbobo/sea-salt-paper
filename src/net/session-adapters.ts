@@ -1,7 +1,13 @@
 import { isValidAction } from '../core/action-validation';
 import { createGame, getLegalActions, reduce } from '../core/engine';
 import { rollStarterSeat } from '../core/starter';
-import type { Action, GameState, PrivateState, PublicState } from '../core/types';
+import type {
+  Action,
+  GameLogEntry,
+  GameState,
+  PrivateState,
+  PublicState,
+} from '../core/types';
 import {
   AUTO_PILOT_MAX_STEPS,
   AUTO_PILOT_STEP_DELAY_MS,
@@ -14,11 +20,13 @@ import type { GameRelay } from './lan-protocol';
 import type { GameSession, GameView } from './game-session';
 
 export interface HostSession extends GameSession {
-  receiveAction(seat: number, action: Action): void;
+  receiveAction(seat: number, action: Action): { error?: string };
   getSeatView(seat: number): GameView | null;
   exportState(): GameState;
   setConnected(seat: number, connected: boolean): void;
 }
+
+let hostSessionSeq = 0;
 
 function cloneState(state: GameState): GameState {
   return JSON.parse(JSON.stringify(state)) as GameState;
@@ -39,6 +47,8 @@ export function createHostSession(options: {
           starterSeat: rollStarterSeat(options.names.length, seed),
         });
       })();
+  const epoch = String(Date.now() * 1000 + (hostSessionSeq++ % 1000));
+  let rev = 0;
   let view = buildView(state, 0);
   const listeners = new Set<() => void>();
   let autoTimer: ReturnType<typeof setTimeout> | null = null;
@@ -55,10 +65,13 @@ export function createHostSession(options: {
     return {
       publicState: toPublicState(current),
       privateState: toPrivateState(current, seat),
+      rev,
+      epoch,
     };
   }
 
   function publish(): void {
+    rev += 1;
     view = buildView(state, 0);
     for (const listener of listeners) {
       listener();
@@ -69,6 +82,8 @@ export function createHostSession(options: {
         kind: 'view',
         publicState,
         privateState: toPrivateState(state, seat),
+        rev,
+        epoch,
       });
     }
   }
@@ -180,11 +195,11 @@ export function createHostSession(options: {
     },
     receiveAction(seat: number, action: Action) {
       if (!state.players[seat] || !isValidAction(action)) {
-        return;
+        return { error: 'invalid action' };
       }
       if (action.kind === 'send-emoji') {
         if (state.phase === 'game-over') {
-          return;
+          return { error: 'game is over' };
         }
         state = {
           ...state,
@@ -195,18 +210,19 @@ export function createHostSession(options: {
           },
         };
         publish();
-        return;
+        return {};
       }
       if (!getLegalActions(state, seat).includes(action.kind)) {
-        return;
+        return { error: 'action not allowed now' };
       }
       const result = reduce(state, action);
       if (result.error) {
-        return;
+        return { error: result.error };
       }
       state = result.state;
       publish();
       syncAutoTimer();
+      return {};
     },
     getSeatView(seat: number): GameView | null {
       if (!state.players[seat]) {
@@ -235,7 +251,34 @@ export function createHostSession(options: {
 }
 
 export interface GuestSession extends GameSession {
-  applyView(publicState: PublicState, privateState: PrivateState): void;
+  applyView(
+    publicState: PublicState,
+    privateState: PrivateState,
+    meta?: { rev?: number; epoch?: string },
+  ): boolean;
+}
+
+const MAX_GUEST_LOG_ENTRIES = 200;
+
+function mergeEventLog(previous: PublicState, next: PublicState): GameLogEntry[] {
+  const appendOnly =
+    previous.round === next.round &&
+    next.eventLog.length > 0 &&
+    (next.eventLog[next.eventLog.length - 1]?.id ?? 0) >=
+      (previous.eventLog[previous.eventLog.length - 1]?.id ?? 0);
+  if (!appendOnly || previous.eventLog.length === 0) {
+    return next.eventLog;
+  }
+  const byId = new Map<number, GameLogEntry>();
+  for (const entry of previous.eventLog) {
+    byId.set(entry.id, entry);
+  }
+  for (const entry of next.eventLog) {
+    byId.set(entry.id, entry);
+  }
+  return [...byId.values()]
+    .sort((left, right) => left.id - right.id)
+    .slice(-MAX_GUEST_LOG_ENTRIES);
 }
 
 export function createGuestSession(options: {
@@ -243,6 +286,11 @@ export function createGuestSession(options: {
   sendAction: (action: Action) => void;
 }): GuestSession {
   let view = options.initialView;
+  let lastEpoch = options.initialView.epoch;
+  let lastEpochValue = Number.isFinite(Number(lastEpoch))
+    ? Number(lastEpoch)
+    : undefined;
+  let lastRev = options.initialView.rev ?? Number.NEGATIVE_INFINITY;
   const listeners = new Set<() => void>();
 
   return {
@@ -258,11 +306,57 @@ export function createGuestSession(options: {
       options.sendAction(action);
       return {};
     },
-    applyView(publicState: PublicState, privateState: PrivateState) {
-      view = { publicState, privateState };
+    applyView(
+      publicState: PublicState,
+      privateState: PrivateState,
+      meta?: { rev?: number; epoch?: string },
+    ) {
+      let epochChanged = false;
+      if (meta?.epoch !== undefined) {
+        const incomingValue = Number(meta.epoch);
+        const hasIncomingValue = Number.isFinite(incomingValue);
+        if (lastEpochValue !== undefined && hasIncomingValue) {
+          if (incomingValue < lastEpochValue) {
+            return false;
+          }
+          if (incomingValue > lastEpochValue) {
+            lastEpochValue = incomingValue;
+            lastEpoch = meta.epoch;
+            lastRev = Number.NEGATIVE_INFINITY;
+            epochChanged = true;
+          }
+        } else if (lastEpoch !== undefined && meta.epoch !== lastEpoch) {
+          lastEpoch = meta.epoch;
+          lastEpochValue = hasIncomingValue ? incomingValue : undefined;
+          lastRev = Number.NEGATIVE_INFINITY;
+          epochChanged = true;
+        } else {
+          lastEpoch = meta.epoch;
+          if (hasIncomingValue) {
+            lastEpochValue = incomingValue;
+          }
+        }
+      }
+      if (meta?.rev !== undefined) {
+        if (!epochChanged && meta.rev <= lastRev) {
+          return false;
+        }
+        lastRev = meta.rev;
+      }
+      const eventLog = mergeEventLog(view.publicState, publicState);
+      view = {
+        publicState:
+          eventLog === publicState.eventLog
+            ? publicState
+            : { ...publicState, eventLog },
+        privateState,
+        rev: meta?.rev ?? view.rev,
+        epoch: meta?.epoch ?? view.epoch,
+      };
       for (const listener of listeners) {
         listener();
       }
+      return true;
     },
   };
 }

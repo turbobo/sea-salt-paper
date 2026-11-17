@@ -6,6 +6,8 @@ import { toPrivateState, toPublicState } from './protocol';
 export interface GameView {
   publicState: PublicState;
   privateState: PrivateState;
+  rev?: number;
+  epoch?: string;
 }
 
 export interface GameSession {

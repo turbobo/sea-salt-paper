@@ -6,7 +6,10 @@ export type OnlineType =
   | 'room'
   | 'start'
   | 'view'
+  | 'view-chunk'
   | 'action'
+  | 'ack'
+  | 'sync'
   | 'reject'
   | 'leave'
   | 'host-left'
@@ -30,18 +33,164 @@ export interface OnlineEnvelope {
   payload: unknown;
 }
 
+export const ONLINE_EVENT_LOG_LIMIT = 10;
+export const ONLINE_VIEW_MAX_BYTES = 3500;
+export const ONLINE_CHUNK_BYTES = 2200;
+
 export interface OnlineViewPayload {
   kind: 'view';
   publicState: PublicState;
   privateState: PrivateState;
+  rev?: number;
+  epoch?: string;
+}
+
+export interface OnlineViewChunkPayload {
+  kind: 'view-chunk';
+  viewId: string;
+  index: number;
+  total: number;
+  chunk: string;
+  rev?: number;
+  epoch?: string;
+}
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 1) {
+    binary += String.fromCharCode(bytes[index] as number);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+export function splitOnlineView(
+  payload: OnlineViewPayload,
+): OnlineViewChunkPayload[] | null {
+  const bytes = textEncoder.encode(JSON.stringify(payload));
+  if (bytes.byteLength <= ONLINE_VIEW_MAX_BYTES) {
+    return null;
+  }
+  const viewId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const total = Math.ceil(bytes.byteLength / ONLINE_CHUNK_BYTES);
+  const chunks: OnlineViewChunkPayload[] = [];
+  for (let index = 0; index < total; index += 1) {
+    chunks.push({
+      kind: 'view-chunk',
+      viewId,
+      index,
+      total,
+      chunk: bytesToBase64(
+        bytes.subarray(index * ONLINE_CHUNK_BYTES, (index + 1) * ONLINE_CHUNK_BYTES),
+      ),
+      rev: payload.rev,
+      epoch: payload.epoch,
+    });
+  }
+  return chunks;
+}
+
+export function joinOnlineViewChunks(
+  chunks: readonly OnlineViewChunkPayload[],
+): OnlineViewPayload | null {
+  if (chunks.length === 0) {
+    return null;
+  }
+  const total = chunks[0]?.total ?? 0;
+  if (total < 1 || total > 20 || chunks.length !== total) {
+    return null;
+  }
+  const viewId = chunks[0]?.viewId;
+  const indexed = new Map<number, string>();
+  for (const chunk of chunks) {
+    if (
+      chunk.viewId !== viewId ||
+      chunk.total !== total ||
+      !Number.isInteger(chunk.index) ||
+      chunk.index < 0 ||
+      chunk.index >= total ||
+      typeof chunk.chunk !== 'string'
+    ) {
+      return null;
+    }
+    indexed.set(chunk.index, chunk.chunk);
+  }
+  if (indexed.size !== total) {
+    return null;
+  }
+  const parts: Uint8Array[] = [];
+  for (let index = 0; index < total; index += 1) {
+    const part = indexed.get(index);
+    if (part === undefined) {
+      return null;
+    }
+    try {
+      parts.push(base64ToBytes(part));
+    } catch (error) {
+      return null;
+    }
+  }
+  const size = parts.reduce((sum, part) => sum + part.byteLength, 0);
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.byteLength;
+  }
+  try {
+    const payload = JSON.parse(textDecoder.decode(bytes)) as OnlineViewPayload;
+    return payload && payload.kind === 'view' ? payload : null;
+  } catch (error) {
+    return null;
+  }
 }
 
 export interface OnlineActionPayload {
   kind: 'action';
   action: Action;
+  actionId?: string;
+}
+
+export interface OnlineAckPayload {
+  kind: 'ack';
+  actionId: string;
+  ok: boolean;
+  error?: string;
 }
 
 export type OnlineRelay = OnlineViewPayload | OnlineActionPayload;
+
+export function makeOnlineViewPayload(
+  publicState: PublicState,
+  privateState: PrivateState,
+  meta?: { rev?: number; epoch?: string },
+): OnlineViewPayload {
+  const eventLog =
+    publicState.eventLog.length > ONLINE_EVENT_LOG_LIMIT
+      ? publicState.eventLog.slice(-ONLINE_EVENT_LOG_LIMIT)
+      : publicState.eventLog;
+  return {
+    kind: 'view',
+    publicState:
+      eventLog === publicState.eventLog
+        ? publicState
+        : { ...publicState, eventLog },
+    privateState,
+    rev: meta?.rev,
+    epoch: meta?.epoch,
+  };
+}
 
 export function makeRoomCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -72,7 +221,10 @@ const ONLINE_TYPES = new Set<string>([
   'room',
   'start',
   'view',
+  'view-chunk',
   'action',
+  'ack',
+  'sync',
   'reject',
   'leave',
   'host-left',

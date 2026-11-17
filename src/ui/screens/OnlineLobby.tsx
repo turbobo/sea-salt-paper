@@ -7,12 +7,19 @@ import {
   type OnlineClient,
 } from '../../net/online-client';
 import {
+  joinOnlineViewChunks,
+  makeOnlineViewPayload,
   makeRoomCode,
   nextSeat,
+  splitOnlineView,
+  type OnlineAckPayload,
   type OnlineEnvelope,
   type OnlinePlayer,
   type OnlineRelay,
+  type OnlineViewChunkPayload,
+  type OnlineViewPayload,
 } from '../../net/online-protocol';
+import type { Action } from '../../core/types';
 import {
   createGuestSession,
   createHostSession,
@@ -49,6 +56,12 @@ type Status =
   | 'waiting'
   | 'game'
   | 'error';
+
+const VIEW_SILENCE_MS = 10_000;
+const SYNC_COOLDOWN_MS = 3000;
+const ACTION_RETRY_MS = 1200;
+const ACTION_MAX_ATTEMPTS = 4;
+const MAX_TRACKED_ACTIONS = 80;
 
 export function OnlineLobby() {
   const [status, setStatus] = useState<Status>(
@@ -108,6 +121,16 @@ export function OnlineLobby() {
   const guestHostSeenRef = useRef(0);
   const heartbeatRef = useRef<number | null>(null);
   const autoRestoreRef = useRef(false);
+  const lastViewAtRef = useRef(0);
+  const lastSyncAtRef = useRef(0);
+  const actionSeqRef = useRef(0);
+  const pendingActionsRef = useRef(
+    new Map<string, { action: Action; attempts: number; lastSentAt: number }>(),
+  );
+  const processedActionsRef = useRef(new Map<string, string[]>());
+  const viewChunksRef = useRef(
+    new Map<string, { chunks: OnlineViewChunkPayload[]; updatedAt: number }>(),
+  );
 
   const stopHostPresence = () => {
     if (hostPingTimerRef.current !== null) {
@@ -157,7 +180,12 @@ export function OnlineLobby() {
     }
     const ping = () => {
       if (isHostRef.current && startedRef.current) {
-        clientRef.current?.send('ping', { t: Date.now() });
+        const hostView = hostRef.current?.getView();
+        clientRef.current?.send('ping', {
+          t: Date.now(),
+          rev: hostView?.rev,
+          epoch: hostView?.epoch,
+        });
       }
     };
     ping();
@@ -203,6 +231,105 @@ export function OnlineLobby() {
     hostUnsubRef.current = host.subscribe(persist);
   };
 
+  const sendViewPayload = (
+    client: OnlineClient,
+    clientId: string,
+    payload: OnlineViewPayload,
+    qos: 0 | 1 = 1,
+  ) => {
+    const chunks = splitOnlineView(payload);
+    if (!chunks) {
+      client.send('view', payload, clientId, { qos });
+      return;
+    }
+    for (const chunk of chunks) {
+      client.send('view-chunk', chunk, clientId, { qos });
+    }
+  };
+
+  const sendSeatView = (
+    client: OnlineClient,
+    clientId: string,
+    seat: number,
+    qos: 0 | 1 = 1,
+  ) => {
+    const seatView = hostRef.current?.getSeatView(seat);
+    if (!seatView) {
+      return;
+    }
+    sendViewPayload(
+      client,
+      clientId,
+      makeOnlineViewPayload(seatView.publicState, seatView.privateState, {
+        rev: seatView.rev,
+        epoch: seatView.epoch,
+      }),
+      qos,
+    );
+  };
+
+  const requestSync = () => {
+    if (!startedRef.current || isHostRef.current) {
+      return;
+    }
+    const client = clientRef.current;
+    const hostId = hostIdRef.current;
+    if (!client || !hostId) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastSyncAtRef.current < SYNC_COOLDOWN_MS) {
+      return;
+    }
+    lastSyncAtRef.current = now;
+    client.send('sync', {}, hostId, { qos: 1 });
+  };
+
+  const applyViewPayload = (payload: OnlineViewPayload, from: string) => {
+    if (!hostIdRef.current) {
+      hostIdRef.current = from;
+    }
+    startedRef.current = true;
+    guestHostSeenRef.current = Date.now();
+    setHostOnline(true);
+    lastViewAtRef.current = Date.now();
+    if (guestRef.current) {
+      guestRef.current.applyView(payload.publicState, payload.privateState, {
+        rev: payload.rev,
+        epoch: payload.epoch,
+      });
+      return;
+    }
+    const guest = createGuestSession({
+      initialView: {
+        publicState: payload.publicState,
+        privateState: payload.privateState,
+        rev: payload.rev,
+        epoch: payload.epoch,
+      },
+      sendAction: sendGuestAction,
+    });
+    guestRef.current = guest;
+    setSession(guest);
+    setStatus('game');
+  };
+
+  const sendGuestAction = (action: Action) => {
+    const client = clientRef.current;
+    const hostId = hostIdRef.current;
+    if (!client || !hostId) {
+      return;
+    }
+    actionSeqRef.current += 1;
+    const actionId = `${client.clientId}-${Date.now().toString(36)}-${actionSeqRef.current}`;
+    pendingActionsRef.current.set(actionId, {
+      action,
+      attempts: 1,
+      lastSentAt: Date.now(),
+    });
+    client.send('action', { kind: 'action', action, actionId }, hostId, { qos: 1 });
+  };
+
   const handleMessage = (msg: OnlineEnvelope) => {
     const client = clientRef.current;
     if (!client) {
@@ -229,18 +356,7 @@ export function OnlineLobby() {
               },
               msg.from,
             );
-            const seatView = hostRef.current?.getSeatView(existing.seat);
-            if (seatView) {
-              client.send(
-                'view',
-                {
-                  kind: 'view',
-                  publicState: seatView.publicState,
-                  privateState: seatView.privateState,
-                },
-                msg.from,
-              );
-            }
+            sendSeatView(client, msg.from, existing.seat);
             return;
           }
           client.send('reject', { message: '房间已开局' }, msg.from);
@@ -331,35 +447,53 @@ export function OnlineLobby() {
         return;
       }
       case 'view': {
-        if (!hostIdRef.current) {
-          hostIdRef.current = msg.from;
-        }
-        startedRef.current = true;
-        guestHostSeenRef.current = Date.now();
-        setHostOnline(true);
         const payload = msg.payload as OnlineRelay | null;
         if (!payload || typeof payload !== 'object' || payload.kind !== 'view') {
           return;
         }
-        if (guestRef.current) {
-          guestRef.current.applyView(payload.publicState, payload.privateState);
-        } else {
-          const guest = createGuestSession({
-            initialView: {
-              publicState: payload.publicState,
-              privateState: payload.privateState,
-            },
-            sendAction: (action) => {
-              const hostId = hostIdRef.current;
-              if (hostId) {
-                client.send('action', { kind: 'action', action }, hostId);
-              }
-            },
-          });
-          guestRef.current = guest;
-          setSession(guest);
-          setStatus('game');
+        applyViewPayload(payload, msg.from);
+        return;
+      }
+      case 'view-chunk': {
+        if (isHostRef.current) {
+          return;
         }
+        const payload = msg.payload as OnlineViewChunkPayload | null;
+        if (
+          !payload ||
+          typeof payload.viewId !== 'string' ||
+          typeof payload.chunk !== 'string' ||
+          !Number.isInteger(payload.index) ||
+          !Number.isInteger(payload.total) ||
+          payload.total < 1 ||
+          payload.total > 20 ||
+          payload.index < 0 ||
+          payload.index >= payload.total
+        ) {
+          return;
+        }
+        const now = Date.now();
+        for (const [id, buffer] of viewChunksRef.current) {
+          if (now - buffer.updatedAt > 15_000) {
+            viewChunksRef.current.delete(id);
+          }
+        }
+        let buffer = viewChunksRef.current.get(payload.viewId);
+        if (!buffer || buffer.chunks.length !== payload.total) {
+          buffer = { chunks: new Array(payload.total), updatedAt: now };
+          viewChunksRef.current.set(payload.viewId, buffer);
+        }
+        buffer.chunks[payload.index] = payload;
+        buffer.updatedAt = now;
+        if (buffer.chunks.filter(Boolean).length !== payload.total) {
+          return;
+        }
+        viewChunksRef.current.delete(payload.viewId);
+        const assembled = joinOnlineViewChunks(buffer.chunks);
+        if (!assembled) {
+          return;
+        }
+        applyViewPayload(assembled, msg.from);
         return;
       }
       case 'action': {
@@ -375,11 +509,72 @@ export function OnlineLobby() {
         const sender = hostPlayersRef.current.find(
           (player) => player.clientId === msg.from,
         );
+        if (!sender || !hostRef.current) {
+          return;
+        }
+        markPresence(msg.from);
+        const actionId =
+          typeof payload.actionId === 'string' ? payload.actionId : null;
+        if (actionId) {
+          const processed = processedActionsRef.current.get(msg.from) ?? [];
+          if (processed.includes(actionId)) {
+            client.send(
+              'ack',
+              { kind: 'ack', actionId, ok: true },
+              msg.from,
+              { qos: 1 },
+            );
+            return;
+          }
+          processed.push(actionId);
+          if (processed.length > MAX_TRACKED_ACTIONS) {
+            processed.shift();
+          }
+          processedActionsRef.current.set(msg.from, processed);
+        }
+        const result = hostRef.current.receiveAction(sender.seat, payload.action);
+        if (actionId) {
+          client.send(
+            'ack',
+            {
+              kind: 'ack',
+              actionId,
+              ok: !result?.error,
+              error: result?.error,
+            },
+            msg.from,
+            { qos: 1 },
+          );
+        }
+        if (result?.error) {
+          sendSeatView(client, msg.from, sender.seat, 1);
+        }
+        return;
+      }
+      case 'ack': {
+        const payload = msg.payload as OnlineAckPayload | null;
+        if (!payload || typeof payload.actionId !== 'string') {
+          return;
+        }
+        pendingActionsRef.current.delete(payload.actionId);
+        if (!payload.ok) {
+          setError('操作未生效，正在重新同步对局…');
+          requestSync();
+        }
+        return;
+      }
+      case 'sync': {
+        if (!isHostRef.current || !startedRef.current) {
+          return;
+        }
+        const sender = hostPlayersRef.current.find(
+          (player) => player.clientId === msg.from,
+        );
         if (!sender) {
           return;
         }
         markPresence(msg.from);
-        hostRef.current?.receiveAction(sender.seat, payload.action);
+        sendSeatView(client, msg.from, sender.seat, 1);
         return;
       }
       case 'ping': {
@@ -388,12 +583,49 @@ export function OnlineLobby() {
         }
         guestHostSeenRef.current = Date.now();
         setHostOnline(true);
-        client.send('pong', { t: Date.now() }, msg.from);
+        lastViewAtRef.current = Date.now();
+        const guestView = guestRef.current?.getView();
+        const payload = msg.payload as { rev?: number; epoch?: string } | null;
+        const behind =
+          payload?.rev !== undefined &&
+          (payload.epoch !== guestView?.epoch ||
+            payload.rev > (guestView?.rev ?? Number.NEGATIVE_INFINITY));
+        if (behind) {
+          requestSync();
+        }
+        client.send(
+          'pong',
+          {
+            t: Date.now(),
+            rev: guestView?.rev,
+            epoch: guestView?.epoch,
+          },
+          msg.from,
+        );
         return;
       }
       case 'pong': {
-        if (isHostRef.current) {
-          markPresence(msg.from);
+        if (!isHostRef.current || !startedRef.current || !hostRef.current) {
+          return;
+        }
+        markPresence(msg.from);
+        const sender = hostPlayersRef.current.find(
+          (player) => player.clientId === msg.from,
+        );
+        if (!sender) {
+          return;
+        }
+        const seatView = hostRef.current.getSeatView(sender.seat);
+        if (!seatView) {
+          return;
+        }
+        const payload = msg.payload as { rev?: number; epoch?: string } | null;
+        const behind =
+          !payload ||
+          payload.epoch !== seatView.epoch ||
+          (payload.rev ?? -1) < (seatView.rev ?? 0);
+        if (behind) {
+          sendSeatView(client, msg.from, sender.seat, 1);
         }
         return;
       }
@@ -484,9 +716,20 @@ export function OnlineLobby() {
             names: ordered.map((player) => player.name),
             initialState: snapshot.gameState,
             sendToSeat: (seat, data) => {
+              if (data.kind !== 'view') {
+                return;
+              }
               const target = ordered.find((player) => player.seat === seat);
               if (target) {
-                client.send('view', data, target.clientId);
+                sendViewPayload(
+                  client,
+                  target.clientId,
+                  makeOnlineViewPayload(data.publicState, data.privateState, {
+                    rev: data.rev,
+                    epoch: data.epoch,
+                  }),
+                  1,
+                );
               }
             },
           });
@@ -511,18 +754,7 @@ export function OnlineLobby() {
               },
               guest.clientId,
             );
-            const seatView = restored.getSeatView(guest.seat);
-            if (seatView) {
-              client.send(
-                'view',
-                {
-                  kind: 'view',
-                  publicState: seatView.publicState,
-                  privateState: seatView.privateState,
-                },
-                guest.clientId,
-              );
-            }
+            sendSeatView(client, guest.clientId, guest.seat);
           }
           startHostPresence(ordered);
           return;
@@ -640,9 +872,20 @@ export function OnlineLobby() {
     const host = createHostSession({
       names: ordered.map((player) => player.name),
       sendToSeat: (seat, data) => {
+        if (data.kind !== 'view') {
+          return;
+        }
         const target = ordered.find((player) => player.seat === seat);
         if (target) {
-          client.send('view', data, target.clientId);
+          sendViewPayload(
+            client,
+            target.clientId,
+            makeOnlineViewPayload(data.publicState, data.privateState, {
+              rev: data.rev,
+              epoch: data.epoch,
+            }),
+            1,
+          );
         }
       },
     });
@@ -673,6 +916,11 @@ export function OnlineLobby() {
     }
     hostUnsubRef.current?.();
     hostUnsubRef.current = null;
+    pendingActionsRef.current.clear();
+    processedActionsRef.current.clear();
+    viewChunksRef.current.clear();
+    lastViewAtRef.current = 0;
+    lastSyncAtRef.current = 0;
     setSavedRoom(null);
     setSavedHost(null);
     if (isHostRef.current && startedRef.current) {
@@ -721,6 +969,8 @@ export function OnlineLobby() {
       }
       hostUnsubRef.current?.();
       hostUnsubRef.current = null;
+      pendingActionsRef.current.clear();
+      viewChunksRef.current.clear();
       clientRef.current?.leave();
     };
   }, []);
@@ -772,6 +1022,58 @@ export function OnlineLobby() {
         window.clearInterval(heartbeatRef.current);
         heartbeatRef.current = null;
       }
+    };
+  }, []);
+
+  useEffect(() => {
+    const watchdog = window.setInterval(() => {
+      if (isHostRef.current || !startedRef.current) {
+        return;
+      }
+      if (Date.now() - lastViewAtRef.current > VIEW_SILENCE_MS) {
+        requestSync();
+      }
+    }, 3000);
+    const retry = window.setInterval(() => {
+      const client = clientRef.current;
+      const hostId = hostIdRef.current;
+      if (!client || !hostId || pendingActionsRef.current.size === 0) {
+        return;
+      }
+      const now = Date.now();
+      for (const [actionId, pending] of pendingActionsRef.current) {
+        if (now - pending.lastSentAt < ACTION_RETRY_MS) {
+          continue;
+        }
+        if (pending.attempts >= ACTION_MAX_ATTEMPTS) {
+          pendingActionsRef.current.delete(actionId);
+          setError('操作未确认，正在重新同步对局…');
+          requestSync();
+          continue;
+        }
+        pending.attempts += 1;
+        pending.lastSentAt = now;
+        client.send(
+          'action',
+          { kind: 'action', action: pending.action, actionId },
+          hostId,
+          { qos: 1 },
+        );
+      }
+    }, 600);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        requestSync();
+      }
+    };
+    const onOnline = () => requestSync();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.clearInterval(watchdog);
+      window.clearInterval(retry);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
     };
   }, []);
 

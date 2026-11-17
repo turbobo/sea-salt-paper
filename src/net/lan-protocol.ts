@@ -55,7 +55,13 @@ export type ServerMessage =
   | { type: 'host-left' };
 
 export type GameRelay =
-  | { kind: 'view'; publicState: PublicState; privateState: PrivateState }
+  | {
+      kind: 'view';
+      publicState: PublicState;
+      privateState: PrivateState;
+      rev?: number;
+      epoch?: string;
+    }
   | { kind: 'action'; action: Action }
   | { kind: 'error'; message: string };
 

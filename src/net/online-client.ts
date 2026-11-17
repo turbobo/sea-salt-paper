@@ -30,6 +30,7 @@ type GoEasySdk = {
     publish: (options: {
       channel: string;
       message: string;
+      qos?: number;
       onSuccess?: () => void;
       onFailed?: (error: unknown) => void;
     }) => void;
@@ -46,7 +47,12 @@ let sdkInitialized = false;
 export interface OnlineClient {
   readonly clientId: string;
   readonly roomId: string;
-  send(type: OnlineType, payload: unknown, to?: string): void;
+  send(
+    type: OnlineType,
+    payload: unknown,
+    to?: string,
+    options?: { qos?: 0 | 1 },
+  ): void;
   leave(): void;
 }
 
@@ -141,12 +147,18 @@ export async function createOnlineClient(options: {
 
   let closed = false;
 
-  const send = (type: OnlineType, payload: unknown, to?: string) => {
+  const send = (
+    type: OnlineType,
+    payload: unknown,
+    to?: string,
+    sendOptions?: { qos?: 0 | 1 },
+  ) => {
     if (closed) return;
     const envelope = createEnvelope(roomId, clientId, type, payload, to);
     sdk.pubsub.publish({
       channel,
       message: JSON.stringify(envelope),
+      qos: sendOptions?.qos ?? 0,
       onFailed: () => {
         options.onStatus?.('failed', '消息发送失败');
       },
