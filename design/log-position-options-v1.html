@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>公开日志 · 移动端位置方案对比</title>
+<style>
+  :root {
+    --paper: #f2e9d6;
+    --sheet: #fbf6e9;
+    --ink: #26333a;
+    --muted: #6f6553;
+    --line: rgba(38, 51, 58, 0.18);
+    --accent: #2f5f6e;
+    --gold: #a3832f;
+    --danger: #b3542f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 26px 22px;
+    background:
+      radial-gradient(circle at 18% 8%, rgba(255,255,255,.55), transparent 42%),
+      linear-gradient(90deg, rgba(140,110,60,.05) 1px, transparent 1px) 0 0 / 26px 26px,
+      var(--paper);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    width: 880px;
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  h1 {
+    margin: 0;
+    font-family: "Songti SC", "STSong", serif;
+    font-size: 26px;
+    letter-spacing: 5px;
+    color: #1f2c33;
+  }
+  .sub { margin-top: 6px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card {
+    background: rgba(251, 246, 233, 0.86);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 10px 12px;
+    box-shadow: 0 8px 24px rgba(84, 63, 30, 0.10);
+  }
+  .card-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; }
+  .card-head b { font-family: "Songti SC", "STSong", serif; font-size: 14px; letter-spacing: 2px; }
+  .badge {
+    margin-left: auto;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    border: 1px solid currentColor;
+  }
+  .badge.is-issue { color: var(--danger); }
+  .badge.is-reco { color: var(--accent); background: rgba(47,95,110,.08); }
+  .badge.is-space { color: #33618a; }
+  .badge.is-light { color: var(--gold); }
+  .frame {
+    position: relative;
+    width: 393px;
+    height: 852px;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #d8cdb5;
+  }
+  .frame img { display: block; width: 393px; height: 852px; }
+  .anno {
+    position: absolute;
+    border: 1.5px dashed currentColor;
+    border-radius: 6px;
+    pointer-events: none;
+  }
+  .anno::after {
+    content: attr(data-label);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 7px;
+    border-radius: 9px;
+    background: var(--sheet);
+    border: 1px solid currentColor;
+  }
+  .anno.is-issue { color: #b3542f; }
+  .anno.is-reco { color: #2f5f6e; }
+  .anno.is-space { color: #33618a; }
+  .anno.is-light { color: #a3832f; }
+  .anno.tag-top::after { top: -11px; }
+  .anno.tag-bottom::after { bottom: -11px; }
+  .anno.current { top: 408px; left: 26px; width: 342px; height: 102px; }
+  .anno.a { top: 163px; left: 12px; width: 369px; height: 36px; }
+  .anno.b { top: 582px; left: 12px; width: 150px; height: 48px; }
+  .anno.c { top: 474px; left: 312px; width: 74px; height: 45px; }
+  .caption { margin: 10px 4px 0; font-size: 10.5px; line-height: 1.65; color: #4c4638; }
+  .caption b { color: #1f2c33; }
+  footer {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border: 1px dashed rgba(47, 95, 110, 0.45);
+    border-radius: 6px;
+    background: rgba(47, 95, 110, 0.06);
+    font-size: 11px;
+    line-height: 1.8;
+    color: #33434b;
+  }
+  footer b { font-family: "Songti SC", "STSong", serif; letter-spacing: 1px; color: var(--accent); }
+  .note { margin-top: 8px; font-size: 9.5px; color: var(--muted); line-height: 1.7; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>公开日志 · 移动端位置方案</h1>
+    <div class="sub">393 × 852 · 真实对局截图 · 同一牌局状态 · 2026-11-17</div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head"><b>现状 · 居中常驻</b><span class="badge is-issue">占用桌心</span></div>
+      <div class="frame">
+        <img src="../assets/verify/log-pos-v1-current-20261117.png" alt="现状：公开日志居中" />
+        <div class="anno is-issue tag-top current" data-label="340 × 97px · 横在牌堆与手牌之间"></div>
+      </div>
+      <p class="caption">牌堆下方整块常驻<b> 3 行动态</b>，把牌桌视觉中心切成两段；与 2.2s 的动作/效果提示信息重复，中央没有呼吸区。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><b>方案 A · 顶部单行</b><span class="badge is-reco">推荐</span></div>
+      <div class="frame">
+        <img src="../assets/verify/log-pos-v1-a-topline-20261117.png" alt="方案 A：座位下方单行日志" />
+        <div class="anno is-reco tag-bottom a" data-label="32px 单行 · 最近 1 条"></div>
+      </div>
+      <p class="caption">移到<b>座位卡下方</b>，只显示「公开日志 · N 条 + 最近 1 条」，整条可点开完整日志。保留扫一眼的信息，桌心完整还给牌堆。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><b>方案 B · 底部入口</b><span class="badge is-space">最省空间</span></div>
+      <div class="frame">
+        <img src="../assets/verify/log-pos-v1-b-bottom-20261117.png" alt="方案 B：底部状态行入口" />
+        <div class="anno is-space tag-top b" data-label="并入操作行 · 零新增行高"></div>
+      </div>
+      <p class="caption">在<b>「我的牌」旁</b>加一个「日志 N ›」按钮，不显示内容，只做入口；最新事件继续由动作/效果提示承担。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><b>方案 C · 悬浮胶囊</b><span class="badge is-light">最轻量</span></div>
+      <div class="frame">
+        <img src="../assets/verify/log-pos-v1-c-pill-20261117.png" alt="方案 C：右侧悬浮日志胶囊" />
+        <div class="anno is-light tag-top c" data-label="悬浮右侧"></div>
+      </div>
+      <p class="caption">固定<b>右侧中段</b>的「日志 N ›」胶囊，不参与流式布局；存在感最低，但悬浮元素有遮挡桌沿内容的潜在风险。</p>
+    </section>
+  </div>
+
+  <footer>
+    <b>建议采用 A。</b>常驻可扫视与「不占桌心」兼得：高度从 97px 降到 32px，位置从牌堆与手牌之间移到座位下方；矮屏（≤700px 高）或横屏时自动退化为 B 的入口按钮，保证不挤占牌桌。
+    <div class="note">备注：你截图中的日志压住弃牌堆标签，与当前源码不一致（当前为流内布局，本地 393×852 实测无压叠），线上可能是旧构建；本次先按「位置」做方案探索。</div>
+  </footer>
+</body>
+</html>
