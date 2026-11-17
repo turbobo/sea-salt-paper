@@ -5,6 +5,18 @@ import { duoPartners } from './duo-hints';
 
 const PROGRESS_TYPES = new Set(['shell', 'octopus', 'penguin', 'sailor', 'mermaid']);
 
+export function getForcedDiscardPile(
+  pilesEmpty: readonly [boolean, boolean],
+): 0 | 1 | null {
+  if (pilesEmpty[0] && !pilesEmpty[1]) {
+    return 0;
+  }
+  if (pilesEmpty[1] && !pilesEmpty[0]) {
+    return 1;
+  }
+  return null;
+}
+
 export interface DrawChoiceHint {
   detail: CardDetail;
   canPair: boolean;

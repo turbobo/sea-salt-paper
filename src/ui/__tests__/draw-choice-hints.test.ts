@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardColor, CardRef, CardType } from '../../core/cards';
-import { getDrawChoiceHint } from '../draw-choice-hints';
+import { getDrawChoiceHint, getForcedDiscardPile } from '../draw-choice-hints';
 
 let seq = 0;
 function card(type: CardType, color: CardColor = 'deepBlue'): CardRef {
@@ -40,5 +40,17 @@ describe('draw choice hints', () => {
     const hint = getDrawChoiceHint(candidate, [], ownCards);
     expect(hint.winNow).toBe(true);
     expect(hint.showProgress).toBe(true);
+  });
+});
+
+describe('forced discard pile', () => {
+  it('returns null when neither or both piles are empty', () => {
+    expect(getForcedDiscardPile([false, false])).toBeNull();
+    expect(getForcedDiscardPile([true, true])).toBeNull();
+  });
+
+  it('forces the only empty pile', () => {
+    expect(getForcedDiscardPile([true, false])).toBe(0);
+    expect(getForcedDiscardPile([false, true])).toBe(1);
   });
 });

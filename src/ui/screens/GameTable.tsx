@@ -14,12 +14,12 @@ import { RulesSheet } from '../components/RulesSheet';
 import {
   CrabSheet,
   DeclareSheet,
-  DrawChoiceSheet,
   GameOverSheet,
   RoundResultSheet,
   SharkTargetSheet,
   PublicTableSheet,
 } from '../components/TableSheets';
+import { DrawChoiceDock } from '../components/DrawChoiceDock';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
@@ -33,6 +33,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, needsEndTurnConfirmation } from '../turn-actions';
+import { getForcedDiscardPile } from '../draw-choice-hints';
 import type { Action, DuoKind, PublicPlayEvent } from '../../core/types';
 import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -86,6 +87,7 @@ export function GameTable({
   const opponents = publicState.players.filter((player) => player.seat !== viewSeat);
   const [selected, setSelected] = useState<string[]>([]);
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
+  const [drawKeepId, setDrawKeepId] = useState('');
   const [declareOpen, setDeclareOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
@@ -264,9 +266,11 @@ export function GameTable({
     .filter((card): card is NonNullable<typeof card> => Boolean(card));
   const duo = selectedCards.length === 2 ? getDuoKind(selectedCards) : null;
   const ownCards = [...myCards, ...myTable];
+  const drawnChoices = privateState.drawnChoices ?? [];
   const previewCard = previewCardId
     ? ([
         ...ownCards,
+        ...drawnChoices,
         ...publicState.discards.filter((card): card is CardRef => Boolean(card)),
       ].find((card) => card.cardId === previewCardId) ?? null)
     : null;
@@ -292,10 +296,26 @@ export function GameTable({
   );
   const lastChanceActive = lastChanceRemaining > 0;
   const canDraw = isMyTurn && phase === 'turn-draw';
+  const choosing = isMyTurn && phase === 'turn-choice';
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
     publicState.discards[1] === null,
   ];
+  const forcedPile = getForcedDiscardPile(pilesEmpty);
+  const keepChoice =
+    drawnChoices.find((card) => card.cardId === drawKeepId) ?? drawnChoices[0] ?? null;
+  const drawnChoiceKey = drawnChoices.map((card) => card.cardId).join('|');
+  useEffect(() => {
+    if (drawnChoices.length === 0) {
+      setDrawKeepId('');
+      return;
+    }
+    setDrawKeepId((previous) =>
+      drawnChoices.some((card) => card.cardId === previous)
+        ? previous
+        : (drawnChoices[0]?.cardId ?? ''),
+    );
+  }, [drawnChoiceKey]);
 
   const dispatch = (action: Action) => {
     const result = session.dispatch(action);
@@ -473,7 +493,9 @@ export function GameTable({
       return '螃蟹对子：翻看一个弃牌堆并挑一张';
     }
     if (phase === 'turn-choice') {
-      return '从两张里保留一张';
+      return forcedPile !== null
+        ? '这张必须弃到空弃牌堆，点「弃这里」完成'
+        : '点一张候选牌保留，再点弃牌堆「弃这里」完成（长按候选牌可看牌面）';
     }
     return '';
   })();
@@ -488,6 +510,30 @@ export function GameTable({
       ? `${currentPlayer.name} 已离线，等待重连…`
       : '';
   const notice = connectionNotice || offlineNotice;
+
+  const pileProps = (pile: 0 | 1) => {
+    if (choosing) {
+      const enabled = forcedPile === null || forcedPile === pile;
+      return {
+        clickable: enabled,
+        disabled: false,
+        highlight: enabled,
+        tag: forcedPile === pile ? '空堆 · 必须弃这里' : enabled ? '弃这里' : undefined,
+        onClick: () => {
+          if (keepChoice) {
+            dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
+          }
+        },
+      };
+    }
+    return {
+      clickable: canDraw,
+      disabled: pilesEmpty[pile],
+      highlight: canDraw && !pilesEmpty[pile],
+      tag: canDraw && !pilesEmpty[pile] ? '可取顶牌' : undefined,
+      onClick: () => dispatch({ kind: 'take-discard', pile }),
+    };
+  };
 
   return (
     <div className="game-table desk-scene">
@@ -619,7 +665,7 @@ export function GameTable({
             ))}
           </div>
 
-          <div className="gt-center">
+          <div className={`gt-center${choosing ? ' gt-center--dock' : ''}`}>
             <div
               className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
               role="group"
@@ -662,11 +708,7 @@ export function GameTable({
               <PileView
                 card={publicState.discards[0]}
                 label="弃牌堆 · 壹"
-                tag={canDraw && !pilesEmpty[0] ? '可取顶牌' : undefined}
-                clickable={canDraw}
-                disabled={pilesEmpty[0]}
-                highlight={canDraw && !pilesEmpty[0]}
-                onClick={() => dispatch({ kind: 'take-discard', pile: 0 })}
+                {...pileProps(0)}
                 onPreview={() => {
                   const top = publicState.discards[0];
                   if (top) {
@@ -684,11 +726,7 @@ export function GameTable({
               <PileView
                 card={publicState.discards[1]}
                 label="弃牌堆 · 贰"
-                tag={canDraw && !pilesEmpty[1] ? '可取顶牌' : undefined}
-                clickable={canDraw}
-                disabled={pilesEmpty[1]}
-                highlight={canDraw && !pilesEmpty[1]}
-                onClick={() => dispatch({ kind: 'take-discard', pile: 1 })}
+                {...pileProps(1)}
                 onPreview={() => {
                   const top = publicState.discards[1];
                   if (top) {
@@ -697,6 +735,16 @@ export function GameTable({
                 }}
               />
             </div>
+            {choosing && drawnChoices.length > 0 && (
+              <DrawChoiceDock
+                choices={drawnChoices}
+                keepId={drawKeepId}
+                hand={myCards}
+                ownCards={ownCards}
+                onSelect={setDrawKeepId}
+                onPreview={setPreviewCardId}
+              />
+            )}
           </div>
 
           <div className="gt-bottom">
@@ -861,16 +909,6 @@ export function GameTable({
         />
       )}
 
-      {isMyTurn && phase === 'turn-choice' && privateState.drawnChoices && (
-        <DrawChoiceSheet
-          choices={privateState.drawnChoices}
-          pilesEmpty={pilesEmpty}
-          hand={myCards}
-          ownCards={ownCards}
-          discardTops={publicState.discards}
-          onChoose={(cardId, pile) => dispatch({ kind: 'choose-keep', cardId, pile })}
-        />
-      )}
       {isMyTurn && phase === 'pending-crab' && (
         <CrabSheet
           options={privateState.crabOptions}

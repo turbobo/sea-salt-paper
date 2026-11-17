@@ -1953,6 +1953,141 @@
   border-radius: 4px;
 }
 
+.gt-center {
+  position: relative;
+}
+
+.gt-center--dock {
+  justify-content: flex-start;
+  padding: 4px 0 192px;
+}
+
+.gt-center--dock .gt-pile .card {
+  --w: 64px;
+}
+
+.gt-center--dock .gt-pile__empty {
+  width: 64px;
+  height: 90px;
+}
+
+.gt-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(340px, calc(100% - 16px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  z-index: 12;
+}
+
+.gt-dock__head {
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+}
+
+.gt-dock__cands {
+  display: flex;
+  gap: 8px;
+}
+
+.gt-dock__cand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gt-dock__cand .card {
+  --w: 76px;
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out,
+    filter 120ms ease-out;
+}
+
+.gt-dock__cand.is-keep .card {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+  transform: translateY(-2px);
+}
+
+.gt-dock__cand.is-discard .card {
+  opacity: 0.55;
+  filter: grayscale(0.35);
+}
+
+.gt-dock__cand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.gt-dock__stamp {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 1px 7px;
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 7.5px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.gt-dock__cand.is-discard .gt-dock__stamp {
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.gt-dock__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 96px;
+  font-size: 8px;
+  line-height: 1.15;
+  color: var(--text-muted);
+}
+
+.gt-dock__meta b {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gt-dock__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: center;
+  max-width: 104px;
+}
+
+.gt-dock__divider {
+  font-size: 9px;
+  letter-spacing: 0.3px;
+  color: var(--text-muted);
+}
+
 .gt-deck__stack {
   display: block;
 }
@@ -2878,6 +3013,49 @@
 
   .gt-piles {
     gap: 14px;
+  }
+
+  .gt-center--dock {
+    padding: 4px 0 76px;
+  }
+
+  .gt-center--dock .gt-pile .card {
+    --w: 52px;
+  }
+
+  .gt-center--dock .gt-pile__empty {
+    width: 52px;
+    height: 73px;
+  }
+
+  .gt-center--dock .gt-pile__cap,
+  .gt-center--dock .gt-pile__meta {
+    display: none;
+  }
+
+  .gt-center--dock .gt-pair .card {
+    --w: 24px;
+  }
+
+  .gt-dock {
+    width: min(240px, calc(100% - 16px));
+    bottom: 2px;
+    gap: 2px;
+  }
+
+  .gt-dock__head,
+  .gt-dock__divider,
+  .gt-dock__meta,
+  .gt-dock__tags {
+    display: none;
+  }
+
+  .gt-dock__cand .card {
+    --w: 44px;
+  }
+
+  .gt-dock__cands {
+    gap: 6px;
   }
 }
 
@@ -4444,5 +4622,9 @@
 
   .gt-pair .card {
     --w: 32px;
+  }
+
+  .gt-center--dock {
+    padding-bottom: 170px;
   }
 }
