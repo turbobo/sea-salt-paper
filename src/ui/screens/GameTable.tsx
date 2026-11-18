@@ -43,7 +43,16 @@ import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
 import { getDrawPileUi, getForcedDiscardPile } from '../draw-choice-hints';
-import type { Action, AutoPlayNotice, DuoKind, EmojiEvent, PublicPickNotice, PublicPlayEvent } from '../../core/types';
+import { findObtainedCard, resolveObtainedTag } from '../obtain-source';
+import type {
+  Action,
+  AutoPlayNotice,
+  DuoKind,
+  EmojiEvent,
+  Phase,
+  PublicPickNotice,
+  PublicPlayEvent,
+} from '../../core/types';
 import type { CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
@@ -459,6 +468,68 @@ export function GameTable({
     setDrawStep(1);
     setDrawKeepId('');
   }, [drawnChoiceKey]);
+
+  const [obtainedReveal, setObtainedReveal] = useState<{
+    card: CardRef;
+    tag: string;
+    seq: number;
+  } | null>(null);
+  const [handFlashId, setHandFlashId] = useState<string | null>(null);
+  const obtainSeqRef = useRef(0);
+  const handSnapshotRef = useRef<{
+    seat: number;
+    round: number;
+    ids: Set<string>;
+    phase: Phase;
+  } | null>(null);
+
+  useEffect(() => {
+    const ids = new Set(myCards.map((card) => card.cardId));
+    const previous = handSnapshotRef.current;
+    handSnapshotRef.current = { seat: viewSeat, round: publicState.round, ids, phase };
+    if (!previous || previous.seat !== viewSeat || previous.round !== publicState.round) {
+      if (previous) {
+        setObtainedReveal(null);
+        setHandFlashId(null);
+      }
+      return;
+    }
+    const obtained = findObtainedCard(previous.ids, myCards);
+    if (!obtained) {
+      return;
+    }
+    obtainSeqRef.current += 1;
+    setObtainedReveal({
+      card: obtained,
+      tag: resolveObtainedTag(obtained, privateState.lastEffect, previous.phase, publicState.players),
+      seq: obtainSeqRef.current,
+    });
+    setHandFlashId(obtained.cardId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myCards, viewSeat, publicState.round, phase]);
+
+  useEffect(() => {
+    if (!obtainedReveal) {
+      return;
+    }
+    const timer = window.setTimeout(() => setObtainedReveal(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [obtainedReveal]);
+
+  useEffect(() => {
+    if (!handFlashId) {
+      return;
+    }
+    const timer = window.setTimeout(() => setHandFlashId(null), 1200);
+    return () => window.clearTimeout(timer);
+  }, [handFlashId]);
+
+  useEffect(() => {
+    if (phase === 'round-end' || phase === 'game-over') {
+      setObtainedReveal(null);
+      setHandFlashId(null);
+    }
+  }, [phase]);
 
   const dispatch = (action: Action) => {
     const result = session.dispatch(action);
@@ -1150,6 +1221,7 @@ export function GameTable({
               suggestedIds={suggestedIds}
               waiting={!isMyTurn}
               shaken={stolenNotice}
+              flashId={handFlashId}
             />
             {selectedDetail && firstSelected && (
               <button
@@ -1297,6 +1369,37 @@ export function GameTable({
         phase={phase}
         viewSeat={viewSeat}
       />
+
+      {obtainedReveal && (
+        <div
+          key={obtainedReveal.seq}
+          className="gt-obtain"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label={`${obtainedReveal.tag}：${CARD_NAMES[obtainedReveal.card.type]}（${COLOR_NAMES[obtainedReveal.card.color]}）`}
+        >
+          <span className="gt-obtain__tag">{obtainedReveal.tag}</span>
+          <button
+            type="button"
+            className="gt-obtain__card"
+            onClick={() => setObtainedReveal(null)}
+            aria-label={`${CARD_NAMES[obtainedReveal.card.type]}（${COLOR_NAMES[obtainedReveal.card.color]}），点击收起`}
+          >
+            <CardView
+              type={obtainedReveal.card.type}
+              color={obtainedReveal.card.color}
+              size="lg"
+              compact
+              rule="short"
+              num=""
+            />
+          </button>
+          <span className="gt-obtain__meta" aria-hidden="true">
+            {CARD_NAMES[obtainedReveal.card.type]}（{COLOR_NAMES[obtainedReveal.card.color]}）· 点击卡片收起
+          </span>
+        </div>
+      )}
 
       {starterDrawVisible && publicState.starterReveal && (
         <StarterDraw

@@ -5035,6 +5035,111 @@
   }
 }
 
+/* ---------- 入手牌停留展示（方案 A） ---------- */
+
+.gt-obtain {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  z-index: 58;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(84, 63, 30, 0.28);
+  pointer-events: none;
+  animation: gt-obtain-in 220ms ease-out;
+}
+
+.gt-obtain__tag {
+  font-family: var(--serif);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.gt-obtain__card {
+  pointer-events: auto;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.gt-obtain__card .card {
+  --w: 128px;
+}
+
+.gt-obtain__meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+@keyframes gt-obtain-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (min-width: 901px) {
+  .gt-obtain__card .card {
+    --w: 150px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 700px) {
+  .gt-obtain__card .card {
+    --w: 104px;
+  }
+}
+
+/* 新入手的手牌短暂高亮，和停留展示同步 */
+@keyframes gt-hand-flash {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold, #c9973f) 0%, transparent);
+  }
+  25% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold, #c9973f) 55%, transparent),
+      0 6px 14px rgba(84, 63, 30, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold, #c9973f) 0%, transparent);
+  }
+}
+
+.gt-hand__item--flash .card {
+  animation: gt-hand-flash 1.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-obtain {
+    animation: none;
+  }
+
+  .gt-hand__item--flash .card {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold, #c9973f) 45%, transparent);
+  }
+}
+
 /* ---------- 效果牌提示强化（方案批次） ---------- */
 
 .gt-hint__tag.is-stolen {

@@ -16,6 +16,7 @@ export function HandFan({
   suggestedIds = [],
   waiting = false,
   shaken = false,
+  flashId = null,
 }: {
   cards: CardRef[];
   selectedIds: string[];
@@ -24,6 +25,7 @@ export function HandFan({
   suggestedIds?: string[];
   waiting?: boolean;
   shaken?: boolean;
+  flashId?: string | null;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
@@ -95,7 +97,7 @@ export function HandFan({
               <button
                 key={card.cardId}
                 type="button"
-                className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}`}
+                className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}${flashId === card.cardId ? ' gt-hand__item--flash' : ''}`}
                 aria-pressed={selectedIds.includes(card.cardId)}
                 aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
                 onClick={() => handleClick(card.cardId)}
