@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海盐折纸 · 纯代码动效实验室</title>
+<style>
+  :root {
+    --ink:#26333a; --muted:#6f6553; --line:rgba(38,51,58,.22); --bg:#f6f0e2; --surface:#fbf6e9;
+    --gold:#c9973f; --seal:#b3542f; --teal:#3a6a74; --paper-shadow:0 6px 14px rgba(84,63,30,.18);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 24px 60px; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB",system-ui,sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; letter-spacing:2px; }
+  .sub { color:var(--muted); font-size:12.5px; margin-bottom:18px; }
+  .stage { position:relative; width:min(960px,100%); aspect-ratio:16/9; margin:0 auto;
+    background:linear-gradient(180deg,#efe7d4,#e9dfc9); border:1px solid var(--line); border-radius:14px;
+    overflow:hidden; }
+  .stage::after { content:"纯 CSS / Web Animations · 无图片素材 · 无第三方库"; position:absolute; right:12px; bottom:8px;
+    font-size:10px; color:var(--muted); letter-spacing:1px; }
+
+  .ribbon { position:absolute; left:50%; top:10px; transform:translateX(-50%); padding:4px 14px; border-radius:999px;
+    background:var(--surface); border:1px solid var(--line); font-size:11px; letter-spacing:1.5px;
+    box-shadow:0 2px 6px rgba(84,63,30,.12); overflow:hidden; white-space:nowrap; }
+  .ribbon .sweep { position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(201,151,63,.35),transparent);
+    transform:translateX(-100%); }
+
+  .seat { position:absolute; left:16px; top:52px; display:flex; gap:8px; align-items:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 12px;
+    box-shadow:0 3px 8px rgba(84,63,30,.12); transition:box-shadow .2s,border-color .2s; }
+  .seat .pin { width:30px; height:30px; border-radius:50%; background:#c86f8f; display:grid; place-items:center;
+    color:#fff; font-size:12px; }
+  .seat .name { font-size:12px; }
+  .seat .meta { font-size:10px; color:var(--muted); }
+  .seat .mini { display:flex; gap:2px; margin-left:6px; }
+  .seat .mini i { width:14px; height:20px; border-radius:2px; background:var(--surface); border:1px solid var(--line); display:block; }
+
+  .deck { position:absolute; right:150px; top:60px; width:66px; height:92px; }
+  .deck .stack { position:absolute; inset:0; }
+
+  .pile { position:absolute; width:66px; height:92px; }
+  .pile--1 { left:calc(50% - 76px); top:52%; transform:translate(-50%,-50%); }
+  .pile--2 { left:calc(50% + 20px); top:52%; transform:translate(-50%,-50%); }
+  .pile .cap { position:absolute; top:96px; left:0; right:0; text-align:center; font-size:9.5px; color:var(--muted); }
+
+  .hand { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:10px; }
+
+  .card { position:relative; width:66px; height:92px; border-radius:5px; background:var(--surface);
+    border:1px solid var(--line); box-shadow:var(--paper-shadow); overflow:hidden; }
+  .card .tape { height:7px; background:var(--card-accent,#3a6a74); }
+  .card .glyph { position:absolute; inset:0; display:grid; place-items:center; font-size:26px; }
+  .card .label { position:absolute; left:0; right:0; bottom:4px; text-align:center; font-size:8.5px; color:var(--muted);
+    letter-spacing:.5px; }
+  .card.back { background:linear-gradient(160deg,#2f5a64,#234650); border-color:#1d3a42; }
+  .card.back .glyph { color:#cfe3e0; font-size:22px; }
+  .card.back::after { content:""; position:absolute; inset:8px; border:1px solid rgba(207,227,224,.35); border-radius:3px;
+    transform:rotate(45deg) scale(.6); }
+
+  .score { position:absolute; right:160px; bottom:26px; background:var(--surface); border:1px solid var(--line);
+    border-radius:6px; padding:6px 10px; font-size:11px; box-shadow:0 3px 8px rgba(84,63,30,.12); }
+  .score b { font-family:var(--serif,serif); font-size:16px; }
+  .delta { position:absolute; right:12px; top:-6px; font-size:12px; color:var(--gold); font-weight:700; opacity:0; }
+
+  .controls { width:min(960px,100%); margin:16px auto 0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button.act { padding:8px 14px; border-radius:6px; border:1px solid var(--line); background:var(--surface);
+    color:var(--ink); font-size:12px; cursor:pointer; letter-spacing:1px; }
+  button.act:hover { border-color:var(--teal); color:var(--teal); }
+  button.act.primary { background:var(--teal); border-color:var(--teal); color:#fff; }
+  .rm { margin-left:auto; font-size:11.5px; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .tips { width:min(960px,100%); margin:18px auto 0; background:#fff8e6; border:1px solid #d9b96a; border-radius:10px;
+    padding:12px 16px; font-size:12.5px; line-height:1.9; }
+  .tips b { color:var(--ink); }
+
+  /* 翻牌双面 */
+  .flipwrap { position:absolute; perspective:600px; }
+  .flip { position:relative; width:66px; height:92px; transform-style:preserve-3d; }
+  .flip .face { position:absolute; inset:0; backface-visibility:hidden; }
+  .flip .face--back { transform:rotateY(180deg); }
+
+  @keyframes scorePulse { 0%{transform:scale(1)} 35%{transform:scale(1.22)} 100%{transform:scale(1)} }
+  .score.is-pulse b { animation:scorePulse .45s ease-out; }
+  @keyframes ringPulse { 0%{box-shadow:0 0 0 0 rgba(179,84,47,.55)} 100%{box-shadow:0 0 0 10px rgba(179,84,47,0)} }
+  .seat.is-active { border-color:var(--seal); animation:ringPulse .8s ease-out; }
+  @keyframes redFlash { 0%{filter:none} 40%{filter:drop-shadow(0 0 10px rgba(179,84,47,.8))} 100%{filter:none} }
+  .seat.is-alert { animation:redFlash .6s ease-out; }
+  @keyframes dealIn { from{opacity:0; transform:translateY(18px) scale(.8)} to{opacity:1; transform:none} }
+</style>
+</head>
+<body>
+  <h1>对局动效实验室（纯代码）</h1>
+  <div class="sub">用 Web Animations API + CSS 3D 模拟候选动效；全部只动 transform / opacity，无图片素材、无第三方库。改动仅在前端表现层，不影响引擎与联机同步。</div>
+
+  <div class="stage" id="stage">
+    <div class="ribbon" id="ribbon"><span class="sweep" id="sweep"></span>你的回合 · 拿牌</div>
+
+    <div class="seat" id="oppSeat">
+      <span class="pin">阿</span>
+      <span><span class="name">阿福</span><br><span class="meta">1 张手牌 · 总分 9</span></span>
+      <span class="mini"><i></i><i></i><i></i></span>
+    </div>
+
+    <div class="deck" id="deck">
+      <div class="stack">
+        <div class="card back" style="position:absolute;inset:0;transform:translate(4px,4px);opacity:.5"><div class="glyph">◈</div></div>
+        <div class="card back" style="position:absolute;inset:0;transform:translate(2px,2px);opacity:.75"><div class="glyph">◈</div></div>
+        <div class="card back" id="deckTop" style="position:absolute;inset:0"><div class="glyph">◈</div></div>
+      </div>
+    </div>
+
+    <div class="pile pile--1" id="pile1">
+      <div class="card" style="--card-accent:#8b5a9e"><div class="tape"></div><div class="glyph">🦀</div><div class="label">壹 · 螃蟹</div></div>
+      <div class="cap">壹</div>
+    </div>
+    <div class="pile pile--2" id="pile2">
+      <div class="card" style="--card-accent:#33618a"><div class="tape"></div><div class="glyph">🐟</div><div class="label">贰 · 鱼</div></div>
+      <div class="cap">贰</div>
+    </div>
+
+    <div class="hand" id="hand">
+      <div class="card" style="--card-accent:#c08a2e"><div class="tape"></div><div class="glyph">⛵</div><div class="label">船</div></div>
+      <div class="card" style="--card-accent:#4f7a58"><div class="tape"></div><div class="glyph">🐙</div><div class="label">章鱼</div></div>
+      <div class="card" style="--card-accent:#b3542f"><div class="tape"></div><div class="glyph">🧜</div><div class="label">美人鱼</div></div>
+    </div>
+
+    <div class="score" id="score">本轮 <b id="scoreNum">0</b> · 总分 <b id="totalNum">11</b><span class="delta" id="delta">+2</span></div>
+  </div>
+
+  <div class="controls">
+    <button class="act primary" data-fx="draw">① 抽牌入手</button>
+    <button class="act" data-fx="discard">② 弃牌入堆</button>
+    <button class="act" data-fx="flip">③ 螃蟹翻堆</button>
+    <button class="act" data-fx="steal">④ 鲨鱼偷牌</button>
+    <button class="act" data-fx="score">⑤ 得分跳动</button>
+    <button class="act" data-fx="turn">⑥ 回合交接</button>
+    <button class="act" data-fx="deal">⑦ 开局发牌</button>
+    <label class="rm"><input type="checkbox" id="rmToggle" /> 减少动态（等价 prefers-reduced-motion）</label>
+  </div>
+
+  <div class="tips">
+    <b>怎么读这个实验室</b>：每个按钮对一副静态牌桌播放一次候选动效。参数（时长/弧线/缩放）就是落地时的建议值。<br/>
+    <b>落地边界</b>：动效只做「表现层」，状态仍来自引擎视图；不新增游戏状态、不影响联机同步；所有效果只改变 transform / opacity，避免布局抖动；reduced-motion 下降级为直接落位或纯淡入。
+  </div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const rmToggle = document.getElementById('rmToggle');
+  const reduceMotion = () => rmToggle.checked;
+
+  function centerOf(el) {
+    const s = stage.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: r.width, h: r.height };
+  }
+
+  function makeFlyer(html, at, w = 66, h = 92) {
+    const flyer = document.createElement('div');
+    flyer.className = 'flyer';
+    flyer.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;z-index:40;pointer-events:none;`;
+    flyer.innerHTML = html;
+    stage.appendChild(flyer);
+    flyer.style.transform = `translate(${at.x - w / 2}px, ${at.y - h / 2}px)`;
+    return flyer;
+  }
+
+  function fly(from, to, opts = {}) {
+    const { duration = 420, scale = 1.08, arc = -46, rotate = 8 } = opts;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const html = opts.html ?? '';
+    const flyer = makeFlyer(html, from);
+    if (reduceMotion()) {
+      flyer.style.transform = `translate(${to.x - 33}px, ${to.y - 46}px)`;
+      setTimeout(() => flyer.remove(), 30);
+      return;
+    }
+    flyer.animate(
+      [
+        { transform: `translate(${from.x - 33}px, ${from.y - 46}px) rotate(0deg) scale(1)` },
+        { transform: `translate(${from.x - 33 + dx / 2}px, ${from.y - 46 + dy / 2 + arc}px) rotate(${rotate}deg) scale(${scale})`, offset: 0.55 },
+        { transform: `translate(${to.x - 33}px, ${to.y - 46}px) rotate(0deg) scale(1)` },
+      ],
+      { duration, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' },
+    ).onfinish = () => flyer.remove();
+  }
+
+  const CARD_FACE = (glyph, label, accent) =>
+    `<div class="card" style="--card-accent:${accent}"><div class="tape"></div><div class="glyph">${glyph}</div><div class="label">${label}</div></div>`;
+  const CARD_BACK = '<div class="card back"><div class="glyph">◈</div></div>';
+
+  function play(fx) {
+    const deck = document.getElementById('deckTop');
+    const hand = document.getElementById('hand');
+    const pile1 = document.getElementById('pile1');
+    const pile2 = document.getElementById('pile2');
+    const score = document.getElementById('score');
+
+    if (fx === 'draw') {
+      fly(centerOf(deck), centerOf(hand), { html: CARD_FACE('🦀', '螃蟹', '#8b5a9e'), duration: 460, arc: -56 });
+      const last = hand.lastElementChild;
+      if (!reduceMotion()) {
+        last.animate([{ transform: 'translateX(14px)' }, { transform: 'translateX(0)' }], { duration: 260, delay: 380, easing: 'ease-out' });
+      }
+    }
+
+    if (fx === 'discard') {
+      const src = hand.lastElementChild;
+      fly(centerOf(src), centerOf(pile1), { html: src.outerHTML, duration: 380, arc: -40, rotate: -12 });
+    }
+
+    if (fx === 'flip') {
+      const wrap = document.createElement('div');
+      wrap.className = 'flipwrap';
+      const at = centerOf(pile1);
+      wrap.style.cssText = `left:${at.x - 33}px;top:${at.y - 46}px;`;
+      wrap.innerHTML = `
+        <div class="flip">
+          <div class="face">${CARD_BACK}</div>
+          <div class="face face--back">${CARD_FACE('🐙', '章鱼', '#4f7a58')}</div>
+        </div>`;
+      stage.appendChild(wrap);
+      const flip = wrap.querySelector('.flip');
+      const dur = reduceMotion() ? 1 : 560;
+      flip.animate(
+        [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }],
+        { duration: dur, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' },
+      );
+      setTimeout(() => wrap.remove(), dur + 900);
+    }
+
+    if (fx === 'steal') {
+      const seat = document.getElementById('oppSeat');
+      seat.classList.remove('is-alert');
+      void seat.offsetWidth;
+      seat.classList.add('is-alert');
+      const mini = seat.querySelector('.mini i');
+      fly(centerOf(mini), centerOf(hand), { html: CARD_FACE('🐚', '贝壳', '#b3542f'), duration: 520, arc: -64, rotate: -10, scale: 1.25 });
+    }
+
+    if (fx === 'score') {
+      score.classList.remove('is-pulse');
+      void score.offsetWidth;
+      score.classList.add('is-pulse');
+      const num = document.getElementById('scoreNum');
+      const delta = document.getElementById('delta');
+      setTimeout(() => { num.textContent = '2'; }, reduceMotion() ? 0 : 180);
+      if (!reduceMotion()) {
+        delta.animate(
+          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(-6px)', offset: 0.4 }, { opacity: 0, transform: 'translateY(-18px)' }],
+          { duration: 900, easing: 'ease-out', fill: 'forwards' },
+        );
+      }
+      setTimeout(() => { num.textContent = '0'; }, 2200);
+    }
+
+    if (fx === 'turn') {
+      const sweep = document.getElementById('sweep');
+      const ribbon = document.getElementById('ribbon');
+      ribbon.textContent = '阿福的回合 · 拿牌';
+      const label = document.createTextNode('');
+      ribbon.appendChild(label);
+      if (!reduceMotion()) {
+        sweep.animate(
+          [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }],
+          { duration: 650, easing: 'ease-in-out', fill: 'forwards' },
+        );
+        const seat = document.getElementById('oppSeat');
+        seat.classList.add('is-active');
+        fly(centerOf(deck), centerOf(seat), { html: CARD_BACK, duration: 460, arc: -40, scale: .8 });
+        setTimeout(() => seat.classList.remove('is-active'), 900);
+      }
+      setTimeout(() => { ribbon.textContent = '你的回合 · 拿牌'; }, 1800);
+    }
+
+    if (fx === 'deal') {
+      const stack = document.getElementById('deck');
+      if (!reduceMotion()) {
+        stack.animate(
+          [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px) rotate(-2deg)' }, { transform: 'translateX(4px) rotate(2deg)' }, { transform: 'translateX(0)' }],
+          { duration: 380, iterations: 2, easing: 'ease-in-out' },
+        );
+      }
+      const handAt = centerOf(hand);
+      const seatAt = centerOf(document.getElementById('oppSeat'));
+      const deckAt = centerOf(deck);
+      setTimeout(() => fly(deckAt, handAt, { html: CARD_FACE('⛵', '船', '#c08a2e'), duration: 400, arc: -54 }), 120);
+      setTimeout(() => fly(deckAt, seatAt, { html: CARD_BACK, duration: 400, arc: -54, scale: .8 }), 220);
+    }
+  }
+
+  document.querySelectorAll('[data-fx]').forEach((btn) => {
+    btn.addEventListener('click', () => play(btn.dataset.fx));
+  });
+</script>
+</body>
+</html>
