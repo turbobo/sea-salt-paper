@@ -1433,9 +1433,15 @@
 
 
 .gt-seat--turn {
+  --seat-turn-scale: 1.01;
   border-color: var(--seal);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--seal) 14%, transparent),
+  transform: translateY(-2px) scale(var(--seat-turn-scale));
+  box-shadow: inset 0 0 0 1px var(--seal),
+    0 0 0 4px color-mix(in srgb, var(--seal) 24%, transparent),
+    0 12px 26px color-mix(in srgb, var(--seal) 22%, transparent),
     0 8px 16px rgba(0, 0, 0, 0.14);
+  z-index: 2;
+  animation: gt-seat-turn-pop 360ms var(--ease-spring);
 }
 
 .gt-seat--shown {
@@ -5542,17 +5548,22 @@
   }
 }
 
-.gt-seat--turn {
-  animation: gt-seat-turn-pulse 800ms ease-out;
-}
-
-@keyframes gt-seat-turn-pulse {
+@keyframes gt-seat-turn-pop {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--seal) 48%, transparent),
+    transform: translateY(-2px) scale(0.99);
+    box-shadow: inset 0 0 0 0 transparent,
+      0 0 0 0 color-mix(in srgb, var(--seal) 0%, transparent),
       0 8px 16px rgba(0, 0, 0, 0.14);
   }
+  62% {
+    transform: translateY(-2px) scale(calc(var(--seat-turn-scale) * 1.008));
+  }
   100% {
-    box-shadow: 0 0 0 10px transparent, 0 8px 16px rgba(0, 0, 0, 0.14);
+    transform: translateY(-2px) scale(var(--seat-turn-scale));
+    box-shadow: inset 0 0 0 1px var(--seal),
+      0 0 0 4px color-mix(in srgb, var(--seal) 24%, transparent),
+      0 12px 26px color-mix(in srgb, var(--seal) 22%, transparent),
+      0 8px 16px rgba(0, 0, 0, 0.14);
   }
 }
 
@@ -5746,6 +5757,23 @@
 }
 
 
+/* 回合座位强化：移动端尺度 + 桌面实心徽标 */
+@media (max-width: 900px) {
+  .gt-seat--turn {
+    --seat-turn-scale: 1.008;
+  }
+}
+
+@media (min-width: 901px) {
+  .gt-seat--turn .gt-stamp--turn {
+    color: #fff;
+    background: var(--seal);
+    border-radius: 2px;
+    padding: 1px 5px;
+    letter-spacing: 1px;
+  }
+}
+
 /* ---------- 动效语言精修：弹层弹簧、悬停微交互、统一降级 ---------- */
 
 .table-sheet {
@@ -5816,6 +5844,10 @@
   .gt-seat[role='button']:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(84, 63, 30, 0.18);
+  }
+
+  .gt-seat--turn[role='button']:hover {
+    transform: translateY(-3px) scale(var(--seat-turn-scale));
   }
 
   .gt-score--button,
