@@ -1288,21 +1288,25 @@ export function GameTable({
                   <>
                     <button
                       type="button"
-                      className={`paper-btn paper-btn--ghost${endTurnArmed ? ' is-confirm' : ''}`}
+                      className={`paper-btn paper-btn--ghost gt-act gt-act--end${endTurnArmed ? ' is-confirm' : ''}`}
                       aria-label={endTurnArmed ? '再次点击确认结束回合' : '结束回合'}
                       onClick={requestEndTurn}
                     >
                       {endTurnArmed ? '确认结束' : '结束回合'}
                     </button>
                     {duo && (
-                      <button type="button" className="paper-btn" onClick={playDuo}>
+                      <button
+                        type="button"
+                        className="paper-btn gt-act gt-act--duo"
+                        onClick={playDuo}
+                      >
                         打对子
                       </button>
                     )}
                     {privateState.legalActions.includes('declare') && (
                       <button
                         type="button"
-                        className="paper-btn paper-btn--seal"
+                        className="paper-btn paper-btn--seal gt-act gt-act--declare"
                         onClick={() => {
                           setEndTurnArmed(false);
                           setDeclareOpen(true);
@@ -1318,7 +1322,7 @@ export function GameTable({
                   privateState.legalActions.includes('end-turn') && (
                     <button
                       type="button"
-                      className="paper-btn paper-btn--ghost"
+                      className="paper-btn paper-btn--ghost gt-act gt-act--end"
                       onClick={requestEndTurn}
                     >
                       结束回合
@@ -1343,9 +1347,6 @@ export function GameTable({
             </div>
             <div className="gt-journal__item">
               <b>目标</b> {targetScore} 分 · 你 {me?.score ?? 0}/{targetScore}
-            </div>
-            <div className="gt-journal__item">
-              <b>牌库</b> {publicState.deckCount} 张
             </div>
             <div className="gt-journal__item">
               <b>提示</b> {hint}

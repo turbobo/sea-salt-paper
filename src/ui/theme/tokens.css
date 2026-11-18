@@ -5029,6 +5029,32 @@
   background: color-mix(in srgb, var(--ink, #26333a) 72%, transparent);
 }
 
+/* 桌面：主操作固化贴列右缘（结束回合最右），提示条只承担提示 */
+@media (min-width: 901px) {
+  .gt-bottomline,
+  .gt-bottomline--mine,
+  .gt-bottomline--wait {
+    background: none;
+  }
+
+  .gt-bottomline--mine .gt-hint {
+    border-color: var(--gold);
+    background: var(--gold-soft, #f3e3bd);
+  }
+
+  .gt-act--duo {
+    order: 1;
+  }
+
+  .gt-act--declare {
+    order: 2;
+  }
+
+  .gt-act--end {
+    order: 3;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gt-turnstamp__seal {
     animation: none;
