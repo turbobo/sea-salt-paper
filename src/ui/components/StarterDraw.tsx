@@ -51,7 +51,7 @@ export function StarterDraw({
       onClick={skip}
     >
       <div className="starter-draw__stage">
-        <div className="starter-draw__eyebrow">ROUND 1 · STARTER DRAW</div>
+        <div className="starter-draw__eyebrow">第 1 轮 · 抽签定先手</div>
         <h2 className="starter-draw__title">翻牌定先手</h2>
         <p className="starter-draw__sub">翻到谁的代表色，谁第一轮先拿牌</p>
         <div className="starter-draw__tokens">

@@ -1195,14 +1195,14 @@ export function GameTable({
           {turnWave > 0 && <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />}
           <span className="gt-turn-ribbon__dot" />
           <span className="gt-turn-ribbon__eyebrow">
-            {lastChanceActive ? '最后机会' : isMyTurn ? '轮到你' : '等待对手'}
+            {lastChanceActive ? '最后机会' : isMyTurn ? '轮到你' : '等待'}
           </span>
           <span className="gt-turn-ribbon__title">
-            {isMyTurn
-              ? myLastChance
-                ? '你的最后回合'
-                : `你的回合 · ${phaseLabel}`
-              : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
+            {myLastChance
+              ? '你的回合'
+              : isMyTurn
+                ? phaseLabel
+                : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
           </span>
           <span className="gt-turn-ribbon__meta">
             第 {publicState.round} 轮 · 目标 {targetScore} 分

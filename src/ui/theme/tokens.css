@@ -7083,4 +7083,64 @@
   }
 }
 
+/* 超小屏（≤380 宽、≤660 高竖向）：整档压缩，保证首屏完整可见 */
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px) {
+  .gt-top {
+    padding: 6px 10px 2px;
+  }
+
+  .gt-seat {
+    padding: 3px 6px;
+    gap: 4px;
+  }
+
+  .gt-seat__score-label {
+    display: none;
+  }
+
+  /* 超小屏内联日志让位，日志仍可从「⋯ → 日志」打开 */
+  .gt-log-ticker--mobile {
+    display: none;
+  }
+
+  .gt-center {
+    padding: 2px 0;
+  }
+
+  .gt-pair .card {
+    --w: 32px;
+  }
+
+  .gt-pair--ghost i {
+    width: 32px;
+    height: 44.8px;
+  }
+
+  .gt-pairs__list,
+  .gt-pairs__list.is-empty {
+    min-height: 47px;
+  }
+
+  .gt-pile .card {
+    --w: 60px;
+  }
+
+  .gt-pile__empty {
+    width: 60px;
+    height: 84px;
+  }
+
+  .gt-hand__item .card {
+    --w: 60px;
+  }
+
+  .gt-hand__inner,
+  .gt-hand--empty .gt-hand__inner {
+    min-height: 96px;
+  }
+
+  .gt-bottomline {
+    margin-top: 4px;
+  }
+}
 
