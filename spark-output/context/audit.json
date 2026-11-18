@@ -1,0 +1,160 @@
+{
+  "skill": "audit",
+  "generated_at": "2026-11-18T22:24:42+08:00",
+  "project_name": "海盐折纸 · 对局页 UI/布局",
+  "target": {
+    "type": "code",
+    "reference": "sea-salt-paper（dev 5173 / LAN 8787，?players=4#/table）",
+    "pages_audited": [
+      "pc-1280x800",
+      "tablet-820x1180",
+      "m852-393x852",
+      "m660-393x660",
+      "landscape-844x390",
+      "lobby-393x852"
+    ]
+  },
+  "audit_framework": [
+    "Nielsen-10",
+    "responsive",
+    "performance"
+  ],
+  "findings": [
+    {
+      "id": "audit-1",
+      "heuristic": "responsive",
+      "severity": "major",
+      "description": "移动端「公开日志」头部可点区高 30px（空态）/36px，低于 44px 基线",
+      "evidence": "393×852 / 393×660 / 820×1180 / 844×390 实测标签“公开日志 N 条”高度 30–36px，宽度 322–770px",
+      "suggestion": "`.gt-log-ticker__head { min-height: 44px }`（用透明 padding 保持视觉轻盈），或整条卡片可点",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-2",
+      "heuristic": "responsive",
+      "severity": "minor",
+      "description": "计分「明细」入口按钮高 39px（<44）",
+      "evidence": "三档移动视口 `.gt-score--button` 实测 99×39",
+      "suggestion": "min-height 44px 或明确整卡热区",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-3",
+      "heuristic": "aesthetic",
+      "severity": "minor",
+      "description": "微字密度偏高：单视口 46–50 个 <10px 文本节点，最小 6px（总分标签）、7px（YOUR TURN）、8px（堆说明）",
+      "evidence": "smallFontCount=46–50；样本 gt-seat__score-label 6px、gt-turn-ribbon__eyebrow 7px、gt-pile__meta 8px",
+      "suggestion": "关键路径信息 ≥10px（总分标签/堆说明），纯装饰 eyebrow 保留但提升对比",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-4",
+      "heuristic": "aesthetic",
+      "severity": "minor",
+      "description": "部分 7–8px 文本对比度低于小字 AA 4.5：eyebrow ≈4.23、牌堆说明 ≈4.34",
+      "evidence": "合成背景对比度探针：rgb(184,92,62)/纸面 4.23；#5f594a/托盘 4.34；其余抽检 6.51 通过",
+      "suggestion": "颜色加深一档或字号 +1px",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-5",
+      "heuristic": "consistency",
+      "severity": "minor",
+      "description": "键盘焦点环不统一：牌库/牌堆使用 UA 默认 1px 蓝框，其余按钮已主题化",
+      "evidence": "focus 探针：outline rgb(0,95,204) auto 1px；paper-btn 已 3px 主题描边",
+      "suggestion": "全局 :focus-visible 主题化覆盖牌堆/牌库/座位卡",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-6",
+      "heuristic": "flexibility",
+      "severity": "minor",
+      "description": "无桌面键盘快捷键（结束回合/选牌）；Esc 仅在选牌弹窗内生效",
+      "evidence": "全页操作依赖指针；选牌弹窗 Esc=返回第 1 步",
+      "suggestion": "可选 E=结束回合、数字键选牌；不改变现有可达路径",
+      "effort": "medium"
+    },
+    {
+      "id": "audit-7",
+      "heuristic": "responsive",
+      "severity": "minor",
+      "description": "大厅 393×852 首屏纵向溢出 15px；底部开发者入口链接高 17px",
+      "evidence": "lobby overflowY=15；「对局预览/卡牌展示」17×48",
+      "suggestion": "收紧底部间距或仅在开发环境展示 dev 入口",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-8",
+      "heuristic": "aesthetic",
+      "severity": "minor",
+      "description": "横屏矮屏选牌第 2 步堆按钮内 40px 缩略卡与两行文案混排，信息拥挤",
+      "evidence": "844×390 `.gt-drawmodal__pile` 112×84 换行横排；截图 audit-landscape-modal-step2",
+      "suggestion": "横屏档隐藏堆内缩略卡，仅留「壹/贰 + 放这里 + 顶牌·数量」单行",
+      "effort": "quick-win"
+    }
+  ],
+  "opportunities": [
+    {
+      "title": "触控目标统一达标（44px 基线）",
+      "addresses_findings": [
+        "audit-1",
+        "audit-2"
+      ],
+      "priority": "high",
+      "rationale": "移动端最高频查看类入口低于 44px；修复成本低、全局收益明确"
+    },
+    {
+      "title": "微字与对比度可读性提升",
+      "addresses_findings": [
+        "audit-3",
+        "audit-4"
+      ],
+      "priority": "medium",
+      "rationale": "46–50 个 <10px 节点；7–8px 文本对比 4.23–4.34 低于小字 AA"
+    },
+    {
+      "title": "横屏矮屏选牌弹窗信息排布",
+      "addresses_findings": [
+        "audit-8"
+      ],
+      "priority": "medium",
+      "rationale": "手机横屏场景下堆按钮拥挤；仅横屏档出现，可一并处理"
+    },
+    {
+      "title": "键盘焦点与效率",
+      "addresses_findings": [
+        "audit-5",
+        "audit-6"
+      ],
+      "priority": "low",
+      "rationale": "焦点环不统一属一致性瑕疵；快捷键为增强项"
+    },
+    {
+      "title": "大厅首屏收口",
+      "addresses_findings": [
+        "audit-7"
+      ],
+      "priority": "low",
+      "rationale": "15px 溢出与 17px dev 链接，不影响主流程"
+    }
+  ],
+  "summary": {
+    "total_findings": 8,
+    "by_severity": {
+      "blocker": 0,
+      "major": 1,
+      "minor": 7
+    },
+    "by_heuristic": {
+      "responsive": 3,
+      "aesthetic": 3,
+      "consistency": 1,
+      "flexibility": 1
+    },
+    "top_opportunities": [
+      "触控目标统一达标（44px 基线）",
+      "微字与对比度可读性提升",
+      "横屏矮屏选牌弹窗信息排布"
+    ]
+  }
+}
