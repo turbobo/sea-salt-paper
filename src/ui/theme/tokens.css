@@ -2691,6 +2691,13 @@
   gap: 8px;
 }
 
+.gt-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
 .gt-journal {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -2698,6 +2705,10 @@
   padding: 10px 12px;
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1), 0 12px 24px rgba(0, 0, 0, 0.16);
   align-self: start;
+}
+
+.gt-rail .gt-journal {
+  align-self: stretch;
 }
 
 .gt-journal h2 {
@@ -3103,6 +3114,11 @@
   }
 
   .gt-journal {
+    display: none;
+  }
+
+  /* 该布局为单列紧凑横屏：右侧栏整体隐藏 */
+  .gt-rail {
     display: none;
   }
 
@@ -5822,7 +5838,58 @@
   display: none;
 }
 
+/* 大屏右侧栏：日志条挂在「对局信息」下方，占满栏宽，可滚动看更多条 */
+.gt-log-ticker--rail {
+  display: none;
+  width: 100%;
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.gt-log-ticker--rail .gt-log-ticker__list {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.gt-log-ticker--rail .gt-log-ticker__row {
+  align-items: flex-start;
+}
+
+.gt-log-ticker--rail .gt-log-ticker__dot {
+  margin-top: 5px;
+}
+
+.gt-log-ticker--rail .gt-log-ticker__text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) {
+  .gt-log-ticker--rail {
+    display: flex;
+  }
+
+  .gt-log-ticker--desktop {
+    display: none;
+  }
+}
+
+/* 单列紧凑横屏（右栏隐藏）时，仍用中央日志条，避免日志丢失 */
+@media (min-width: 901px) and (orientation: landscape) and (max-height: 560px) and (max-width: 1100px) {
+  .gt-log-ticker--desktop {
+    display: block;
+  }
+}
+
 @media (max-width: 900px) {
+  .gt-rail {
+    display: none;
+  }
+
   .gt-log-ticker--desktop {
     display: none;
   }
@@ -5905,23 +5972,23 @@
   }
 
   /* 矮屏只留可点击的标题行，避免 1–2 条时被 nth-child 全部隐藏后留下空白 */
-  .gt-log-ticker__list,
-  .gt-log-ticker__empty {
+  .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__list,
+  .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__empty {
     display: none;
   }
 }
 
-/* 横屏矮屏：只保留可点击的标题行，展开看全部 */
+/* 横屏矮屏：只保留可点击的标题行，展开看全部（右侧栏有独立纵向空间，不受此限） */
 @media (orientation: landscape) and (max-height: 560px) {
-  .gt-log-ticker {
+  .gt-log-ticker:not(.gt-log-ticker--rail) {
     margin-top: 4px;
   }
 
-  .gt-log-ticker__list {
+  .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__list {
     display: none;
   }
 
-  .gt-log-ticker__empty {
+  .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__empty {
     display: none;
   }
 }

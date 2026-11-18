@@ -7,13 +7,16 @@ export function GameLogTicker({
   players,
   onOpen,
   variant = 'desktop',
+  limit,
 }: {
   log: readonly GameLogEntry[];
   players: readonly PublicPlayer[];
   onOpen: () => void;
-  variant?: 'desktop' | 'mobile';
+  variant?: 'desktop' | 'mobile' | 'rail';
+  limit?: number;
 }) {
-  const latest = log.slice(-3);
+  const max = limit ?? (variant === 'rail' ? 8 : 3);
+  const latest = log.slice(-max);
   const listRef = useRef<HTMLUListElement>(null);
   const previousTopsRef = useRef(new Map<number, number>());
   const latestKey = latest.map((entry) => entry.id).join(',');

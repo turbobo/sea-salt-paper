@@ -1257,27 +1257,35 @@ export function GameTable({
           </div>
         </div>
 
-        <aside className="gt-journal">
-          <h2>对局信息</h2>
-          <div className="gt-journal__item">
-            <b>轮次</b> 第 {publicState.round} 轮
-          </div>
-          <div className="gt-journal__item">
-            <b>阶段</b> {phaseLabel}
-          </div>
-          <div className="gt-journal__item">
-            <b>当前</b> {currentPlayer?.name ?? ''}
-          </div>
-          <div className="gt-journal__item">
-            <b>目标</b> {targetScore} 分 · 你 {me?.score ?? 0}/{targetScore}
-          </div>
-          <div className="gt-journal__item">
-            <b>牌库</b> {publicState.deckCount} 张
-          </div>
-          <div className="gt-journal__item">
-            <b>提示</b> {hint}
-          </div>
-        </aside>
+        <div className="gt-rail">
+          <aside className="gt-journal">
+            <h2>对局信息</h2>
+            <div className="gt-journal__item">
+              <b>轮次</b> 第 {publicState.round} 轮
+            </div>
+            <div className="gt-journal__item">
+              <b>阶段</b> {phaseLabel}
+            </div>
+            <div className="gt-journal__item">
+              <b>当前</b> {currentPlayer?.name ?? ''}
+            </div>
+            <div className="gt-journal__item">
+              <b>目标</b> {targetScore} 分 · 你 {me?.score ?? 0}/{targetScore}
+            </div>
+            <div className="gt-journal__item">
+              <b>牌库</b> {publicState.deckCount} 张
+            </div>
+            <div className="gt-journal__item">
+              <b>提示</b> {hint}
+            </div>
+          </aside>
+          <GameLogTicker
+            variant="rail"
+            log={publicState.eventLog}
+            players={publicState.players}
+            onOpen={() => setLogOpen(true)}
+          />
+        </div>
       </div>
 
       <CompassMark />
