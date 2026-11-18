@@ -5951,8 +5951,19 @@
   }
 }
 
-/* 矮视口（含手机浏览器工具栏展开）：退回牌堆下方的紧凑单行条，腾出纵向空间 */
-@media (max-width: 900px) and (max-height: 700px) {
+/* 矮竖视口（含手机浏览器工具栏展开）：日志留在座位卡下方，只留标题行 */
+@media (max-width: 900px) and (max-height: 700px) and (orientation: portrait) {
+  .gt-log-ticker--mobile {
+    display: block;
+  }
+
+  .gt-log-ticker--desktop {
+    display: none;
+  }
+}
+
+/* 矮横视口：纵向空间极紧，保留牌堆下方的紧凑单行条 */
+@media (max-width: 900px) and (max-height: 700px) and (orientation: landscape) {
   .gt-log-ticker--mobile {
     display: none;
   }
