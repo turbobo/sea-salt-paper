@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海盐折纸 · 对局页面布局分析（主流卡牌游戏参考）</title>
+<style>
+  :root { --ink:#26333a; --muted:#6f6553; --line:rgba(38,51,58,.18); --bg:#f6f0e2; --card:#fbf6e9; --accent:#b3542f; --gold:#c9973f; --ok:#4f7a58; --warn:#b3542f; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:36px 32px 64px; background:var(--bg); color:var(--ink); font-family:"PingFang SC","Hiragino Sans GB",system-ui,sans-serif; }
+  h1 { font-size:22px; margin:0 0 6px; letter-spacing:2px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:26px; }
+  h2 { font-size:15px; margin:32px 0 12px; letter-spacing:1px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; background:var(--card); margin-bottom:8px; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; line-height:1.55; }
+  th { background:rgba(38,51,58,.06); font-weight:600; white-space:nowrap; }
+  .ok { color:var(--ok); font-weight:600; }
+  .warn { color:var(--warn); font-weight:600; }
+  ul { margin:6px 0 0; padding-left:18px; font-size:12.5px; line-height:1.9; }
+  li b { color:var(--ink); }
+
+  .wf-wrap { display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
+  .wf { position:relative; border:1px solid var(--line); border-radius:12px; background:linear-gradient(180deg,#efe7d4,#e9dfc9); overflow:hidden; }
+  .wf--pc { aspect-ratio:16/9; }
+  .wf--mobile { aspect-ratio:9/19.5; }
+  .zone { position:absolute; border-radius:6px; border:1px dashed rgba(38,51,58,.32); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10.5px; color:var(--ink); text-align:center; line-height:1.4; padding:4px; }
+  .zone small { color:var(--muted); font-size:9px; }
+  .z-top { background:rgba(38,51,58,.07); }
+  .z-ribbon { background:rgba(179,84,47,.10); }
+  .z-opp { background:rgba(179,84,47,.07); }
+  .z-share { background:rgba(201,151,63,.16); }
+  .z-mine { background:rgba(79,122,88,.12); }
+  .z-hand { background:rgba(79,122,88,.18); }
+  .z-rail { background:rgba(51,97,138,.10); }
+  .z-act { background:rgba(179,84,47,.16); border-style:solid; }
+  .legend { font-size:11.5px; color:var(--muted); margin-top:8px; line-height:1.9; }
+  .pill { display:inline-block; border-radius:999px; padding:1px 8px; font-size:10px; border:1px solid var(--line); margin-right:6px; }
+  .callout { margin-top:22px; padding:12px 16px; background:#fff8e6; border:1px solid #d9b96a; border-radius:10px; font-size:13px; line-height:1.8; }
+  .meta { font-size:11px; color:var(--muted); margin-top:36px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .tag-note { font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body>
+  <h1>对局页面布局分析：主流卡牌游戏参考</h1>
+  <div class="sub">2026-11-18 · 参考：炉石传说 / 符文之地传说 / Marvel Snap / 昆特牌 / Balatro / UNO 手游 / Board Game Arena 桌游移植</div>
+
+  <h2>一、主流布局范式速览</h2>
+  <table>
+    <tr><th>游戏</th><th>对手区</th><th>共享资源区</th><th>自己区</th><th>主操作</th><th>日志 / 历史</th></tr>
+    <tr><td>炉石传说</td><td>顶部对手随从+英雄</td><td>中场（随从交换）</td><td>底部手牌扇、右下法力/技能</td><td>右侧中部「结束回合」固定热区</td><td>左侧滑出历史抽屉</td></tr>
+    <tr><td>符文之地传说</td><td>上半场镜像</td><td>双方排面中央对峙</td><td>底部手牌、右下牌库</td><td>右侧回合按钮</td><td>右上浮层事件列表</td></tr>
+    <tr><td>Marvel Snap</td><td>顶部头像/对手信息</td><td>三路区域居中</td><td>底部手牌、左上能量</td><td>右下「结束回合」</td><td>浮层日志</td></tr>
+    <tr><td>昆特牌</td><td>上半排面</td><td>双方排面对峙</td><td>下半手牌、右牌库/墓园</td><td>右侧确认</td><td>侧栏</td></tr>
+    <tr><td>Balatro</td><td>—（单机）</td><td>顶部 Joker 与计分区</td><td>底部手牌、右下牌堆/弃堆</td><td>右下固定按钮列</td><td>悬浮信息</td></tr>
+    <tr><td>UNO 手游</td><td>顶部对手一排</td><td>中央牌堆+弃牌堆</td><td>底部横滚手牌</td><td>底部按钮条</td><td>一般不常驻</td></tr>
+    <tr><td>BGA 桌游移植</td><td>玩家板绕桌摆放</td><td>桌面中央公共牌</td><td>己方板贴近视点</td><td>底部/侧边操作条</td><td>右侧常驻 tab 栏（日志/聊天）</td></tr>
+  </table>
+
+  <h2>二、可复用的七条原则</h2>
+  <ul>
+    <li><b>垂直语义带</b>：对手在上、共享资源居中、自己在下——所有主流卡牌游戏一致，跨端只改尺寸不改语义。</li>
+    <li><b>公共 vs 私密分离</b>：牌库/弃牌堆（双方共用）居中；手牌（私密）贴底拇指区；对手手牌只给数量。</li>
+    <li><b>信息邻接</b>：数量贴资源（堆角标）、分数贴本人（座位卡/手牌旁）、阶段贴回合条——不让玩家跨屏找数。</li>
+    <li><b>视线与拇指双区</b>：中上=观看与阅读（牌桌、对手动态）；底部=高频操作（手牌、主按钮），次要功能向上收纳。</li>
+    <li><b>常驻摘要 + 全量抽屉</b>：全局状态只留一行摘要；完整日志/规则/明细进侧栏或弹层（BGA 的右侧 tab 是最接近的参考）。</li>
+    <li><b>主操作唯一且固定</b>：结束回合/确认类按钮占一个稳定热区（HS/LoR/Snap 都在右侧中部或右下），不与提示条混排。</li>
+    <li><b>短暂反馈不占常驻位</b>：入手牌、效果提示这类瞬态信息用居中浮层停留数秒，不进常驻布局。</li>
+  </ul>
+
+  <h2>三、PC 横屏（当前 1280×800 实测）</h2>
+  <div class="wf-wrap">
+    <div class="wf wf--pc">
+      <div class="zone z-top" style="left:2%;right:2%;top:2%;height:7%">顶栏：返回 · 房间 · 工具</div>
+      <div class="zone z-ribbon" style="left:2%;right:22%;top:10.5%;height:6%">回合条：阶段 · 当前玩家</div>
+      <div class="zone z-opp" style="left:2%;right:22%;top:18%;height:20%">对手带：座位卡 ×N（姓名/手牌数/总分/状态 · 桌面迷你牌）</div>
+      <div class="zone z-mine" style="left:2%;width:26%;top:40%;height:26%">我的桌面<br><small>公开对子 · 仍计分</small></div>
+      <div class="zone z-share" style="left:30%;width:32%;top:40%;height:26%">共享资源<br><small>牌库 + 弃牌堆壹/贰（角标贴堆）</small></div>
+      <div class="zone z-rail" style="right:2%;width:18%;top:10.5%;height:55.5%">右栏<br><small>对局信息 + 公开日志（可滚动）</small></div>
+      <div class="zone z-mine" style="left:64%;width:16%;top:40%;height:26%">选牌/状态<br><small>抽 2 选 1 dock</small></div>
+      <div class="zone z-mine" style="left:2%;right:22%;top:68%;height:8%">自己状态：我的牌数 · 本轮/总分</div>
+      <div class="zone z-hand" style="left:12%;right:30%;top:77%;height:17%">手牌（扇形/横排）</div>
+      <div class="zone z-act" style="right:22%;width:16%;top:77%;height:17%">主操作区<br><small>结束回合 · 宣言（建议固化）</small></div>
+      <div class="zone z-top" style="left:12%;width:40%;bottom:2%;height:5%">提示条（只留提示）</div>
+    </div>
+    <div>
+      <div class="legend">
+        <span class="pill">✅ 现状已符合</span>对手带、共享资源居中、我的桌面、右栏日志、手牌贴底<br/><br/>
+        <span class="pill" style="border-color:#b3542f">◐ 建议微调</span>主操作区从提示条内联升级为右下固定热区（对齐炉石/LoR/Snap）<br/><br/>
+        <span class="pill" style="border-color:#b3542f">◐ 建议微调</span>右栏「牌库」项与堆角标重复，可去一项
+      </div>
+    </div>
+  </div>
+
+  <h2>四、移动端竖屏（当前 393×852）</h2>
+  <div class="wf-wrap">
+    <div class="wf wf--mobile" style="max-width:320px">
+      <div class="zone z-top" style="left:4%;right:4%;top:1.5%;height:6%">顶栏：返回 · 工具</div>
+      <div class="zone z-ribbon" style="left:4%;right:4%;top:8.5%;height:5.5%">回合条：阶段 · 当前玩家</div>
+      <div class="zone z-opp" style="left:4%;right:4%;top:15%;height:8%">对手带：座位卡一排（4 人紧排，省略名）</div>
+      <div class="zone z-rail" style="left:4%;right:4%;top:24%;height:6.5%">公开日志条（座位下 · 标题行/三行）</div>
+      <div class="zone z-mine" style="left:4%;right:52%;top:32%;height:9%">我的桌面</div>
+      <div class="zone z-share" style="left:4%;right:4%;top:42%;height:20%">共享资源：牌库 + 弃牌堆托盘（主视觉中心）</div>
+      <div class="zone z-mine" style="left:4%;right:4%;top:65%;height:6%">自己状态：我的牌数 · 本轮/总分（贴手牌）</div>
+      <div class="zone z-hand" style="left:4%;right:4%;top:72%;height:14%">手牌（横滚）</div>
+      <div class="zone z-act" style="left:4%;right:4%;top:88%;height:8%">主操作底通栏：提示 + 44px 按钮</div>
+      <div class="zone z-rail" style="left:4%;right:4%;top:97%;height:2%"><small>抽屉区：日志/规则/明细</small></div>
+    </div>
+    <div>
+      <div class="legend">
+        <span class="pill">✅ 现状已符合</span>对手带在顶、共享资源居中、手牌底部横滚、主操作 44px 底通栏、日志标题行贴座位<br/><br/>
+        <span class="pill">✅ 移动专属收敛</span>对手桌面迷你牌在移动端隐藏（点击座位卡查看）——符合小屏"只留必要信息"<br/><br/>
+        <span class="pill" style="border-color:#b3542f">○ 观察项</span>4 人座位卡单排最挤，昵称已省略；如后续 4 人常驻可考虑横滑或缩并
+      </div>
+    </div>
+  </div>
+
+  <h2>五、逐区对照与建议</h2>
+  <table>
+    <tr><th>区域</th><th>PC 横屏</th><th>移动竖屏</th><th>参考依据</th><th>现状</th></tr>
+    <tr><td>对手信息</td><td>顶部横排座位卡 + 桌面迷你牌 + 胜负状态章</td><td>顶部横排（4 人紧排），桌面迷你牌收起、点卡查看</td><td>UNO/炉石对手带置顶</td><td class="ok">已符合</td></tr>
+    <tr><td>共享资源</td><td>中央（牌库 + 弃牌堆托盘），数量角标贴堆</td><td>中央主视觉，占屏比更大</td><td>UNO 中央堆 / BGA 桌面中央</td><td class="ok">已符合</td></tr>
+    <tr><td>自己的桌面</td><td>中央偏己侧，与共享资源同水平带</td><td>共享资源上方一行标题态</td><td>昆特/BGA 己方板贴视点</td><td class="ok">已符合</td></tr>
+    <tr><td>手牌</td><td>底部扇形/横排</td><td>底部横滚，长按预览</td><td>全部主流</td><td class="ok">已符合</td></tr>
+    <tr><td>分数</td><td>本人总分贴手牌上方；对手分数贴座位卡</td><td>同上，本轮/总分一行右对齐</td><td>信息邻接原则</td><td class="ok">已符合</td></tr>
+    <tr><td>主操作</td><td>提示条右侧内联（等同右下，但随提示宽度浮动）</td><td>底部 44px 通栏</td><td>HS/LoR/Snap 固定热区；拇指区</td><td class="warn">可选微调</td></tr>
+    <tr><td>日志</td><td>右栏常驻（信息卡下方，最多 8 条滚动）</td><td>座位下标题行/三行，点开全量</td><td>BGA 右侧 tab；HS 左抽屉</td><td class="ok">已符合</td></tr>
+    <tr><td>阶段/回合</td><td>顶部回合条</td><td>顶部回合条（含第几轮）</td><td>全局状态置顶</td><td class="ok">已符合</td></tr>
+    <tr><td>瞬态反馈</td><td>中央入手卡/效果条，数秒后消失</td><td>同上，不挡操作</td><td>短暂反馈不占常驻位</td><td class="ok">已实现</td></tr>
+    <tr><td>低频入口</td><td>顶栏「⋯」收规则/表情/音效</td><td>同上</td><td>收纳原则</td><td class="ok">已符合</td></tr>
+  </table>
+
+  <div class="callout">
+    <b>结论</b>：现有布局已落在主流范式内——对手上、公共居中、手牌贴底、日志进侧栏/抽屉、主按钮在拇指区。
+    没有需要推翻的结构性问题；仅两个低风险微调可选：<br/>
+    ① PC 把「结束回合/宣言」从提示条内联改为右下固定主操作区（对齐炉石/LoR/Snap，位置稳定可形成肌肉记忆）；<br/>
+    ② 右栏「牌库」信息与堆上角标重复，二选一。
+  </div>
+
+  <div class="meta">依据：当前实现（1280×800 / 393×852 实测截图与 DOM 度量）与常见卡牌游戏页面布局范式对照；未包含未公开游戏资料。</div>
+</body>
+</html>
