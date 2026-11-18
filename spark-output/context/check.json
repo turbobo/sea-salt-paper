@@ -1,0 +1,42 @@
+{
+  "skill": "check",
+  "generated_at": "2026-11-18T23:52:58+08:00",
+  "project_name": "海盐折纸 · 对局页面",
+  "target": "?players=4#/table（全量设计，Mode A）",
+  "findings": [
+    {
+      "category": "responsive",
+      "severity": "major",
+      "description": "320×568 纵向溢出 97px，底栏/手牌可能被推出首屏（横向 0）",
+      "suggestion": "新增 ≤620px 超高压缩档或对 .gt-left 内部滚动+吸底操作栏；以 overflowY=0 验收",
+      "location": "?players=4#/table @320×568"
+    },
+    {
+      "category": "responsive",
+      "severity": "minor",
+      "description": "360×640 纵向溢出 25px",
+      "suggestion": "与 320×568 同批处理（同一紧凑档规则）",
+      "location": "?players=4#/table @360×640"
+    },
+    {
+      "category": "copy",
+      "severity": "minor",
+      "description": "开局抽签 eyebrow 仍为英文 ROUND 1 · STARTER DRAW",
+      "suggestion": "改为「第 1 轮 · 抽签定先手」或注明品牌例外",
+      "location": "StarterDraw.tsx"
+    },
+    {
+      "category": "copy",
+      "severity": "minor",
+      "description": "回合条 eyebrow「轮到你」与标题「你的回合 · 拿牌」语义重复",
+      "suggestion": "eyebrow 改阶段词或移除",
+      "location": ".gt-turn-ribbon"
+    }
+  ],
+  "summary": {
+    "blocker": 0,
+    "major": 1,
+    "minor": 3,
+    "pass": 7
+  }
+}
