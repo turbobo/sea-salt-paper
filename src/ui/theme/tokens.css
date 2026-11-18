@@ -5232,6 +5232,92 @@
   }
 }
 
+/* ---------- 回合交接 / 新一轮入场（P2/P3 动效） ---------- */
+
+.gt-turn-ribbon {
+  position: relative;
+  overflow: hidden;
+}
+
+.gt-turn-ribbon__sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--gold) 32%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: gt-ribbon-sweep 650ms ease-in-out;
+}
+
+@keyframes gt-ribbon-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.gt-seat--turn {
+  animation: gt-seat-turn-pulse 800ms ease-out;
+}
+
+@keyframes gt-seat-turn-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--seal) 48%, transparent),
+      0 8px 16px rgba(0, 0, 0, 0.14);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent, 0 8px 16px rgba(0, 0, 0, 0.14);
+  }
+}
+
+.game-table.is-round-intro .gt-deck__stack {
+  animation: gt-deck-shuffle 360ms ease-in-out 2;
+}
+
+.game-table.is-round-intro .gt-piles__discard-pair .gt-pile:first-child .card {
+  animation: gt-pile-flip-in 420ms cubic-bezier(0.25, 0.7, 0.3, 1) both;
+}
+
+.game-table.is-round-intro .gt-piles__discard-pair .gt-pile:last-child .card {
+  animation: gt-pile-flip-in 420ms cubic-bezier(0.25, 0.7, 0.3, 1) 90ms both;
+}
+
+@keyframes gt-deck-shuffle {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(1.5deg);
+  }
+}
+
+@keyframes gt-pile-flip-in {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateY(-78deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-turn-ribbon__sweep,
+  .gt-seat--turn,
+  .game-table.is-round-intro .gt-deck__stack,
+  .game-table.is-round-intro .gt-piles__discard-pair .gt-pile .card {
+    animation: none;
+  }
+}
+
 /* ---------- 效果牌提示强化（方案批次） ---------- */
 
 .gt-hint__tag.is-stolen {

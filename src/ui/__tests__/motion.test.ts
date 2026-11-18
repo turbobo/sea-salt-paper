@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildFlightFrames, formatScoreDelta } from '../motion';
+import type { LastEffect } from '../../core/types';
+import { buildFlightFrames, formatScoreDelta, shouldAnimateObserverSteal } from '../motion';
+
+const stealEffect: LastEffect = {
+  type: 'steal',
+  seat: 1,
+  fromSeat: 0,
+  card: { cardId: 'fish-1', type: 'fish', color: 'lightBlue' },
+};
 
 describe('motion helpers', () => {
   it('builds a three-stop flight from source to target with an arc', () => {
@@ -35,5 +43,15 @@ describe('motion helpers', () => {
     expect(formatScoreDelta(0)).toBeNull();
     expect(formatScoreDelta(-3)).toBe('-3');
     expect(formatScoreDelta(Number.NaN)).toBeNull();
+  });
+
+  it('only animates steals performed by another player', () => {
+    expect(shouldAnimateObserverSteal(stealEffect, 0)).toBe(true);
+    expect(shouldAnimateObserverSteal(stealEffect, 1)).toBe(false);
+    expect(shouldAnimateObserverSteal(stealEffect, 2)).toBe(true);
+    expect(shouldAnimateObserverSteal(null, 0)).toBe(false);
+    expect(
+      shouldAnimateObserverSteal({ ...stealEffect, type: 'fish-draw', fromSeat: undefined }, 0),
+    ).toBe(false);
   });
 });

@@ -1,6 +1,18 @@
+import type { LastEffect } from '../core/types';
+
 export interface Point {
   x: number;
   y: number;
+}
+
+export function shouldAnimateObserverSteal(
+  effect: LastEffect | null,
+  viewSeat: number,
+): boolean {
+  if (!effect || effect.type !== 'steal' || effect.fromSeat === undefined) {
+    return false;
+  }
+  return effect.seat !== viewSeat;
 }
 
 export interface FlightGeometry {

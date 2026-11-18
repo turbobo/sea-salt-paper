@@ -9,6 +9,7 @@ export interface CardFlightSpec {
   to: Point;
   width: number;
   height: number;
+  back?: boolean;
 }
 
 export const FLIGHT_MS = 380;
@@ -37,7 +38,15 @@ export function CardFlight({ spec, onDone }: { spec: CardFlightSpec; onDone: () 
 
   return (
     <div ref={hostRef} className="gt-flyer" aria-hidden="true">
-      <CardView type={spec.card.type} color={spec.card.color} size="hand" compact rule="short" num="" />
+      <CardView
+        type={spec.card.type}
+        color={spec.card.color}
+        size="hand"
+        compact
+        rule="short"
+        num=""
+        back={spec.back}
+      />
     </div>
   );
 }

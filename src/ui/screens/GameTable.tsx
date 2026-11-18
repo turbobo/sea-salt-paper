@@ -15,7 +15,7 @@ import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
 import { GameLogTicker } from '../components/GameLogTicker';
 import { CardFlight, FLIGHT_MS, type CardFlightSpec } from '../components/CardFlight';
-import { formatScoreDelta, prefersReducedMotion } from '../motion';
+import { formatScoreDelta, prefersReducedMotion, shouldAnimateObserverSteal } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -492,7 +492,12 @@ export function GameTable({
     phase: Phase;
   } | null>(null);
 
-  const launchFlight = (card: CardRef, fromEl: Element | null, toEl: Element | null): boolean => {
+  const launchFlight = (
+    card: CardRef,
+    fromEl: Element | null,
+    toEl: Element | null,
+    options: { back?: boolean; size?: { width: number; height: number } } = {},
+  ): boolean => {
     if (!fromEl || !toEl || prefersReducedMotion()) {
       return false;
     }
@@ -509,12 +514,107 @@ export function GameTable({
         card,
         from: { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 },
         to: { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 },
-        width: Math.round(toRect.width) || 64,
-        height: Math.round(toRect.height) || 90,
+        width: options.size?.width ?? (Math.round(toRect.width) || 64),
+        height: options.size?.height ?? (Math.round(toRect.height) || 90),
+        back: options.back ?? false,
       },
     ]);
     return true;
   };
+
+  // 别人偷牌时：全桌看到一张卡背从被偷者飞向偷牌者（牌面保持私密）
+  const stealFxRef = useRef<string | null>(null);
+  const stealFxInitRef = useRef(false);
+  const stealEffect = privateState.lastEffect?.type === 'steal' ? privateState.lastEffect : null;
+  const stealKey = stealEffect
+    ? `${stealEffect.seat}:${stealEffect.fromSeat ?? ''}:${stealEffect.card.cardId}`
+    : null;
+  useEffect(() => {
+    if (!stealFxInitRef.current) {
+      stealFxInitRef.current = true;
+      stealFxRef.current = stealKey;
+      return;
+    }
+    if (!stealKey || !stealEffect) {
+      stealFxRef.current = null;
+      return;
+    }
+    if (stealKey === stealFxRef.current) {
+      return;
+    }
+    stealFxRef.current = stealKey;
+    if (!shouldAnimateObserverSteal(stealEffect, viewSeat)) {
+      return;
+    }
+    const fromEl =
+      stealEffect.fromSeat !== undefined
+        ? document.querySelector(`.gt-seat[data-seat="${stealEffect.fromSeat}"]`)
+        : null;
+    const toEl = document.querySelector(`.gt-seat[data-seat="${stealEffect.seat}"]`);
+    launchFlight(stealEffect.card, fromEl, toEl, { back: true, size: { width: 56, height: 78 } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stealKey]);
+
+  // 回合交接：回合条扫光 + 座位环脉冲（座位脉冲由 gt-seat--turn 的类动画承担）
+  const [turnWave, setTurnWave] = useState(0);
+  const turnWaveKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${publicState.round}:${publicState.currentSeat}:${phase}`;
+    if (turnWaveKeyRef.current === null) {
+      turnWaveKeyRef.current = key;
+      return;
+    }
+    if (turnWaveKeyRef.current === key) {
+      return;
+    }
+    turnWaveKeyRef.current = key;
+    if (prefersReducedMotion()) {
+      return;
+    }
+    setTurnWave((value) => value + 1);
+  }, [publicState.currentSeat, publicState.round, phase]);
+
+  // 开新一轮：牌库洗牌抖动 + 两个弃牌堆翻出顶牌
+  const [roundIntro, setRoundIntro] = useState<number | null>(null);
+  const roundIntroRef = useRef<number | null>(null);
+  const pendingIntroRef = useRef(false);
+  const fireRoundIntro = () => {
+    if (prefersReducedMotion()) {
+      return;
+    }
+    setRoundIntro(Date.now());
+  };
+  const triggerRoundIntro = () => {
+    // 交接遮罩期间先挂起，等玩家真正看到牌桌再播
+    if (handoffSeat !== null) {
+      pendingIntroRef.current = true;
+      return;
+    }
+    fireRoundIntro();
+  };
+  const flushPendingIntro = () => {
+    if (!pendingIntroRef.current) {
+      return;
+    }
+    pendingIntroRef.current = false;
+    window.setTimeout(() => fireRoundIntro(), 120);
+  };
+  useEffect(() => {
+    const previous = roundIntroRef.current;
+    roundIntroRef.current = publicState.round;
+    if (previous === null || previous === publicState.round) {
+      return;
+    }
+    triggerRoundIntro();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicState.round]);
+  useEffect(() => {
+    if (roundIntro === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => setRoundIntro(null), 1000);
+    return () => window.clearTimeout(timer);
+  }, [roundIntro]);
 
   // 座位/轮次切换时清空表现层状态，避免跨局重放动画
   useEffect(() => {
@@ -966,7 +1066,7 @@ export function GameTable({
   };
 
   return (
-    <div className="game-table desk-scene">
+    <div className={`game-table desk-scene${roundIntro !== null ? ' is-round-intro' : ''}`}>
       <header className="gt-top">
         <button
           type="button"
@@ -1021,6 +1121,7 @@ export function GameTable({
           className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
           aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
         >
+          {turnWave > 0 && <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />}
           <span className="gt-turn-ribbon__dot" />
           <span className="gt-turn-ribbon__eyebrow">
             {lastChanceActive ? 'LAST CHANCE' : isMyTurn ? 'YOUR TURN' : 'WAITING'}
@@ -1583,7 +1684,10 @@ export function GameTable({
         <StarterDraw
           players={publicState.players}
           reveal={publicState.starterReveal}
-          onDone={() => setStarterDrawVisible(false)}
+          onDone={() => {
+            setStarterDrawVisible(false);
+            triggerRoundIntro();
+          }}
         />
       )}
 
@@ -1591,7 +1695,10 @@ export function GameTable({
         <HandoffOverlay
           name={publicState.players[handoffSeat]?.name ?? '下一位玩家'}
           step={phase === 'turn-draw' ? '下一步：先拿牌' : '下一步：继续行动'}
-          onReady={() => setHandoffSeat(null)}
+          onReady={() => {
+            setHandoffSeat(null);
+            flushPendingIntro();
+          }}
         />
       )}
 
