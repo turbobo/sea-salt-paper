@@ -312,11 +312,12 @@ export function CrabSheet({
     <Sheet>
       <h3>挑一张加入手牌</h3>
       <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
-        {options.map((card) => (
+        {options.map((card, index) => (
           <button
             key={card.cardId}
             type="button"
             className="sheet-card sheet-card--crab"
+            style={{ animationDelay: `${index * 55}ms` }}
             aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），加入手牌`}
             onClick={() => onPick(card.cardId)}
           >

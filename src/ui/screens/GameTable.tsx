@@ -14,6 +14,8 @@ import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
 import { GameLogTicker } from '../components/GameLogTicker';
+import { CardFlight, FLIGHT_MS, type CardFlightSpec } from '../components/CardFlight';
+import { formatScoreDelta, prefersReducedMotion } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -475,13 +477,62 @@ export function GameTable({
     seq: number;
   } | null>(null);
   const [handFlashId, setHandFlashId] = useState<string | null>(null);
+  const [flights, setFlights] = useState<(CardFlightSpec & { id: number })[]>([]);
+  const [scoreBump, setScoreBump] = useState<{ delta: number; id: number } | null>(null);
   const obtainSeqRef = useRef(0);
+  const flightSeqRef = useRef(0);
+  const bumpSeqRef = useRef(0);
+  const revealTimerRef = useRef<number | null>(null);
+  const lastDiscardIdRef = useRef<number | null | undefined>(undefined);
+  const scoreSnapshotRef = useRef<{ seat: number; round: number; points: number } | null>(null);
   const handSnapshotRef = useRef<{
     seat: number;
     round: number;
     ids: Set<string>;
     phase: Phase;
   } | null>(null);
+
+  const launchFlight = (card: CardRef, fromEl: Element | null, toEl: Element | null): boolean => {
+    if (!fromEl || !toEl || prefersReducedMotion()) {
+      return false;
+    }
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+    if (toRect.width === 0 || toRect.height === 0) {
+      return false;
+    }
+    flightSeqRef.current += 1;
+    setFlights((list) => [
+      ...list.slice(-1),
+      {
+        id: flightSeqRef.current,
+        card,
+        from: { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 },
+        to: { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 },
+        width: Math.round(toRect.width) || 64,
+        height: Math.round(toRect.height) || 90,
+      },
+    ]);
+    return true;
+  };
+
+  // 座位/轮次切换时清空表现层状态，避免跨局重放动画
+  useEffect(() => {
+    setFlights([]);
+    setScoreBump(null);
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+    const latest = [...publicState.eventLog]
+      .reverse()
+      .find(
+        (item) =>
+          item.kind === 'discard' && item.seat === viewSeat && item.round === publicState.round,
+      );
+    lastDiscardIdRef.current = latest?.id ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewSeat, publicState.round]);
 
   useEffect(() => {
     const ids = new Set(myCards.map((card) => card.cardId));
@@ -491,6 +542,11 @@ export function GameTable({
       if (previous) {
         setObtainedReveal(null);
         setHandFlashId(null);
+        setFlights([]);
+        if (revealTimerRef.current !== null) {
+          window.clearTimeout(revealTimerRef.current);
+          revealTimerRef.current = null;
+        }
       }
       return;
     }
@@ -498,15 +554,115 @@ export function GameTable({
     if (!obtained) {
       return;
     }
+
+    // 飞行起点：依次换算效果来源 / 上一阶段
+    const effect = privateState.lastEffect;
+    const matched = effect && effect.card.cardId === obtained.cardId ? effect : null;
+    let sourceEl: Element | null = null;
+    if (matched?.type === 'fish-draw') {
+      sourceEl = document.querySelector('.gt-deck');
+    } else if (matched?.type === 'steal' && matched.fromSeat !== undefined) {
+      sourceEl = document.querySelector(`.gt-seat[data-seat="${matched.fromSeat}"]`);
+    } else if (matched?.type === 'crab-take') {
+      sourceEl = document.querySelector('.gt-piles__discards');
+    } else if (previous.phase === 'turn-choice') {
+      sourceEl = document.querySelector('.gt-deck');
+    } else if (previous.phase === 'turn-draw') {
+      const entry = [...publicState.eventLog]
+        .reverse()
+        .find((item) => item.kind === 'take-discard' && item.card?.cardId === obtained.cardId);
+      const pileEl =
+        entry && entry.pile !== undefined
+          ? document.querySelectorAll('.gt-piles__discard-pair .gt-pile')[entry.pile]
+          : null;
+      sourceEl = pileEl ?? document.querySelector('.gt-piles__discards');
+    }
+    const targetEl =
+      document.querySelector(`.gt-hand__item[data-card-id="${obtained.cardId}"]`) ??
+      document.querySelector('.gt-hand');
+    const flying = launchFlight(obtained, sourceEl, targetEl);
+
     obtainSeqRef.current += 1;
-    setObtainedReveal({
+    const reveal = {
       card: obtained,
       tag: resolveObtainedTag(obtained, privateState.lastEffect, previous.phase, publicState.players),
       seq: obtainSeqRef.current,
-    });
+    };
+    if (revealTimerRef.current !== null) {
+      window.clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+    // 飞行动线落地后再弹出入手大卡，形成因果
+    if (flying) {
+      revealTimerRef.current = window.setTimeout(() => {
+        revealTimerRef.current = null;
+        setObtainedReveal(reveal);
+      }, FLIGHT_MS);
+    } else {
+      setObtainedReveal(reveal);
+    }
     setHandFlashId(obtained.cardId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myCards, viewSeat, publicState.round, phase]);
+
+  useEffect(() => {
+    const entry = [...publicState.eventLog]
+      .reverse()
+      .find(
+        (item) =>
+          item.kind === 'discard' && item.seat === viewSeat && item.round === publicState.round,
+      );
+    const id = entry?.id ?? null;
+    if (lastDiscardIdRef.current === undefined) {
+      lastDiscardIdRef.current = id;
+      return;
+    }
+    if (id === lastDiscardIdRef.current) {
+      return;
+    }
+    lastDiscardIdRef.current = id;
+    if (!entry?.card) {
+      return;
+    }
+    const pileEl =
+      document.querySelectorAll('.gt-piles__discard-pair .gt-pile')[entry.pile ?? 0] ?? null;
+    const fromEl = document.querySelector('.gt-dock') ?? document.querySelector('.gt-center');
+    launchFlight(entry.card, fromEl, pileEl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicState.eventLog, viewSeat, publicState.round]);
+
+  useEffect(() => {
+    const points = myScore.cardPoints;
+    const previous = scoreSnapshotRef.current;
+    scoreSnapshotRef.current = { seat: viewSeat, round: publicState.round, points };
+    if (!previous || previous.seat !== viewSeat || previous.round !== publicState.round) {
+      return;
+    }
+    const delta = points - previous.points;
+    if (!formatScoreDelta(delta)) {
+      return;
+    }
+    bumpSeqRef.current += 1;
+    setScoreBump({ delta, id: bumpSeqRef.current });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myScore.cardPoints, viewSeat, publicState.round]);
+
+  useEffect(() => {
+    if (!scoreBump) {
+      return;
+    }
+    const timer = window.setTimeout(() => setScoreBump(null), 1000);
+    return () => window.clearTimeout(timer);
+  }, [scoreBump]);
+
+  useEffect(
+    () => () => {
+      if (revealTimerRef.current !== null) {
+        window.clearTimeout(revealTimerRef.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!obtainedReveal) {
@@ -528,6 +684,12 @@ export function GameTable({
     if (phase === 'round-end' || phase === 'game-over') {
       setObtainedReveal(null);
       setHandFlashId(null);
+      setFlights([]);
+      setScoreBump(null);
+      if (revealTimerRef.current !== null) {
+        window.clearTimeout(revealTimerRef.current);
+        revealTimerRef.current = null;
+      }
     }
   }, [phase]);
 
@@ -1208,6 +1370,11 @@ export function GameTable({
                   </em>
                 </span>
                 <span className="gt-score__detail">明细 ›</span>
+                {scoreBump && (
+                  <span key={scoreBump.id} className="gt-score__bump" aria-hidden="true">
+                    {formatScoreDelta(scoreBump.delta)}
+                  </span>
+                )}
                 {lastChanceActive && (
                   <span className="gt-score__color">颜色奖励 +{myScore.colorBonus}</span>
                 )}
@@ -1401,6 +1568,16 @@ export function GameTable({
           </span>
         </div>
       )}
+
+      {flights.map((spec) => (
+        <CardFlight
+          key={spec.id}
+          spec={spec}
+          onDone={() =>
+            setFlights((list) => list.filter((item) => item.id !== spec.id))
+          }
+        />
+      ))}
 
       {starterDrawVisible && publicState.starterReveal && (
         <StarterDraw

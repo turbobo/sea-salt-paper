@@ -5166,6 +5166,72 @@
   }
 }
 
+/* ---------- 牌张飞行 / 得分跳动 / 翻堆逐张入场（P1 动效） ---------- */
+
+.gt-flyer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.gt-score--button {
+  position: relative;
+}
+
+.gt-score__bump {
+  position: absolute;
+  right: 10px;
+  top: -4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+  pointer-events: none;
+  animation: gt-score-bump 1s ease-out forwards;
+}
+
+@keyframes gt-score-bump {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes sheet-card-flip {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateY(-96deg) translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(600px) rotateY(0deg) translateX(0);
+  }
+}
+
+.sheet-card--crab {
+  animation: sheet-card-flip 380ms cubic-bezier(0.25, 0.7, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-score__bump {
+    animation: none;
+  }
+
+  .sheet-card--crab {
+    animation: none;
+  }
+}
+
 /* ---------- 效果牌提示强化（方案批次） ---------- */
 
 .gt-hint__tag.is-stolen {

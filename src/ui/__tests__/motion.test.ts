@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { buildFlightFrames, formatScoreDelta } from '../motion';
+
+describe('motion helpers', () => {
+  it('builds a three-stop flight from source to target with an arc', () => {
+    const frames = buildFlightFrames({
+      from: { x: 100, y: 100 },
+      to: { x: 300, y: 400 },
+      width: 60,
+      height: 80,
+    });
+    expect(frames).toHaveLength(3);
+    expect(frames[0]?.transform).toBe('translate(70px, 60px) rotate(0deg) scale(1)');
+    expect(frames[2]?.transform).toBe('translate(270px, 360px) rotate(0deg) scale(1)');
+    expect(frames[1]?.transform).toBe('translate(170px, 164px) rotate(10deg) scale(1.06)');
+    expect(frames[1]?.offset).toBe(0.55);
+  });
+
+  it('honours custom arc and mid scale', () => {
+    const frames = buildFlightFrames({
+      from: { x: 0, y: 0 },
+      to: { x: 0, y: 0 },
+      width: 40,
+      height: 40,
+      arc: -20,
+      midScale: 1.2,
+      rotation: -8,
+    });
+    expect(frames[1]?.transform).toBe('translate(-20px, -40px) rotate(-8deg) scale(1.2)');
+  });
+
+  it('formats score deltas and hides zero', () => {
+    expect(formatScoreDelta(2)).toBe('+2');
+    expect(formatScoreDelta(0.4)).toBeNull();
+    expect(formatScoreDelta(0)).toBeNull();
+    expect(formatScoreDelta(-3)).toBe('-3');
+    expect(formatScoreDelta(Number.NaN)).toBeNull();
+  });
+});

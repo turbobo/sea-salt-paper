@@ -97,6 +97,7 @@ export function HandFan({
               <button
                 key={card.cardId}
                 type="button"
+                data-card-id={card.cardId}
                 className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}${flashId === card.cardId ? ' gt-hand__item--flash' : ''}`}
                 aria-pressed={selectedIds.includes(card.cardId)}
                 aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
