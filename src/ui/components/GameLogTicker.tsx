@@ -15,7 +15,7 @@ export function GameLogTicker({
   variant?: 'desktop' | 'mobile' | 'rail';
   limit?: number;
 }) {
-  const max = limit ?? (variant === 'rail' ? 8 : 3);
+  const max = limit ?? (variant === 'rail' ? 8 : variant === 'mobile' ? 5 : 3);
   const latest = log.slice(-max);
   const listRef = useRef<HTMLUListElement>(null);
   const previousTopsRef = useRef(new Map<number, number>());

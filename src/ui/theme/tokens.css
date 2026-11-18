@@ -5687,13 +5687,19 @@
   .gt-log-ticker--mobile {
     display: flex;
     flex-direction: column;
-    height: 84px;
+    height: 124px;
   }
 
   .gt-log-ticker--mobile .gt-log-ticker__list {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    padding-top: 2px;
+    gap: 2px;
+  }
+
+  .gt-log-ticker--mobile .gt-log-ticker__row {
+    line-height: 1.38;
   }
 }
 
