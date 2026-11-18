@@ -164,8 +164,12 @@ export function Lobby() {
       </main>
 
       <footer className="lobby__foot">
-        <a href="#/table">{UI.tablePreview}</a>
-        <a href="#/dev/cards">{UI.devCardsLink}</a>
+        {import.meta.env.DEV && (
+          <>
+            <a href="#/table">{UI.tablePreview}</a>
+            <a href="#/dev/cards">{UI.devCardsLink}</a>
+          </>
+        )}
       </footer>
 
       <CompassMark />
