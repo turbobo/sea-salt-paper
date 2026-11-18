@@ -546,10 +546,13 @@ export function GameTable({
     if (!shouldAnimateObserverSteal(stealEffect, viewSeat)) {
       return;
     }
+    // 被偷者本端看不到自己的座位卡，起点回退到自己的手牌区
     const fromEl =
-      stealEffect.fromSeat !== undefined
+      (stealEffect.fromSeat !== undefined
         ? document.querySelector(`.gt-seat[data-seat="${stealEffect.fromSeat}"]`)
-        : null;
+        : null) ??
+      document.querySelector('.gt-hand') ??
+      document.querySelector('.gt-status');
     const toEl = document.querySelector(`.gt-seat[data-seat="${stealEffect.seat}"]`);
     launchFlight(stealEffect.card, fromEl, toEl, { back: true, size: { width: 56, height: 78 } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
