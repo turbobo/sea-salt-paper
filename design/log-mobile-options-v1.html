@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海盐折纸 · 移动端竖屏公开日志位置方案</title>
+<style>
+  :root { --ink:#26333a; --muted:#6f6553; --line:rgba(38,51,58,.18); --bg:#f6f0e2; --card:#fbf6e9; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 24px 64px; background:var(--bg); color:var(--ink);
+    font-family: "PingFang SC","Hiragino Sans GB",system-ui,sans-serif; }
+  h1 { font-size:22px; margin:0 0 6px; letter-spacing:2px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:28px; }
+  h2 { font-size:15px; margin:34px 0 10px; letter-spacing:1px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card h3 { margin:0 0 4px; font-size:14px; }
+  .card .tag { display:inline-block; font-size:10px; letter-spacing:1px; padding:2px 8px; border-radius:999px;
+    background:rgba(38,51,58,.08); color:var(--muted); margin-bottom:8px; }
+  .card img { width:100%; border-radius:6px; border:1px solid var(--line); display:block; }
+  .card p { font-size:12px; line-height:1.7; color:var(--muted); margin:10px 0 0; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:rgba(38,51,58,.06); font-weight:600; }
+  .ok { color:#4f7a58; font-weight:600; }
+  .warn { color:#b3542f; font-weight:600; }
+  .callout { margin-top:26px; padding:14px 18px; background:#fff8e6; border:1px solid #d9b96a; border-radius:10px; font-size:13px; line-height:1.8; }
+  .meta { font-size:11px; color:var(--muted); margin-top:40px; }
+</style>
+</head>
+<body>
+  <h1>移动端竖屏：公开日志放哪里</h1>
+  <div class="sub">基于真实对局页面（4 人、已有日志）逐位置模拟 · 393×852（高屏）/ 393×660（矮屏）· 2026-11-18</div>
+
+  <h2>方案 A · 现状：座位卡下方全宽条（852 高屏）</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">现状 · 高屏三行</span>
+      <h3>座位卡下方</h3>
+      <img src="../assets/verify/log-mobile-A-seat-strip-393x852-20261118.png" alt="A 座位下三行条" />
+      <p>条高 83px（2 条日志），页面 852 不滚动。与「对手动作」语境相邻；代价是牌桌中心整体下移。</p>
+    </div>
+    <div class="card">
+      <span class="tag">A′ · 矮屏降级</span>
+      <h3>座位卡下仅标题行（660）</h3>
+      <img src="../assets/verify/log-mobile-A2-seat-header-393x660-20261118.png" alt="A′ 座位下标题行" />
+      <p>同位置、只留 1 行标题（46px），页面 660 不滚动；中心区下移后牌堆仍完整可见。</p>
+    </div>
+  </div>
+
+  <h2>方案 B · 底部：手牌上方（靠近操作区）</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">B · 852</span>
+      <h3>我的牌 / 总分 行下方</h3>
+      <img src="../assets/verify/log-mobile-B-above-hand-393x852-20261118.png" alt="B 手牌上方" />
+      <p>贴拇指与操作区，页面 852 不滚动；与「对手动作」在视觉上分离，整条可点开日志易与手牌误触。</p>
+    </div>
+  </div>
+
+  <h2>方案 C · 右下悬浮胶囊（最新 1 条，点击展开）</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">C · 852</span>
+      <h3>牌堆下方空隙右侧</h3>
+      <img src="../assets/verify/log-mobile-C-pill-393x852-20261118.png" alt="C 胶囊 852" />
+      <p>高 30px，落在牌堆与分数行之间的空带上，不遮挡内容；只显示最新一条，历史需点开。</p>
+    </div>
+    <div class="card">
+      <span class="tag">C · 660</span>
+      <h3>同位置（矮屏）</h3>
+      <img src="../assets/verify/log-mobile-C-pill-393x660-20261118.png" alt="C 胶囊 660" />
+      <p>矮屏同样能放进空隙，页面 660 不滚动；最新动作感知最强。</p>
+    </div>
+  </div>
+
+  <h2>方案 D · 牌桌中央紧凑条（矮屏现方案）</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag">D · 852 模拟</span>
+      <h3>牌堆下方中央</h3>
+      <img src="../assets/verify/log-mobile-D-center-strip-393x852-20261118.png" alt="D 中央条 852" />
+      <p>与桌面版一致、和牌桌绑定；但夹在牌堆与分数行之间，容易被当成牌桌的一部分。</p>
+    </div>
+    <div class="card">
+      <span class="tag">D · 660 现状</span>
+      <h3>牌桌中央标题条</h3>
+      <img src="../assets/verify/log-mobile-current-393x660-20261118.png" alt="D 中央条 660" />
+      <p>当前矮屏的真实表现：日志跳到牌桌中部，与高屏位置不一致。</p>
+    </div>
+  </div>
+
+  <h2>对比</h2>
+  <table>
+    <tr><th>维度</th><th>A 座位下（现状）</th><th>B 手牌上方</th><th>C 悬浮胶囊</th><th>D 牌桌中央</th></tr>
+    <tr><td>信息量</td><td class="ok">3 条换行（高屏）</td><td class="ok">3 条换行</td><td class="warn">仅最新 1 条</td><td>1–3 条</td></tr>
+    <tr><td>纵向成本</td><td>83px（高屏）</td><td>83px</td><td class="ok">≈0（悬浮）</td><td>82px / 矮屏 46px</td></tr>
+    <tr><td>与对手动作的语境</td><td class="ok">紧邻座位卡</td><td class="warn">远离座位</td><td class="warn">脱离座位</td><td>与牌桌绑定</td></tr>
+    <tr><td>拇指可达 / 误触</td><td>一般</td><td class="warn">整条可点，易误触手牌</td><td class="ok">小热区，远离操作</td><td>一般</td></tr>
+    <tr><td>高屏 / 矮屏一致性</td><td class="warn">矮屏跳到中央</td><td>一致</td><td class="ok">完全一致</td><td>矮屏才出现</td></tr>
+    <tr><td>实现成本</td><td>0</td><td>低（移动 DOM）</td><td>中（新形态+展开入口）</td><td>0（已存在）</td></tr>
+  </table>
+
+  <div class="callout">
+    <b>建议</b>：位置统一在「座位卡下方」。高屏保留三行条；矮屏把现在的中央标题条上移为座位下标题行（A′，实测 660 不滚动）——同一位置随高度分级，避免日志在两档间跳来跳去。若更看重空间与「刚发生了什么」，可统一换成 C 胶囊（最新一条 + 点击展开），代价是失去常驻三行的浏览性。
+  </div>
+
+  <div class="meta">截图：Playwright 实机模拟（本地试玩 4 人，已打一手牌产生日志）。文件：assets/verify/log-mobile-*-20261118.png</div>
+</body>
+</html>
