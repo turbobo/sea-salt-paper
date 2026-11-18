@@ -513,6 +513,12 @@ export function GameTable({
       (requiresHandoff && handoffSeat !== null) ||
       (isMyTurn && phase === 'pending-crab'),
   );
+  // 与回合提示实际渲染条件保持一致，提示未显示时不做下移
+  const turnNoticeVisible = Boolean(
+    turnNotice &&
+      (turnNotice === 'extra' || myLastChance) &&
+      (!requiresHandoff || turnNotice === 'extra'),
+  );
   const sheetOpenRef = useRef(sheetOpen);
   sheetOpenRef.current = sheetOpen;
   const publicStackRef = useRef(publicStackActive);
@@ -523,6 +529,7 @@ export function GameTable({
     if (sheetOpenRef.current) {
       return;
     }
+    // 动作提示期间先挂起，等中央提示条清空再展示
     if (publicStackRef.current) {
       pendingRevealRef.current = reveal;
       return;
@@ -1703,7 +1710,7 @@ export function GameTable({
       {obtainedReveal && !sheetOpen && (
         <div
           key={obtainedReveal.seq}
-          className={`gt-obtain${turnNotice ? ' gt-obtain--lowered' : ''}`}
+          className={`gt-obtain${turnNoticeVisible ? ' gt-obtain--lowered' : ''}`}
           role="status"
           aria-live="polite"
           aria-atomic="true"
