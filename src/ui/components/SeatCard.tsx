@@ -106,8 +106,14 @@ export function SeatCard({
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>
         <div className="gt-seat__state">
-          {shown ? '已亮牌' : `${player.handCount} 张手牌`}
-          {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组 ›` : ''}
+          <span className="gt-seat__state-long">
+            {shown ? '已亮牌' : `${player.handCount} 张手牌`}
+            {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组 ›` : ''}
+          </span>
+          <span className="gt-seat__state-short">
+            {shown ? '亮牌' : `${player.handCount}张`}
+            {tableGroups > 0 ? ' ›' : ''}
+          </span>
         </div>
         <div
           className={`gt-seat__table${tablePreview.length === 0 ? ' is-empty' : ''}`}

@@ -90,6 +90,20 @@ describe('theme tokens', () => {
     }
   });
 
+  it('keeps small-label ink readable in both skins', () => {
+    for (const [name, vars] of [
+      ['paper', paper],
+      ['deep', deep],
+    ] as const) {
+      expect(contrast(vars['gold-ink'] as string, vars.surface as string), `${name} gold-ink/surface`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(vars['seal-ink'] as string, vars.surface as string), `${name} seal-ink/surface`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(vars['gold-chip-text'] as string, vars['gold-chip-bg'] as string),
+        `${name} chip text/bg`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('keeps paper badge readable', () => {
     expect(
       contrast(paper['card-badge-text'] as string, paper.surface as string),

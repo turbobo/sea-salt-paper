@@ -1,7 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { applySafeAreaMode } from './ui/safe-area';
 import './index.css';
+
+// 先于首帧标记，避免刘海机型先渲染完整日志条再收起
+applySafeAreaMode();
+window.addEventListener('resize', () => applySafeAreaMode());
+window.addEventListener('orientationchange', () => applySafeAreaMode());
 
 const container = document.getElementById('root');
 

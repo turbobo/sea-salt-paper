@@ -495,7 +495,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: max(20px, var(--sa-top)) max(20px, var(--sa-right))
+    max(20px, var(--sa-bottom)) max(20px, var(--sa-left));
 }
 
 .rules-sheet__panel {
@@ -517,8 +518,8 @@
   position: sticky;
   top: 0;
   float: right;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.65);
@@ -578,11 +579,12 @@
   }
 
   .rules-sheet {
-    padding: 10px;
+    padding: max(10px, var(--sa-top)) max(10px, var(--sa-right))
+      max(10px, var(--sa-bottom)) max(10px, var(--sa-left));
   }
 
   .rules-sheet__panel {
-    max-height: 90vh;
+    max-height: min(90vh, calc(100svh - var(--sa-top) - var(--sa-bottom) - 20px));
     padding: 20px 16px 24px;
   }
 }

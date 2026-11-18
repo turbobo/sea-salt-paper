@@ -32,7 +32,17 @@
   --paper-sheet: #f8f2e3;
   --seal: #b85c3e;
   --gold: #a3832f;
+  /* 小字墨色：亮金/亮印泥仅用于装饰与边框，承载文字时用深一档 */
+  --gold-ink: #7b6120;
+  --seal-ink: #96432b;
+  --gold-chip-bg: #7b6120;
+  --gold-chip-text: #ffffff;
+  --gold-soft: #f3e3bd;
   --tape: rgba(201, 165, 78, 0.35);
+  --sa-top: env(safe-area-inset-top, 0px);
+  --sa-right: env(safe-area-inset-right, 0px);
+  --sa-bottom: env(safe-area-inset-bottom, 0px);
+  --sa-left: env(safe-area-inset-left, 0px);
 
   --radius-xs: 2px;
   --radius-sm: 3px;
@@ -95,6 +105,11 @@
   --paper-sheet: #f8f2e3;
   --seal: #c06a4a;
   --gold: #d8b45e;
+  --gold-ink: #c9a54e;
+  --seal-ink: #e39a80;
+  --gold-chip-bg: #d8b45e;
+  --gold-chip-text: #12202a;
+  --gold-soft: rgba(216, 180, 94, 0.14);
   --tape: rgba(201, 165, 78, 0.3);
   --action-secondary-bg: rgba(18, 42, 54, 0.7);
   --action-secondary-border: var(--line);
@@ -1287,6 +1302,11 @@
   display: flex;
   flex-direction: column;
   position: relative;
+  /* 刘海 / 灵动岛 / Home Indicator：外壳统一让位，桌面端 env 为 0 */
+  padding-top: var(--sa-top);
+  padding-right: var(--sa-right);
+  padding-bottom: var(--sa-bottom);
+  padding-left: var(--sa-left);
 }
 
 .gt-top,
@@ -1504,6 +1524,14 @@
   font-size: 9.5px;
   color: var(--text-muted);
   margin-top: 2px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gt-seat__state-short {
+  display: none;
 }
 
 .gt-seat__score {
@@ -1545,8 +1573,8 @@
   letter-spacing: 0.5px;
 }
 
-.gt-stamp--turn { color: var(--seal); }
-.gt-stamp--shown { color: var(--gold); }
+.gt-stamp--turn { color: var(--seal-ink); }
+.gt-stamp--shown { color: var(--gold-ink); }
 .gt-stamp--offline { color: var(--text-muted); }
 
 .gt-seat--offline {
@@ -1607,7 +1635,7 @@
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px dashed color-mix(in srgb, var(--seal) 55%, transparent);
   border-radius: 3px;
-  color: var(--seal);
+  color: var(--seal-ink);
   font-size: 11px;
   letter-spacing: 1px;
   text-align: center;
@@ -1701,7 +1729,7 @@
   padding: 1px 6px;
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
   border-radius: 2px;
-  color: var(--gold);
+  color: var(--gold-ink);
   font-size: 8px;
   letter-spacing: 0.5px;
   white-space: nowrap;
@@ -1852,8 +1880,8 @@
   z-index: 5;
   padding: 1px 6px;
   border-radius: 8px;
-  background: var(--gold);
-  color: #fff;
+  background: var(--gold-chip-bg);
+  color: var(--gold-chip-text);
   font-size: 8px;
   letter-spacing: 1px;
   white-space: nowrap;
@@ -2258,7 +2286,7 @@
 .gt-mycards b {
   margin-left: 3px;
   font-family: var(--serif);
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .gt-mycards:hover {
@@ -2533,7 +2561,7 @@
 
 .gt-selected__more {
   margin-left: auto;
-  color: var(--gold);
+  color: var(--gold-ink);
   white-space: nowrap;
 }
 
@@ -2542,11 +2570,11 @@
 }
 
 .gt-selected--pair.is-valid span:last-child {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .gt-selected--pair.is-invalid span:last-child {
-  color: var(--seal);
+  color: var(--seal-ink);
 }
 
 .gt-bottomline {
@@ -2697,7 +2725,7 @@
 
   .gt-main {
     grid-template-columns: 1fr;
-    padding: 0 14px 16px;
+    padding: 0 14px 12px;
     gap: 0;
   }
 
@@ -3143,7 +3171,7 @@
 .table-sheet__panel {
   position: relative;
   width: min(520px, 100%);
-  max-height: 88vh;
+  max-height: min(88vh, calc(100svh - var(--sa-top) - var(--sa-bottom) - 36px));
   overflow-y: auto;
   /* 弹层内滚动不向页面/浏览器手势传递，只允许纵向触摸滚动 */
   overscroll-behavior: contain;
@@ -3310,7 +3338,7 @@
 
 .draw-peek {
   position: fixed;
-  top: 124px;
+  top: calc(124px + var(--sa-top));
   left: 50%;
   z-index: 58;
   transform: translateX(-50%);
@@ -3630,14 +3658,14 @@
 
 .my-cards__close {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
+  top: 2px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: none;
   color: #6f6553;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
   border-radius: 50%;
 }
@@ -3652,7 +3680,7 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 10px;
-  padding-right: 30px;
+  padding-right: 46px;
 }
 
 .my-cards__head h3 {
@@ -4978,7 +5006,7 @@
 .gt-drawmodal__panel {
   position: relative;
   width: min(420px, 100%);
-  max-height: 92svh;
+  max-height: min(92svh, calc(100svh - var(--sa-top) - var(--sa-bottom) - 32px));
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--paper-sheet);
@@ -5101,7 +5129,7 @@
 .gt-drawmodal__stamp {
   font-size: 10px;
   letter-spacing: 1px;
-  color: var(--seal);
+  color: var(--seal-ink);
   background: color-mix(in srgb, var(--seal) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--seal) 40%, transparent);
   border-radius: 999px;
@@ -5225,7 +5253,7 @@
   }
 }
 
-@media (max-width: 900px) and (max-height: 700px) {
+@media (max-width: 900px) and (max-height: 770px) {
   .gt-drawmodal__panel {
     padding: 12px 14px 10px;
   }
@@ -5415,13 +5443,13 @@
   }
 }
 
-@media (max-width: 900px) and (max-height: 700px) {
+@media (max-width: 900px) and (max-height: 770px) {
   .gt-obtain--lowered {
     top: 60%;
   }
 }
 
-@media (max-width: 900px) and (max-height: 700px) {
+@media (max-width: 900px) and (max-height: 770px) {
   .gt-obtain__card .card {
     --w: 104px;
   }
@@ -5477,7 +5505,7 @@
   top: -4px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--gold);
+  color: var(--gold-ink);
   pointer-events: none;
   animation: gt-score-bump 1s ease-out forwards;
 }
@@ -5684,11 +5712,12 @@
   }
 }
 
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 771px) {
   .gt-log-ticker--mobile {
     display: flex;
     flex-direction: column;
-    height: 124px;
+    /* 固定内容约 732px；日志槽吸收余量，812/844 机型不再整页滚动 */
+    height: clamp(38px, calc(100svh - 732px - var(--sa-top) - var(--sa-bottom)), 124px);
   }
 
   .gt-log-ticker--mobile .gt-log-ticker__list {
@@ -5704,7 +5733,7 @@
   }
 }
 
-@media (max-width: 900px) and (orientation: portrait) and (max-height: 700px) {
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 770px) {
   .gt-log-ticker--mobile {
     height: 38px;
   }
@@ -5738,7 +5767,7 @@
   background: transparent;
 }
 
-@media (max-width: 900px) and (orientation: portrait) and (max-height: 700px) {
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 770px) {
   .gt-pair--ghost i {
     width: 38px;
     height: 53.2px;
@@ -6477,7 +6506,7 @@
 }
 
 .tools-menu__panel {
-  margin: 56px 14px 0 0;
+  margin: calc(56px + var(--sa-top)) max(14px, var(--sa-right)) 0 0;
   min-width: 168px;
   display: flex;
   flex-direction: column;
@@ -6903,7 +6932,7 @@
 }
 
 /* 矮竖视口（含手机浏览器工具栏展开）：日志留在座位卡下方，只留标题行 */
-@media (max-width: 900px) and (max-height: 700px) and (orientation: portrait) {
+@media (max-width: 900px) and (max-height: 770px) and (orientation: portrait) {
   .gt-log-ticker--mobile {
     display: block;
   }
@@ -6934,6 +6963,22 @@
   }
 
   /* 矮屏只留可点击的标题行，避免 1–2 条时被 nth-child 全部隐藏后留下空白 */
+  .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__list,
+  .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__empty {
+    display: none;
+  }
+}
+
+/* 竖屏 701–770：沿用矮屏日志策略（日志槽已缩为 38px） */
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) and (max-height: 770px) {
+  .gt-log-ticker {
+    padding: 4px 8px 4px;
+  }
+
+  .gt-log-ticker__head {
+    padding-bottom: 2px;
+  }
+
   .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__list,
   .gt-log-ticker:not(.gt-log-ticker--rail) .gt-log-ticker__empty {
     display: none;
@@ -6977,8 +7022,8 @@
   position: sticky;
   top: 0;
   float: right;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(38, 51, 58, 0.16);
   background: rgba(255, 255, 255, 0.65);
@@ -7002,7 +7047,7 @@
 }
 
 /* 短竖屏：顶栏合并房间信息、底部操作单行、空手牌收窄，优先保证操作可见 */
-@media (orientation: portrait) and (max-height: 700px) {
+@media (orientation: portrait) and (max-height: 770px) {
   .gt-top {
     flex-wrap: nowrap;
     gap: 8px;
@@ -7098,6 +7143,14 @@
     display: none;
   }
 
+  .gt-seat__state-long {
+    display: none;
+  }
+
+  .gt-seat__state-short {
+    display: inline;
+  }
+
   /* 超小屏内联日志让位，日志仍可从「⋯ → 日志」打开 */
   .gt-log-ticker--mobile {
     display: none;
@@ -7142,5 +7195,231 @@
   .gt-bottomline {
     margin-top: 4px;
   }
+}
+
+/* ---------- 移动端信息字下限（牌背 3.5/4.4px 装饰暗纹除外） ---------- */
+@media (max-width: 900px) {
+  .gt-room {
+    font-size: 10px;
+  }
+
+  .gt-turn-ribbon__eyebrow {
+    font-size: 10px;
+  }
+
+  .gt-turn-ribbon__title {
+    font-size: 12px;
+  }
+
+  .gt-turn-ribbon__phase {
+    font-size: 9px;
+  }
+
+  .gt-turn-ribbon__last {
+    font-size: 9px;
+  }
+
+  .gt-pairs__label {
+    font-size: 10px;
+  }
+
+  .gt-pairs__note {
+    font-size: 9.5px;
+  }
+
+  .gt-pile__tag {
+    top: -12px;
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
+  .gt-pile__meta {
+    font-size: 10px;
+  }
+
+  .gt-seat__state {
+    font-size: 10px;
+  }
+
+  .gt-seat__score-label {
+    font-size: 10px;
+  }
+
+  .gt-score__label {
+    font-size: 10px;
+  }
+
+  .gt-seat__score-value small {
+    font-size: 9px;
+  }
+
+  .gt-piles__group-title {
+    font-size: 9px;
+  }
+
+  .gt-pile__count {
+    font-size: 10px;
+  }
+
+  .gt-score__detail {
+    font-size: 9px;
+  }
+
+  .gt-log-ticker--mobile .gt-log-ticker__count,
+  .gt-log-ticker--mobile .gt-log-ticker__empty {
+    font-size: 10px;
+  }
+
+  .gt-log-ticker--mobile .gt-log-ticker__row {
+    font-size: 10px;
+    line-height: 1.45;
+  }
+}
+
+/* 短横屏：中央日志条整条让位（完整日志走「⋯ → 对局日志」），牌堆优先 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .gt-center .gt-log-ticker--desktop {
+    display: none;
+  }
+
+  .gt-center {
+    padding: 0;
+  }
+
+  .gt-main {
+    padding-bottom: 2px;
+  }
+
+  .gt-turn-notice {
+    top: calc(64px + var(--sa-top));
+  }
+}
+
+/* 超短横屏紧凑档：单行座位 + 32 对子 + 54 牌堆，保证核心牌堆完整可见 */
+@media (orientation: landscape) and (max-height: 430px) and (max-width: 800px) {
+  .gt-seat {
+    padding: 2px 5px;
+    gap: 0;
+    justify-content: space-between;
+  }
+
+  .gt-seat__pin,
+  .gt-seat__state,
+  .gt-seat__score-label,
+  .gt-seat__score-value small,
+  .gt-seat .gt-stamp {
+    display: none;
+  }
+
+  .gt-seat__name {
+    font-size: 9px;
+  }
+
+  .gt-seat__score {
+    font-size: 12px;
+  }
+
+  .gt-pairs__head {
+    display: none;
+  }
+
+  .gt-pairs__list,
+  .gt-pairs__list.is-empty {
+    min-height: 46px;
+  }
+
+  .gt-pair .card {
+    --w: 32px;
+  }
+
+  .gt-pair--ghost i {
+    width: 32px;
+    height: 44.8px;
+  }
+
+  .gt-center {
+    gap: 2px;
+    padding: 0;
+  }
+
+  .gt-pile .card {
+    --w: 54px;
+  }
+
+  .gt-pile__empty {
+    width: 54px;
+    height: 75.6px;
+  }
+
+  .gt-pile__meta,
+  .gt-piles__group-title {
+    display: none;
+  }
+
+  .gt-pile__cap {
+    font-size: 8px;
+  }
+
+  .gt-piles {
+    gap: 6px;
+  }
+
+  .gt-piles__discards {
+    padding: 2px 5px;
+  }
+}
+
+/* 安全区：有刘海/灵动岛/手势条时，日志与桌面槽位让出 81–93px */
+@media (orientation: portrait) {
+  html[data-safe-area='1'] .gt-log-ticker--mobile {
+    display: none;
+  }
+
+  html[data-safe-area='1'] .gt-main {
+    padding-bottom: 12px;
+  }
+}
+
+@media (orientation: portrait) and (min-height: 701px) {
+  html[data-safe-area='1'] .gt-pairs__list,
+  html[data-safe-area='1'] .gt-pairs__list.is-empty {
+    min-height: 60px;
+  }
+
+  html[data-safe-area='1'] .gt-pair .card {
+    --w: 42px;
+  }
+
+  html[data-safe-area='1'] .gt-pair--ghost i {
+    width: 42px;
+    height: 58.8px;
+  }
+}
+
+@media (max-width: 900px) {
+  .gt-turn-notice {
+    top: calc(142px + var(--sa-top));
+  }
+}
+
+/* 全屏弹层按安全区让位；非刘海设备 env 为 0，尺寸与原先一致 */
+.table-sheet {
+  padding: max(18px, var(--sa-top)) max(18px, var(--sa-right)) max(18px, var(--sa-bottom))
+    max(18px, var(--sa-left));
+}
+
+.gt-drawmodal {
+  padding: max(16px, var(--sa-top)) max(16px, var(--sa-right)) max(16px, var(--sa-bottom))
+    max(16px, var(--sa-left));
+}
+
+.gt-handoff {
+  padding: max(24px, var(--sa-top)) max(24px, var(--sa-right)) max(24px, var(--sa-bottom))
+    max(24px, var(--sa-left));
+}
+
+.starter-draw {
+  padding: max(12px, var(--sa-top)) max(12px, var(--sa-right)) max(12px, var(--sa-bottom))
+    max(12px, var(--sa-left));
 }
 

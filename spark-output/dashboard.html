@@ -8,7 +8,7 @@
   使用方式（详见 chain-protocol §九）：
     1. 读取本模板原文
     2. 扫描项目目录 `spark-output/context/*.json`，构造 STATE 对象
-    3. 将本文件中唯一占位符 `/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T23:57:21+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings", "fields": {"findings": 11}}, "check": {"done": true, "summary": "对局页设计自检：4 findings 已全部修复", "fields": {"findings": 4}}}}` 替换为 STATE JSON
+    3. 将本文件中唯一占位符 `/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-19T00:38:25+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings", "fields": {"findings": 11}}, "check": {"done": true, "summary": "对局页设计自检：4 findings 已修复", "fields": {"findings": 4}}, "flow-mobile": {"done": true, "summary": "移动端对局页：3 P1 / 3 P2 已修复", "fields": {"findings": 6}}}}` 替换为 STATE JSON
     4. 写入 `spark-output/dashboard.html`（覆盖式）
 
   STATE 形态：
@@ -28,7 +28,7 @@
 
   ⛔ 修改本模板时请注意：
     - 不要触碰 SKILLS / PHASES 静态定义（与 chain-protocol §5 一致，需同步升级）
-    - 单一注入点：`/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T23:57:21+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings", "fields": {"findings": 11}}, "check": {"done": true, "summary": "对局页设计自检：4 findings 已全部修复", "fields": {"findings": 4}}}}` 必须保持原样以便正则替换
+    - 单一注入点：`/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-19T00:38:25+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings", "fields": {"findings": 11}}, "check": {"done": true, "summary": "对局页设计自检：4 findings 已修复", "fields": {"findings": 4}}, "flow-mobile": {"done": true, "summary": "移动端对局页：3 P1 / 3 P2 已修复", "fields": {"findings": 6}}}}` 必须保持原样以便正则替换
 -->
 <html lang="zh-CN">
 <head>
@@ -225,7 +225,7 @@
 // ===========================================================
 // STATE 注入点（chain-protocol §九 Step 6 由各 Skill 替换）
 // ===========================================================
-const STATE = /*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T23:57:21+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings", "fields": {"findings": 11}}, "check": {"done": true, "summary": "对局页设计自检：4 findings 已全部修复", "fields": {"findings": 4}}}};
+const STATE = /*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-19T00:38:25+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings", "fields": {"findings": 11}}, "check": {"done": true, "summary": "对局页设计自检：4 findings 已修复", "fields": {"findings": 4}}, "flow-mobile": {"done": true, "summary": "移动端对局页：3 P1 / 3 P2 已修复", "fields": {"findings": 6}}}};
 
 // 默认空状态兜底（模板未被注入时仍可预览结构）
 const EFFECTIVE_STATE = STATE || {
