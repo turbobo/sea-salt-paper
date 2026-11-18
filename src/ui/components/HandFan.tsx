@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import { groupHand } from '../hand-order';
@@ -85,6 +85,8 @@ export function HandFan({
     onToggle(cardId);
   };
 
+  let cardIndex = 0;
+
   return (
     <div
       className={`gt-hand${cards.length === 0 ? ' gt-hand--empty' : ''}${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
@@ -93,11 +95,15 @@ export function HandFan({
       <div className="gt-hand__inner">
         {groupHand(cards).map((group, groupIndex) => (
           <div className="gt-hand__group" key={`${group[0]?.type ?? 'empty'}-${groupIndex}`}>
-            {group.map((card) => (
+            {group.map((card) => {
+              const index = cardIndex;
+              cardIndex += 1;
+              return (
               <button
                 key={card.cardId}
                 type="button"
                 data-card-id={card.cardId}
+                style={{ '--i': index } as CSSProperties}
                 className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}${flashId === card.cardId ? ' gt-hand__item--flash' : ''}`}
                 aria-pressed={selectedIds.includes(card.cardId)}
                 aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
@@ -115,7 +121,8 @@ export function HandFan({
                   </span>
                 )}
               </button>
-            ))}
+              );
+            })}
           </div>
         ))}
       </div>

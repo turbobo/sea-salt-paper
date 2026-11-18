@@ -10,18 +10,21 @@ const stealEffect: LastEffect = {
 };
 
 describe('motion helpers', () => {
-  it('builds a three-stop flight from source to target with an arc', () => {
+  it('builds a flight with an arc and a landing overshoot', () => {
     const frames = buildFlightFrames({
       from: { x: 100, y: 100 },
       to: { x: 300, y: 400 },
       width: 60,
       height: 80,
     });
-    expect(frames).toHaveLength(3);
+    expect(frames).toHaveLength(4);
     expect(frames[0]?.transform).toBe('translate(70px, 60px) rotate(0deg) scale(1)');
-    expect(frames[2]?.transform).toBe('translate(270px, 360px) rotate(0deg) scale(1)');
     expect(frames[1]?.transform).toBe('translate(170px, 164px) rotate(10deg) scale(1.06)');
     expect(frames[1]?.offset).toBe(0.55);
+    expect(frames[2]?.transform).toBe('translate(270px, 360px) rotate(0deg) scale(1.045)');
+    expect(frames[2]?.offset).toBe(0.9);
+    expect(frames[3]?.transform).toBe('translate(270px, 360px) rotate(0deg) scale(1)');
+    expect(frames[3]?.offset).toBe(1);
   });
 
   it('honours custom arc and mid scale', () => {

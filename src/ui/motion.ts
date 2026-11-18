@@ -40,13 +40,15 @@ export function buildFlightFrames({
   const endY = Math.round(to.y - height / 2);
   const midX = Math.round((startX + endX) / 2);
   const midY = Math.round((startY + endY) / 2 + arc);
+  const endBase = `translate(${endX}px, ${endY}px) rotate(0deg)`;
   return [
     { transform: `translate(${startX}px, ${startY}px) rotate(0deg) scale(1)`, offset: 0 },
     {
       transform: `translate(${midX}px, ${midY}px) rotate(${rotation}deg) scale(${midScale})`,
       offset: 0.55,
     },
-    { transform: `translate(${endX}px, ${endY}px) rotate(0deg) scale(1)`, offset: 1 },
+    { transform: `${endBase} scale(1.045)`, offset: 0.9 },
+    { transform: `${endBase} scale(1)`, offset: 1 },
   ];
 }
 
