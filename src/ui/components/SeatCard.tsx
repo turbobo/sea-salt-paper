@@ -1,6 +1,8 @@
 import { CardView } from './CardView';
 import { getStarterColor } from '../../core/starter';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { PublicPlayer } from '../../core/types';
+import { shouldFlipEmojiBubble } from '../emoji-bubble';
 
 export function SeatCard({
   player,
@@ -21,6 +23,23 @@ export function SeatCard({
   const visibleHand = player.revealedHand?.slice(0, 4) ?? [];
   const extra = shown ? Math.max(0, (player.revealedHand?.length ?? 0) - visibleHand.length) : 0;
   const tableGroups = Math.ceil(player.table.length / 2);
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+  const [bubbleFlip, setBubbleFlip] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!emoji) {
+      setBubbleFlip(false);
+      return;
+    }
+    const el = bubbleRef.current;
+    const anchorEl = el?.offsetParent as HTMLElement | null;
+    if (!el || !anchorEl) {
+      return;
+    }
+    const seatLeft = anchorEl.getBoundingClientRect().left;
+    setBubbleFlip(shouldFlipEmojiBubble(seatLeft, el.offsetWidth, window.innerWidth));
+  }, [emoji]);
+
   const tablePreview = player.table.slice(0, 4);
   const tableExtra = Math.max(0, player.table.length - tablePreview.length);
 
@@ -54,8 +73,25 @@ export function SeatCard({
         {player.name.charAt(0)}
       </div>
       {emoji && (
-        <span className="gt-seat__emoji" role="img" aria-label={`${player.name} 发送了表情`}>
-          {emoji}
+        <span
+          ref={bubbleRef}
+          className={`gt-seat__emoji-bubble${bubbleFlip ? ' is-flipped' : ''}`}
+          role="status"
+          aria-label={`${player.name} 发送了表情`}
+        >
+          <i
+            className="gt-seat__emoji-pin"
+            style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
+            aria-hidden="true"
+          >
+            {player.name.charAt(0)}
+          </i>
+          <span className="gt-seat__emoji-name" aria-hidden="true">
+            {player.name}
+          </span>
+          <span className="gt-seat__emoji-glyph" aria-hidden="true">
+            {emoji}
+          </span>
         </span>
       )}
       <div className="gt-seat__info">

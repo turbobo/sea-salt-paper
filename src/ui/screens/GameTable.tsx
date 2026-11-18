@@ -145,7 +145,7 @@ export function GameTable({
       }
     }
     // 每次运行都重设定时器：状态广播会重建事件对象，按 id 依赖防止 cleanup 清掉计时
-    const timer = window.setTimeout(() => setActiveEmoji(null), 2500);
+    const timer = window.setTimeout(() => setActiveEmoji(null), 2600);
     return () => window.clearTimeout(timer);
   }, [emojiEventId, emojiMuted]);
   const [starterDrawVisible, setStarterDrawVisible] = useState(
@@ -1892,10 +1892,11 @@ export function GameTable({
       {activeEmoji?.seat === viewSeat && (
         <div
           className="gt-self-emoji"
-          role="img"
+          role="status"
           aria-label={`你发送了表情 ${activeEmoji.emoji}`}
         >
-          {activeEmoji.emoji}
+          <span className="gt-self-emoji__tag" aria-hidden="true">你</span>
+          <span className="gt-self-emoji__glyph" aria-hidden="true">{activeEmoji.emoji}</span>
         </div>
       )}
       {error && (

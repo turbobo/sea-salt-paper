@@ -1420,6 +1420,7 @@
 }
 
 .gt-seat {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -6245,15 +6246,77 @@
   justify-content: flex-end;
 }
 
-.gt-seat__emoji {
+.gt-seat__emoji-bubble {
   position: absolute;
-  top: -18px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 22px;
-  z-index: 5;
-  animation: gt-emoji-pop 2.5s ease-out forwards;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(84, 63, 30, 0.22);
+  white-space: nowrap;
   pointer-events: none;
+  animation: gt-emoji-bubble-in 160ms var(--ease-out);
+}
+
+.gt-seat__emoji-bubble::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 22px;
+  width: 9px;
+  height: 9px;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+.gt-seat__emoji-bubble.is-flipped {
+  left: auto;
+  right: 0;
+}
+
+.gt-seat__emoji-bubble.is-flipped::before {
+  left: auto;
+  right: 22px;
+}
+
+.gt-seat__emoji-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+}
+
+.gt-seat__emoji-name {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.gt-seat__emoji-glyph {
+  font-size: 20px;
+  line-height: 1;
+}
+
+@keyframes gt-emoji-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .gt-self-emoji {
@@ -6261,10 +6324,28 @@
   left: 50%;
   bottom: 34%;
   transform: translateX(-50%);
-  font-size: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   z-index: 40;
   pointer-events: none;
-  animation: gt-emoji-pop 2.5s ease-out forwards;
+  animation: gt-emoji-pop 2.6s ease-out forwards;
+}
+
+.gt-self-emoji__tag {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.gt-self-emoji__glyph {
+  font-size: 44px;
+  line-height: 1;
 }
 
 @keyframes gt-emoji-pop {
@@ -6289,10 +6370,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gt-seat__emoji,
+  .gt-seat__emoji-bubble,
   .gt-self-emoji {
     animation: none;
-    opacity: 0;
   }
 }
 
