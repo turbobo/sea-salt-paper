@@ -1409,6 +1409,12 @@ export function GameTable({
                 className={`gt-pairs__list${myTable.length === 0 ? ' is-empty' : ''}`}
                 aria-hidden={myTable.length === 0}
               >
+                  {myTable.length === 0 && (
+                    <span className="gt-pair gt-pair--ghost" aria-hidden="true">
+                      <i />
+                      <i />
+                    </span>
+                  )}
                   {chunk(myTable, 2).map((pair, index) => (
                     <span className="gt-pair" key={index}>
                       {pair.map((card) => (

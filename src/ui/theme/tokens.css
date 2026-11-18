@@ -1459,11 +1459,22 @@
 }
 
 .gt-seat__info {
-  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name name'
+    'state table';
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
 }
+
+.gt-seat__name { grid-area: name; }
+
+.gt-seat__state { grid-area: state; margin-top: 0; }
+
+.gt-seat__table { grid-area: table; justify-self: end; }
 
 .gt-seat__name {
   flex: 1 1 auto;
@@ -1549,11 +1560,11 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-top: 3px;
+  margin-top: 0;
 }
 
 .gt-seat__table .card {
-  --w: 18px;
+  --w: 16px;
   border-radius: 2px;
   box-shadow: none;
   margin-left: -4px;
@@ -4893,6 +4904,11 @@
 
 .gt-bottomline--mine {
   border-color: var(--gold);
+  background: none;
+}
+
+.gt-bottomline--mine .gt-hint {
+  border-color: var(--gold);
   background: var(--gold-soft, #f3e3bd);
 }
 
@@ -5694,6 +5710,41 @@
     height: 46px;
   }
 }
+
+/* 空槽位幽灵占位：预留空间具有意图，而不是空白 */
+.gt-pair--ghost i {
+  width: 46px;
+  height: 64.4px;
+  border-radius: 3px;
+  border: 1px dashed rgba(38, 51, 58, 0.22);
+  background: transparent;
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 700px) {
+  .gt-pair--ghost i {
+    width: 38px;
+    height: 53.2px;
+  }
+}
+
+@media (min-width: 901px) {
+  .gt-log-ticker.gt-log-ticker--desktop.is-empty .gt-log-ticker__empty {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) {
+  .gt-log-ticker.gt-log-ticker--mobile.is-empty .gt-log-ticker__empty {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    padding: 0;
+  }
+}
+
 
 /* ---------- 动效语言精修：弹层弹簧、悬停微交互、统一降级 ---------- */
 
