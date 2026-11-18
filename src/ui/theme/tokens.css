@@ -5125,9 +5125,20 @@
   }
 }
 
+/* 回合提示出现时下移，避免与提示卡片同区重叠 */
+.gt-obtain--lowered {
+  top: 57%;
+}
+
 @media (min-width: 901px) {
   .gt-obtain__card .card {
     --w: 150px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 700px) {
+  .gt-obtain--lowered {
+    top: 60%;
   }
 }
 

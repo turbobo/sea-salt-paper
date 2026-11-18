@@ -492,6 +492,64 @@ export function GameTable({
     phase: Phase;
   } | null>(null);
 
+  // 中央浮层互斥：弹层/预览打开时收起入手卡；动作提示期间延后展示
+  const publicStackActive = Boolean(
+    activePublicPlay ||
+      autoPlayNotice ||
+      actionNotice ||
+      publicPickNotice ||
+      (stolenNotice && lastEffect?.type === 'steal'),
+  );
+  const sheetOpen = Boolean(
+    declareOpen ||
+      myCardsOpen ||
+      logOpen ||
+      rulesOpen ||
+      emojiOpen ||
+      opponentTableSeat !== null ||
+      previewCardId !== null ||
+      sharkTargetOpen ||
+      starterDrawVisible ||
+      (requiresHandoff && handoffSeat !== null) ||
+      (isMyTurn && phase === 'pending-crab'),
+  );
+  const sheetOpenRef = useRef(sheetOpen);
+  sheetOpenRef.current = sheetOpen;
+  const publicStackRef = useRef(publicStackActive);
+  publicStackRef.current = publicStackActive;
+  const pendingRevealRef = useRef<{ card: CardRef; tag: string; seq: number } | null>(null);
+
+  const deliverObtainReveal = (reveal: { card: CardRef; tag: string; seq: number }) => {
+    if (sheetOpenRef.current) {
+      return;
+    }
+    if (publicStackRef.current) {
+      pendingRevealRef.current = reveal;
+      return;
+    }
+    setObtainedReveal(reveal);
+  };
+
+  useEffect(() => {
+    if (!sheetOpen) {
+      return;
+    }
+    setObtainedReveal(null);
+    pendingRevealRef.current = null;
+  }, [sheetOpen]);
+
+  useEffect(() => {
+    if (sheetOpen || publicStackActive) {
+      return;
+    }
+    const pending = pendingRevealRef.current;
+    if (!pending) {
+      return;
+    }
+    pendingRevealRef.current = null;
+    setObtainedReveal(pending);
+  }, [sheetOpen, publicStackActive]);
+
   const launchFlight = (
     card: CardRef,
     fromEl: Element | null,
@@ -695,14 +753,14 @@ export function GameTable({
       window.clearTimeout(revealTimerRef.current);
       revealTimerRef.current = null;
     }
-    // 飞行动线落地后再弹出入手大卡，形成因果
+    // 飞行动线落地后再弹出入手大卡，形成因果；弹层/提示期间按互斥规则让位
     if (flying) {
       revealTimerRef.current = window.setTimeout(() => {
         revealTimerRef.current = null;
-        setObtainedReveal(reveal);
+        deliverObtainReveal(reveal);
       }, FLIGHT_MS);
     } else {
-      setObtainedReveal(reveal);
+      deliverObtainReveal(reveal);
     }
     setHandFlashId(obtained.cardId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1642,10 +1700,10 @@ export function GameTable({
         viewSeat={viewSeat}
       />
 
-      {obtainedReveal && (
+      {obtainedReveal && !sheetOpen && (
         <div
           key={obtainedReveal.seq}
-          className="gt-obtain"
+          className={`gt-obtain${turnNotice ? ' gt-obtain--lowered' : ''}`}
           role="status"
           aria-live="polite"
           aria-atomic="true"
