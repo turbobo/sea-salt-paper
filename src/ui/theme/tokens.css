@@ -2043,167 +2043,45 @@
   position: relative;
 }
 
-.gt-center--dock {
-  justify-content: flex-start;
-  padding: 4px 0 8px;
-}
 
-.gt-center--dock .gt-pile .card {
-  --w: 64px;
-}
 
-.gt-center--dock .gt-pile__empty {
-  width: 64px;
-  height: 90px;
-}
 
-/* 流内布局：候选浮层排在弃牌堆下方，结构上不可能重叠 */
-.gt-dock {
-  position: static;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  z-index: 12;
-}
 
-.gt-dock__head {
-  font-family: var(--serif);
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: var(--text-muted);
-}
 
-.gt-dock__cands {
-  display: flex;
-  gap: 8px;
-}
 
-.gt-dock__cand {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
 
-.gt-dock__cand .card {
-  --w: 76px;
-  transition:
-    transform 120ms ease-out,
-    opacity 120ms ease-out,
-    filter 120ms ease-out;
-}
 
-.gt-dock__cand.is-keep .card {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-  border-radius: 4px;
-  transform: translateY(-2px);
-}
 
-.gt-dock__cand.is-pending .card {
-  outline: 2px solid rgba(179, 84, 47, 0.65);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
 
-.gt-dock__cand:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
 
-.gt-dock__stamp {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  padding: 1px 7px;
-  border-radius: 2px;
-  background: var(--accent);
-  color: var(--surface);
-  font-size: 7.5px;
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
 
-.gt-dock__cand.is-pending .gt-dock__stamp {
-  background: #b3542f;
-  color: var(--surface);
-}
 
-.gt-dock__kept-chip {
-  align-self: center;
-  margin: 1px 0 2px;
-  padding: 2px 9px;
-  border: 1px dashed rgba(47, 95, 110, 0.45);
-  border-radius: 11px;
-  background: rgba(47, 95, 110, 0.07);
-  color: #2f5f6e;
-  font-size: 8.5px;
-  letter-spacing: 1px;
-}
 
-.gt-dock__back {
-  min-height: 40px;
-  margin-top: 1px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 10px;
-  letter-spacing: 1px;
-  cursor: pointer;
-}
 
-.gt-dock__back:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
 
-.gt-dock__meta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  max-width: 96px;
-  font-size: 8px;
-  line-height: 1.15;
-  color: var(--text-muted);
-}
 
-.gt-dock__meta b {
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--ink);
-}
 
-.gt-dock__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  justify-content: center;
-  max-width: 104px;
-}
 
-.gt-dock__divider {
-  font-size: 9px;
-  letter-spacing: 0.3px;
-  color: var(--text-muted);
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 .gt-deck__stack {
   position: relative;
@@ -3206,47 +3084,23 @@
     font-size: 7.5px;
   }
 
-  .gt-center--dock {
-    padding: 4px 0 8px;
-  }
+  
 
-  .gt-center--dock .gt-pile .card {
-    --w: 52px;
-  }
+  
 
-  .gt-center--dock .gt-pile__empty {
-    width: 52px;
-    height: 73px;
-  }
+  
 
-  .gt-center--dock .gt-pile__cap,
-  .gt-center--dock .gt-pile__meta {
-    display: none;
-  }
+  
 
-  .gt-center--dock .gt-pair .card {
-    --w: 24px;
-  }
+  
 
-  .gt-dock {
-    width: 100%;
-    gap: 2px;
-  }
+  
 
-  .gt-dock__head,
-  .gt-dock__divider,
-  .gt-dock__meta,
-  .gt-dock__tags {
-    display: none;
-  }
+  
 
-  .gt-dock__cand .card {
-    --w: 44px;
-  }
+  
 
-  .gt-dock__cands {
-    gap: 6px;
-  }
+  
 }
 
 /* ---------- 对局弹层 ---------- */
@@ -4959,9 +4813,7 @@
     --w: 32px;
   }
 
-  .gt-center--dock {
-    padding-bottom: 8px;
-  }
+  
 }
 
 /* ---------- 回合盖印与强化（方案 A） ---------- */
@@ -5072,6 +4924,381 @@
 @media (prefers-reduced-motion: reduce) {
   .gt-turnstamp__seal {
     animation: none;
+  }
+}
+
+/* ---------- 抽牌二选一 · 中央弹窗（方案 A） ---------- */
+
+.gt-drawmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 56;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.gt-drawmodal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 16, 20, 0.5);
+  backdrop-filter: blur(3px);
+  animation: gt-fade-in 160ms var(--ease-out);
+}
+
+.gt-drawmodal__panel {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: 92svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper-sheet);
+  color: #26333a;
+  --text: #26333a;
+  --text-muted: #6f6553;
+  --line: rgba(38, 51, 58, 0.16);
+  border-radius: 6px;
+  padding: 16px 20px 14px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: gt-sheet-in 320ms var(--ease-spring);
+}
+
+.gt-drawmodal__back {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.gt-drawmodal__back:hover {
+  color: #26333a;
+  border-color: rgba(38, 51, 58, 0.4);
+}
+
+.gt-drawmodal__head {
+  margin-top: 4px;
+}
+
+.gt-drawmodal__step {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+}
+
+.gt-drawmodal__head h3 {
+  font-family: var(--serif);
+  font-size: 18px;
+  letter-spacing: 3px;
+  margin: 4px 0 2px;
+  color: #1f2c33;
+}
+
+.gt-drawmodal__kept {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0 0 4px;
+}
+
+.gt-drawmodal__body {
+  animation: gt-draw-step-in 260ms var(--ease-out);
+}
+
+.gt-drawmodal__body.is-back {
+  animation-name: gt-draw-step-back;
+}
+
+@keyframes gt-draw-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gt-draw-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gt-drawmodal__cands {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.gt-drawmodal__cand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gt-drawmodal__cand .card {
+  --w: 104px;
+}
+
+.gt-drawmodal__cand.is-keep .card {
+  outline: 3px solid var(--seal);
+  outline-offset: 3px;
+}
+
+.gt-drawmodal__cand.is-pending .card {
+  --w: 96px;
+}
+
+.gt-drawmodal__stamp {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--seal) 40%, transparent);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.gt-drawmodal__meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 10.5px;
+}
+
+.gt-drawmodal__meta b {
+  font-weight: 600;
+}
+
+.gt-drawmodal__meta small {
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.gt-drawmodal__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.gt-drawmodal__piles {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.gt-drawmodal__pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 128px;
+  padding: 8px 8px 6px;
+  border: 1px dashed rgba(38, 51, 58, 0.35);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper-sheet) 92%, #fff);
+  color: #26333a;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.gt-drawmodal__pile .gt-drawmodal__pile-card {
+  --w: 64px;
+}
+
+.gt-drawmodal__pile.is-highlight {
+  border-style: solid;
+  border-color: var(--gold, #c9973f);
+  background: color-mix(in srgb, var(--gold, #c9973f) 8%, var(--paper-sheet));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold, #c9973f) 16%, transparent);
+}
+
+.gt-drawmodal__pile.is-highlight:hover {
+  transform: translateY(-2px);
+}
+
+.gt-drawmodal__pile.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gt-drawmodal__pile-cap {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.gt-drawmodal__pile-tag {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--gold, #c9973f);
+}
+
+.gt-drawmodal__pile-empty {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 90px;
+  border: 1px dashed rgba(38, 51, 58, 0.28);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.gt-drawmodal__pile-meta {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.gt-drawmodal__foot {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .gt-drawmodal {
+    padding: 12px;
+  }
+
+  .gt-drawmodal__panel {
+    width: min(360px, 100%);
+    padding: 14px 16px 12px;
+  }
+
+  .gt-drawmodal__cand .card {
+    --w: 96px;
+  }
+
+  .gt-drawmodal__pile {
+    width: 116px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 700px) {
+  .gt-drawmodal__panel {
+    padding: 12px 14px 10px;
+  }
+
+  .gt-drawmodal__head h3 {
+    font-size: 16px;
+    margin: 2px 0;
+  }
+
+  .gt-drawmodal__cand .card {
+    --w: 84px;
+  }
+
+  .gt-drawmodal__cand.is-pending .card {
+    --w: 80px;
+  }
+
+  .gt-drawmodal__pile {
+    width: 104px;
+    padding: 6px;
+  }
+
+  .gt-drawmodal__pile .gt-drawmodal__pile-card {
+    --w: 52px;
+  }
+
+  .gt-drawmodal__pile-empty {
+    width: 52px;
+    height: 74px;
+  }
+
+  .gt-drawmodal__cands {
+    margin-top: 6px;
+  }
+
+  .gt-drawmodal__piles {
+    margin-top: 8px;
+  }
+
+  .gt-drawmodal__foot {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 1100px) and (max-height: 560px) and (orientation: landscape) {
+  .gt-drawmodal__panel {
+    width: min(560px, 94vw);
+    padding: 10px 16px 8px;
+  }
+
+  .gt-drawmodal__head h3 {
+    font-size: 15px;
+    margin: 0 0 2px;
+  }
+
+  .gt-drawmodal__kept {
+    display: none;
+  }
+
+  .gt-drawmodal__cand .card {
+    --w: 72px;
+  }
+
+  .gt-drawmodal__cand.is-pending .card {
+    --w: 68px;
+  }
+
+  .gt-drawmodal__piles {
+    margin-top: 6px;
+    gap: 10px;
+  }
+
+  .gt-drawmodal__pile {
+    width: 112px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px 8px;
+  }
+
+  .gt-drawmodal__pile .gt-drawmodal__pile-card {
+    --w: 40px;
+  }
+
+  .gt-drawmodal__pile-empty {
+    width: 40px;
+    height: 56px;
+  }
+
+  .gt-drawmodal__foot {
+    margin-top: 6px;
+  }
+}
+
+@media (min-width: 901px) {
+  .gt-drawmodal__panel {
+    width: min(440px, 92vw);
+  }
+
+  .gt-drawmodal__cand .card {
+    --w: 116px;
   }
 }
 
@@ -5437,7 +5664,8 @@
   .paper-btn,
   .gt-seat[role='button'],
   .gt-score--button,
-  .gt-mycards {
+  .gt-mycards,
+  .gt-drawmodal__pile {
     transition: none;
   }
 
@@ -5447,7 +5675,10 @@
   .rules-sheet__panel,
   .gt-preview__panel,
   .gt-turnstamp__seal,
-  .gt-obtain {
+  .gt-obtain,
+  .gt-drawmodal__backdrop,
+  .gt-drawmodal__panel,
+  .gt-drawmodal__body {
     animation: none;
   }
 
@@ -5930,32 +6161,17 @@
 /* ---------- 竖屏短视口（含 iOS Safari 工具栏展开）浮层压缩 ---------- */
 
 @media (orientation: portrait) and (max-height: 720px) {
-  .gt-center--dock {
-    padding: 4px 0 8px;
-  }
+  
 
-  .gt-center--dock .gt-pile .card {
-    --w: 56px;
-  }
+  
 
-  .gt-center--dock .gt-pile__empty {
-    width: 56px;
-    height: 78px;
-  }
+  
 
-  .gt-dock__meta,
-  .gt-dock__tags,
-  .gt-dock__divider {
-    display: none;
-  }
+  
 
-  .gt-dock__cand .card {
-    --w: 60px;
-  }
+  
 
-  .gt-dock__cands {
-    gap: 6px;
-  }
+  
 }
 
 /* ---------- 更多工具菜单 ---------- */
@@ -6560,7 +6776,4 @@
   }
 }
 
-/* 选牌阶段：组标题让位给待弃牌与弃牌堆提示，避免 852 高竖屏多出 16px 滚动 */
-.gt-center--dock .gt-piles__group-title {
-  display: none;
-}
+

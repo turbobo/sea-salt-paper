@@ -44,7 +44,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
-import { getDrawPileUi, getForcedDiscardPile } from '../draw-choice-hints';
+import { getForcedDiscardPile } from '../draw-choice-hints';
 import { findObtainedCard, resolveObtainedTag } from '../obtain-source';
 import type {
   Action,
@@ -457,6 +457,14 @@ export function GameTable({
   const lastChanceActive = lastChanceRemaining > 0;
   const canDraw = isMyTurn && phase === 'turn-draw';
   const choosing = isMyTurn && phase === 'turn-choice';
+  // 选牌期间冻结日志条内容/高度，避免弹窗打开瞬间背景布局位移
+  const frozenTickerLogRef = useRef(publicState.eventLog);
+  useEffect(() => {
+    if (!choosing) {
+      frozenTickerLogRef.current = publicState.eventLog;
+    }
+  }, [choosing, publicState.eventLog]);
+  const tickerLog = choosing ? frozenTickerLogRef.current : publicState.eventLog;
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
     publicState.discards[1] === null,
@@ -794,7 +802,7 @@ export function GameTable({
     }
     const pileEl =
       document.querySelectorAll('.gt-piles__discard-pair .gt-pile')[entry.pile ?? 0] ?? null;
-    const fromEl = document.querySelector('.gt-dock') ?? document.querySelector('.gt-center');
+    const fromEl = document.querySelector('.gt-drawmodal__panel') ?? document.querySelector('.gt-center');
     launchFlight(entry.card, fromEl, pileEl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publicState.eventLog, viewSeat, publicState.round]);
@@ -1109,19 +1117,14 @@ export function GameTable({
 
   const pileProps = (pile: 0 | 1) => {
     if (choosing) {
-      const ui = getDrawPileUi(drawChoiceStep, pile, forcedPile);
+      // 选牌弹窗打开时，背景牌堆保持原样（不缩放、不高亮），选择在弹窗内完成
       return {
-        clickable: ui.clickable,
-        disabled: ui.disabled,
-        locked: ui.locked,
-        highlight: ui.highlight,
-        tag: ui.tag,
-        onClick:
-          ui.clickable && keepChoice
-            ? () => {
-                dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
-              }
-            : undefined,
+        clickable: false,
+        disabled: false,
+        locked: false,
+        highlight: false,
+        tag: undefined,
+        onClick: undefined,
       };
     }
     return {
@@ -1380,16 +1383,15 @@ export function GameTable({
             ))}
           </div>
 
-          {!choosing && (
-            <GameLogTicker
-              variant="mobile"
-              log={publicState.eventLog}
-              players={publicState.players}
-              onOpen={() => setLogOpen(true)}
-            />
-          )}
+          {/* 选牌弹窗期间保持日志条原位，背景布局零位移 */}
+          <GameLogTicker
+            variant="mobile"
+            log={tickerLog}
+            players={publicState.players}
+            onOpen={() => setLogOpen(true)}
+          />
 
-          <div className={`gt-center${choosing ? ' gt-center--dock' : ''}`}>
+          <div className="gt-center">
             <div
               className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
               role="group"
@@ -1485,30 +1487,12 @@ export function GameTable({
                 </div>
               </div>
             </div>
-            {choosing && drawnChoices.length > 0 && (
-              <DrawChoiceDock
-                choices={drawnChoices}
-                keepId={drawKeepId}
-                step={drawChoiceStep}
-                forcedPile={forcedPile}
-                hand={myCards}
-                ownCards={ownCards}
-                onSelect={(cardId) => {
-                  setDrawKeepId(cardId);
-                  setDrawStep(2);
-                }}
-                onBack={() => setDrawStep(1)}
-                onPreview={setPreviewCardId}
-              />
-            )}
-            {!choosing && (
-              <GameLogTicker
-                variant="desktop"
-                log={publicState.eventLog}
-                players={publicState.players}
-                onOpen={() => setLogOpen(true)}
-              />
-            )}
+            <GameLogTicker
+              variant="desktop"
+              log={tickerLog}
+              players={publicState.players}
+              onOpen={() => setLogOpen(true)}
+            />
           </div>
 
           <div className="gt-bottom">
@@ -1747,6 +1731,30 @@ export function GameTable({
           }
         />
       ))}
+
+      {choosing && drawnChoices.length > 0 && (
+        <DrawChoiceDock
+          choices={drawnChoices}
+          keepId={drawKeepId}
+          step={drawChoiceStep}
+          forcedPile={forcedPile}
+          hand={myCards}
+          ownCards={ownCards}
+          piles={publicState.discards}
+          pileCounts={publicState.discardCounts}
+          onSelect={(cardId) => {
+            setDrawKeepId(cardId);
+            setDrawStep(2);
+          }}
+          onBack={() => setDrawStep(1)}
+          onPile={(pile) => {
+            if (keepChoice) {
+              dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
+            }
+          }}
+          onPreview={setPreviewCardId}
+        />
+      )}
 
       {starterDrawVisible && publicState.starterReveal && (
         <StarterDraw
