@@ -8,7 +8,7 @@
   使用方式（详见 chain-protocol §九）：
     1. 读取本模板原文
     2. 扫描项目目录 `spark-output/context/*.json`，构造 STATE 对象
-    3. 将本文件中唯一占位符 `/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T22:24:42+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查：8 findings（1 major/7 minor），5 个机会点", "fields": {"findings": 8, "opportunities": 5}}}}` 替换为 STATE JSON
+    3. 将本文件中唯一占位符 `/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T22:53:07+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings，6 个机会点", "fields": {"findings": 11, "opportunities": 6}}}}` 替换为 STATE JSON
     4. 写入 `spark-output/dashboard.html`（覆盖式）
 
   STATE 形态：
@@ -28,7 +28,7 @@
 
   ⛔ 修改本模板时请注意：
     - 不要触碰 SKILLS / PHASES 静态定义（与 chain-protocol §5 一致，需同步升级）
-    - 单一注入点：`/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T22:24:42+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查：8 findings（1 major/7 minor），5 个机会点", "fields": {"findings": 8, "opportunities": 5}}}}` 必须保持原样以便正则替换
+    - 单一注入点：`/*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T22:53:07+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings，6 个机会点", "fields": {"findings": 11, "opportunities": 6}}}}` 必须保持原样以便正则替换
 -->
 <html lang="zh-CN">
 <head>
@@ -225,7 +225,7 @@
 // ===========================================================
 // STATE 注入点（chain-protocol §九 Step 6 由各 Skill 替换）
 // ===========================================================
-const STATE = /*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T22:24:42+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查：8 findings（1 major/7 minor），5 个机会点", "fields": {"findings": 8, "opportunities": 5}}}};
+const STATE = /*__SPARK_STATE_INJECT__*/{"project": "海盐折纸", "generated_at": "2026-11-18T22:53:07+08:00", "contexts": {"audit": {"done": true, "summary": "12 维走查 + 布局稳定性：11 findings，6 个机会点", "fields": {"findings": 11, "opportunities": 6}}}};
 
 // 默认空状态兜底（模板未被注入时仍可预览结构）
 const EFFECTIVE_STATE = STATE || {

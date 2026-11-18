@@ -1,0 +1,496 @@
+{
+  "captured_at": "2026-11-18T22:53:07+08:00",
+  "note": "before=v1.93（操作区/回合条未定高），after=v1.94 修复后；lanHost=局域网双端手机 393×852；hotseat=本地热座 393×852",
+  "before": {
+    "lanHost": {
+      "before": {
+        "ribbon": {
+          "y": 92,
+          "h": 27
+        },
+        "seats": {
+          "y": 118,
+          "h": 43
+        },
+        "center": {
+          "y": 250,
+          "h": 328
+        },
+        "pairs": {
+          "y": 316,
+          "h": 14
+        },
+        "piles": {
+          "y": 340,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 167,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      },
+      "after": {
+        "ribbon": {
+          "y": 92,
+          "h": 29
+        },
+        "seats": {
+          "y": 121,
+          "h": 43
+        },
+        "center": {
+          "y": 252,
+          "h": 369
+        },
+        "pairs": {
+          "y": 340,
+          "h": 14
+        },
+        "piles": {
+          "y": 363,
+          "h": 171
+        },
+        "hand": {
+          "y": 676,
+          "h": 118
+        },
+        "status": {
+          "y": 628,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 804,
+          "h": 33
+        },
+        "hint": {
+          "y": 804,
+          "h": 27
+        },
+        "actions": {
+          "y": 836,
+          "h": 0
+        },
+        "ticker": {
+          "y": 170,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      }
+    },
+    "hotseat": {
+      "before": {
+        "ribbon": {
+          "y": 92,
+          "h": 27
+        },
+        "seats": {
+          "y": 118,
+          "h": 43
+        },
+        "center": {
+          "y": 250,
+          "h": 328
+        },
+        "pairs": {
+          "y": 316,
+          "h": 14
+        },
+        "piles": {
+          "y": 340,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 167,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      },
+      "behindHandoff": {
+        "ribbon": {
+          "y": 92,
+          "h": 27
+        },
+        "seats": {
+          "y": 118,
+          "h": 43
+        },
+        "center": {
+          "y": 250,
+          "h": 372
+        },
+        "pairs": {
+          "y": 338,
+          "h": 14
+        },
+        "piles": {
+          "y": 362,
+          "h": 171
+        },
+        "hand": {
+          "y": 676,
+          "h": 118
+        },
+        "status": {
+          "y": 628,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 804,
+          "h": 33
+        },
+        "hint": {
+          "y": 804,
+          "h": 27
+        },
+        "actions": {
+          "y": 836,
+          "h": 0
+        },
+        "ticker": {
+          "y": 167,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      },
+      "after": {
+        "ribbon": {
+          "y": 92,
+          "h": 27
+        },
+        "seats": {
+          "y": 118,
+          "h": 43
+        },
+        "center": {
+          "y": 250,
+          "h": 372
+        },
+        "pairs": {
+          "y": 338,
+          "h": 14
+        },
+        "piles": {
+          "y": 362,
+          "h": 171
+        },
+        "hand": {
+          "y": 676,
+          "h": 118
+        },
+        "status": {
+          "y": 628,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 804,
+          "h": 33
+        },
+        "hint": {
+          "y": 804,
+          "h": 27
+        },
+        "actions": {
+          "y": 836,
+          "h": 0
+        },
+        "ticker": {
+          "y": 167,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      }
+    }
+  },
+  "after": {
+    "lanHost": {
+      "before": {
+        "ribbon": {
+          "y": 92,
+          "h": 29
+        },
+        "seats": {
+          "y": 121,
+          "h": 43
+        },
+        "center": {
+          "y": 270,
+          "h": 308
+        },
+        "pairs": {
+          "y": 326,
+          "h": 14
+        },
+        "piles": {
+          "y": 350,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 170,
+          "h": 100
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      },
+      "after": {
+        "ribbon": {
+          "y": 92,
+          "h": 29
+        },
+        "seats": {
+          "y": 121,
+          "h": 43
+        },
+        "center": {
+          "y": 270,
+          "h": 308
+        },
+        "pairs": {
+          "y": 326,
+          "h": 14
+        },
+        "piles": {
+          "y": 350,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 170,
+          "h": 100
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      }
+    },
+    "hotseat": {
+      "before": {
+        "ribbon": {
+          "y": 92,
+          "h": 29
+        },
+        "seats": {
+          "y": 121,
+          "h": 43
+        },
+        "center": {
+          "y": 252,
+          "h": 325
+        },
+        "pairs": {
+          "y": 318,
+          "h": 14
+        },
+        "piles": {
+          "y": 341,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 170,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      },
+      "behindHandoff": {
+        "ribbon": {
+          "y": 92,
+          "h": 29
+        },
+        "seats": {
+          "y": 121,
+          "h": 43
+        },
+        "center": {
+          "y": 252,
+          "h": 325
+        },
+        "pairs": {
+          "y": 318,
+          "h": 14
+        },
+        "piles": {
+          "y": 341,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 170,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      },
+      "after": {
+        "ribbon": {
+          "y": 92,
+          "h": 29
+        },
+        "seats": {
+          "y": 121,
+          "h": 43
+        },
+        "center": {
+          "y": 252,
+          "h": 325
+        },
+        "pairs": {
+          "y": 318,
+          "h": 14
+        },
+        "piles": {
+          "y": 341,
+          "h": 171
+        },
+        "hand": {
+          "y": 632,
+          "h": 118
+        },
+        "status": {
+          "y": 584,
+          "h": 44
+        },
+        "bottomline": {
+          "y": 760,
+          "h": 77
+        },
+        "hint": {
+          "y": 760,
+          "h": 27
+        },
+        "actions": {
+          "y": 792,
+          "h": 44
+        },
+        "ticker": {
+          "y": 170,
+          "h": 83
+        },
+        "scrollHeight": 852,
+        "innerHeight": 852
+      }
+    }
+  }
+}

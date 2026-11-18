@@ -1596,6 +1596,7 @@
 }
 
 .gt-turn-ribbon {
+  min-height: 29px;
   width: calc(100% - 28px);
   max-width: 1200px;
   margin: 2px auto 0;
@@ -3046,7 +3047,7 @@
   }
 
   .gt-hand__inner {
-    min-height: 100px;
+    min-height: 112px;
   }
 
   .gt-bottomline {
@@ -5584,6 +5585,17 @@
   }
 }
 
+/* 固定操作区槽位：结束回合/等待态切换不再改变底栏高度 */
+.gt-actions {
+  min-height: 44px;
+}
+
+@media (min-width: 901px) {
+  .gt-actions {
+    min-height: 46px;
+  }
+}
+
 :where(button, a, input, [role='button']):focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 2px;
@@ -6800,7 +6812,7 @@
   }
 
   .gt-hand--empty .gt-hand__inner {
-    min-height: 64px;
+    min-height: 118px;
   }
 
   .gt-piles__discards {

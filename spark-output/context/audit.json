@@ -1,6 +1,6 @@
 {
   "skill": "audit",
-  "generated_at": "2026-11-18T22:24:42+08:00",
+  "generated_at": "2026-11-18T22:53:07+08:00",
   "project_name": "海盐折纸 · 对局页 UI/布局",
   "target": {
     "type": "code",
@@ -91,9 +91,46 @@
       "evidence": "844×390 `.gt-drawmodal__pile` 112×84 换行横排；截图 audit-landscape-modal-step2",
       "suggestion": "横屏档隐藏堆内缩略卡，仅留「壹/贰 + 放这里 + 顶牌·数量」单行",
       "effort": "quick-win"
+    },
+    {
+      "id": "audit-9",
+      "heuristic": "responsive",
+      "severity": "major",
+      "description": "点击「结束回合」后底栏塌陷 44px：操作行消失使底栏 77→33px，手牌/状态下移 44px、牌桌下移 22px，整页跳动",
+      "evidence": "局域网双端（393×852）与热座实测：bottomline 77→33（dh-44）、hand dy+44、piles dy+22-23；修复后全部 dy/dh=0",
+      "suggestion": "操作区固定槽位（.gt-actions min-height 44/46），底栏高度恒定",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-10",
+      "heuristic": "responsive",
+      "severity": "minor",
+      "description": "回合条含「下一个」章时高 27→29px，带动座位与日志条下移 2–3px",
+      "evidence": "局域网实测 ribbon 27→29、seats dy+3、ticker dy+3；修复后 ribbon 恒 29",
+      "suggestion": ".gt-turn-ribbon 定高 min-height:29px",
+      "effort": "quick-win"
+    },
+    {
+      "id": "audit-11",
+      "heuristic": "responsive",
+      "severity": "minor",
+      "description": "空手牌在 660/横屏 390 下比有牌矮（64/100 vs 118/112），换人/换局时手牌区二次塌陷",
+      "evidence": "m660 hand 118→64（dy+54）；844×390 hand 112→100（dy-12）；修复后空手牌保持满高（660：118、390：112），页面仍不滚动",
+      "suggestion": "空手牌沿用有牌高度，短屏不再压缩",
+      "effort": "quick-win"
     }
   ],
   "opportunities": [
+    {
+      "title": "框架布局稳定性（固定槽位，零跳动）",
+      "addresses_findings": [
+        "audit-9",
+        "audit-10",
+        "audit-11"
+      ],
+      "priority": "high",
+      "rationale": "结束回合是最高频操作，底栏塌陷导致整页跳动；三处均为定高/固定槽位的低风险修复，且不影响短屏适配"
+    },
     {
       "title": "触控目标统一达标（44px 基线）",
       "addresses_findings": [
@@ -139,22 +176,22 @@
     }
   ],
   "summary": {
-    "total_findings": 8,
+    "total_findings": 11,
     "by_severity": {
       "blocker": 0,
-      "major": 1,
-      "minor": 7
+      "major": 2,
+      "minor": 9
     },
     "by_heuristic": {
-      "responsive": 3,
+      "responsive": 6,
       "aesthetic": 3,
       "consistency": 1,
       "flexibility": 1
     },
     "top_opportunities": [
+      "框架布局稳定性（固定槽位，零跳动）",
       "触控目标统一达标（44px 基线）",
-      "微字与对比度可读性提升",
-      "横屏矮屏选牌弹窗信息排布"
+      "微字与对比度可读性提升"
     ]
   }
 }
