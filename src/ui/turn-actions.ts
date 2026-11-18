@@ -32,9 +32,9 @@ export function getStampCopy(
   viewSeat: number,
 ): { main: string; sub: string } {
   if (currentSeat === viewSeat) {
-    return { main: '轮到你了', sub: 'YOUR TURN' };
+    return { main: '轮到你了', sub: '你的回合' };
   }
-  return { main: `轮到 ${players[currentSeat]?.name ?? '玩家'}`, sub: 'NEW TURN' };
+  return { main: `轮到 ${players[currentSeat]?.name ?? '玩家'}`, sub: '换人' };
 }
 
 export function getWaitingHint(

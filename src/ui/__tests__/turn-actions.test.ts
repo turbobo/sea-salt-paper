@@ -32,9 +32,9 @@ describe('turn actions', () => {
 
   it('builds stamp copy for own and other turns', () => {
     const players = [{ name: '你' }, { name: '阿福' }, { name: '小美' }];
-    expect(getStampCopy(players, 0, 0)).toEqual({ main: '轮到你了', sub: 'YOUR TURN' });
-    expect(getStampCopy(players, 1, 0)).toEqual({ main: '轮到 阿福', sub: 'NEW TURN' });
-    expect(getStampCopy([], 0, 0)).toEqual({ main: '轮到你了', sub: 'YOUR TURN' });
+    expect(getStampCopy(players, 0, 0)).toEqual({ main: '轮到你了', sub: '你的回合' });
+    expect(getStampCopy(players, 1, 0)).toEqual({ main: '轮到 阿福', sub: '换人' });
+    expect(getStampCopy([], 0, 0)).toEqual({ main: '轮到你了', sub: '你的回合' });
   });
 
   it('builds waiting hint with next-turn context', () => {

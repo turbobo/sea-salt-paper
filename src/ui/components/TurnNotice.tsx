@@ -14,9 +14,9 @@ export function TurnNotice({
   onClose: () => void;
 }) {
   const last = lastChance;
-  const eyebrow = last ? 'LAST CHANCE' : mode === 'extra' ? 'EXTRA TURN' : 'YOUR TURN';
+  const eyebrow = last ? '最后机会' : mode === 'extra' ? '额外回合' : '你的回合';
   const title = last
-    ? 'LAST CHANCE · 你的最后回合'
+    ? '最后机会 · 你的最后回合'
     : mode === 'extra'
       ? '额外回合 · 继续拿牌'
       : canDraw

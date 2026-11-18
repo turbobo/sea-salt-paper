@@ -73,29 +73,30 @@ export function SeatCard({
           {shown ? '已亮牌' : `${player.handCount} 张手牌`}
           {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组 ›` : ''}
         </div>
-        {tablePreview.length > 0 && (
-          <div className="gt-seat__table" aria-hidden="true">
-            {tablePreview.map((card) => (
-              <CardView
-                key={card.cardId}
-                type={card.type}
-                color={card.color}
-                size="mini"
-                compact
-                rule="tag"
-                num=""
-              />
-            ))}
-            {tableExtra > 0 && (
-              <span
-                className="gt-seat__table-more"
-                title={`桌面另有 ${tableExtra} 张未展开`}
-              >
-                +{tableExtra} 张
-              </span>
-            )}
-          </div>
-        )}
+        <div
+          className={`gt-seat__table${tablePreview.length === 0 ? ' is-empty' : ''}`}
+          aria-hidden="true"
+        >
+          {tablePreview.map((card) => (
+            <CardView
+              key={card.cardId}
+              type={card.type}
+              color={card.color}
+              size="mini"
+              compact
+              rule="tag"
+              num=""
+            />
+          ))}
+          {tableExtra > 0 && (
+            <span
+              className="gt-seat__table-more"
+              title={`桌面另有 ${tableExtra} 张未展开`}
+            >
+              +{tableExtra} 张
+            </span>
+          )}
+        </div>
       </div>
       {shown ? (
         <div className="gt-seat__shown">

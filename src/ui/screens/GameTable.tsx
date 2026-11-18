@@ -1195,7 +1195,7 @@ export function GameTable({
           {turnWave > 0 && <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />}
           <span className="gt-turn-ribbon__dot" />
           <span className="gt-turn-ribbon__eyebrow">
-            {lastChanceActive ? 'LAST CHANCE' : isMyTurn ? 'YOUR TURN' : 'WAITING'}
+            {lastChanceActive ? '最后机会' : isMyTurn ? '轮到你' : '等待对手'}
           </span>
           <span className="gt-turn-ribbon__title">
             {isMyTurn
@@ -1405,8 +1405,10 @@ export function GameTable({
                   {myTable.length > 0 ? '打出的牌放这里 · 仍计分' : '打出的对子放这里'}
                 </span>
               </div>
-              {myTable.length > 0 && (
-                <div className="gt-pairs__list">
+              <div
+                className={`gt-pairs__list${myTable.length === 0 ? ' is-empty' : ''}`}
+                aria-hidden={myTable.length === 0}
+              >
                   {chunk(myTable, 2).map((pair, index) => (
                     <span className="gt-pair" key={index}>
                       {pair.map((card) => (
@@ -1429,8 +1431,7 @@ export function GameTable({
                       ))}
                     </span>
                   ))}
-                </div>
-              )}
+              </div>
             </div>
             <div className="gt-piles">
               <DeckPile

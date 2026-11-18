@@ -5605,6 +5605,96 @@
   min-height: 44px;
 }
 
+/* ---------- 固定槽位：日志条 / 我的桌面 / 对手迷你牌（零跳动） ---------- */
+
+/* 我的桌面：单行横排 + 横向滚动，槽位定高 */
+.gt-pairs__list {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 66px;
+  scrollbar-width: none;
+}
+
+.gt-pairs__list::-webkit-scrollbar {
+  display: none;
+}
+
+.gt-pairs__list.is-empty {
+  min-height: 66px;
+}
+
+.gt-pair {
+  flex: 0 0 auto;
+}
+
+/* 对手座位：迷你桌面牌固定槽位（空也占位；移动端本就隐藏） */
+.gt-seat__table {
+  min-height: 29px;
+}
+
+.gt-seat__table.is-empty {
+  visibility: hidden;
+}
+
+/* 日志条：固定槽位 + 内部滚动 */
+@media (min-width: 901px) {
+  .gt-log-ticker--desktop {
+    display: flex;
+    flex-direction: column;
+    height: 84px;
+  }
+
+  .gt-log-ticker--desktop .gt-log-ticker__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 701px) {
+  .gt-log-ticker--mobile {
+    display: flex;
+    flex-direction: column;
+    height: 84px;
+  }
+
+  .gt-log-ticker--mobile .gt-log-ticker__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 700px) {
+  .gt-log-ticker--mobile {
+    height: 38px;
+  }
+
+  .gt-log-ticker--mobile .gt-log-ticker__head {
+    min-height: 30px;
+  }
+
+  .gt-pair .card {
+    --w: 38px;
+  }
+
+  .gt-pairs__list,
+  .gt-pairs__list.is-empty {
+    min-height: 54px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1100px) {
+  .gt-log-ticker--desktop {
+    height: 46px;
+  }
+}
+
 /* ---------- 动效语言精修：弹层弹簧、悬停微交互、统一降级 ---------- */
 
 .table-sheet {
