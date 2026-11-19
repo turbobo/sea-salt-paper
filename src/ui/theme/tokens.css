@@ -4130,6 +4130,127 @@
   color: #6f6553;
 }
 
+/* 轮末全员准备门：独立底栏，内容区单独滚动，不覆盖手牌 */
+.table-sheet__panel--with-footer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.table-sheet__scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.table-sheet__footer {
+  flex: 0 0 auto;
+  max-height: 42%;
+  overflow-y: auto;
+  padding-top: 10px;
+  border-top: 1px solid rgba(38, 51, 58, 0.16);
+}
+
+.settle__ready {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.settle__ready-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.settle__ready-head b {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #1f2c33;
+}
+
+.settle__ready-head span {
+  font-size: 10px;
+  color: #6f6553;
+  font-variant-numeric: tabular-nums;
+}
+
+.settle__ready-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.settle__ready-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 7px;
+  border: 1px dashed rgba(38, 51, 58, 0.22);
+  border-radius: 3px;
+  background: rgba(38, 51, 58, 0.03);
+  color: #6f6553;
+  font-size: 10px;
+}
+
+.settle__ready-chip.is-ready {
+  border-style: solid;
+  border-color: rgba(163, 131, 47, 0.45);
+  background: rgba(163, 131, 47, 0.08);
+  color: #4c4638;
+}
+
+.settle__ready-chip.is-offline {
+  border-style: dotted;
+  opacity: 0.72;
+}
+
+.settle__ready-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.settle__ready-chip b {
+  font-weight: 700;
+}
+
+.settle__ready-chip em {
+  font-style: normal;
+  font-size: 9px;
+}
+
+.settle__ready-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.settle__ready-button {
+  min-height: 44px;
+}
+
+.settle__ready-actions .paper-btn--ghost {
+  min-height: 44px;
+  font-size: 11px;
+}
+
+.settle__ready-note {
+  margin: 6px 0 0;
+  font-size: 9px;
+  line-height: 1.55;
+  color: #6f6553;
+}
+
 .settle__stamp {
   display: inline-block;
   margin: 4px auto 10px;

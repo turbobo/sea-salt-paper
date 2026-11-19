@@ -113,7 +113,11 @@ describe('round end reveal', () => {
     expect(roundEnd.state.phase).toBe('round-end');
     expect(roundEnd.state.roundResult).not.toBeNull();
 
-    const finished = reduce(roundEnd.state, { kind: 'next-round' });
+    let readyState = roundEnd.state;
+    for (const player of readyState.players) {
+      readyState = reduce(readyState, { kind: 'ready', seat: player.seat }).state;
+    }
+    const finished = reduce(readyState, { kind: 'next-round' });
     expect(finished.state.phase).toBe('game-over');
     expect(finished.state.winnerSeat).toBe(0);
     expect(finished.state.roundResult).not.toBeNull();

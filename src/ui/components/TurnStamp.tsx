@@ -22,7 +22,7 @@ export function TurnStamp({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (phase !== 'turn-draw' && phase !== 'round-end') {
+    if (phase !== 'turn-draw') {
       setVisible(false);
       return undefined;
     }

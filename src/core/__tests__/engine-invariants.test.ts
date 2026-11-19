@@ -77,8 +77,13 @@ function chooseAction(state: GameState, next: () => number): Action {
       }
       return { kind: 'crab-pick', cardId: card.cardId };
     }
-    case 'round-end':
-      return { kind: 'next-round' };
+    case 'round-end': {
+      const ready = state.readySeats ?? [];
+      const waiting = state.players.find((player) => !ready.includes(player.seat));
+      return waiting
+        ? { kind: 'ready', seat: waiting.seat }
+        : { kind: 'next-round' };
+    }
     default:
       return { kind: 'end-turn' };
   }

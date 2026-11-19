@@ -190,6 +190,7 @@ function finishRound(
     entries,
   };
   draft.phase = 'round-end';
+  draft.readySeats = [];
   draft.drawnChoices = null;
   draft.pendingCrab = null;
   draft.lastEffect = null;
@@ -217,6 +218,7 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.declared = null;
   draft.lastChance = null;
   draft.roundResult = null;
+  draft.readySeats = [];
   draft.lastEffect = null;
   draft.playEvent = null;
   draft.publicPick = null;
@@ -266,6 +268,7 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     declared: null,
     lastChance: null,
     roundResult: null,
+    readySeats: [],
     winnerSeat: null,
     lastEffect: null,
     playEvent: null,
@@ -637,9 +640,28 @@ function applyAction(
       return {};
     }
 
+    case 'ready': {
+      if (draft.phase !== 'round-end') {
+        return { error: 'round is not over' };
+      }
+      if (!draft.players[action.seat]) {
+        return { error: 'invalid seat' };
+      }
+      const readySeats = draft.readySeats ?? [];
+      if (!readySeats.includes(action.seat)) {
+        draft.readySeats = [...readySeats, action.seat];
+      }
+      return {};
+    }
+
     case 'next-round': {
       if (draft.phase !== 'round-end') {
         return { error: 'round is not over' };
+      }
+      const readySeats = draft.readySeats ?? [];
+      const allReady = draft.players.every((player) => readySeats.includes(player.seat));
+      if (!allReady && action.force !== true) {
+        return { error: 'players are not ready' };
       }
       const target = getTargetScore(draft.players.length);
       const ender = draft.roundResult?.enderSeat ?? draft.currentSeat;
@@ -720,7 +742,7 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
     return [];
   }
   if (state.phase === 'round-end') {
-    return ['next-round'];
+    return ['ready'];
   }
   if (seat !== state.currentSeat) {
     return [];

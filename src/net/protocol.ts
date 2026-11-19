@@ -42,6 +42,7 @@ export function toPublicState(state: GameState): PublicState {
           entries: state.roundResult.entries.map((entry) => ({ ...entry })),
         }
       : null,
+    readySeats: [...(state.readySeats ?? [])],
     winnerSeat: state.winnerSeat,
     playEvent: state.playEvent
       ? {

@@ -1013,6 +1013,23 @@ export function GameTable({
     }
   };
 
+  const roundReadySeats = publicState.readySeats ?? [];
+  const allRoundReady =
+    phase === 'round-end' &&
+    publicState.players.length > 0 &&
+    publicState.players.every((player) => roundReadySeats.includes(player.seat));
+
+  useEffect(() => {
+    if (!allRoundReady || !session.isHost || phase !== 'round-end') {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      dispatch({ kind: 'next-round' });
+    }, 600);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allRoundReady, phase, publicState.round]);
+
   const toggleCard = (cardId: string) => {
     if (!isMyTurn || phase !== 'turn-action') {
       setPreviewCardId(cardId);
@@ -1920,7 +1937,10 @@ export function GameTable({
         />
       )}
 
-      {requiresHandoff && handoffSeat !== null && (
+      {requiresHandoff &&
+        handoffSeat !== null &&
+        phase !== 'round-end' &&
+        phase !== 'game-over' && (
         <HandoffOverlay
           name={publicState.players[handoffSeat]?.name ?? '下一位玩家'}
           step={phase === 'turn-draw' ? '下一步：先拿牌' : '下一步：继续行动'}
@@ -1974,7 +1994,16 @@ export function GameTable({
           nextStarterName={nextStarterName}
           viewSeat={viewSeat}
           players={publicState.players}
-          onNext={() => dispatch({ kind: 'next-round' })}
+          readySeats={roundReadySeats}
+          isHost={session.isHost}
+          requiresHandoff={requiresHandoff}
+          onReady={() => dispatch({ kind: 'ready', seat: viewSeat })}
+          onReadyAll={() => {
+            for (const player of publicState.players) {
+              dispatch({ kind: 'ready', seat: player.seat });
+            }
+          }}
+          onForceNext={() => dispatch({ kind: 'next-round', force: true })}
         />
       )}
       {phase === 'game-over' && (

@@ -12,7 +12,9 @@ describe('action validation', () => {
     expect(isValidAction({ kind: 'crab-pick', cardId: 'c1' })).toBe(true);
     expect(isValidAction({ kind: 'declare', mode: 'last-chance' })).toBe(true);
     expect(isValidAction({ kind: 'end-turn' })).toBe(true);
+    expect(isValidAction({ kind: 'ready', seat: 1 })).toBe(true);
     expect(isValidAction({ kind: 'next-round' })).toBe(true);
+    expect(isValidAction({ kind: 'next-round', force: true })).toBe(true);
   });
 
   it('rejects malformed or out-of-range actions', () => {
@@ -26,5 +28,9 @@ describe('action validation', () => {
     expect(isValidAction({ kind: 'play-duo', cardIds: ['c1', 2] })).toBe(false);
     expect(isValidAction({ kind: 'play-duo', cardIds: ['c1', 'c2'], targetSeat: '2' })).toBe(false);
     expect(isValidAction({ kind: 'declare', mode: 'bogus' })).toBe(false);
+    expect(isValidAction({ kind: 'ready' })).toBe(false);
+    expect(isValidAction({ kind: 'ready', seat: -1 })).toBe(false);
+    expect(isValidAction({ kind: 'ready', seat: '1' })).toBe(false);
+    expect(isValidAction({ kind: 'next-round', force: 'yes' })).toBe(false);
   });
 });

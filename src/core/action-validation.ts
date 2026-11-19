@@ -11,6 +11,7 @@ const ACTION_KINDS = new Set([
   'end-turn',
   'next-round',
   'send-emoji',
+  'ready',
 ]);
 
 function isPile(value: unknown): value is 0 | 1 {
@@ -47,6 +48,10 @@ export function isValidAction(value: unknown): value is Action {
       return action.mode === 'stop' || action.mode === 'last-chance';
     case 'send-emoji':
       return typeof action.emoji === 'string' && action.emoji.length > 0 && action.emoji.length <= 8;
+    case 'ready':
+      return Number.isInteger(action.seat) && (action.seat as number) >= 0;
+    case 'next-round':
+      return action.force === undefined || typeof action.force === 'boolean';
     default:
       return true;
   }

@@ -315,6 +315,46 @@ describe('engine declarations', () => {
     expect(result.error).toBeTruthy();
   });
 
+  it('requires every seat to ready before advancing the round', () => {
+    const shells = Array.from({ length: 5 }, () => card('shell'));
+    const state = makeState({
+      players: [player(0, shells), player(1)],
+      currentSeat: 0,
+      phase: 'turn-action',
+    });
+    const ended = reduce(state, { kind: 'declare', mode: 'stop' });
+    expect(ended.state.phase).toBe('round-end');
+    expect(ended.state.readySeats).toEqual([]);
+    expect(reduce(ended.state, { kind: 'next-round' }).error).toBeTruthy();
+
+    let ready = reduce(ended.state, { kind: 'ready', seat: 0 }).state;
+    ready = reduce(ready, { kind: 'ready', seat: 0 }).state;
+    expect(ready.readySeats).toEqual([0]);
+    expect(reduce(ready, { kind: 'next-round' }).error).toBeTruthy();
+
+    ready = reduce(ready, { kind: 'ready', seat: 1 }).state;
+    const advanced = reduce(ready, { kind: 'next-round' });
+    expect(advanced.error).toBeUndefined();
+    expect(advanced.state.round).toBe(2);
+    expect(advanced.state.readySeats).toEqual([]);
+  });
+
+  it('allows the host to force the round advance', () => {
+    const shells = Array.from({ length: 5 }, () => card('shell'));
+    const ended = reduce(
+      makeState({
+        players: [player(0, shells), player(1)],
+        currentSeat: 0,
+        phase: 'turn-action',
+      }),
+      { kind: 'declare', mode: 'stop' },
+    );
+    expect(ended.state.phase).toBe('round-end');
+    const advanced = reduce(ended.state, { kind: 'next-round', force: true });
+    expect(advanced.error).toBeUndefined();
+    expect(advanced.state.round).toBe(2);
+  });
+
   it('wins instantly with four mermaids', () => {
     const hand = [
       card('mermaid', 'white'),

@@ -3,6 +3,7 @@ import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import type { PublicPlayer, RoundResult } from '../../core/types';
 import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
+import { getStarterColor } from '../../core/starter';
 import { getDrawChoiceHint } from '../draw-choice-hints';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { sortHand } from '../hand-order';
@@ -12,11 +13,13 @@ function Sheet({
   wide = false,
   onEscape,
   initialFocus,
+  footer,
 }: {
   children: ReactNode;
   wide?: boolean;
   onEscape?: () => void;
   initialFocus?: string;
+  footer?: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(panelRef, onEscape, initialFocus);
@@ -24,9 +27,10 @@ function Sheet({
     <div className="table-sheet" role="dialog" aria-modal="true">
       <div
         ref={panelRef}
-        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}`}
+        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}`}
       >
-        {children}
+        {footer ? <div className="table-sheet__scroll">{children}</div> : children}
+        {footer ? <div className="table-sheet__footer">{footer}</div> : null}
       </div>
     </div>
   );
@@ -468,7 +472,12 @@ export function RoundResultSheet({
   nextStarterName,
   viewSeat,
   players,
-  onNext,
+  readySeats,
+  isHost,
+  requiresHandoff,
+  onReady,
+  onReadyAll,
+  onForceNext,
 }: {
   result: RoundResult;
   target: number;
@@ -477,7 +486,12 @@ export function RoundResultSheet({
   nextStarterName: string;
   viewSeat: number;
   players: readonly PublicPlayer[];
-  onNext: () => void;
+  readySeats: readonly number[];
+  isHost: boolean;
+  requiresHandoff: boolean;
+  onReady: () => void;
+  onReadyAll: () => void;
+  onForceNext: () => void;
 }) {
   const declarer = result.entries.find((entry) => entry.seat === declarerSeat);
   const localEntry = result.entries.find((entry) => entry.seat === viewSeat);
@@ -488,6 +502,20 @@ export function RoundResultSheet({
     .filter((entry) => entry.seat !== declarerSeat)
     .reduce((best, entry) => Math.max(best, entry.cardPoints), 0);
   const lastChanceWon = declarer ? declarer.cardPoints >= maxOther : true;
+  const readySet = new Set(readySeats);
+  const allReady = players.length > 0 && players.every((player) => readySet.has(player.seat));
+  const myReady = readySet.has(viewSeat);
+  const readyCount = readySeats.length;
+  const [forceAvailable, setForceAvailable] = useState(false);
+
+  useEffect(() => {
+    if (!isHost || requiresHandoff || allReady) {
+      setForceAvailable(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setForceAvailable(true), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [isHost, requiresHandoff, allReady]);
 
   const reasonLine = (() => {
     if (result.reason === 'stop') {
@@ -503,8 +531,67 @@ export function RoundResultSheet({
     return '牌库抽空，本轮不计分，亮牌确认后进入下一轮。';
   })();
 
+  const readyFooter = (
+    <div className="settle__ready">
+      <div className="settle__ready-head">
+        <b>{allReady ? '全桌准备完成' : '等待全桌准备'}</b>
+        <span aria-live="polite">
+          {readyCount}/{players.length}
+          {allReady ? ' · 即将进入下一轮' : ''}
+        </span>
+      </div>
+      <div className="settle__ready-list">
+        {players.map((player) => {
+          const ready = readySet.has(player.seat);
+          const waitingOffline = !ready && !player.connected;
+          return (
+            <span
+              key={player.seat}
+              className={`settle__ready-chip${ready ? ' is-ready' : ''}${waitingOffline ? ' is-offline' : ''}`}
+            >
+              <i
+                style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
+                aria-hidden="true"
+              />
+              <b>{player.name}</b>
+              <em>{ready ? '已准备' : waitingOffline ? '离线 · 自动准备' : '等待'}</em>
+            </span>
+          );
+        })}
+      </div>
+      <div className="settle__ready-actions">
+        <button
+          type="button"
+          className="paper-btn settle__ready-button"
+          onClick={requiresHandoff ? onReadyAll : onReady}
+          disabled={allReady || (!requiresHandoff && myReady)}
+        >
+          {requiresHandoff
+            ? allReady
+              ? '全桌已准备'
+              : '全桌准备好了 · 下一轮'
+            : myReady
+              ? '已准备 · 等待其他人'
+              : '我准备好了'}
+        </button>
+        {isHost && !requiresHandoff && forceAvailable && !allReady && (
+          <button type="button" className="paper-btn paper-btn--ghost" onClick={onForceNext}>
+            房主开始下一轮
+          </button>
+        )}
+      </div>
+      <p className="settle__ready-note">
+        {allReady
+          ? '全员已准备，正在收起结算纸页…'
+          : requiresHandoff
+            ? '同一设备的全桌确认；点击后所有座位记为已准备。'
+            : '每位玩家确认后才会进入下一轮；离线玩家 5 秒后自动准备。'}
+      </p>
+    </div>
+  );
+
   return (
-    <Sheet wide>
+    <Sheet wide footer={readyFooter}>
       <div className="settle">
         <div className={`settle__stamp is-${result.reason}`}>{REASON_LABEL[result.reason]}</div>
         <p className="sheet-hint">{reasonLine}</p>
@@ -613,9 +700,6 @@ export function RoundResultSheet({
             4 张美人鱼立即获胜；平局比较最后一轮得分。
           </div>
         </div>
-        <button type="button" className="paper-btn" onClick={onNext}>
-          确认 · 下一轮
-        </button>
       </div>
     </Sheet>
   );

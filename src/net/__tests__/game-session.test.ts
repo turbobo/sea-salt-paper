@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CARDS } from '../../core/cards';
 import { createGame, reduce } from '../../core/engine';
 import type { Action } from '../../core/types';
@@ -72,7 +72,7 @@ describe('game sessions', () => {
     expect(host.getView().publicState.phase).toBe('turn-choice');
   });
 
-  it('allows next-round from any seat at round end', () => {
+  it('requires every seat to ready before the host advances the round', () => {
     const base = createGame({ names: ['A', 'B'], seed: 99 });
     const shells = CARDS.filter((card) => card.type === 'shell').slice(0, 5);
     const actionState = {
@@ -91,7 +91,14 @@ describe('game sessions', () => {
       sendToSeat: () => undefined,
       initialState: ended.state,
     });
-    host.receiveAction(1, { kind: 'next-round' });
+    expect(host.receiveAction(1, { kind: 'next-round' }).error).toBeTruthy();
+    expect(host.getView().publicState.round).toBe(1);
+
+    expect(host.receiveAction(1, { kind: 'ready', seat: 99 }).error).toBeUndefined();
+    expect(host.getView().publicState.readySeats).toEqual([1]);
+    expect(host.dispatch({ kind: 'ready', seat: 0 }).error).toBeUndefined();
+    expect(host.getView().publicState.readySeats).toEqual([1, 0]);
+    expect(host.dispatch({ kind: 'next-round' }).error).toBeUndefined();
     expect(host.getView().publicState.round).toBe(2);
   });
 
@@ -155,6 +162,35 @@ describe('game sessions', () => {
         .publicState;
       return publicState?.players?.[1]?.connected === false;
     })).toBe(true);
+  });
+
+  it('auto-readies an offline player five seconds after round end', () => {
+    const base = createGame({ names: ['A', 'B'], seed: 99 });
+    const shells = CARDS.filter((card) => card.type === 'shell').slice(0, 5);
+    const ended = reduce(
+      {
+        ...base,
+        phase: 'turn-action' as const,
+        currentSeat: 0,
+        players: base.players.map((player, index) =>
+          index === 0 ? { ...player, hand: shells } : player,
+        ),
+      },
+      { kind: 'declare', mode: 'stop' },
+    );
+    vi.useFakeTimers();
+    try {
+      const host = createHostSession({
+        names: ['A', 'B'],
+        sendToSeat: () => undefined,
+        initialState: ended.state,
+      });
+      host.setConnected(1, false);
+      vi.advanceTimersByTime(5_000);
+      expect(host.getView().publicState.readySeats).toEqual([1]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('hotseat restart rebuilds the game', () => {

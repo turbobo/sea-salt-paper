@@ -73,6 +73,7 @@ export interface GameState {
   declared: { seat: number; mode: DeclareMode } | null;
   lastChance: LastChanceState | null;
   roundResult: RoundResult | null;
+  readySeats?: number[];
   winnerSeat: number | null;
   lastEffect: LastEffect | null;
   playEvent: PublicPlayEvent | null;
@@ -158,8 +159,9 @@ export type Action =
   | { kind: 'crab-pick'; cardId: string }
   | { kind: 'declare'; mode: DeclareMode }
   | { kind: 'send-emoji'; emoji: string }
+  | { kind: 'ready'; seat: number }
   | { kind: 'end-turn' }
-  | { kind: 'next-round' };
+  | { kind: 'next-round'; force?: boolean };
 
 export interface ReduceResult {
   state: GameState;
@@ -189,6 +191,7 @@ export interface PublicState {
   lastChancePendingSeats: number[];
   pendingCrabSeat: number | null;
   roundResult: RoundResult | null;
+  readySeats: number[];
   winnerSeat: number | null;
   playEvent: PublicPlayEvent | null;
   autoPlay: AutoPlayNotice | null;
@@ -208,6 +211,7 @@ export type ActionKind =
   | 'declare'
   | 'end-turn'
   | 'send-emoji'
+  | 'ready'
   | 'next-round';
 
 export interface PrivateState {

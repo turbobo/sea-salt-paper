@@ -26,6 +26,8 @@ export interface HostSession extends GameSession {
   setConnected(seat: number, connected: boolean): void;
 }
 
+export const READY_OFFLINE_MS = 5_000;
+
 let hostSessionSeq = 0;
 
 function cloneState(state: GameState): GameState {
@@ -53,12 +55,54 @@ export function createHostSession(options: {
   const listeners = new Set<() => void>();
   let autoTimer: ReturnType<typeof setTimeout> | null = null;
   let autoSeat: number | null = null;
+  let readyTimer: ReturnType<typeof setTimeout> | null = null;
 
   function clearAutoTimer(): void {
     if (autoTimer !== null) {
       clearTimeout(autoTimer);
       autoTimer = null;
     }
+  }
+
+  function clearReadyTimer(): void {
+    if (readyTimer !== null) {
+      clearTimeout(readyTimer);
+      readyTimer = null;
+    }
+  }
+
+  function syncReadyTimer(): void {
+    clearReadyTimer();
+    if (state.phase !== 'round-end') {
+      return;
+    }
+    const readySeats = state.readySeats ?? [];
+    const hasOfflineWaiting = state.players.some(
+      (player) => !player.connected && !readySeats.includes(player.seat),
+    );
+    if (!hasOfflineWaiting) {
+      return;
+    }
+    readyTimer = setTimeout(() => {
+      readyTimer = null;
+      if (state.phase !== 'round-end') {
+        return;
+      }
+      const pending = state.players
+        .filter((player) => !player.connected && !(state.readySeats ?? []).includes(player.seat))
+        .map((player) => player.seat);
+      if (pending.length === 0) {
+        return;
+      }
+      const nextReady = new Set(state.readySeats ?? []);
+      for (const seat of pending) {
+        nextReady.add(seat);
+      }
+      state = { ...state, readySeats: [...nextReady] };
+      publish();
+      syncAutoTimer();
+      syncReadyTimer();
+    }, READY_OFFLINE_MS);
   }
 
   function buildView(current: GameState, seat: number): GameView {
@@ -121,6 +165,7 @@ export function createHostSession(options: {
       return;
     }
     syncAutoTimer();
+    syncReadyTimer();
   }
 
   function syncAutoTimer(): void {
@@ -140,6 +185,7 @@ export function createHostSession(options: {
 
   publish();
   syncAutoTimer();
+  syncReadyTimer();
 
   return {
     isHost: true,
@@ -166,13 +212,15 @@ export function createHostSession(options: {
         publish();
         return {};
       }
-      const result = reduce(state, action);
+      const normalized = action.kind === 'ready' ? { ...action, seat: 0 } : action;
+      const result = reduce(state, normalized);
       if (result.error) {
         return { error: result.error };
       }
       state = result.state;
       publish();
       syncAutoTimer();
+      syncReadyTimer();
       return {};
     },
     restart() {
@@ -192,9 +240,11 @@ export function createHostSession(options: {
       };
       publish();
       syncAutoTimer();
+      syncReadyTimer();
     },
     receiveAction(seat: number, action: Action) {
-      if (!state.players[seat] || !isValidAction(action)) {
+      const normalized = action.kind === 'ready' ? { ...action, seat } : action;
+      if (!state.players[seat] || !isValidAction(normalized)) {
         return { error: 'invalid action' };
       }
       if (action.kind === 'send-emoji') {
@@ -212,16 +262,17 @@ export function createHostSession(options: {
         publish();
         return {};
       }
-      if (!getLegalActions(state, seat).includes(action.kind)) {
+      if (!getLegalActions(state, seat).includes(normalized.kind)) {
         return { error: 'action not allowed now' };
       }
-      const result = reduce(state, action);
+      const result = reduce(state, normalized);
       if (result.error) {
         return { error: result.error };
       }
       state = result.state;
       publish();
       syncAutoTimer();
+      syncReadyTimer();
       return {};
     },
     getSeatView(seat: number): GameView | null {
@@ -246,6 +297,7 @@ export function createHostSession(options: {
       };
       publish();
       syncAutoTimer();
+      syncReadyTimer();
     },
   };
 }
