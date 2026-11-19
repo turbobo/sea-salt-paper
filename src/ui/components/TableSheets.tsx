@@ -14,12 +14,14 @@ function Sheet({
   onEscape,
   initialFocus,
   footer,
+  exiting = false,
 }: {
   children: ReactNode;
   wide?: boolean;
   onEscape?: () => void;
   initialFocus?: string;
   footer?: ReactNode;
+  exiting?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(panelRef, onEscape, initialFocus);
@@ -27,7 +29,7 @@ function Sheet({
     <div className="table-sheet" role="dialog" aria-modal="true">
       <div
         ref={panelRef}
-        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}`}
+        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}${exiting ? ' table-sheet__panel--closing' : ''}`}
       >
         {footer ? <div className="table-sheet__scroll">{children}</div> : children}
         {footer ? <div className="table-sheet__footer">{footer}</div> : null}
@@ -570,14 +572,21 @@ export function RoundResultSheet({
             ? allReady
               ? '全桌已准备'
               : '全桌准备好了 · 下一轮'
-            : myReady
-              ? '已准备 · 等待其他人'
-              : '我准备好了'}
+            : allReady
+              ? '全桌已准备'
+              : myReady
+                ? '已准备 · 等待其他人'
+                : '我准备好了'}
         </button>
         {isHost && !requiresHandoff && forceAvailable && !allReady && (
           <button type="button" className="paper-btn paper-btn--ghost" onClick={onForceNext}>
             房主开始下一轮
           </button>
+        )}
+        {allReady && (
+          <span className="settle__ready-seal" aria-hidden="true">
+            全桌准备
+          </span>
         )}
       </div>
       <p className="settle__ready-note">
@@ -591,7 +600,7 @@ export function RoundResultSheet({
   );
 
   return (
-    <Sheet wide footer={readyFooter}>
+    <Sheet wide footer={readyFooter} exiting={allReady && isHost}>
       <div className="settle">
         <div className={`settle__stamp is-${result.reason}`}>{REASON_LABEL[result.reason]}</div>
         <p className="sheet-hint">{reasonLine}</p>
@@ -602,12 +611,16 @@ export function RoundResultSheet({
           <p className="sheet-hint sheet-hint--muted">牌库耗尽，本轮所有人不计分，总分不变。</p>
         )}
         <div className="settle__blocks">
-          {result.entries.map((entry) => {
+          {result.entries.map((entry, index) => {
             const player = players.find((item) => item.seat === entry.seat) ?? null;
             const handCards = player ? sortHand(player.revealedHand ?? []) : [];
             const tableCards = player ? [...player.table] : [];
             return (
-              <section key={entry.seat} className="settle__block">
+              <section
+                key={entry.seat}
+                className="settle__block settle__block--reveal"
+                style={{ animationDelay: `${Math.min(index * 60, 240)}ms` }}
+              >
                 <div className="settle__block-head">
                   <h4>
                     {entry.name}

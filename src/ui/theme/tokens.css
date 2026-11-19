@@ -4137,6 +4137,22 @@
   overflow: hidden;
 }
 
+.table-sheet__panel--closing {
+  animation: settle-sheet-out 220ms var(--ease-out) 280ms both;
+}
+
+@keyframes settle-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+
 .table-sheet__scroll {
   min-height: 0;
   overflow-y: auto;
@@ -4157,6 +4173,63 @@
   padding: 0;
   background: transparent;
   text-align: left;
+  animation: settle-ready-in 200ms var(--ease-out) both;
+}
+
+.settle__block--reveal {
+  animation: settle-block-in 260ms var(--ease-out) both;
+}
+
+.settle__block--reveal .settle__cards .card {
+  animation: settle-card-in 200ms var(--ease-out) both;
+}
+
+.settle__block--reveal .settle__cards .card:nth-child(2) {
+  animation-delay: 18ms;
+}
+
+.settle__block--reveal .settle__cards .card:nth-child(3) {
+  animation-delay: 36ms;
+}
+
+.settle__block--reveal .settle__cards .card:nth-child(4) {
+  animation-delay: 54ms;
+}
+
+@keyframes settle-block-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes settle-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes settle-ready-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .settle__ready-head {
@@ -4200,11 +4273,74 @@
   font-size: 10px;
 }
 
+.settle__ready-chip {
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
 .settle__ready-chip.is-ready {
   border-style: solid;
   border-color: rgba(163, 131, 47, 0.45);
   background: rgba(163, 131, 47, 0.08);
   color: #4c4638;
+  animation: settle-ready-chip-in 220ms var(--ease-spring) both;
+}
+
+@keyframes settle-ready-chip-in {
+  from {
+    opacity: 0.6;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.settle__ready-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 2px solid #a3832f;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--paper-sheet, #fbf6e9) 84%, #a3832f);
+  color: #7d6220;
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 2px;
+  transform: rotate(-2deg);
+  animation: settle-wax-in 300ms var(--ease-spring) both;
+}
+
+@keyframes settle-wax-in {
+  from {
+    opacity: 0;
+    transform: rotate(-2deg) scale(0.82);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotate(-2deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle__block--reveal,
+  .settle__block--reveal .settle__cards .card,
+  .settle__ready,
+  .settle__ready-chip.is-ready,
+  .settle__ready-seal {
+    animation: none;
+  }
+
+  .table-sheet__panel--closing {
+    animation: none;
+  }
 }
 
 .settle__ready-chip.is-offline {

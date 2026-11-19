@@ -1,7 +1,7 @@
 {
   "skill": "motion-apply",
   "version": "1.0",
-  "generated_at": "2026-11-19T09:52:30+08:00",
+  "generated_at": "2026-11-19T17:18:20+08:00",
   "project_name": "海盐折纸",
   "framework": {
     "name": "React + Vite",
@@ -12,7 +12,7 @@
   "scene": {
     "value": "NEUTRAL",
     "source": "motion-plan.scope.target_pages: game-table（功能性对局 UI）",
-    "intensity_ceiling": "functional/subtle; 无 infinite 循环、无持续背景动效、无 >2s 入场"
+    "intensity_ceiling": "functional/subtle; 一次性、无 infinite、无持续背景动效、入场 ≤ 300ms"
   },
   "personality_applied": {
     "archetype": "Playful",
@@ -22,262 +22,107 @@
   },
   "path_decisions": [
     {
-      "target": "card-flight",
-      "path": "waapi",
-      "reason": "现有 CardFlight 已用 Web Animations；规范只要求距离分档与弧高收敛，无需组件库",
-      "scene": "NEUTRAL",
-      "scene_compliance_passed": true
-    },
-    {
-      "target": "seat-turn-pop / seat-alert / pile-scan / hand-flash",
-      "path": "css-pseudo",
-      "reason": "把 box-shadow/outline 动画改为伪元素静态环 + opacity/scale，保留合成层并移除无限循环",
-      "scene": "NEUTRAL",
-      "scene_compliance_passed": true
-    },
-    {
-      "target": "draw-modal / sheet-dialog / obtained-reveal / score-bump / turn-stamp / hand-enter / invalid-pair-nudge / round-intro",
+      "target": "round-hand-reveal",
       "path": "css",
-      "reason": "时长与缓动调整，均为现有 CSS 动效的参数级改动",
+      "reason": "结算区块与牌面的错峰淡入只需 CSS keyframes；沿用现有 --ease-out，不引入组件或库",
       "scene": "NEUTRAL",
       "scene_compliance_passed": true
     },
     {
-      "target": "ribbon-sweep",
-      "path": "css + react-presentation-state",
-      "reason": "时长缩短；弹层/选牌打开时立即作废本轮扫光，关闭后不补播",
-      "scene": "NEUTRAL",
-      "scene_compliance_passed": true
-    },
-    {
-      "target": "press-feedback",
+      "target": "round-ready-gate",
       "path": "css",
-      "reason": "hover 媒体之外补齐触屏 :active 按压；纯表现层",
+      "reason": "准备条、准备章和全员封蜡是状态切换反馈；用 CSS animation + transition 即可",
       "scene": "NEUTRAL",
       "scene_compliance_passed": true
     },
     {
-      "target": "log-row / table-entry / ambient-desk",
-      "path": "deferred",
-      "reason": "motion-plan 标记为 P3 可选；本轮不加，避免引入环境动效与入桌延迟",
+      "target": "round-next-transition",
+      "path": "css",
+      "reason": "全员准备后只做 220ms Sheet 收起；下一轮洗牌/翻堆已有 round-intro，不重复编排",
+      "scene": "NEUTRAL",
+      "scene_compliance_passed": true
+    },
+    {
+      "target": "reduced-motion",
+      "path": "css-media",
+      "reason": "新增动画全部在 prefers-reduced-motion 下关闭，保留准备状态文字/颜色",
       "scene": "NEUTRAL",
       "scene_compliance_passed": true
     }
   ],
   "installed_components": [],
-  "applied_motion_params": [
-    {
-      "element": "card-flight",
-      "duration": "distance bands 240/300/360/440ms × platform scale（mobile 0.9 / landscape 0.85）",
-      "easing": "cubic-bezier(0.25,0.7,0.3,1)",
-      "arc": "clamp(12, distance×0.18, 46)px",
-      "notes": "飞行结束回调使用同一 duration；入手展示不再依赖固定 380ms"
-    },
-    {
-      "element": "draw-modal",
-      "duration": "280/260/240ms panel; 140ms backdrop; 220/200/180ms step",
-      "easing": "spring panel / out step"
-    },
-    {
-      "element": "sheet-dialog",
-      "duration": "280/260/240ms panel; 140ms backdrop",
-      "easing": "spring"
-    },
-    {
-      "element": "ribbon-sweep",
-      "duration": "420/360/300ms",
-      "easing": "ease-in-out",
-      "notes": "sheetOpen/choosing 立即移除并把 turnWave 清零，防止关闭后重播"
-    },
-    {
-      "element": "seat-turn-pop",
-      "duration": "300/260/220ms",
-      "easing": "spring",
-      "notes": "动画只改 transform；外环由 ::after 300/260/220ms opacity/scale 脉冲，静态环保留"
-    },
-    {
-      "element": "hand-enter",
-      "duration": "300/260/240ms; stagger 26ms (cap 104ms)",
-      "easing": "spring"
-    },
-    {
-      "element": "obtained-reveal",
-      "duration": "280/260/240ms",
-      "easing": "out"
-    },
-    {
-      "element": "hand-flash",
-      "duration": "800/700/700ms",
-      "easing": "out",
-      "notes": "静态 box-shadow 环改 ::after opacity/scale；reduced-motion 保留静态环"
-    },
-    {
-      "element": "score-bump",
-      "duration": "900/800/800ms + 60ms delay",
-      "easing": "out",
-      "notes": "按得分变化 +60ms 起播（得分与入手流不一定同拍，未绑定 flight_end）"
-    },
-    {
-      "element": "turn-stamp",
-      "duration": "300/220/220ms",
-      "easing": "spring/out"
-    },
-    {
-      "element": "emoji-bubble",
-      "duration": "160ms in + 2600ms hold + 200ms out",
-      "easing": "out",
-      "notes": "已符合规范，未改动"
-    },
-    {
-      "element": "seat-alert",
-      "duration": "800ms ×3 wide / 700ms ×2 mobile & landscape",
-      "easing": "ease-in-out",
-      "notes": "有限次数；box-shadow 环改为 ::before 静态环 + opacity/scale；不再 infinite"
-    },
-    {
-      "element": "pile-scan",
-      "duration": "800ms ×3 wide / 800ms ×2 mobile / 700ms ×2 landscape",
-      "easing": "ease-in-out",
-      "notes": "有限次数；虚线边框改 ::after 静态环 + opacity；不再动画 outline-color"
-    },
-    {
-      "element": "press-feedback",
-      "duration": "120ms",
-      "easing": "--ease-out",
-      "notes": "@media (hover:none),(pointer:coarse)：牌堆 scale .98，座位 brightness .97"
-    },
-    {
-      "element": "round-intro",
-      "duration": "shuffle 300ms ×2 + flip 360ms (second +70ms)",
-      "easing": "in-out / arc"
-    },
-    {
-      "element": "invalid-pair-nudge",
-      "duration": "240ms ×1",
-      "easing": "in-out",
-      "notes": "从 220ms×2=440ms 降为单次"
-    }
-  ],
   "css_snippets": [
     {
+      "id": "settle-hand-reveal",
       "file": "src/ui/theme/tokens.css",
-      "section": "seat turn pop / ring",
-      "change": "gt-seat-turn-pop 只动 transform；gt-seat--turn::after 合成环 300/260/220ms",
+      "selectors": [".settle__block--reveal", ".settle__block--reveal .settle__cards .card"],
+      "duration_ms": 260,
+      "stagger_ms": 60,
+      "notes": "区块 60ms 错峰（cap 240ms）；块内前 4 张 18ms 错峰；只动 opacity/transform，位移 ≤6px",
       "scene_compliance_passed": true
     },
     {
+      "id": "settle-ready-gate",
       "file": "src/ui/theme/tokens.css",
-      "section": "alert + scan",
-      "change": "gt-seat--alert::before 3/2 次；gt-pile--scan::after 3/2/2 次；移除 infinite 与 box-shadow/outline 关键帧",
+      "selectors": [".settle__ready", ".settle__ready-chip.is-ready", ".settle__ready-seal"],
+      "duration_ms": 220,
+      "notes": "准备条 200ms / 准备章 220ms / 全员封蜡 300ms；无循环；颜色与状态文字始终可读",
       "scene_compliance_passed": true
     },
     {
+      "id": "settle-sheet-exit",
       "file": "src/ui/theme/tokens.css",
-      "section": "hand flash",
-      "change": "gt-hand__item--flash::after 静态环 + opacity/scale 800/700ms",
-      "scene_compliance_passed": true
-    },
-    {
-      "file": "src/ui/theme/tokens.css",
-      "section": "duration palette",
-      "change": "modal/sheet/obtain/step/score/sweep/round intro 按 160/260/380 与平台倍率调整",
-      "scene_compliance_passed": true
-    },
-    {
-      "file": "src/ui/theme/tokens.css",
-      "section": "touch press",
-      "change": "@media (hover:none),(pointer:coarse) 增加 :active 按压；reduced-motion 关闭",
+      "selectors": [".table-sheet__panel--closing"],
+      "duration_ms": 220,
+      "notes": "全员准备后延迟 280ms 收起，封蜡可见；transform 仅 4px + 0.985 缩放",
       "scene_compliance_passed": true
     }
   ],
-  "react_changes": [
+  "prop_overrides": [
     {
-      "file": "src/ui/motion.ts",
-      "change": "新增 flightDurationMs / flightArc / flightPlatformScale / planFlight；buildFlightFrames 弧高按距离默认计算"
+      "target": "round-hand-reveal",
+      "duration_ms": 260,
+      "stagger_ms": 60,
+      "easing": "cubic-bezier(0.22, 0.61, 0.36, 1) (--ease-out)",
+      "reduced_motion": "直接显示；仅结算章淡入"
     },
     {
-      "file": "src/ui/components/CardFlight.tsx",
-      "change": "flight spec 支持 durationMs/arc；使用 planFlight 计算"
+      "target": "round-ready-gate",
+      "duration_ms": 220,
+      "stamp_ms": 220,
+      "wax_ms": 300,
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)",
+      "reduced_motion": "只保留文字/颜色状态切换"
     },
     {
-      "file": "src/ui/screens/GameTable.tsx",
-      "change": "launchFlight 返回实际时长并传给入手延时；扫光在 sheetOpen/choosing 时移除并清零 turnWave"
+      "target": "round-next-transition",
+      "duration_ms": 220,
+      "delay_ms": 280,
+      "easing": "cubic-bezier(0.22, 0.61, 0.36, 1) (--ease-out)",
+      "reduced_motion": "面板直接收起"
     }
-  ],
-  "tests_added": [
-    "flightDurationMs 距离/平台分档",
-    "flightArc clamp 12–46",
-    "planFlight 距离 500px → 440ms / 弧高 46"
   ],
   "verification": {
-    "flights_measured_ms": {
-      "wide": [
-        360,
-        240
-      ],
-      "mobile": [
-        270,
-        216
-      ],
-      "landscape": [
-        374,
-        204
-      ]
-    },
-    "modal_measured_ms": {
-      "wide": {
-        "panel": 280,
-        "step": 220,
-        "backdrop": 140
-      },
-      "mobile": {
-        "panel": 260,
-        "step": 200,
-        "backdrop": 140
-      },
-      "landscape": {
-        "panel": 240,
-        "step": 180,
-        "backdrop": 140
-      }
-    },
-    "rings": {
-      "seat_pop": [
-        300,
-        260,
-        220
-      ],
-      "seat_ring_iterations": "1",
-      "alert_iterations": {
-        "wide": 3,
-        "mobile": 2,
-        "landscape": 2
-      },
-      "scan_iterations": {
-        "wide": 3,
-        "mobile": 2,
-        "landscape": 2
-      },
-      "infinite_animations": 0
-    },
-    "reduced_motion": "0 animations; pseudo rings static (turn/alert hidden ring, scan static dashed, flash static ring)",
-    "zero_jump": "320/660/812/844/landscape/PC modalStable=true, bottom/hand/ribbon dy/dh=0, scroll unchanged",
-    "overflow": "320/390/393/375×812/844×390 regression 0",
-    "tests": "194 passed; tsc + vite build passed"
+    "commands": ["npm run check", "npm run build"],
+    "unit_tests": 206,
+    "lan_e2e": "双端 0/2 → 1/2 → 2/2；单人准备不推进；全员准备后主机自动进入第 2 轮",
+    "css_checks": [
+      "新增动画均为一次性；无 infinite / 持续背景动效",
+      "最大位移 6px、最大缩放 1.0（封蜡入场 0.82→1）、最大旋转 -2deg",
+      "prefers-reduced-motion 下新增动画全部关闭"
+    ],
+    "screenshots": [
+      "assets/verify/round-ready-host-20261119.png",
+      "assets/verify/round-ready-guest-20261119.png",
+      "assets/verify/round-ready-all-guest-20261119.png",
+      "assets/verify/round-ready-next-20261119.png"
+    ]
   },
-  "deferred": [
-    "log-row fade (P3)",
-    "table-entry fade (P3)",
-    "ambient-desk light drift (P3)"
-  ],
-  "files_changed": [
-    "src/ui/motion.ts",
-    "src/ui/components/CardFlight.tsx",
+  "files": [
+    "src/ui/components/TableSheets.tsx",
     "src/ui/screens/GameTable.tsx",
     "src/ui/theme/tokens.css",
-    "src/ui/__tests__/motion.test.ts",
-    "产品设计文档.md",
-    "技术方案文档.md"
-  ],
-  "profile_path": "spark-output/profile/motion-apply.md"
+    "src/core/engine.ts",
+    "src/net/session-adapters.ts"
+  ]
 }
