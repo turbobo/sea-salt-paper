@@ -1,27 +1,34 @@
 {
   "skill": "check",
-  "generated_at": "2026-11-19T10:07:32+08:00",
+  "generated_at": "2026-11-19T13:09:56+08:00",
   "project_name": "海盐折纸",
-  "target": "对局页动效落地复核（motion-apply 后；含 19 个 motion-plan 元素、宽屏/竖屏/横屏、reduced-motion）",
+  "target": "对局页纯代码动效复核（motion.ts / CardFlight / GameTable 动效状态 / tokens.css 关键帧；宽屏、竖屏、横屏、reduced-motion）",
   "findings": [
+    {
+      "category": "feedback",
+      "severity": "major",
+      "description": "回合条扫光在 turn-choice → turn-action 的同一回合内重新触发：turnWave 的判定键包含 phase，弹层打开时虽被压制并清零，但选牌完成进入行动阶段后 phase 变化再次命中新 key，扫光在弹层关闭后补播（实测 action 阶段 sweep=true、modal=false）。这违反 motion-plan 的“每回合最多 1 次”和“关闭后不补播”。",
+      "suggestion": "把 turnWave 的 key 从 `${round}:${currentSeat}:${phase}` 改为 `${round}:${currentSeat}`（仅回合/当前座位），保留现有的 sheetOpen/choosing 作废 effect；phase 变化不再触发新扫光。修复后验证 draw→choice→action 全程扫光 ≤1 次、弹层关闭后 sweep=false。",
+      "location": "src/ui/screens/GameTable.tsx:643（turnWave effect，key 含 phase）；:658 作废 effect"
+    },
     {
       "category": "visual-hierarchy",
       "severity": "minor",
-      "description": "可翻牌堆的扫描提示在有限脉冲结束后回落到 30% 透明度的静态虚线环；玩家若超过约 2.4–2.6s 才选择，两个弃牌堆的“可翻”提示会明显变弱，而提示条只说明操作、不指向具体牌堆。",
+      "description": "可翻牌堆的扫描提示在有限脉冲结束后回落到 30% 透明度的静态虚线环；玩家若超过约 2.4–2.6s 才选择，两个弃牌堆的“可翻”提示明显变弱，而提示条只说明操作、不指向具体牌堆。",
       "suggestion": "把静态虚线环透明度提高到 0.55–0.65（保留有限脉冲），或在 pending-crab 期间给两个弃牌堆持续显示一个“可翻”标签；改后在纸色/深色皮肤与 320/390 视口复核。",
-      "location": "src/ui/theme/tokens.css（gt-pile--scan::after，约 6671 行）；GameTable pending-crab 扫描态"
+      "location": "src/ui/theme/tokens.css gt-pile--scan::after；GameTable pending-crab 扫描态"
     },
     {
       "category": "feedback",
       "severity": "minor",
-      "description": "计分 +N 的起播锚点是“得分变化 +60ms”（CSS animation-delay 0.06s），而 motion-plan 的 draw 编舞要求“飞行动画结束 +60ms”。当前得分只在出牌时变化，暂未出现与飞行错位的可见冲突，但与规范存在锚点偏差；若未来抽牌链路也改动得分，飘字可能早于落牌。",
-      "suggestion": "二选一：在 motion-apply 规范中登记当前“得分变化 +60ms”为已接受偏差（现在已记录在 motion-apply.json），或把 score-bump 绑定到入手/飞行的结束事件后再 +60ms。",
+      "description": "计分 +N 的起播锚点是“得分变化 +60ms”（CSS animation-delay 0.06s），而 motion-plan 的 draw 编舞要求“飞行动画结束 +60ms”。当前得分只在出牌时变化，暂未出现与飞行错位的可见冲突，但与规范存在锚点偏差。",
+      "suggestion": "二选一：在 motion-apply 规范中登记当前“得分变化 +60ms”为已接受偏差（motion-apply.json 已记录），或把 score-bump 绑定到入手/飞行结束事件后再 +60ms。",
       "location": "src/ui/screens/GameTable.tsx 计分快照 effect；src/ui/theme/tokens.css .gt-score__bump；motion-plan.json draw-and-reveal 序列"
     }
   ],
   "summary": {
     "blocker": 0,
-    "major": 0,
+    "major": 1,
     "minor": 2,
     "pass": 8
   }
