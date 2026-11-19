@@ -1,42 +1,28 @@
 {
   "skill": "check",
-  "generated_at": "2026-11-18T23:52:58+08:00",
-  "project_name": "海盐折纸 · 对局页面",
-  "target": "?players=4#/table（全量设计，Mode A）",
+  "generated_at": "2026-11-19T10:07:32+08:00",
+  "project_name": "海盐折纸",
+  "target": "对局页动效落地复核（motion-apply 后；含 19 个 motion-plan 元素、宽屏/竖屏/横屏、reduced-motion）",
   "findings": [
     {
-      "category": "responsive",
-      "severity": "major",
-      "description": "320×568 纵向溢出 97px，底栏/手牌可能被推出首屏（横向 0）",
-      "suggestion": "新增 ≤620px 超高压缩档或对 .gt-left 内部滚动+吸底操作栏；以 overflowY=0 验收",
-      "location": "?players=4#/table @320×568"
+      "category": "visual-hierarchy",
+      "severity": "minor",
+      "description": "可翻牌堆的扫描提示在有限脉冲结束后回落到 30% 透明度的静态虚线环；玩家若超过约 2.4–2.6s 才选择，两个弃牌堆的“可翻”提示会明显变弱，而提示条只说明操作、不指向具体牌堆。",
+      "suggestion": "把静态虚线环透明度提高到 0.55–0.65（保留有限脉冲），或在 pending-crab 期间给两个弃牌堆持续显示一个“可翻”标签；改后在纸色/深色皮肤与 320/390 视口复核。",
+      "location": "src/ui/theme/tokens.css（gt-pile--scan::after，约 6671 行）；GameTable pending-crab 扫描态"
     },
     {
-      "category": "responsive",
+      "category": "feedback",
       "severity": "minor",
-      "description": "360×640 纵向溢出 25px",
-      "suggestion": "与 320×568 同批处理（同一紧凑档规则）",
-      "location": "?players=4#/table @360×640"
-    },
-    {
-      "category": "copy",
-      "severity": "minor",
-      "description": "开局抽签 eyebrow 仍为英文 ROUND 1 · STARTER DRAW",
-      "suggestion": "改为「第 1 轮 · 抽签定先手」或注明品牌例外",
-      "location": "StarterDraw.tsx"
-    },
-    {
-      "category": "copy",
-      "severity": "minor",
-      "description": "回合条 eyebrow「轮到你」与标题「你的回合 · 拿牌」语义重复",
-      "suggestion": "eyebrow 改阶段词或移除",
-      "location": ".gt-turn-ribbon"
+      "description": "计分 +N 的起播锚点是“得分变化 +60ms”（CSS animation-delay 0.06s），而 motion-plan 的 draw 编舞要求“飞行动画结束 +60ms”。当前得分只在出牌时变化，暂未出现与飞行错位的可见冲突，但与规范存在锚点偏差；若未来抽牌链路也改动得分，飘字可能早于落牌。",
+      "suggestion": "二选一：在 motion-apply 规范中登记当前“得分变化 +60ms”为已接受偏差（现在已记录在 motion-apply.json），或把 score-bump 绑定到入手/飞行的结束事件后再 +60ms。",
+      "location": "src/ui/screens/GameTable.tsx 计分快照 effect；src/ui/theme/tokens.css .gt-score__bump；motion-plan.json draw-and-reveal 序列"
     }
   ],
   "summary": {
     "blocker": 0,
-    "major": 1,
-    "minor": 3,
-    "pass": 7
+    "major": 0,
+    "minor": 2,
+    "pass": 8
   }
 }
