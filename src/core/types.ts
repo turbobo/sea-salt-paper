@@ -113,7 +113,6 @@ export interface AutoPlayNotice {
 export interface PublicPickNotice {
   id: number;
   seat: number;
-  card: CardRef;
 }
 
 export interface StarterReveal {

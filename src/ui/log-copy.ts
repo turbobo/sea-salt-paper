@@ -35,7 +35,7 @@ export function formatLogEntry(
     case 'discard':
       return { title: `${name} 弃掉一张牌`, sub: cardText };
     case 'crab-pick':
-      return { title: `${name} 翻堆取牌`, sub: cardText };
+      return { title: `${name} 翻堆取牌`, sub: '取走 1 张 · 牌面不公开' };
     case 'play-duo': {
       const target =
         entry.targetSeat === undefined

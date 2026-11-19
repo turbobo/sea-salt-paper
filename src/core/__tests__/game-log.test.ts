@@ -101,6 +101,24 @@ describe('game event log', () => {
     expect(JSON.stringify(fishResult.state.eventLog)).not.toContain('boat');
   });
 
+  it('never logs the card picked from a crab pile', () => {
+    const crabs = [card('crab'), card('crab')];
+    const taken = card('octopus', 'purple');
+    const state = makeState({
+      players: [player(0, crabs), player(1)],
+      discards: [[taken], []],
+    });
+    let result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [crabs[0]?.cardId ?? '', crabs[1]?.cardId ?? ''],
+    });
+    result = reduce(result.state, { kind: 'crab-open', pile: 0 });
+    result = reduce(result.state, { kind: 'crab-pick', cardId: taken.cardId });
+
+    expect(result.state.eventLog.at(-1)).toMatchObject({ kind: 'crab-pick', seat: 0 });
+    expect(JSON.stringify(result.state.eventLog)).not.toContain(taken.cardId);
+  });
+
   it('records duos and declares', () => {
     const boats = [card('boat'), card('boat')];
     const state = makeState({

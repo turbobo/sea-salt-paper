@@ -70,7 +70,7 @@ export function GameLogSheet({
           ✕
         </button>
         <h3>对局日志</h3>
-        <p className="sheet-hint">公开动作流水 · 保留牌与偷牌牌面不记录</p>
+        <p className="sheet-hint">公开动作流水 · 保留牌、偷牌与翻堆取牌牌面不记录</p>
         {groups.length === 0 ? (
           <div className="game-log__empty">暂无公开记录。拿牌、打对子等公开动作会出现在这里。</div>
         ) : (

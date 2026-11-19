@@ -522,13 +522,12 @@ function applyAction(
       draft.pendingCrab = null;
       draft.phase = 'turn-action';
       draft.lastEffect = { type: 'crab-take', seat: current.seat, card };
-      // 翻堆时整堆牌对所有玩家公开，取走哪张也公开，全桌提示。
+      // 取走的牌只进入本人手牌与私密 lastEffect，公共事件不携带牌面。
       draft.publicPick = {
         id: (draft.publicPick?.id ?? 0) + 1,
         seat: current.seat,
-        card,
       };
-      pushLog(draft, { kind: 'crab-pick', seat: current.seat, card });
+      pushLog(draft, { kind: 'crab-pick', seat: current.seat });
       checkFourMermaids(draft, current.seat);
       return {};
     }

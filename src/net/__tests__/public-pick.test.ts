@@ -53,7 +53,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
 }
 
 describe('public pick notice', () => {
-  it('publishes the card taken by a crab duo as public', () => {
+  it('publishes the crab pick action without the taken card', () => {
     const crabs = [card('crab'), card('crab')];
     const buried = card('octopus', 'purple');
     const state = makeState({
@@ -72,11 +72,12 @@ describe('public pick notice', () => {
 
     result = reduce(result.state, { kind: 'crab-pick', cardId: buried.cardId });
     expect(result.error).toBeUndefined();
-    expect(result.state.publicPick).toEqual({ id: 1, seat: 0, card: buried });
-    expect(result.state.lastEffect?.type).toBe('crab-take');
+    expect(result.state.publicPick).toEqual({ id: 1, seat: 0 });
+    expect(result.state.lastEffect).toEqual({ type: 'crab-take', seat: 0, card: buried });
+    expect(JSON.stringify(toPublicState(result.state))).not.toContain(buried.cardId);
   });
 
-  it('exposes the public pick in the public state without leaking hidden cards', () => {
+  it('redacts the crab pickup card in public state while keeping it in the actor view', () => {
     const crabs = [card('crab'), card('crab')];
     const hidden = card('fish', 'yellow');
     const taken = card('octopus', 'purple');
@@ -92,8 +93,9 @@ describe('public pick notice', () => {
     result = reduce(result.state, { kind: 'crab-pick', cardId: taken.cardId });
 
     const json = JSON.stringify(toPublicState(result.state));
-    expect(json).toContain(taken.cardId);
+    expect(json).not.toContain(taken.cardId);
     expect(json).not.toContain(hidden.cardId);
+    expect(result.state.lastEffect).toEqual({ type: 'crab-take', seat: 0, card: taken });
   });
 
   it('does not publish the card stolen by a shark duo', () => {

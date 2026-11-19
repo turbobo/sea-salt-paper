@@ -612,6 +612,7 @@ export function GameTable({
   const stealFxKeyRef = useRef<string | null>(null);
   const stealFxInitRef = useRef(false);
   const publicStealFxRef = useRef<number | null>(null);
+  const publicFishFxRef = useRef<number | null>(null);
   const stealEffect = privateState.lastEffect?.type === 'steal' ? privateState.lastEffect : null;
   const stealKey = stealEffect
     ? `${stealEffect.seat}:${stealEffect.fromSeat ?? ''}:${stealEffect.card.cardId}`
@@ -713,6 +714,24 @@ export function GameTable({
     }
     const fromEl = document.querySelector(`.gt-seat[data-seat="${event.targetSeat}"]`);
     const toEl = document.querySelector(`.gt-seat[data-seat="${event.seat}"]`);
+    launchFlight(event.cards[0], fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePublicPlay?.id]);
+
+  // 鱼：出牌者已有正面入手动画；旁观者看到牌库向出牌者的牌背飞行。
+  useEffect(() => {
+    const event = activePublicPlay;
+    if (!event || event.effect !== 'fish' || publicFishFxRef.current === event.id) {
+      return;
+    }
+    publicFishFxRef.current = event.id;
+    if (prefersReducedMotion() || viewSeat === event.seat) {
+      return;
+    }
+    const fromEl = document.querySelector('.gt-deck');
+    const toEl =
+      document.querySelector(`.gt-seat[data-seat="${event.seat}"]`) ??
+      document.querySelector('.gt-status');
     launchFlight(event.cards[0], fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePublicPlay?.id]);
@@ -1429,25 +1448,29 @@ export function GameTable({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          aria-label={`${publicState.players[publicPickNotice.seat]?.name ?? '玩家'} 翻堆取走 ${CARD_NAMES[publicPickNotice.card.type]}（${COLOR_NAMES[publicPickNotice.card.color]}）`}
+          aria-label={`${publicState.players[publicPickNotice.seat]?.name ?? '玩家'} 翻堆取牌 · 取走 1 张（牌面不公开）`}
         >
-          <span className="public-play__stamp">公开</span>
+          <span className="public-play__stamp">翻堆</span>
           <div className="public-play__cards">
             <CardView
-              type={publicPickNotice.card.type}
-              color={publicPickNotice.card.color}
+              type="shell"
+              color="deepBlue"
               size="mini"
               compact
-              rule="tag"
-              num=""
+              back
               className="public-play__card"
             />
           </div>
           <div className="public-play__copy">
-            <b>{publicState.players[publicPickNotice.seat]?.name} 翻堆取牌</b>
+            <b>
+              {publicPickNotice.seat === viewSeat
+                ? '你翻堆取牌'
+                : `${publicState.players[publicPickNotice.seat]?.name} 翻堆取牌`}
+            </b>
             <span>
-              取走 {CARD_NAMES[publicPickNotice.card.type]}（
-              {COLOR_NAMES[publicPickNotice.card.color]}）
+              {publicPickNotice.seat === viewSeat
+                ? '取走 1 张 · 已加入手牌（牌面不公开）'
+                : '取走 1 张（牌面不公开）'}
             </span>
           </div>
         </div>
@@ -1487,6 +1510,7 @@ export function GameTable({
                   activePublicPlay?.targetSeat !== undefined &&
                   activePublicPlay.targetSeat === player.seat
                 }
+                boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
                 emoji={activeEmoji?.seat === player.seat ? activeEmoji.emoji : undefined}
                 onOpenTable={
                   player.table.length > 0

@@ -646,6 +646,16 @@ export function GameOverSheet({
   return (
     <Sheet wide initialFocus=".settle__stamp">
       <div className="settle">
+        {result === null && (
+          <div className="settle__mermaid-fan" aria-hidden="true">
+            {[0, 1, 2, 3].map((index) => (
+              <span key={index} className="settle__mermaid-card">
+                <CardView type="mermaid" color="white" size="mini" compact rule="tag" num="" />
+              </span>
+            ))}
+            <span className="settle__mermaid-stamp">4 / 4</span>
+          </div>
+        )}
         <div className="settle__stamp is-game-over" tabIndex={-1}>
           终局
         </div>

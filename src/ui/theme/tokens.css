@@ -1316,6 +1316,25 @@
   max-width: 1200px;
   margin-left: auto;
   margin-right: auto;
+  animation: gt-table-in 240ms var(--ease-out);
+}
+
+@keyframes gt-table-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-main {
+    animation: none;
+  }
 }
 
 .gt-top {
@@ -4148,6 +4167,90 @@
   flex-direction: column;
   gap: 6px;
   text-align: center;
+}
+
+.settle__mermaid-fan {
+  position: relative;
+  width: 172px;
+  height: 58px;
+  margin: 0 auto -2px;
+}
+
+.settle__mermaid-card {
+  --tx: 0px;
+  --rot: 0deg;
+  --rot-from: 0deg;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  margin-left: -17px;
+  transform-origin: 50% 100%;
+  transform: translateX(var(--tx)) rotate(var(--rot));
+  animation: settle-mermaid-in 420ms var(--ease-spring) both;
+}
+
+.settle__mermaid-card:nth-child(1) {
+  --tx: -51px;
+  --rot: -15deg;
+  --rot-from: -6deg;
+  animation-delay: 0ms;
+}
+
+.settle__mermaid-card:nth-child(2) {
+  --tx: -17px;
+  --rot: -5deg;
+  --rot-from: -2deg;
+  animation-delay: 50ms;
+}
+
+.settle__mermaid-card:nth-child(3) {
+  --tx: 17px;
+  --rot: 5deg;
+  --rot-from: 2deg;
+  animation-delay: 100ms;
+}
+
+.settle__mermaid-card:nth-child(4) {
+  --tx: 51px;
+  --rot: 15deg;
+  --rot-from: 6deg;
+  animation-delay: 150ms;
+}
+
+.settle__mermaid-card .card {
+  --w: 34px;
+}
+
+.settle__mermaid-stamp {
+  position: absolute;
+  left: 50%;
+  bottom: -3px;
+  transform: translateX(-50%) rotate(-3deg);
+  padding: 1px 5px;
+  border: 1px solid #a3832f;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--paper-sheet, #fbf6e9) 88%, #a3832f);
+  color: #7d6220;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+@keyframes settle-mermaid-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tx)) translateY(10px) rotate(var(--rot-from)) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(var(--tx)) rotate(var(--rot)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle__mermaid-card {
+    animation: none;
+  }
 }
 
 .settle__progress {
@@ -8045,4 +8148,57 @@
 .public-play--thief .public-play__stamp {
   background: var(--gold);
   color: #fff8e6;
+}
+
+/* 船对：出牌者座位下方的一次性纸感尾迹（不参与布局） */
+.gt-seat__wake {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -5px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.gt-seat__wake::before,
+.gt-seat__wake::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  border-top: 2px solid color-mix(in srgb, var(--gold) 78%, transparent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translateY(3px) scaleX(0.55);
+  transform-origin: 50% 100%;
+  animation: gt-boat-wake 700ms var(--ease-out) 1 both;
+}
+
+.gt-seat__wake::after {
+  animation-delay: 90ms;
+  border-top-color: color-mix(in srgb, var(--gold) 46%, transparent);
+}
+
+@keyframes gt-boat-wake {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scaleX(0.55);
+  }
+
+  28% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-7px) scaleX(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-seat__wake {
+    display: none;
+  }
 }

@@ -9,6 +9,7 @@ export function SeatCard({
   isTurn,
   isNext = false,
   alert = false,
+  boatWake = false,
   emoji,
   onOpenTable,
 }: {
@@ -16,6 +17,7 @@ export function SeatCard({
   isTurn: boolean;
   isNext?: boolean;
   alert?: boolean;
+  boatWake?: boolean;
   emoji?: string;
   onOpenTable?: () => void;
 }) {
@@ -65,6 +67,7 @@ export function SeatCard({
           : undefined
       }
     >
+      {boatWake && <span className="gt-seat__wake" aria-hidden="true" />}
       <div
         className="gt-seat__pin"
         style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
