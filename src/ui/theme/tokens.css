@@ -7970,3 +7970,79 @@
     margin-top: 14px;
   }
 }
+
+/* ---------- 偷牌抽取动画（仅被偷者 / 偷牌者可见牌面） ---------- */
+
+.steal-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.steal-fx__fan {
+  position: fixed;
+  width: 52px;
+  height: 72px;
+  opacity: 0;
+  transform: translate(-50%, -72%);
+  transform-origin: 50% 100%;
+}
+
+.steal-fx__fan-card {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+}
+
+.steal-fx__fan-card:nth-child(1) { transform: rotate(-12deg) translate(-7px, -2px); }
+.steal-fx__fan-card:nth-child(2) { transform: rotate(0deg) translate(0, -8px); }
+.steal-fx__fan-card:nth-child(3) { transform: rotate(12deg) translate(7px, -2px); }
+
+.steal-fx__fan .card {
+  --w: 52px;
+}
+
+.steal-fx__card {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 78px;
+  perspective: 600px;
+  will-change: transform, opacity;
+}
+
+.steal-fx__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+
+.steal-fx__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.steal-fx__face--back {
+  transform: rotateY(180deg);
+}
+
+.steal-fx__face .card {
+  --w: 56px;
+}
+
+.public-play--thief {
+  border: 2px solid var(--gold);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--paper-sheet, #fbf6e9) 86%, rgba(163, 131, 47, 0.18));
+}
+
+.public-play--thief .public-play__stamp {
+  background: var(--gold);
+  color: #fff8e6;
+}

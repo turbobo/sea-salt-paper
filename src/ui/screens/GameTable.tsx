@@ -15,7 +15,8 @@ import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
 import { GameLogTicker } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
-import { formatScoreDelta, planFlight, prefersReducedMotion, shouldAnimateObserverSteal } from '../motion';
+import { StealFx, type StealFxSpec } from '../components/StealFx';
+import { formatScoreDelta, planFlight, prefersReducedMotion } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -486,9 +487,20 @@ export function GameTable({
   } | null>(null);
   const [handFlashId, setHandFlashId] = useState<string | null>(null);
   const [flights, setFlights] = useState<(CardFlightSpec & { id: number })[]>([]);
+  const [stealFx, setStealFx] = useState<(StealFxSpec & { id: number }) | null>(null);
+  const [stealResult, setStealResult] = useState<{
+    id: number;
+    role: 'thief' | 'victim';
+    card: CardRef;
+    thiefName: string;
+    victimName: string;
+  } | null>(null);
   const [scoreBump, setScoreBump] = useState<{ delta: number; id: number } | null>(null);
   const obtainSeqRef = useRef(0);
   const flightSeqRef = useRef(0);
+  const stealFxSeqRef = useRef(0);
+  const stealResultSeqRef = useRef(0);
+  const stealResultSeenRef = useRef(new Set<string>());
   const bumpSeqRef = useRef(0);
   const revealTimerRef = useRef<number | null>(null);
   const lastDiscardIdRef = useRef<number | null | undefined>(undefined);
@@ -502,11 +514,7 @@ export function GameTable({
 
   // 中央浮层互斥：弹层/预览打开时收起入手卡；动作提示期间延后展示
   const publicStackActive = Boolean(
-    activePublicPlay ||
-      autoPlayNotice ||
-      actionNotice ||
-      publicPickNotice ||
-      (stolenNotice && lastEffect?.type === 'steal'),
+    activePublicPlay || autoPlayNotice || actionNotice || publicPickNotice || stealResult,
   );
   const sheetOpen = Boolean(
     declareOpen ||
@@ -600,41 +608,114 @@ export function GameTable({
     return plan.durationMs;
   };
 
-  // 别人偷牌时：全桌看到一张卡背从被偷者飞向偷牌者（牌面保持私密）
-  const stealFxRef = useRef<string | null>(null);
+  // 被偷者 / 偷牌者的抽取动画；旁观者由公共事件触发牌背飞行
+  const stealFxKeyRef = useRef<string | null>(null);
   const stealFxInitRef = useRef(false);
+  const publicStealFxRef = useRef<number | null>(null);
   const stealEffect = privateState.lastEffect?.type === 'steal' ? privateState.lastEffect : null;
   const stealKey = stealEffect
     ? `${stealEffect.seat}:${stealEffect.fromSeat ?? ''}:${stealEffect.card.cardId}`
     : null;
+
   useEffect(() => {
     if (!stealFxInitRef.current) {
       stealFxInitRef.current = true;
-      stealFxRef.current = stealKey;
+      stealFxKeyRef.current = stealKey;
       return;
     }
     if (!stealKey || !stealEffect) {
-      stealFxRef.current = null;
+      stealFxKeyRef.current = null;
       return;
     }
-    if (stealKey === stealFxRef.current) {
+    if (stealFxKeyRef.current === stealKey) {
       return;
     }
-    stealFxRef.current = stealKey;
-    if (!shouldAnimateObserverSteal(stealEffect, viewSeat)) {
+    stealFxKeyRef.current = stealKey;
+    if (prefersReducedMotion()) {
       return;
     }
-    // 被偷者本端看不到自己的座位卡，起点回退到自己的手牌区
+    if (viewSeat !== stealEffect.seat && viewSeat !== stealEffect.fromSeat) {
+      return;
+    }
     const fromEl =
-      (stealEffect.fromSeat !== undefined
-        ? document.querySelector(`.gt-seat[data-seat="${stealEffect.fromSeat}"]`)
-        : null) ??
-      document.querySelector('.gt-hand') ??
+      (viewSeat === stealEffect.fromSeat
+        ? document.querySelector('.gt-hand') ?? document.querySelector('.gt-status')
+        : document.querySelector(`.gt-seat[data-seat="${stealEffect.fromSeat}"]`)) ??
+      document.querySelector('.gt-hand');
+    const toEl =
+      (viewSeat === stealEffect.seat
+        ? document.querySelector('.gt-hand') ?? document.querySelector('.gt-status')
+        : document.querySelector(`.gt-seat[data-seat="${stealEffect.seat}"]`)) ??
       document.querySelector('.gt-status');
-    const toEl = document.querySelector(`.gt-seat[data-seat="${stealEffect.seat}"]`);
-    launchFlight(stealEffect.card, fromEl, toEl, { back: true, size: { width: 56, height: 78 } });
+    if (!fromEl || !toEl) {
+      return;
+    }
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+    if (toRect.width === 0 || toRect.height === 0) {
+      return;
+    }
+    stealFxSeqRef.current += 1;
+    setStealFx({
+      id: stealFxSeqRef.current,
+      card: stealEffect.card,
+      from: { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 },
+      to: { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 },
+      width: 56,
+      height: 78,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stealKey]);
+
+  useEffect(() => {
+    if (!stealEffect || !stealKey) {
+      setStealResult(null);
+      return undefined;
+    }
+    if (viewSeat !== stealEffect.seat && viewSeat !== stealEffect.fromSeat) {
+      setStealResult(null);
+      return undefined;
+    }
+    const key = `${stealKey}:${viewSeat}`;
+    if (stealResultSeenRef.current.has(key)) {
+      return undefined;
+    }
+    stealResultSeenRef.current.add(key);
+    stealResultSeqRef.current += 1;
+    const thief = publicState.players[stealEffect.seat];
+    const victim =
+      stealEffect.fromSeat === undefined ? undefined : publicState.players[stealEffect.fromSeat];
+    setStealResult({
+      id: stealResultSeqRef.current,
+      role: viewSeat === stealEffect.seat ? 'thief' : 'victim',
+      card: stealEffect.card,
+      thiefName: thief?.name ?? '对手',
+      victimName: victim?.name ?? '对手',
+    });
+    const timer = window.setTimeout(() => setStealResult(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [stealKey, viewSeat]);
+
+  useEffect(() => {
+    const event = activePublicPlay;
+    if (!event || event.effect !== 'steal' || event.targetSeat === undefined) {
+      return;
+    }
+    if (publicStealFxRef.current === event.id) {
+      return;
+    }
+    publicStealFxRef.current = event.id;
+    if (viewSeat === event.seat || viewSeat === event.targetSeat) {
+      return;
+    }
+    if (prefersReducedMotion()) {
+      return;
+    }
+    const fromEl = document.querySelector(`.gt-seat[data-seat="${event.targetSeat}"]`);
+    const toEl = document.querySelector(`.gt-seat[data-seat="${event.seat}"]`);
+    launchFlight(event.cards[0], fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePublicPlay?.id]);
 
   // 回合交接：回合条扫光 + 座位环脉冲（座位脉冲由 gt-seat--turn 的类动画承担）
   const [turnWave, setTurnWave] = useState(0);
@@ -707,6 +788,7 @@ export function GameTable({
   // 座位/轮次切换时清空表现层状态，避免跨局重放动画
   useEffect(() => {
     setFlights([]);
+    setStealFx(null);
     setScoreBump(null);
     if (revealTimerRef.current !== null) {
       window.clearTimeout(revealTimerRef.current);
@@ -740,6 +822,15 @@ export function GameTable({
     }
     const obtained = findObtainedCard(previous.ids, myCards);
     if (!obtained) {
+      return;
+    }
+    if (
+      privateState.lastEffect?.type === 'steal' &&
+      privateState.lastEffect.seat === viewSeat &&
+      privateState.lastEffect.card.cardId === obtained.cardId
+    ) {
+      // 偷来的牌由 StealFx + 结果条负责展示，避免再叠一层入手大卡
+      setHandFlashId(obtained.cardId);
       return;
     }
 
@@ -1238,7 +1329,7 @@ export function GameTable({
         </div>
       )}
 
-      {(activePublicPlay || autoPlayNotice || actionNotice || publicPickNotice || (stolenNotice && lastEffect?.type === 'steal')) && (
+      {(activePublicPlay || autoPlayNotice || actionNotice || publicPickNotice || stealResult) && (
         <div className="public-play-stack">
         {activePublicPlay && (
           <PublicPlayNotice
@@ -1293,19 +1384,25 @@ export function GameTable({
         </div>
       )}
 
-      {stolenNotice && lastEffect?.type === 'steal' && (
+      {stealResult && (
         <div
-          className="public-play public-play--victim"
-          role="alert"
-          aria-live="assertive"
+          className={`public-play ${stealResult.role === 'thief' ? 'public-play--thief' : 'public-play--victim'}`}
+          role={stealResult.role === 'victim' ? 'alert' : 'status'}
+          aria-live={stealResult.role === 'victim' ? 'assertive' : 'polite'}
           aria-atomic="true"
-          aria-label={`${publicState.players[lastEffect.seat]?.name ?? '对手'} 偷走了你的 ${CARD_NAMES[lastEffect.card.type]}（${COLOR_NAMES[lastEffect.card.color]}）`}
+          aria-label={
+            stealResult.role === 'thief'
+              ? `从${stealResult.victimName}手中偷到 ${CARD_NAMES[stealResult.card.type]}（${COLOR_NAMES[stealResult.card.color]}）`
+              : `${stealResult.thiefName} 偷走了你的 ${CARD_NAMES[stealResult.card.type]}（${COLOR_NAMES[stealResult.card.color]}）`
+          }
         >
-          <span className="public-play__stamp">被偷</span>
+          <span className="public-play__stamp">
+            {stealResult.role === 'thief' ? '偷到' : '被偷'}
+          </span>
           <div className="public-play__cards">
             <CardView
-              type={lastEffect.card.type}
-              color={lastEffect.card.color}
+              type={stealResult.card.type}
+              color={stealResult.card.color}
               size="mini"
               compact
               rule="tag"
@@ -1315,10 +1412,13 @@ export function GameTable({
           </div>
           <div className="public-play__copy">
             <b>
-              {publicState.players[lastEffect.seat]?.name ?? '对手'} 偷走了你的「
-              {CARD_NAMES[lastEffect.card.type]}（{COLOR_NAMES[lastEffect.card.color]}）」
+              {stealResult.role === 'thief'
+                ? `从${stealResult.victimName}手中偷到「${CARD_NAMES[stealResult.card.type]}（${COLOR_NAMES[stealResult.card.color]}）」`
+                : `${stealResult.thiefName} 偷走了你的「${CARD_NAMES[stealResult.card.type]}（${COLOR_NAMES[stealResult.card.color]}）」`}
             </b>
-            <span>手牌 -1 · 牌面只有你知道</span>
+            <span>
+              {stealResult.role === 'thief' ? '已加入手牌 · 手牌 +1' : '手牌 -1 · 牌面只有你知道'}
+            </span>
           </div>
         </div>
       )}
@@ -1752,6 +1852,14 @@ export function GameTable({
           }
         />
       ))}
+
+      {stealFx && (
+        <StealFx
+          key={stealFx.id}
+          spec={stealFx}
+          onDone={() => setStealFx(null)}
+        />
+      )}
 
       {choosing && drawnChoices.length > 0 && (
         <DrawChoiceDock
