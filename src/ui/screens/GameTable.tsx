@@ -113,6 +113,7 @@ export function GameTable({
   const [declareOpen, setDeclareOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
+  const endTurnArmedAtRef = useRef(0);
   const [sharkTargetOpen, setSharkTargetOpen] = useState(false);
   const [pendingSharkDuo, setPendingSharkDuo] = useState<[string, string] | null>(null);
   const [publicPlayQueue, setPublicPlayQueue] = useState<PublicPlayEvent[]>([]);
@@ -445,10 +446,38 @@ export function GameTable({
       : null;
   const firstSelected = selectedCards[0] ?? null;
   const availableDuo = isMyTurn && phase === 'turn-action' ? findDuo(myCards) : null;
+  const canDeclare = privateState.legalActions.includes('declare');
+  const availableDuoName =
+    availableDuo?.kind === 'shark-swimmer'
+      ? '鲨鱼 + 游泳者'
+      : availableDuo
+        ? CARD_NAMES[availableDuo.cards[0].type]
+        : '';
+  const endTurnReason = availableDuo
+    ? `还有可打对子「${availableDuoName}」`
+    : canDeclare
+      ? '还可以宣言'
+      : '没有其他操作';
   const suggestedIds =
     isMyTurn && selectedCards.length === 1 && firstSelected
       ? duoPartners(firstSelected, myCards).map((card) => card.cardId)
       : [];
+  useEffect(() => {
+    setEndTurnArmed(false);
+    endTurnArmedAtRef.current = 0;
+  }, [
+    selected,
+    previewCardId,
+    rulesOpen,
+    logOpen,
+    myCardsOpen,
+    declareOpen,
+    emojiOpen,
+    sharkTargetOpen,
+    opponentTableSeat,
+    handoffSeat,
+  ]);
+
   const myLastChance = publicState.lastChancePendingSeats.includes(viewSeat);
   const lastChanceRemaining = getLastChanceRemaining(
     publicState.declared?.mode,
@@ -787,6 +816,20 @@ export function GameTable({
     pendingIntroRef.current = false;
     window.setTimeout(() => fireRoundIntro(), 120);
   };
+  const starterRevealSeenRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    const hasReveal = publicState.starterReveal !== null;
+    if (starterRevealSeenRef.current === null) {
+      starterRevealSeenRef.current = hasReveal;
+      return;
+    }
+    if (starterRevealSeenRef.current && !hasReveal) {
+      setStarterDrawVisible(false);
+      triggerRoundIntro();
+    }
+    starterRevealSeenRef.current = hasReveal;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicState.starterReveal]);
   useEffect(() => {
     const previous = roundIntroRef.current;
     roundIntroRef.current = publicState.round;
@@ -1047,6 +1090,8 @@ export function GameTable({
   };
 
   const playDuo = () => {
+    setEndTurnArmed(false);
+    endTurnArmedAtRef.current = 0;
     const [first, second] = selected;
     if (!first || !second || !duo) {
       return;
@@ -1086,10 +1131,18 @@ export function GameTable({
       Boolean(availableDuo),
       privateState.legalActions.includes('declare'),
     );
-    if (needsConfirm && !endTurnArmed) {
-      setEndTurnArmed(true);
-      return;
+    if (needsConfirm) {
+      if (!endTurnArmed) {
+        endTurnArmedAtRef.current = Date.now();
+        setEndTurnArmed(true);
+        return;
+      }
+      // 防止移动端快速双击越过确认
+      if (Date.now() - endTurnArmedAtRef.current < 350) {
+        return;
+      }
     }
+    endTurnArmedAtRef.current = 0;
     setEndTurnArmed(false);
     dispatch({ kind: 'end-turn' });
   };
@@ -1194,6 +1247,9 @@ export function GameTable({
   const hint = (() => {
     if (!isMyTurn) {
       return getWaitingHint(publicState.players, publicState.currentSeat, viewSeat, phase);
+    }
+    if (phase === 'turn-action' && endTurnArmed) {
+      return `确认结束？${endTurnReason} · 3.5 秒内再点一次确认`;
     }
     if (phase === 'turn-draw') {
       if (publicState.deckCount === 0 && (!pilesEmpty[0] || !pilesEmpty[1])) {
@@ -1771,7 +1827,11 @@ export function GameTable({
                     <button
                       type="button"
                       className={`paper-btn paper-btn--ghost gt-act gt-act--end${endTurnArmed ? ' is-confirm' : ''}`}
-                      aria-label={endTurnArmed ? '再次点击确认结束回合' : '结束回合'}
+                      aria-label={
+                        endTurnArmed
+                          ? `再次点击确认结束回合；${endTurnReason}`
+                          : '结束回合'
+                      }
                       onClick={requestEndTurn}
                     >
                       {endTurnArmed ? '确认结束' : '结束回合'}
@@ -1930,9 +1990,10 @@ export function GameTable({
         <StarterDraw
           players={publicState.players}
           reveal={publicState.starterReveal}
+          viewSeat={viewSeat}
           onDone={() => {
+            dispatch({ kind: 'confirm-starter' });
             setStarterDrawVisible(false);
-            triggerRoundIntro();
           }}
         />
       )}

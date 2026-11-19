@@ -36,6 +36,8 @@ describe('game sessions', () => {
     expect(sends.map((item) => item.seat).sort()).toEqual([1, 2]);
 
     sends.length = 0;
+    expect(host.dispatch({ kind: 'confirm-starter' }).error).toBeUndefined();
+    sends.length = 0;
     const result = host.dispatch({ kind: 'draw-deck' });
     expect(result.error).toBeUndefined();
     expect(sends.map((item) => item.seat).sort()).toEqual([1, 2]);
@@ -68,6 +70,7 @@ describe('game sessions', () => {
     host.receiveAction(0, { kind: 'take-discard', pile: 9 } as unknown as Action);
     expect(host.getView().publicState.phase).toBe('turn-draw');
 
+    host.receiveAction(0, { kind: 'confirm-starter' });
     host.receiveAction(0, { kind: 'draw-deck' });
     expect(host.getView().publicState.phase).toBe('turn-choice');
   });
@@ -131,6 +134,7 @@ describe('game sessions', () => {
       sendToSeat: () => undefined,
       initialState: createGame({ names: ['A', 'B'], seed: 1, starterSeat: 0 }),
     });
+    host.dispatch({ kind: 'confirm-starter' });
     host.dispatch({ kind: 'draw-deck' });
     const saved = host.exportState();
     expect(saved.phase).toBe('turn-choice');

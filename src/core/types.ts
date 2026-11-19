@@ -160,6 +160,7 @@ export type Action =
   | { kind: 'declare'; mode: DeclareMode }
   | { kind: 'send-emoji'; emoji: string }
   | { kind: 'ready'; seat: number }
+  | { kind: 'confirm-starter' }
   | { kind: 'end-turn' }
   | { kind: 'next-round'; force?: boolean };
 
@@ -212,6 +213,7 @@ export type ActionKind =
   | 'end-turn'
   | 'send-emoji'
   | 'ready'
+  | 'confirm-starter'
   | 'next-round';
 
 export interface PrivateState {

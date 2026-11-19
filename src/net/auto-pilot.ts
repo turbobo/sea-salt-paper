@@ -12,6 +12,9 @@ export const AUTO_PILOT_MAX_STEPS = 12;
 
 export function getAutoAction(state: GameState): Action | null {
   const legal = getLegalActions(state, state.currentSeat);
+  if (legal.includes('confirm-starter')) {
+    return { kind: 'confirm-starter' };
+  }
   if (legal.includes('take-discard')) {
     if (state.discards[0].length > 0) {
       return { kind: 'take-discard', pile: 0 };

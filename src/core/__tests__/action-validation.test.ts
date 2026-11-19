@@ -13,6 +13,7 @@ describe('action validation', () => {
     expect(isValidAction({ kind: 'declare', mode: 'last-chance' })).toBe(true);
     expect(isValidAction({ kind: 'end-turn' })).toBe(true);
     expect(isValidAction({ kind: 'ready', seat: 1 })).toBe(true);
+    expect(isValidAction({ kind: 'confirm-starter' })).toBe(true);
     expect(isValidAction({ kind: 'next-round' })).toBe(true);
     expect(isValidAction({ kind: 'next-round', force: true })).toBe(true);
   });

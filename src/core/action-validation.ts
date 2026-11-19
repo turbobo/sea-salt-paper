@@ -12,6 +12,7 @@ const ACTION_KINDS = new Set([
   'next-round',
   'send-emoji',
   'ready',
+  'confirm-starter',
 ]);
 
 function isPile(value: unknown): value is 0 | 1 {

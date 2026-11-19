@@ -301,6 +301,17 @@ function applyAction(
   const current = requirePlayer(draft, draft.currentSeat);
 
   switch (action.kind) {
+    case 'confirm-starter': {
+      if (!draft.starterReveal) {
+        return { error: 'starter already confirmed' };
+      }
+      if (draft.phase !== 'turn-draw') {
+        return { error: 'starter is not pending' };
+      }
+      draft.starterReveal = null;
+      return {};
+    }
+
     case 'draw-deck': {
       if (draft.phase !== 'turn-draw') {
         return { error: 'not in draw phase' };
@@ -746,6 +757,9 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
   }
   if (seat !== state.currentSeat) {
     return [];
+  }
+  if (state.starterReveal) {
+    return ['confirm-starter'];
   }
   switch (state.phase) {
     case 'turn-draw': {

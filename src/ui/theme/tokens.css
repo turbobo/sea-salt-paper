@@ -2646,6 +2646,34 @@
   gap: 8px;
 }
 
+/* 桌面与移动统一：主操作在左，结束回合永远最右，并与主动作留一道细分隔 */
+.gt-act--duo {
+  order: 1;
+}
+
+.gt-act--declare {
+  order: 2;
+}
+
+.gt-act--end {
+  order: 3;
+  position: relative;
+}
+
+.gt-act--end:not(:only-child) {
+  margin-left: 6px;
+}
+
+.gt-act--end:not(:only-child)::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--line);
+}
+
 .gt-rail {
   display: flex;
   flex-direction: column;
@@ -5323,18 +5351,6 @@
     border-color: var(--gold);
     background: var(--gold-soft, #f3e3bd);
   }
-
-  .gt-act--duo {
-    order: 1;
-  }
-
-  .gt-act--declare {
-    order: 2;
-  }
-
-  .gt-act--end {
-    order: 3;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6457,7 +6473,22 @@
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--bg, #e6d9bd) 72%, rgba(20, 28, 34, 0.28));
-  cursor: pointer;
+  cursor: default;
+}
+
+.starter-draw.is-closing {
+  animation: starter-draw-out 240ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes starter-draw-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 .starter-draw__stage {
@@ -6595,6 +6626,37 @@
   color: #6f6553;
 }
 
+.starter-draw__action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.starter-draw__start {
+  min-width: 156px;
+  min-height: 44px;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+.starter-draw__wait {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #4c4638;
+}
+
+.starter-draw__wait small {
+  font-size: 10px;
+  color: #6f6553;
+}
+
+.starter-draw__action .starter-draw__hint {
+  margin-top: 0;
+}
+
 .starter-draw__hint {
   margin-top: 20px;
   font-size: 10.5px;
@@ -6607,6 +6669,10 @@
   .starter-token__card {
     animation: none;
     transition: none;
+  }
+
+  .starter-draw.is-closing {
+    animation: none;
   }
 }
 

@@ -28,6 +28,9 @@ function chooseAction(state: GameState, next: () => number): Action {
   switch (state.phase) {
     case 'turn-draw': {
       const legal = getLegalActions(state, state.currentSeat);
+      if (legal.includes('confirm-starter')) {
+        return { kind: 'confirm-starter' };
+      }
       if (legal.includes('draw-deck') && next() < 0.7) {
         return { kind: 'draw-deck' };
       }

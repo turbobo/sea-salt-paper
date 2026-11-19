@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardColor, CardRef, CardType } from '../cards';
-import { reduce } from '../engine';
+import { getLegalActions, reduce } from '../engine';
 import type { GameState, PlayerState } from '../types';
 
 let seq = 0;
@@ -313,6 +313,21 @@ describe('engine declarations', () => {
     });
     const result = reduce(state, { kind: 'declare', mode: 'stop' });
     expect(result.error).toBeTruthy();
+  });
+
+  it('blocks the first turn until the starter confirms', () => {
+    const state = makeState({
+      players: [player(0), player(1)],
+      phase: 'turn-draw',
+      starterReveal: { seat: 0, color: 'deepBlue' },
+      deck: [card('crab'), card('fish')],
+    });
+    expect(getLegalActions(state, 0)).toEqual(['confirm-starter']);
+    expect(getLegalActions(state, 1)).toEqual([]);
+    const confirmed = reduce(state, { kind: 'confirm-starter' });
+    expect(confirmed.error).toBeUndefined();
+    expect(confirmed.state.starterReveal).toBeNull();
+    expect(getLegalActions(confirmed.state, 0)).toContain('draw-deck');
   });
 
   it('requires every seat to ready before advancing the round', () => {
