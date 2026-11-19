@@ -1,7 +1,7 @@
 {
   "skill": "motion-plan",
   "version": "1.0",
-  "generated_at": "2026-11-19T09:36:45+08:00",
+  "generated_at": "2026-11-19T16:57:26+08:00",
   "project_name": "海盐折纸",
   "scope": {
     "target_pages": [
@@ -35,7 +35,11 @@
       "invalid-pair-nudge",
       "log-row",
       "table-entry",
-      "ambient-desk"
+      "ambient-desk",
+      "starter-gate",
+      "round-hand-reveal",
+      "round-ready-gate",
+      "round-next-transition"
     ]
   },
   "personality": {
@@ -483,6 +487,90 @@
       "reduced_motion": "关闭环境层。",
       "platform_notes": "若性能预算不足或屏幕小而挤，直接省略；不是必需项。",
       "priority": "P3"
+    },
+    {
+      "id": "starter-gate",
+      "element": "开局抽签 · 先手确认",
+      "page": "game-table",
+      "layers": {
+        "primary": "先手 token 抬起 + 先手印章落定",
+        "secondary": "其余 token 降饱和并缩至 0.96；先手代表色环脉冲一次",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity", "filter"],
+      "duration_ms": 1200,
+      "duration_rule": "0–900ms 翻牌；900–1200ms 停住；确认按钮出现 160ms；点击后 240ms 退场；不再自动关闭。",
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1)（抬起/印章）/ ease-out（退场）",
+      "delay_ms": 900,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "抽签牌先静置，翻到先手后停住：先手牌抬起、盖「先手」章，其他人的色签变淡；底部只出现「我来先手」；其他人看到「等待 X 先手」，不会误以为已经开打。",
+      "disney_principles": ["staging", "anticipation", "follow-through"],
+      "reduced_motion": "取消翻牌、抬起与色环；先手印章静态出现；停 800ms 后保留确认按钮，不自动进入。",
+      "platform_notes": "宽屏/竖屏共用；浮层固定，不推牌桌；先手 8 秒无操作时显示「自动开始」倒计时作为兜底。",
+      "priority": "P1"
+    },
+    {
+      "id": "round-hand-reveal",
+      "element": "轮末全员手牌与桌面亮牌",
+      "page": "game-table",
+      "layers": {
+        "primary": "按座位顺序的手牌块淡入上浮",
+        "secondary": "块内牌张 18ms 微错峰；桌面牌跟随；分数数字晚 60ms",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 260,
+      "duration_rule": "每位 60ms 错峰，4 人总 ≤240ms；单块宽屏 260 / 移动 240；块内最多前 4 张做 18ms 错峰。",
+      "easing": "cubic-bezier(0.22, 0.61, 0.36, 1)（--ease-out）",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 60, "cap_ms": 240 },
+      "visual_description": "结算章先落，随后按座位把每人的手牌和桌面像摊开的纸牌一样亮出；一次只读一个人的一组牌，读得出“这是谁的牌”。",
+      "disney_principles": ["staging", "follow-through"],
+      "reduced_motion": "所有牌直接显示；仅结算章淡入。",
+      "platform_notes": "牌多时块内滚动，不改变 Sheet 高度；移动端与桌面共用座位顺序；不播放无限循环。",
+      "priority": "P1"
+    },
+    {
+      "id": "round-ready-gate",
+      "element": "轮末全员准备门",
+      "page": "game-table",
+      "layers": {
+        "primary": "底部固定准备条：每人状态 chip + 本人按钮",
+        "secondary": "本人「已准备」印章 260ms 盖上；全员完成时中央金色封蜡章 300ms",
+        "ambient": "无（等待期间不跑循环动画）"
+      },
+      "properties": ["transform", "opacity", "color"],
+      "duration_ms": 260,
+      "duration_rule": "准备条 200ms 入场；盖章 260ms；全员封蜡 300ms；等待态无动画；状态 chip 40ms/个，总 ≤160ms。",
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1)（盖章）/ ease-out（条）",
+      "delay_ms": 200,
+      "stagger": { "step_ms": 40, "cap_ms": 160 },
+      "visual_description": "亮牌结束后，底部出现一条纸质准备条：你、阿福、小美的头像/名字与「等待/已准备」章并排；本人点「我准备好了」后盖章。全员完成后，中间压一枚金色封蜡「全桌准备」，再进入下一轮。",
+      "disney_principles": ["staging", "follow-through", "anticipation"],
+      "reduced_motion": "去掉盖章回弹与封蜡缩放，只保留文字/颜色切换；状态立即可读。",
+      "platform_notes": "固定底栏不改变 Sheet 内容高度；移动端按钮 44px；离线玩家 5s 后标「自动准备」，房主可在全员在线准备后开始。",
+      "priority": "P1"
+    },
+    {
+      "id": "round-next-transition",
+      "element": "全员准备后的下一轮转场",
+      "page": "game-table",
+      "layers": {
+        "primary": "结算 Sheet 220ms 收起 + 桌面不重建",
+        "secondary": "下一轮先手座位环 300ms；洗牌/翻堆沿用 round-intro",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 900,
+      "duration_rule": "Sheet 退场 220ms；round-intro 900ms（洗牌 600 + 两堆翻入错峰 70ms）；总节拍 ≤1.1s。",
+      "easing": "ease-out（Sheet）/ --ease-arc（翻堆）",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 70, "cap_ms": 210 },
+      "visual_description": "封蜡落定后，结算纸页收起；桌面不重建，只洗一次牌、翻出两个弃牌堆；下一位先手的座位环亮起，然后才开放拿牌。",
+      "disney_principles": ["follow-through", "staging"],
+      "reduced_motion": "面板直接消失，牌面直接显示；座位静态描边；不播放扫光。",
+      "platform_notes": "不与回合扫光同时播放；结算未关闭前不得开始 round-intro；移动端关闭桌光。",
+      "priority": "P2"
     }
   ],
   "choreography": {
@@ -526,6 +614,30 @@
           { "at_ms": 270, "element": "discard-flip B", "duration_ms": 360 }
         ],
         "notes": "总序列 ≤900ms；不与扫光同时播放；交接遮罩结束后才开始。"
+      },
+      {
+        "id": "opening-gate",
+        "beats": [
+          { "at_ms": 0, "element": "starter tokens 静置", "duration_ms": 240 },
+          { "at_ms": 900, "element": "starter-gate 先手印章", "duration_ms": 300 },
+          { "at_ms": 1200, "element": "starter-gate 确认条", "duration_ms": 200 },
+          { "at_ms": "confirm", "element": "starter-gate 退场", "duration_ms": 240 },
+          { "at_ms": "confirm+40", "element": "table-entry", "duration_ms": 240 }
+        ],
+        "notes": "先手由玩家确认后才开始；不再 2.5s 自动关闭。8s 无操作用「自动开始」兜底。"
+      },
+      {
+        "id": "round-end-ready",
+        "beats": [
+          { "at_ms": 0, "element": "sheet-dialog", "duration_ms": 280 },
+          { "at_ms": 120, "element": "round-hand-reveal", "duration_ms": 260 },
+          { "at_ms": 360, "element": "round-ready-gate 入场", "duration_ms": 200 },
+          { "at_ms": "player_ready", "element": "round-ready-gate 盖章", "duration_ms": 260 },
+          { "at_ms": "all_ready", "element": "round-ready-gate 封蜡", "duration_ms": 300 },
+          { "at_ms": "wax_done", "element": "round-next-transition", "duration_ms": 220 },
+          { "at_ms": "sheet_exit_done", "element": "round-intro", "duration_ms": 900 }
+        ],
+        "notes": "亮牌错峰 ≤240ms；准备等待不使用循环动画；全员准备或离线自动准备后自动推进。"
       }
     ],
     "one_third_rules": {
@@ -548,7 +660,11 @@
       "pile-scan": "静态虚线环",
       "emoji-bubble": "静态显示 2.6s",
       "round-intro": "直接显示最终牌面",
-      "ambient-desk": "关闭"
+      "ambient-desk": "关闭",
+      "starter-gate": "不翻牌、不抬起；先手印章静态显示，保留确认按钮",
+      "round-hand-reveal": "全部牌直接显示；仅结算章淡入",
+      "round-ready-gate": "准备状态用文字/颜色切换，不做盖章回弹与封蜡缩放",
+      "round-next-transition": "面板直接收起，牌面直接显示"
     }
   },
   "audit_summary": {
