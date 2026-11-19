@@ -267,3 +267,58 @@ export function createEnvelope(
     payload,
   };
 }
+export const LOBBY_CHANNEL = 'seasp-lobby';
+export const LOBBY_TTL_MS = 30_000;
+export const LOBBY_HEARTBEAT_MS = 10_000;
+
+export interface OnlineLobbyRoom {
+  kind: 'room';
+  roomId: string;
+  hostName: string;
+  players: number;
+  capacity: number;
+  started: boolean;
+  ts: number;
+}
+
+export interface OnlineLobbyClosed {
+  kind: 'closed';
+  roomId: string;
+  ts: number;
+}
+
+export type OnlineLobbyMessage = OnlineLobbyRoom | OnlineLobbyClosed;
+
+export function isOnlineLobbyMessage(value: unknown): value is OnlineLobbyMessage {
+  if (typeof value !== 'object' || value === null || !('kind' in value)) {
+    return false;
+  }
+  const message = value as {
+    kind?: unknown;
+    roomId?: unknown;
+    hostName?: unknown;
+    players?: unknown;
+    capacity?: unknown;
+    started?: unknown;
+    ts?: unknown;
+  };
+  if (typeof message.roomId !== 'string' || message.roomId.length !== 6) {
+    return false;
+  }
+  if (message.kind === 'closed') {
+    return typeof message.ts === 'number';
+  }
+  return (
+    message.kind === 'room' &&
+    typeof message.hostName === 'string' &&
+    message.hostName.length > 0 &&
+    typeof message.players === 'number' &&
+    Number.isInteger(message.players) &&
+    typeof message.capacity === 'number' &&
+    Number.isInteger(message.capacity) &&
+    message.players >= 0 &&
+    message.players <= message.capacity &&
+    typeof message.started === 'boolean' &&
+    typeof message.ts === 'number'
+  );
+}

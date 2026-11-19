@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { RoomListSection } from '../components/RoomList';
 import { GameTable } from './GameTable';
 import { createLanClient, type LanClient } from '../../net/lan-client';
 import { isGameRelay, type LanPlayer, type ServerMessage } from '../../net/lan-protocol';
+import type { RoomSummary } from '../../net/room-summary';
 import {
   createGuestSession,
   createHostSession,
@@ -17,6 +19,12 @@ import {
   saveHostSnapshot,
   type HostSnapshot,
 } from '../../net/host-snapshot';
+import {
+  clearPendingLanHost,
+  readPendingLanHost,
+  savePendingLanHost,
+  type PendingLanHost,
+} from '../../net/lan-host-pending';
 import {
   clearPlayerName,
   readPlayerName,
@@ -104,9 +112,14 @@ export function LanLobby() {
   const [savedGuest, setSavedGuest] = useState<LanGuestSave | null>(() =>
     readSavedGuest(),
   );
+  const pendingHostRef = useRef<PendingLanHost | null>(readPendingLanHost());
+  const pendingResumeRef = useRef(false);
   const [hostOnline, setHostOnline] = useState(true);
   const [socketNotice, setSocketNotice] = useState('');
   const [lanUrls, setLanUrls] = useState<string[]>([]);
+  const [rooms, setRooms] = useState<RoomSummary[]>([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomsError, setRoomsError] = useState('');
 
   const clientRef = useRef<LanClient | null>(null);
   const clientIdRef = useRef('');
@@ -227,6 +240,9 @@ export function LanLobby() {
       setSavedHost(null);
       pendingSnapshotRef.current = null;
       attachHostPersistence(host, ordered, codeRef.current, self.name);
+      clearPendingLanHost();
+      pendingHostRef.current = null;
+      pendingResumeRef.current = false;
       return;
     }
     setStatus('waiting');
@@ -236,6 +252,11 @@ export function LanLobby() {
     switch (msg.type) {
       case 'lan-info':
         setLanUrls(msg.urls);
+        break;
+      case 'room-list':
+        setRooms(msg.rooms);
+        setRoomsLoading(false);
+        setRoomsError('');
         break;
       case 'created':
         clientIdRef.current = msg.clientId;
@@ -248,10 +269,19 @@ export function LanLobby() {
         pendingSnapshotRef.current = null;
         storeGuest(null);
         setSavedGuest(null);
-        inRoomRef.current = false;
+        inRoomRef.current = true;
         setIsHost(true);
         setCode(msg.code);
         setSavedHost(null);
+        const pendingHost = {
+          roomId: msg.code,
+          hostToken: msg.token,
+          hostName: msg.name || name.trim() || '房主',
+          savedAt: Date.now(),
+        };
+        savePendingLanHost(pendingHost);
+        pendingHostRef.current = pendingHost;
+        pendingResumeRef.current = false;
         setStatus('room');
         break;
       case 'joined':
@@ -314,9 +344,32 @@ export function LanLobby() {
         setCode(msg.code);
         updatePlayers(msg.players);
         setHostOnline(true);
+        hostTokenRef.current = msg.token;
         const ordered = [...msg.players].sort(
           (left, right) => (left.seat ?? 0) - (right.seat ?? 0),
         );
+        if (!msg.started) {
+          const pendingHost = {
+            roomId: msg.code,
+            hostToken: msg.token,
+            hostName:
+              ordered.find((player) => player.clientId === msg.clientId)?.name ||
+              pendingHostRef.current?.hostName ||
+              name.trim() ||
+              '房主',
+            savedAt: Date.now(),
+          };
+          savePendingLanHost(pendingHost);
+          pendingHostRef.current = pendingHost;
+          pendingResumeRef.current = false;
+          hostPlayersRef.current = ordered;
+          roomPlayersRef.current = ordered;
+          inRoomRef.current = true;
+          setStatus('room');
+          break;
+        }
+        clearPendingLanHost();
+        pendingHostRef.current = null;
         if (hostRef.current && msg.started) {
           hostPlayersRef.current = ordered;
           roomPlayersRef.current = ordered;
@@ -448,6 +501,12 @@ export function LanLobby() {
           setSavedHost(null);
           setStatus('lobby');
         }
+        if (pendingResumeRef.current) {
+          pendingResumeRef.current = false;
+          pendingHostRef.current = null;
+          clearPendingLanHost();
+          setStatus('lobby');
+        }
         setError(msg.message);
         break;
       case 'host-left':
@@ -457,6 +516,9 @@ export function LanLobby() {
         inRoomRef.current = false;
         storeGuest(null);
         setSavedGuest(null);
+        clearPendingLanHost();
+        pendingHostRef.current = null;
+        pendingResumeRef.current = false;
         setSession(null);
         hostRef.current = null;
         guestRef.current = null;
@@ -509,6 +571,18 @@ export function LanLobby() {
               return;
             }
           }
+          const pendingHost = pendingHostRef.current;
+          if (pendingHost) {
+            pendingResumeRef.current = true;
+            setSocketNotice('正在恢复房间…');
+            clientRef.current?.send({
+              type: 'resume-host',
+              code: pendingHost.roomId,
+              token: pendingHost.hostToken,
+              name: pendingHost.hostName,
+            });
+            return;
+          }
           const snapshot = savedHostRef.current;
           if (snapshot?.hostToken && isPageReload()) {
             pendingSnapshotRef.current = snapshot;
@@ -551,7 +625,8 @@ export function LanLobby() {
           const canResume = Boolean(
             savedGuestRef.current?.token ||
               hostRef.current ||
-              savedHostRef.current?.hostToken,
+              savedHostRef.current?.hostToken ||
+              pendingHostRef.current,
           );
           if (canResume) {
             setSocketNotice('连接中断，正在重连…');
@@ -600,8 +675,8 @@ export function LanLobby() {
     clientRef.current?.send({ type: 'create', name: name.trim() });
   };
 
-  const joinRoom = () => {
-    const target = joinCode.trim();
+  const joinRoomByCode = (targetValue: string) => {
+    const target = targetValue.trim();
     if (!canJoinRoom(name, target)) {
       setError(
         canCreateRoom(name) ? `请输入 ${ROOM_CODE_LENGTH} 位房间码` : '请先填写昵称',
@@ -610,9 +685,25 @@ export function LanLobby() {
     }
     setError('');
     setMessage('');
+    setJoinCode(target);
     rememberName();
     clientRef.current?.send({ type: 'join', code: target, name: name.trim() });
   };
+
+  const joinRoom = () => joinRoomByCode(joinCode);
+
+  useEffect(() => {
+    if (status !== 'lobby') {
+      return undefined;
+    }
+    setRoomsLoading(true);
+    const request = () => {
+      clientRef.current?.send({ type: 'list-rooms' });
+    };
+    request();
+    const timer = window.setInterval(request, 2000);
+    return () => window.clearInterval(timer);
+  }, [status]);
 
   const startGame = () => {
     clientRef.current?.send({ type: 'start' });
@@ -625,6 +716,9 @@ export function LanLobby() {
       reconnectTimerRef.current = null;
     }
     clearHostSnapshot();
+    clearPendingLanHost();
+    pendingHostRef.current = null;
+    pendingResumeRef.current = false;
     hostUnsubRef.current?.();
     hostUnsubRef.current = null;
     savedHostRef.current = null;
@@ -855,6 +949,14 @@ export function LanLobby() {
             </div>
             {error && <p className="lan-error-text">{error}</p>}
             <p className="lan-note">朋友在同一 Wi-Fi 下打开：{address}</p>
+            <RoomListSection
+              rooms={rooms}
+              loading={roomsLoading}
+              error={roomsError}
+              onJoin={(room) => joinRoomByCode(room.roomId)}
+              emptyText="暂无公开房间，创建一个或输入房间码"
+              mode="lan"
+            />
           </div>
         )}
 

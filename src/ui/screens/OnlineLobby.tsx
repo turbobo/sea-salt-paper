@@ -3,10 +3,13 @@ import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { GameTable } from './GameTable';
 import {
   createOnlineClient,
+  createOnlineDirectory,
   isOnlineConfigured,
   type OnlineClient,
+  type OnlineDirectory,
 } from '../../net/online-client';
 import {
+  LOBBY_HEARTBEAT_MS,
   joinOnlineViewChunks,
   makeOnlineViewPayload,
   makeRoomCode,
@@ -14,11 +17,18 @@ import {
   splitOnlineView,
   type OnlineAckPayload,
   type OnlineEnvelope,
+  type OnlineLobbyMessage,
   type OnlinePlayer,
   type OnlineRelay,
   type OnlineViewChunkPayload,
   type OnlineViewPayload,
 } from '../../net/online-protocol';
+import {
+  mergeRoomSummaries,
+  pruneRoomSummaries,
+  type RoomSummary,
+} from '../../net/room-summary';
+import { RoomListSection } from '../components/RoomList';
 import type { Action } from '../../core/types';
 import {
   createGuestSession,
@@ -102,6 +112,10 @@ export function OnlineLobby() {
   } | null>(null);
   const [savedHost, setSavedHost] = useState<HostSnapshot | null>(null);
   const [hostOnline, setHostOnline] = useState(true);
+  const [onlineRooms, setOnlineRooms] = useState<RoomSummary[]>([]);
+  const [onlineRoomsLoading, setOnlineRoomsLoading] = useState(true);
+  const [onlineRoomsError, setOnlineRoomsError] = useState('');
+  const [publicRoom, setPublicRoom] = useState(true);
 
   const clientRef = useRef<OnlineClient | null>(null);
   const hostRef = useRef<HostSession | null>(null);
@@ -113,6 +127,11 @@ export function OnlineLobby() {
   const welcomeRef = useRef(false);
   const hostIdRef = useRef('');
   const hostUnsubRef = useRef<(() => void) | null>(null);
+  const directoryRef = useRef<OnlineDirectory | null>(null);
+  const directoryConnectRef = useRef<Promise<OnlineDirectory> | null>(null);
+  const directoryCloseRef = useRef<Promise<void> | null>(null);
+  const publicRoomRef = useRef(true);
+  const lobbyAnnounceTimerRef = useRef<number | null>(null);
   const presenceRef = useRef(
     new Map<string, { seat: number; lastSeen: number; connected: boolean }>(),
   );
@@ -330,6 +349,94 @@ export function OnlineLobby() {
     client.send('action', { kind: 'action', action, actionId }, hostId, { qos: 1 });
   };
 
+  const closeDirectory = () => {
+    if (directoryCloseRef.current) {
+      return directoryCloseRef.current;
+    }
+    const pending = directoryConnectRef.current;
+    directoryConnectRef.current = null;
+    const directory = directoryRef.current;
+    directoryRef.current = null;
+    const closing = (async () => {
+      if (pending) {
+        try {
+          const resolved = await pending;
+          await resolved.close();
+        } catch (error) {
+          // 连接失败时无需清理
+        }
+      }
+      if (directory) {
+        await directory.close();
+      }
+    })();
+    directoryCloseRef.current = closing.finally(() => {
+      directoryCloseRef.current = null;
+    });
+    return directoryCloseRef.current;
+  };
+
+  const handleLobbyMessage = (message: OnlineLobbyMessage) => {
+    if (message.kind === 'closed') {
+      setOnlineRooms((previous) =>
+        previous.filter((room) => room.roomId !== message.roomId),
+      );
+      return;
+    }
+    const room: RoomSummary = {
+      roomId: message.roomId,
+      hostName: message.hostName,
+      players: message.players,
+      capacity: message.capacity,
+      started: message.started,
+      joinable: !message.started && message.players < message.capacity,
+      updatedAt: message.ts,
+    };
+    setOnlineRooms((previous) => mergeRoomSummaries(previous, [room]));
+  };
+
+  const announceLobby = () => {
+    const client = clientRef.current;
+    if (!client || !isHostRef.current || !publicRoomRef.current || startedRef.current) {
+      return;
+    }
+    const host = playersRef.current.find((player) => player.seat === 0) ?? playersRef.current[0];
+    client.publishLobby({
+      kind: 'room',
+      roomId: client.roomId,
+      hostName: host?.name || name.trim() || '房主',
+      players: playersRef.current.length,
+      capacity: 4,
+      started: false,
+      ts: Date.now(),
+    });
+  };
+
+  const stopLobbyAnnounce = (closeRoom = false) => {
+    if (lobbyAnnounceTimerRef.current !== null) {
+      window.clearInterval(lobbyAnnounceTimerRef.current);
+      lobbyAnnounceTimerRef.current = null;
+    }
+    if (closeRoom) {
+      const client = clientRef.current;
+      if (client && isHostRef.current && publicRoomRef.current) {
+        client.publishLobby({ kind: 'closed', roomId: client.roomId, ts: Date.now() });
+      }
+    }
+  };
+
+  const startLobbyAnnounce = () => {
+    stopLobbyAnnounce(false);
+    if (!publicRoomRef.current) {
+      return;
+    }
+    announceLobby();
+    lobbyAnnounceTimerRef.current = window.setInterval(
+      announceLobby,
+      LOBBY_HEARTBEAT_MS,
+    );
+  };
+
   const handleMessage = (msg: OnlineEnvelope) => {
     const client = clientRef.current;
     if (!client) {
@@ -390,6 +497,7 @@ export function OnlineLobby() {
         ].sort((left, right) => left.seat - right.seat);
         playersRef.current = next;
         setPlayers(next);
+        announceLobby();
         client.send(
           'welcome',
           { seat, players: next, started: false, hostId: client.clientId },
@@ -654,6 +762,7 @@ export function OnlineLobby() {
         );
         playersRef.current = next;
         setPlayers(next);
+        announceLobby();
         client.send('room', { players: next, started: false });
         return;
       }
@@ -675,11 +784,16 @@ export function OnlineLobby() {
       reconnect?: boolean;
       name?: string;
       restoreHost?: HostSnapshot;
+      publicRoom?: boolean;
     },
   ) => {
     setStatus('connecting');
     setError('');
     setMessage('');
+    await closeDirectory();
+    // GoEasy 断开后立即 reconnect 会丢首批 view，给目录连接一个缓冲
+    await new Promise((resolve) => window.setTimeout(resolve, 400));
+    publicRoomRef.current = options?.publicRoom ?? publicRoom;
     const nextName = normalizePlayerName(options?.name ?? name);
     if (nextName) {
       savePlayerName(nextName);
@@ -741,6 +855,7 @@ export function OnlineLobby() {
           setStatus('game');
           setHostOnline(true);
           setSavedHost(null);
+          publicRoomRef.current = false;
           attachHostPersistence(restored, ordered, {
             roomId: roomCode,
             hostName: snapshot.hostName || nextName || '房主',
@@ -774,6 +889,7 @@ export function OnlineLobby() {
         hostPlayersRef.current = [hostPlayer];
         setPlayers([hostPlayer]);
         setStatus('room');
+        startLobbyAnnounce();
       } else {
         clearHostSnapshot();
         setSavedHost(null);
@@ -826,19 +942,22 @@ export function OnlineLobby() {
       setError('请先填写昵称');
       return;
     }
-    void connectRoom(makeRoomCode(), true);
+    void connectRoom(makeRoomCode(), true, { publicRoom });
   };
 
-  const joinRoom = () => {
-    const target = joinCode.trim();
+  const joinRoomByCode = (targetValue: string) => {
+    const target = targetValue.trim();
     if (!canJoinRoom(name, target)) {
       setError(
         canCreateRoom(name) ? `请输入 ${ROOM_CODE_LENGTH} 位房间码` : '请先填写昵称',
       );
       return;
     }
+    setJoinCode(target);
     void connectRoom(target, false);
   };
+
+  const joinRoom = () => joinRoomByCode(joinCode);
 
   useEffect(() => {
     if (autoHandledRef.current || status !== 'lobby') {
@@ -872,6 +991,7 @@ export function OnlineLobby() {
     if (!client || playersRef.current.length < 2) {
       return;
     }
+    stopLobbyAnnounce(true);
     startedRef.current = true;
     const ordered = [...playersRef.current].sort(
       (left, right) => left.seat - right.seat,
@@ -930,6 +1050,7 @@ export function OnlineLobby() {
     viewChunksRef.current.clear();
     lastViewAtRef.current = 0;
     lastSyncAtRef.current = 0;
+    stopLobbyAnnounce(true);
     setSavedRoom(null);
     setSavedHost(null);
     if (isHostRef.current && startedRef.current) {
@@ -1090,6 +1211,66 @@ export function OnlineLobby() {
     window.prompt('复制以下内容', text);
   };
 
+  useEffect(() => {
+    publicRoomRef.current = publicRoom;
+  }, [publicRoom]);
+
+  useEffect(() => {
+    if (status !== 'lobby' || !isOnlineConfigured) {
+      return undefined;
+    }
+    let cancelled = false;
+    setOnlineRoomsLoading(true);
+    const timer = window.setTimeout(() => {
+      // 房间连接 leave 后要等 GoEasy 真正断开，再挂大厅目录
+      const creation = createOnlineDirectory({
+        onMessage: handleLobbyMessage,
+        onStatus: (state, detail) => {
+          if (state === 'failed') {
+            setOnlineRoomsError(detail ? `房间列表不可用：${detail}` : '房间列表暂不可用');
+          }
+        },
+      });
+      directoryConnectRef.current = creation;
+      void creation
+        .then((directory) => {
+          if (cancelled) {
+            void directory.close();
+            return;
+          }
+          directoryRef.current = directory;
+          setOnlineRoomsLoading(false);
+          setOnlineRoomsError('');
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setOnlineRoomsLoading(false);
+            setOnlineRoomsError('房间列表暂不可用，仍可用房间码');
+          }
+        })
+        .finally(() => {
+          if (directoryConnectRef.current === creation) {
+            directoryConnectRef.current = null;
+          }
+        });
+    }, 700);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      void closeDirectory();
+    };
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'lobby') {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setOnlineRooms((previous) => pruneRoomSummaries(previous));
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [status]);
+
   if (status === 'game' && session) {
     return (
       <GameTable
@@ -1186,6 +1367,18 @@ export function OnlineLobby() {
                 </button>
               </div>
             )}
+            <label className="room-public">
+              <input
+                type="checkbox"
+                checked={publicRoom}
+                onChange={(event) => setPublicRoom(event.target.checked)}
+              />
+              <span>
+                <b>公开到房间列表</b>
+                <br />
+                同一在线服务的玩家可看到并加入；不公开则仍可用房间码邀请
+              </span>
+            </label>
             {savedHost && (
               <div className="lan-resume">
                 <p className="lan-note">
@@ -1266,6 +1459,14 @@ export function OnlineLobby() {
               </button>
             </div>
             {error && <p className="lan-error-text">{error}</p>}
+            <RoomListSection
+              rooms={onlineRooms}
+              loading={onlineRoomsLoading}
+              error={onlineRoomsError}
+              onJoin={(room) => joinRoomByCode(room.roomId)}
+              emptyText="暂无公开房间，创建一个或用房间码加入"
+              mode="online"
+            />
           </div>
         )}
 

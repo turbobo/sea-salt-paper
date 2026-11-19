@@ -1,4 +1,5 @@
 import { isValidAction } from '../core/action-validation';
+import type { RoomSummary } from './room-summary';
 import type { Action, PrivateState, PublicState } from '../core/types';
 
 export interface LanPlayer {
@@ -15,11 +16,12 @@ export type ClientMessage =
   | { type: 'resume-guest'; code: string; token: string; name: string }
   | { type: 'start' }
   | { type: 'relay'; to?: string; data: unknown }
+  | { type: 'list-rooms' }
   | { type: 'leave' };
 
 export type ServerMessage =
   | { type: 'lan-info'; urls: string[] }
-  | { type: 'created'; code: string; clientId: string; token: string }
+  | { type: 'created'; code: string; clientId: string; token: string; name: string }
   | {
       type: 'joined';
       code: string;
@@ -51,6 +53,7 @@ export type ServerMessage =
   | { type: 'started'; players: LanPlayer[] }
   | { type: 'host-status'; connected: boolean; hostId: string; players: LanPlayer[] }
   | { type: 'relay'; from: string; data: unknown }
+  | { type: 'room-list'; rooms: RoomSummary[] }
   | { type: 'error'; message: string }
   | { type: 'host-left' };
 

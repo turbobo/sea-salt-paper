@@ -39,6 +39,25 @@ function playersPayload(room) {
   }));
 }
 
+function roomSummaries() {
+  return [...rooms.values()]
+    .filter((room) => room.hostConnected !== false)
+    .map((room) => {
+      const host = room.clients.get(room.hostId);
+      const players = room.clients.size;
+      return {
+        roomId: room.code,
+        hostName: host?.name ?? '房主',
+        players,
+        capacity: 4,
+        started: room.started,
+        joinable: !room.started && players < 4,
+        updatedAt: room.createdAt,
+      };
+    })
+    .sort((left, right) => right.updatedAt - left.updatedAt);
+}
+
 function broadcast(room, message, exceptId) {
   for (const client of room.clients.values()) {
     if (client.id !== exceptId && client.connected !== false) {
@@ -162,6 +181,11 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (message.type === 'list-rooms') {
+      send(ws, { type: 'room-list', rooms: roomSummaries() });
+      return;
+    }
+
     if (message.type === 'create') {
       const room = {
         code: newCode(),
@@ -182,6 +206,7 @@ wss.on('connection', (ws) => {
         code: room.code,
         clientId: client.id,
         token: room.hostToken,
+        name: client.name,
       });
       broadcast(room, {
         type: 'room-info',
