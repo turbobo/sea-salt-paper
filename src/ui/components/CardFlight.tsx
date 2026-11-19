@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
-import { buildFlightFrames, type Point } from '../motion';
+import { buildFlightFrames, planFlight, type Point } from '../motion';
 
 export interface CardFlightSpec {
   card: CardRef;
@@ -10,9 +10,9 @@ export interface CardFlightSpec {
   width: number;
   height: number;
   back?: boolean;
+  durationMs?: number;
+  arc?: number;
 }
-
-export const FLIGHT_MS = 380;
 
 export function CardFlight({ spec, onDone }: { spec: CardFlightSpec; onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -24,10 +24,11 @@ export function CardFlight({ spec, onDone }: { spec: CardFlightSpec; onDone: () 
     }
     const card = host.querySelector<HTMLElement>('.card');
     card?.style.setProperty('--w', `${spec.width}px`);
-    const frames = buildFlightFrames(spec);
+    const plan = planFlight(spec.from, spec.to);
+    const frames = buildFlightFrames({ ...spec, arc: spec.arc ?? plan.arc });
     host.style.transform = frames[0]?.transform as string;
     const animation = host.animate(frames, {
-      duration: FLIGHT_MS,
+      duration: spec.durationMs ?? plan.durationMs,
       easing: 'cubic-bezier(.25,.7,.3,1)',
       fill: 'forwards',
     });

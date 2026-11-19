@@ -1462,7 +1462,7 @@
     0 12px 26px color-mix(in srgb, var(--seal) 22%, transparent),
     0 8px 16px rgba(0, 0, 0, 0.14);
   z-index: 2;
-  animation: gt-seat-turn-pop 360ms var(--ease-spring);
+  animation: gt-seat-turn-pop 300ms var(--ease-spring);
 }
 
 .gt-seat--shown {
@@ -5000,7 +5000,7 @@
   inset: 0;
   background: rgba(10, 16, 20, 0.5);
   backdrop-filter: blur(3px);
-  animation: gt-fade-in 160ms var(--ease-out);
+  animation: gt-fade-in 140ms var(--ease-out);
 }
 
 .gt-drawmodal__panel {
@@ -5018,7 +5018,7 @@
   padding: 16px 20px 14px;
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
   text-align: center;
-  animation: gt-sheet-in 320ms var(--ease-spring);
+  animation: gt-sheet-in 280ms var(--ease-spring);
 }
 
 .gt-drawmodal__back {
@@ -5066,7 +5066,7 @@
 }
 
 .gt-drawmodal__body {
-  animation: gt-draw-step-in 260ms var(--ease-out);
+  animation: gt-draw-step-in 220ms var(--ease-out);
 }
 
 .gt-drawmodal__body.is-back {
@@ -5382,7 +5382,7 @@
   border-radius: 12px;
   box-shadow: 0 10px 30px rgba(84, 63, 30, 0.28);
   pointer-events: none;
-  animation: gt-obtain-in 300ms var(--ease-out);
+  animation: gt-obtain-in 280ms var(--ease-out);
 }
 
 .gt-obtain__tag {
@@ -5458,19 +5458,29 @@
 /* 新入手的手牌短暂高亮，和停留展示同步 */
 @keyframes gt-hand-flash {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold, #c9973f) 0%, transparent);
+    opacity: 0;
+    transform: scale(0.98);
   }
   25% {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold, #c9973f) 55%, transparent),
-      0 6px 14px rgba(84, 63, 30, 0.2);
+    opacity: 1;
+    transform: scale(1);
   }
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold, #c9973f) 0%, transparent);
+    opacity: 0;
+    transform: scale(1.01);
   }
+
 }
 
-.gt-hand__item--flash .card {
-  animation: gt-hand-flash 1.2s ease-out;
+.gt-hand__item--flash::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 6px;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold, #c9973f) 55%, transparent);
+  opacity: 0;
+  animation: gt-hand-flash 800ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5478,9 +5488,10 @@
     animation: none;
   }
 
-  .gt-hand__item--flash .card {
+  .gt-hand__item--flash::after {
     animation: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold, #c9973f) 45%, transparent);
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -5507,7 +5518,7 @@
   font-weight: 700;
   color: var(--gold-ink);
   pointer-events: none;
-  animation: gt-score-bump 1s ease-out forwards;
+  animation: gt-score-bump 900ms ease-out 60ms forwards;
 }
 
 @keyframes gt-score-bump {
@@ -5568,7 +5579,7 @@
     transparent 80%
   );
   transform: translateX(-100%);
-  animation: gt-ribbon-sweep 650ms ease-in-out;
+  animation: gt-ribbon-sweep 420ms ease-in-out;
 }
 
 @keyframes gt-ribbon-sweep {
@@ -5580,32 +5591,26 @@
 @keyframes gt-seat-turn-pop {
   0% {
     transform: translateY(-2px) scale(0.99);
-    box-shadow: inset 0 0 0 0 transparent,
-      0 0 0 0 color-mix(in srgb, var(--seal) 0%, transparent),
-      0 8px 16px rgba(0, 0, 0, 0.14);
   }
   62% {
     transform: translateY(-2px) scale(calc(var(--seat-turn-scale) * 1.008));
   }
   100% {
     transform: translateY(-2px) scale(var(--seat-turn-scale));
-    box-shadow: inset 0 0 0 1px var(--seal),
-      0 0 0 4px color-mix(in srgb, var(--seal) 24%, transparent),
-      0 12px 26px color-mix(in srgb, var(--seal) 22%, transparent),
-      0 8px 16px rgba(0, 0, 0, 0.14);
   }
+
 }
 
 .game-table.is-round-intro .gt-deck__stack {
-  animation: gt-deck-shuffle 360ms ease-in-out 2;
+  animation: gt-deck-shuffle 300ms ease-in-out 2;
 }
 
 .game-table.is-round-intro .gt-piles__discard-pair .gt-pile:first-child .card {
-  animation: gt-pile-flip-in 420ms cubic-bezier(0.25, 0.7, 0.3, 1) both;
+  animation: gt-pile-flip-in 360ms cubic-bezier(0.25, 0.7, 0.3, 1) both;
 }
 
 .game-table.is-round-intro .gt-piles__discard-pair .gt-pile:last-child .card {
-  animation: gt-pile-flip-in 420ms cubic-bezier(0.25, 0.7, 0.3, 1) 90ms both;
+  animation: gt-pile-flip-in 360ms cubic-bezier(0.25, 0.7, 0.3, 1) 70ms both;
 }
 
 @keyframes gt-deck-shuffle {
@@ -5813,19 +5818,19 @@
 /* ---------- 动效语言精修：弹层弹簧、悬停微交互、统一降级 ---------- */
 
 .table-sheet {
-  animation: gt-fade-in 160ms var(--ease-out);
+  animation: gt-fade-in 140ms var(--ease-out);
 }
 
 .table-sheet__panel {
-  animation: gt-sheet-in 320ms var(--ease-spring);
+  animation: gt-sheet-in 280ms var(--ease-spring);
 }
 
 .rules-sheet {
-  animation: gt-fade-in 160ms var(--ease-out);
+  animation: gt-fade-in 140ms var(--ease-out);
 }
 
 .rules-sheet__panel {
-  animation: gt-sheet-in 320ms var(--ease-spring);
+  animation: gt-sheet-in 280ms var(--ease-spring);
 }
 
 @keyframes gt-fade-in {
@@ -5988,7 +5993,7 @@
 }
 
 .gt-hand--shake {
-  animation: gt-hand-shake 220ms ease-in-out 2;
+  animation: gt-hand-shake 240ms ease-in-out 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6648,12 +6653,12 @@
 
 .gt-seat--alert {
   border-color: var(--seal, #b3542f) !important;
-  animation: gt-seat-alert 900ms ease-in-out infinite;
 }
 
-@keyframes gt-seat-alert {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(179, 84, 47, 0); }
-  50% { box-shadow: 0 0 0 5px rgba(179, 84, 47, 0.25); }
+@keyframes gt-seat-alert-ring {
+  0%, 100% { opacity: 0; transform: scale(0.99); }
+  50% { opacity: 1; transform: scale(1); }
+
 }
 
 .gt-stamp--stolen {
@@ -6661,16 +6666,21 @@
 }
 
 /* 扫描环：螃蟹翻堆 / 刚被取走顶牌的堆 */
-.gt-pile--scan .card,
-.gt-pile--scan .gt-pile__empty {
-  outline: 2px dashed var(--gold);
-  outline-offset: 4px;
-  animation: gt-pile-scan 1100ms ease-in-out infinite;
+.gt-pile--scan::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 6px;
+  border: 2px dashed var(--gold);
+  pointer-events: none;
+  opacity: 0.3;
+  animation: gt-pile-scan-ring 800ms ease-in-out 3;
 }
 
-@keyframes gt-pile-scan {
-  0%, 100% { outline-color: rgba(201, 151, 63, 0.35); }
-  50% { outline-color: #c9973f; }
+@keyframes gt-pile-scan-ring {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+
 }
 
 .gt-hint__text {
@@ -6684,10 +6694,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gt-seat--alert,
-  .gt-pile--scan .card,
-  .gt-pile--scan .gt-pile__empty {
+  .gt-seat--alert::before,
+  .gt-seat--turn::after,
+  .gt-pile--scan::after {
     animation: none;
+  }
+
+  .gt-seat--alert::before {
+    opacity: 0;
+  }
+
+  .gt-pile--scan::after {
+    opacity: 0.9;
   }
 }
 
@@ -7423,3 +7441,204 @@
     max(12px, var(--sa-left));
 }
 
+/* ---------- 动效规范落地（Playful 纸感轻回弹） ---------- */
+
+.gt-seat--turn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--seal) 24%, transparent);
+  opacity: 0;
+  animation: gt-seat-turn-ring 300ms ease-out;
+}
+
+@keyframes gt-seat-turn-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.985);
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+}
+
+.gt-seat--alert::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  box-shadow: 0 0 0 5px rgba(179, 84, 47, 0.25);
+  opacity: 0;
+  animation: gt-seat-alert-ring 800ms ease-in-out 3;
+}
+
+@media (max-width: 900px) {
+  .gt-seat--turn {
+    animation-duration: 260ms;
+  }
+
+  .gt-seat--turn::after {
+    animation-duration: 260ms;
+  }
+
+  .gt-drawmodal__panel,
+  .table-sheet__panel,
+  .rules-sheet__panel {
+    animation-duration: 260ms;
+  }
+
+  .gt-drawmodal__body {
+    animation-duration: 200ms;
+  }
+
+  .gt-obtain {
+    animation-duration: 260ms;
+  }
+
+  .gt-hand__item {
+    animation-duration: 260ms;
+  }
+
+  .gt-hand__item--flash::after {
+    animation-duration: 700ms;
+  }
+
+  .gt-score__bump {
+    animation-duration: 800ms;
+  }
+
+  .gt-turnstamp__seal {
+    animation-duration: 220ms;
+  }
+
+  .gt-turn-ribbon__sweep {
+    animation-duration: 360ms;
+  }
+
+  .gt-seat--alert::before {
+    animation-duration: 700ms;
+    animation-iteration-count: 2;
+  }
+
+  .gt-pile--scan::after {
+    animation-duration: 800ms;
+    animation-iteration-count: 2;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .gt-seat--turn {
+    animation-duration: 220ms;
+  }
+
+  .gt-seat--turn::after {
+    animation-duration: 220ms;
+  }
+
+  .gt-drawmodal__panel,
+  .table-sheet__panel,
+  .rules-sheet__panel {
+    animation-duration: 240ms;
+  }
+
+  .gt-drawmodal__body {
+    animation-duration: 180ms;
+  }
+
+  .gt-obtain {
+    animation-duration: 240ms;
+  }
+
+  .gt-hand__item {
+    animation-duration: 240ms;
+  }
+
+  .gt-hand__item--flash::after {
+    animation-duration: 700ms;
+  }
+
+  .gt-score__bump {
+    animation-duration: 800ms;
+  }
+
+  .gt-turn-ribbon__sweep {
+    animation-duration: 300ms;
+  }
+
+  .gt-turnstamp__seal {
+    animation-duration: 220ms;
+  }
+
+  .gt-seat--alert::before {
+    animation-duration: 700ms;
+    animation-iteration-count: 2;
+  }
+
+  .gt-pile--scan::after {
+    animation-duration: 700ms;
+    animation-iteration-count: 2;
+  }
+}
+
+/* 触屏按压反馈：hover 媒体之外也要有按下态 */
+@media (hover: none), (pointer: coarse) {
+  .gt-pile,
+  .gt-deck {
+    transition: transform 120ms var(--ease-out);
+  }
+
+  .gt-pile--clickable:active,
+  .gt-deck:not([disabled]):active {
+    transform: translateY(-1px) scale(0.98);
+  }
+
+  .gt-seat[role='button'] {
+    transition: filter 120ms var(--ease-out);
+  }
+
+  .gt-seat[role='button']:active {
+    filter: brightness(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-btn:hover,
+  .paper-btn:active {
+    transform: none;
+  }
+}
+
+/* 最终降级：伪元素环与触屏按压也不得在 reduced-motion 下播放 */
+@media (prefers-reduced-motion: reduce) {
+  .gt-seat--turn::after,
+  .gt-seat--alert::before {
+    animation: none;
+    opacity: 0;
+  }
+
+  .gt-hand__item--flash::after {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .gt-pile,
+  .gt-deck,
+  .gt-seat[role='button'] {
+    transition: none;
+  }
+
+  .gt-pile--clickable:active,
+  .gt-deck:not([disabled]):active,
+  .gt-seat[role='button']:active {
+    transform: none;
+    filter: none;
+  }
+}

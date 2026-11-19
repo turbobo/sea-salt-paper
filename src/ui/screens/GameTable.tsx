@@ -14,8 +14,8 @@ import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
 import { GameLogTicker } from '../components/GameLogTicker';
-import { CardFlight, FLIGHT_MS, type CardFlightSpec } from '../components/CardFlight';
-import { formatScoreDelta, prefersReducedMotion, shouldAnimateObserverSteal } from '../motion';
+import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
+import { formatScoreDelta, planFlight, prefersReducedMotion, shouldAnimateObserverSteal } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -570,29 +570,34 @@ export function GameTable({
     fromEl: Element | null,
     toEl: Element | null,
     options: { back?: boolean; size?: { width: number; height: number } } = {},
-  ): boolean => {
+  ): number | null => {
     if (!fromEl || !toEl || prefersReducedMotion()) {
-      return false;
+      return null;
     }
     const fromRect = fromEl.getBoundingClientRect();
     const toRect = toEl.getBoundingClientRect();
     if (toRect.width === 0 || toRect.height === 0) {
-      return false;
+      return null;
     }
     flightSeqRef.current += 1;
+    const from = { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 };
+    const to = { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 };
+    const plan = planFlight(from, to);
     setFlights((list) => [
       ...list.slice(-1),
       {
         id: flightSeqRef.current,
         card,
-        from: { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 },
-        to: { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 },
+        from,
+        to,
         width: options.size?.width ?? (Math.round(toRect.width) || 64),
         height: options.size?.height ?? (Math.round(toRect.height) || 90),
         back: options.back ?? false,
+        durationMs: plan.durationMs,
+        arc: plan.arc,
       },
     ]);
-    return true;
+    return plan.durationMs;
   };
 
   // 别人偷牌时：全桌看到一张卡背从被偷者飞向偷牌者（牌面保持私密）
@@ -649,6 +654,13 @@ export function GameTable({
     }
     setTurnWave((value) => value + 1);
   }, [publicState.currentSeat, publicState.round, phase]);
+
+  // 弹层/选牌打开时直接作废本轮扫光，关闭后不再补播
+  useEffect(() => {
+    if ((sheetOpen || choosing) && turnWave > 0) {
+      setTurnWave(0);
+    }
+  }, [sheetOpen, choosing, turnWave]);
 
   // 开新一轮：牌库洗牌抖动 + 两个弃牌堆翻出顶牌
   const [roundIntro, setRoundIntro] = useState<number | null>(null);
@@ -756,7 +768,7 @@ export function GameTable({
     const targetEl =
       document.querySelector(`.gt-hand__item[data-card-id="${obtained.cardId}"]`) ??
       document.querySelector('.gt-hand');
-    const flying = launchFlight(obtained, sourceEl, targetEl);
+    const flightMs = launchFlight(obtained, sourceEl, targetEl);
 
     obtainSeqRef.current += 1;
     const reveal = {
@@ -769,11 +781,11 @@ export function GameTable({
       revealTimerRef.current = null;
     }
     // 飞行动线落地后再弹出入手大卡，形成因果；弹层/提示期间按互斥规则让位
-    if (flying) {
+    if (flightMs !== null) {
       revealTimerRef.current = window.setTimeout(() => {
         revealTimerRef.current = null;
         deliverObtainReveal(reveal);
-      }, FLIGHT_MS);
+      }, flightMs);
     } else {
       deliverObtainReveal(reveal);
     }
@@ -1192,7 +1204,9 @@ export function GameTable({
           className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
           aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
         >
-          {turnWave > 0 && <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />}
+          {turnWave > 0 && !sheetOpen && !choosing && (
+            <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />
+          )}
           <span className="gt-turn-ribbon__dot" />
           <span className="gt-turn-ribbon__eyebrow">
             {lastChanceActive ? '最后机会' : isMyTurn ? '轮到你' : '等待'}

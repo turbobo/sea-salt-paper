@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LastEffect } from '../../core/types';
-import { buildFlightFrames, formatScoreDelta, shouldAnimateObserverSteal } from '../motion';
+import { buildFlightFrames, flightArc, flightDurationMs, formatScoreDelta, planFlight, shouldAnimateObserverSteal } from '../motion';
 
 const stealEffect: LastEffect = {
   type: 'steal',
@@ -25,6 +25,27 @@ describe('motion helpers', () => {
     expect(frames[2]?.offset).toBe(0.9);
     expect(frames[3]?.transform).toBe('translate(270px, 360px) rotate(0deg) scale(1)');
     expect(frames[3]?.offset).toBe(1);
+  });
+
+  it('scales flight duration by distance and platform', () => {
+    expect(flightDurationMs(60)).toBe(240);
+    expect(flightDurationMs(200)).toBe(300);
+    expect(flightDurationMs(350)).toBe(360);
+    expect(flightDurationMs(500)).toBe(440);
+    expect(flightDurationMs(500, 0.9)).toBe(396);
+    expect(flightDurationMs(500, 0.85)).toBe(374);
+  });
+
+  it('clamps the arc to the distance', () => {
+    expect(flightArc(60)).toBe(12);
+    expect(flightArc(200)).toBe(36);
+    expect(flightArc(500)).toBe(46);
+  });
+
+  it('plans a flight with distance-aware duration and arc', () => {
+    const plan = planFlight({ x: 0, y: 0 }, { x: 0, y: 500 }, 1);
+    expect(plan.durationMs).toBe(440);
+    expect(plan.arc).toBe(-46);
   });
 
   it('honours custom arc and mid scale', () => {
