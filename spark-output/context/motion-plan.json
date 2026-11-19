@@ -1,0 +1,622 @@
+{
+  "skill": "motion-plan",
+  "version": "1.0",
+  "generated_at": "2026-11-19T09:36:45+08:00",
+  "project_name": "海盐折纸",
+  "scope": {
+    "target_pages": [
+      {
+        "id": "game-table",
+        "name": "对局页面（本机试玩 / 局域网 / 在线共用）",
+        "routes": ["#/table", "#/lan", "#/online"],
+        "breakpoints": [
+          "wide: min-width 901px",
+          "mobile-portrait: max-width 900px, orientation portrait",
+          "mobile-landscape: max-height 560px, orientation landscape"
+        ]
+      }
+    ],
+    "target_elements": [
+      "card-flight",
+      "draw-modal",
+      "ribbon-sweep",
+      "seat-turn-pop",
+      "hand-enter",
+      "obtained-reveal",
+      "hand-flash",
+      "score-bump",
+      "turn-stamp",
+      "emoji-bubble",
+      "sheet-dialog",
+      "seat-alert",
+      "pile-scan",
+      "press-feedback",
+      "round-intro",
+      "invalid-pair-nudge",
+      "log-row",
+      "table-entry",
+      "ambient-desk"
+    ]
+  },
+  "personality": {
+    "archetype": "Playful",
+    "label": "纸感轻回弹",
+    "confirmed_by": "user",
+    "confirmed_at": "2026-11-19T09:36:45+08:00",
+    "rationale": "纸牌是主角，动效是纸面上的物理反馈：有回弹但不喧闹，短促、可读、可重复。保留现有 spring/弧线飞行，去掉长尾与掉帧点。"
+  },
+  "brand_motion_identity": {
+    "signature_easing": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)",
+    "easing_tokens": {
+      "ui": "cubic-bezier(0.22, 0.61, 0.36, 1) (--ease-out)",
+      "spatial": "cubic-bezier(0.25, 0.7, 0.3, 1) (--ease-arc)",
+      "spring": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)"
+    },
+    "duration_palette": {
+      "quick_ms": 160,
+      "standard_ms": 260,
+      "slow_ms": 380,
+      "flight_band_ms": [240, 300, 380, 440],
+      "notes": "quick=按压/淡入/收起；standard=弹层/座位/盖印；slow=飞行/扫光。飞行按距离取档，不再固定 380ms。"
+    },
+    "entrance_pattern": "表面用 spring-pop（scale .96→1，位移 8–12px，落点 6% 内回弹）；空间移动用 arc（0.55 处中间关键帧 + 10° 倾斜）；opacity 只做辅助，不单独承担状态变化。",
+    "exit_pattern": "ease-out 加速离场，位移 8–14px，时长比入场短 20–30%。",
+    "overshoot": {
+      "surface": "6%",
+      "landing": "4.5%",
+      "cap": "10%"
+    }
+  },
+  "platform_profiles": {
+    "web-wide": {
+      "duration_scale": 1.0,
+      "flight_scale": 1.0,
+      "notes": "允许 hover/press 微交互；可选桌面桌光 ambient；日志行可淡入。"
+    },
+    "mobile-portrait": {
+      "duration_scale": 0.9,
+      "flight_scale": 0.9,
+      "notes": "触屏按压反馈必须补；循环光环最多 2 次；关闭 ambient；再多的装饰层让位于牌面可读性。"
+    },
+    "mobile-landscape": {
+      "duration_scale": 0.85,
+      "flight_scale": 0.85,
+      "notes": "短横屏高度只有 320–430px：扫光 ≤300ms，座位芯片用 220ms 脉冲；不允许环境层；优先保证牌堆不被动画遮挡。"
+    }
+  },
+  "element_specs": [
+    {
+      "id": "card-flight",
+      "element": "牌张飞行（抽牌 / 偷牌卡背 / 翻堆飞入）",
+      "page": "game-table",
+      "layers": {
+        "primary": "position + 弧线路径",
+        "secondary": "旋转 10° + 半程 scale 1.06 + 落点 1.045 回弹",
+        "ambient": "桌面光影极轻漂移（仅 wide，可关闭）"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 380,
+      "duration_rule": "距离 <120px→240ms；120–300px→300ms；300–450px→360ms；>450px→440ms。移动端 ×0.9，短横屏 ×0.85。",
+      "easing": "cubic-bezier(0.25, 0.7, 0.3, 1) (--ease-arc)",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "牌从牌堆、弃牌堆或对手座位沿低弧飞向手牌/桌面，半程轻微前倾放大，落点回弹一次后停稳；短距离不绕大圈，长距离不抢帧。",
+      "disney_principles": ["arcs", "follow-through", "exaggeration"],
+      "reduced_motion": "取消飞行与回弹，直接落到最终位置；分数与提示状态照常更新。",
+      "platform_notes": "弧高 clamp(12, 距离×0.18, 46)px；旋转固定 10° 不随距离放大；宽屏最长飞行需时长分档。",
+      "priority": "P1"
+    },
+    {
+      "id": "draw-modal",
+      "element": "抽牌两步弹窗（选牌 / 选弃牌堆）",
+      "page": "game-table",
+      "layers": {
+        "primary": "面板 spring-pop + 遮罩淡入",
+        "secondary": "步骤内容 12–14px 横向滑入；返回方向镜像",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 280,
+      "duration_rule": "面板 wide 280 / mobile 260 / landscape 240；遮罩 140ms；步骤 220/200/180ms。",
+      "easing": "面板 --ease-spring；步骤 --ease-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "弹窗像一张纸从桌面抬起：遮罩先落，面板 10px 上浮并轻微放大到位；切换步骤时内容从方向侧滑入，返回时反向。",
+      "disney_principles": ["anticipation", "staging", "follow-through"],
+      "reduced_motion": "面板与步骤均无位移、无弹簧，直接出现。",
+      "platform_notes": "弹窗打开即抑制背景扫光；横屏沿用同一节奏但不改变牌堆位置。",
+      "priority": "P1"
+    },
+    {
+      "id": "ribbon-sweep",
+      "element": "回合条扫光",
+      "page": "game-table",
+      "layers": {
+        "primary": "高光从左至右扫过",
+        "secondary": "无",
+        "ambient": "无"
+      },
+      "properties": ["transform (translateX)", "opacity"],
+      "duration_ms": 420,
+      "duration_rule": "wide 420 / mobile 360 / landscape 300ms；每回合最多 1 次。",
+      "easing": "ease-in-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "一条很淡的金色高光扫过回合条，像纸面被灯扫了一下，只做一次，不遮挡文字。",
+      "disney_principles": ["staging"],
+      "reduced_motion": "关闭扫光。",
+      "platform_notes": "若 200ms 内打开抽牌弹窗/任何 sheet，立即结束扫光，避免背景浪费与视觉噪音。",
+      "priority": "P1"
+    },
+    {
+      "id": "seat-turn-pop",
+      "element": "当前玩家座位弹起",
+      "page": "game-table",
+      "layers": {
+        "primary": "外环 opacity/scale 脉冲",
+        "secondary": "座位上浮 2px + 1.008–1.01 缩放",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 300,
+      "duration_rule": "wide 300 / mobile 260 / landscape 220ms；只在下一位当前玩家变化时播放一次。",
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)",
+      "delay_ms": 40,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "当前玩家座位轻轻抬起，外圈像印章盖下一样扩一次再收回，结束后保持静态描边。",
+      "disney_principles": ["anticipation", "follow-through", "staging"],
+      "reduced_motion": "保留静态描边/高亮，不播放脉冲。",
+      "platform_notes": "禁止在关键帧里动画 box-shadow；用伪元素圆环的 opacity/scale 保持合成层。横屏芯片用 220ms、幅度更小。",
+      "priority": "P1"
+    },
+    {
+      "id": "hand-enter",
+      "element": "手牌逐张入场",
+      "page": "game-table",
+      "layers": {
+        "primary": "从下方 10px 上浮 + 轻微放大",
+        "secondary": "每张 26ms 错峰",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 300,
+      "duration_rule": "wide 300 / mobile 260ms；最多 5 张可见，总错峰 104ms；总时长 ≤404ms。",
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 26, "cap_ms": 104 },
+      "visual_description": "手牌像被发到桌边一样逐张浮起，最后一张落定即止；不逐张旋转，避免纸牌扇面抖动。",
+      "disney_principles": ["follow-through", "staging"],
+      "reduced_motion": "直接显示，无入场动画。",
+      "platform_notes": "保持现有 26ms 预算；超过 5 张时不扩大错峰，后段直接同帧落位。",
+      "priority": "P2"
+    },
+    {
+      "id": "obtained-reveal",
+      "element": "入手牌停留展示",
+      "page": "game-table",
+      "layers": {
+        "primary": "卡片 8px 上浮 + scale .96→1",
+        "secondary": "落位后与手牌高亮同步",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 280,
+      "duration_rule": "wide 280 / mobile 260ms；必须在飞行动画结束后出现。",
+      "easing": "cubic-bezier(0.22, 0.61, 0.36, 1) (--ease-out)",
+      "delay_ms": "flight_end",
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "飞行落点后，入手牌从手牌区上方轻轻浮出并停住，给玩家看清牌面；不抢弹窗，不叠加在 sheet 上。",
+      "disney_principles": ["staging", "follow-through"],
+      "reduced_motion": "取消上浮，直接静态展示同样时长。",
+      "platform_notes": "与 sheet/公共提示的互斥规则保持；移动端不得推出布局槽位。",
+      "priority": "P1"
+    },
+    {
+      "id": "hand-flash",
+      "element": "新入手手牌高亮",
+      "page": "game-table",
+      "layers": {
+        "primary": "金色外环 opacity 脉冲",
+        "secondary": "手牌本身不位移",
+        "ambient": "无"
+      },
+      "properties": ["opacity", "transform (scale)"],
+      "duration_ms": 800,
+      "duration_rule": "wide 800 / mobile 700ms；只播放一次。",
+      "easing": "ease-out",
+      "delay_ms": "flight_end",
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "新牌边缘浮出一圈淡金印泥光，像纸边被光扫到，迅速收回；不能改变手牌尺寸。",
+      "disney_principles": ["follow-through"],
+      "reduced_motion": "保留 3px 静态金环，不播放动画。",
+      "platform_notes": "用伪元素 opacity/scale 替代 box-shadow 关键帧；移动端一次只闪一张。",
+      "priority": "P1"
+    },
+    {
+      "id": "score-bump",
+      "element": "本轮得分 +N 飘字",
+      "page": "game-table",
+      "layers": {
+        "primary": "+N 上浮 8px 渐隐",
+        "secondary": "分数数字本身不弹跳",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 900,
+      "duration_rule": "wide 900 / mobile 800ms；在入手展示结束后 +60ms 起播。",
+      "easing": "ease-out",
+      "delay_ms": 60,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "只有“+2”这样的增量从分数旁轻轻上浮，数字主体不晃；没有得分不出现。",
+      "disney_principles": ["follow-through", "staging"],
+      "reduced_motion": "停用飘字动画，保留静态增量文本（信息不丢）。",
+      "platform_notes": "与入手展示的总错峰不超过 500ms；移动端不得把计分条推出屏幕。",
+      "priority": "P1"
+    },
+    {
+      "id": "turn-stamp",
+      "element": "回合盖印 / 换人提示",
+      "page": "game-table",
+      "layers": {
+        "primary": "印章 scale 1.3→.96→1",
+        "secondary": "透明度 0→1",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 300,
+      "duration_rule": "wide 300 / mobile 220ms；每次交接最多 1 次。",
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "像盖章一样从上方落下，压到纸面时缩一下再回正；之后立即消失，不挡操作。",
+      "disney_principles": ["anticipation", "squash-and-stretch"],
+      "reduced_motion": "直接显示静态盖章文字，无缩放。",
+      "platform_notes": "移动端可只用 220ms ease-out 版本，避免与扫光抢节奏。",
+      "priority": "P2"
+    },
+    {
+      "id": "emoji-bubble",
+      "element": "表情归属气泡 / 自身表情",
+      "page": "game-table",
+      "layers": {
+        "primary": "气泡 4px 上浮 + scale .96→1",
+        "secondary": "2.6s 后淡出",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 160,
+      "duration_rule": "入场 160ms；保持 2600ms；退场 200ms。",
+      "easing": "ease-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "座位下方弹出一小片写着名字的纸签和表情；自身表情从底部浮起，停留后像纸片一样消失。",
+      "disney_principles": ["staging", "follow-through"],
+      "reduced_motion": "无动画；静态显示满 2.6s 后移除。",
+      "platform_notes": "保持现有边缘翻转逻辑；横屏也不改气泡锚点。",
+      "priority": "P3"
+    },
+    {
+      "id": "sheet-dialog",
+      "element": "规则 / 日志 / 我的牌 / 表情弹层",
+      "page": "game-table",
+      "layers": {
+        "primary": "面板 14px 上浮 + scale .97→1",
+        "secondary": "遮罩淡入 140ms",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 280,
+      "duration_rule": "wide 280 / mobile 260ms；遮罩 140ms。",
+      "easing": "cubic-bezier(0.34, 1.56, 0.64, 1) (--ease-spring)",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "纸张从桌面抬起，背景压暗；关闭时更快地落回，不残留位移。",
+      "disney_principles": ["staging", "anticipation"],
+      "reduced_motion": "直接显示/关闭，无缩放和位移。",
+      "platform_notes": "安全区 padding 与零跳动规则优先于动画；不改变面板高度。",
+      "priority": "P2"
+    },
+    {
+      "id": "seat-alert",
+      "element": "被偷座位警示",
+      "page": "game-table",
+      "layers": {
+        "primary": "外环 opacity 呼吸 3 次",
+        "secondary": "被偷印章保持静态",
+        "ambient": "无"
+      },
+      "properties": ["opacity", "transform (scale)"],
+      "duration_ms": 2400,
+      "duration_rule": "wide 3×800ms；mobile 2×700ms；有限次，不无限循环。",
+      "easing": "ease-in-out",
+      "delay_ms": 80,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "被偷玩家的座位外圈像印泥光晕呼吸三次，然后停住；文字“被偷”保留到状态结束。",
+      "disney_principles": ["staging", "follow-through"],
+      "reduced_motion": "不呼吸，保留静态红色描边和文字。",
+      "platform_notes": "禁止 box-shadow 无限动画；用伪元素 opacity/scale 环实现。",
+      "priority": "P1"
+    },
+    {
+      "id": "pile-scan",
+      "element": "可翻牌堆扫描环",
+      "page": "game-table",
+      "layers": {
+        "primary": "虚线环 opacity 呼吸",
+        "secondary": "牌堆本体保持不动",
+        "ambient": "无"
+      },
+      "properties": ["opacity", "transform (scale)"],
+      "duration_ms": 2400,
+      "duration_rule": "wide 3×800ms；mobile 2×800ms；选择完成立即停止。",
+      "easing": "ease-in-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "可取的弃牌堆外圈出现一圈非常淡的虚线光，提示“这里可以点”；不改变牌面颜色。",
+      "disney_principles": ["staging"],
+      "reduced_motion": "保留静态虚线环，不呼吸。",
+      "platform_notes": "用伪元素覆盖环，不动画 outline-color；移动端限制 2 次。",
+      "priority": "P2"
+    },
+    {
+      "id": "press-feedback",
+      "element": "牌堆 / 座位 / 按钮触屏按压",
+      "page": "game-table",
+      "layers": {
+        "primary": "scale .98 按压",
+        "secondary": "背景亮度 -2%",
+        "ambient": "无"
+      },
+      "properties": ["transform", "filter (仅低幅度)"],
+      "duration_ms": 140,
+      "duration_rule": "按下 100–140ms；释放 180–220ms；仅触屏补充，鼠标沿用 hover。",
+      "easing": "cubic-bezier(0.22, 0.61, 0.36, 1) (--ease-out)",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "手指按到牌堆/座位/按钮时轻轻压下去一点，松开弹回；没有按下的反馈也算反馈。",
+      "disney_principles": ["squash-and-stretch"],
+      "reduced_motion": "不缩放；可用静态高亮。",
+      "platform_notes": "只对可点击元素；不要给不可点的牌加按压态。",
+      "priority": "P1"
+    },
+    {
+      "id": "round-intro",
+      "element": "新一轮洗牌 / 双弃牌堆翻入",
+      "page": "game-table",
+      "layers": {
+        "primary": "牌库横向洗牌 2 次 + 双堆错峰翻入",
+        "secondary": "阴影随翻入落定",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 900,
+      "duration_rule": "洗牌 2×300ms；翻堆 360ms，第二堆 +70ms；总序列 ≤900ms。",
+      "easing": "ease-in-out（洗牌）；--ease-arc（翻堆）",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 70, "cap_ms": 140 },
+      "visual_description": "新轮开始时牌库轻轻左右洗两下，弃牌堆像洗好的牌一样依次翻开落桌；不阻挡交接确认。",
+      "disney_principles": ["anticipation", "follow-through", "staging"],
+      "reduced_motion": "直接显示最终牌面，无洗牌/翻入。",
+      "platform_notes": "总时长从约 1.23s 压到 ≤900ms；不与扫光同时播放。",
+      "priority": "P2"
+    },
+    {
+      "id": "invalid-pair-nudge",
+      "element": "无效对子轻晃",
+      "page": "game-table",
+      "layers": {
+        "primary": "手牌横移 ±3px 一次",
+        "secondary": "提示条保持红字",
+        "ambient": "无"
+      },
+      "properties": ["transform"],
+      "duration_ms": 240,
+      "duration_rule": "只晃 1 个来回（原 220×2=440ms 减半）。",
+      "easing": "ease-in-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "选了两张不能配对的牌时，手牌轻轻推一下又回位，像纸牌在手里滑了一下；同时保留文字说明。",
+      "disney_principles": ["exaggeration", "follow-through"],
+      "reduced_motion": "不晃，保留文字提示。",
+      "platform_notes": "不要用大幅 shake，避免廉价感。",
+      "priority": "P2"
+    },
+    {
+      "id": "log-row",
+      "element": "右侧日志新增行（可选）",
+      "page": "game-table",
+      "layers": {
+        "primary": "新行淡入 + 4px 上浮",
+        "secondary": "旧行不位移",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 120,
+      "duration_rule": "只对新增行；最多 1 行同时入场。",
+      "easing": "ease-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "桌面宽屏右侧的日志新增一条时，新行轻轻出现，不推动旧行。",
+      "disney_principles": ["follow-through"],
+      "reduced_motion": "直接显示。",
+      "platform_notes": "仅 wide 侧栏；移动端日志在固定槽位内滚动，不加动画。",
+      "priority": "P3"
+    },
+    {
+      "id": "table-entry",
+      "element": "进入对局页（可选）",
+      "page": "game-table",
+      "layers": {
+        "primary": "整桌 opacity 0→1 + 4px 上浮",
+        "secondary": "无",
+        "ambient": "无"
+      },
+      "properties": ["transform", "opacity"],
+      "duration_ms": 240,
+      "duration_rule": "仅首次进入/重新开局一次；不阻塞点击。",
+      "easing": "ease-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "从大厅进入牌桌时，桌面像一张纸铺开一样出现，而不是硬切；座位与手牌随后就位。",
+      "disney_principles": ["staging"],
+      "reduced_motion": "直接显示。",
+      "platform_notes": "不能影响固定槽位与安全区；如影响零跳动则取消。",
+      "priority": "P3"
+    },
+    {
+      "id": "ambient-desk",
+      "element": "桌面环境光（可选）",
+      "page": "game-table",
+      "layers": {
+        "primary": "无；环境层",
+        "secondary": "无",
+        "ambient": "桌面暖光 opacity 2%–3.5% 缓慢漂移"
+      },
+      "properties": ["opacity"],
+      "duration_ms": 16000,
+      "duration_rule": "仅 wide；16s 往返循环；mobile/landscape 关闭。",
+      "easing": "ease-in-out",
+      "delay_ms": 0,
+      "stagger": { "step_ms": 0, "cap_ms": 0 },
+      "visual_description": "非常淡的桌面光在纸纹上慢慢移动，像窗边的光，只在余光里存在；不闪、不抢牌。",
+      "disney_principles": ["staging"],
+      "reduced_motion": "关闭环境层。",
+      "platform_notes": "若性能预算不足或屏幕小而挤，直接省略；不是必需项。",
+      "priority": "P3"
+    }
+  ],
+  "choreography": {
+    "stagger_budget_ms": 500,
+    "max_concurrent_elements": 3,
+    "sequences": [
+      {
+        "id": "turn-start",
+        "beats": [
+          { "at_ms": 0, "element": "seat-turn-pop", "duration_ms": 300 },
+          { "at_ms": 40, "element": "ribbon-sweep", "duration_ms": 420 }
+        ],
+        "notes": "只有两拍；不叠加盖印/分数/翻堆。"
+      },
+      {
+        "id": "draw-and-reveal",
+        "beats": [
+          { "at_ms": 0, "element": "draw-modal backdrop+panel", "duration_ms": 280 },
+          { "at_ms": 0, "element": "draw-step-slide", "duration_ms": 220 },
+          { "at_ms": "step_done", "element": "card-flight", "duration_ms": "distance_band" },
+          { "at_ms": "flight_end", "element": "hand-flash", "duration_ms": 800 },
+          { "at_ms": "flight_end", "element": "obtained-reveal", "duration_ms": 280 },
+          { "at_ms": "flight_end+60", "element": "score-bump", "duration_ms": 900 }
+        ],
+        "notes": "从飞行开始到分数飘字总错峰 ≤440+60=500ms；弹窗打开时隐藏扫光，背景不做二次运动。"
+      },
+      {
+        "id": "steal",
+        "beats": [
+          { "at_ms": 0, "element": "card-flight（卡背）", "duration_ms": "distance_band" },
+          { "at_ms": 80, "element": "seat-alert", "duration_ms": 2400 },
+          { "at_ms": 160, "element": "hint/日志更新", "duration_ms": 120 }
+        ],
+        "notes": "飞行、座位、提示三拍；座位警示有限 2–3 次，不无限循环。"
+      },
+      {
+        "id": "round-intro",
+        "beats": [
+          { "at_ms": 0, "element": "deck-shuffle", "duration_ms": 600 },
+          { "at_ms": 200, "element": "discard-flip A", "duration_ms": 360 },
+          { "at_ms": 270, "element": "discard-flip B", "duration_ms": 360 }
+        ],
+        "notes": "总序列 ≤900ms；不与扫光同时播放；交接遮罩结束后才开始。"
+      }
+    ],
+    "one_third_rules": {
+      "distance": "任何跨屏飞行必须有 0.55 中间关键帧与弧线；>450px 时把时长提到 440ms。",
+      "elements": "同屏运动元素不超过 3 个；装饰扫光在弹窗打开时立即退场。"
+    }
+  },
+  "reduced_motion_fallback": {
+    "strategy": "移除空间位移、弹簧与循环；保留 opacity/颜色/静态描边；飞行直接落到终点；飘字改为静态增量；气泡静态显示 2.6s；环境层关闭。",
+    "verified": "当前实现 prefers-reduced-motion 下实测 0 个动画（含 WAAPI 飞行），适配通过。",
+    "per_element_overrides": {
+      "card-flight": "跳过；状态直接更新",
+      "draw-modal": "无动画直接出现",
+      "ribbon-sweep": "关闭",
+      "seat-turn-pop": "静态描边",
+      "hand-enter": "直接显示",
+      "hand-flash": "静态 3px 金环",
+      "score-bump": "静态增量文本",
+      "seat-alert": "静态红边 + 文字",
+      "pile-scan": "静态虚线环",
+      "emoji-bubble": "静态显示 2.6s",
+      "round-intro": "直接显示最终牌面",
+      "ambient-desk": "关闭"
+    }
+  },
+  "audit_summary": {
+    "strengths": [
+      "三 token 缓动与纸感弧线已存在，Personality 方向正确",
+      "手牌 26ms 错峰 + 最多 5 张，总预算 404ms < 500ms",
+      "reduced-motion 实测 0 动画，WAAPI 飞行也被正确跳过",
+      "零跳动/固定槽位体系未被动画破坏"
+    ],
+    "findings": [
+      {
+        "priority": "P1",
+        "id": "flight-distance",
+        "finding": "飞行固定 380ms、固定弧高 46px；实测 60/250/322/498px 的飞行速度差 8 倍",
+        "target": "距离分档时长 + 弧高 clamp(12, 距离×0.18, 46)"
+      },
+      {
+        "priority": "P1",
+        "id": "sweep-overlap",
+        "finding": "每回合 650ms 扫光与弹窗/飞牌/闪光并发；弹窗打开时背景仍在扫",
+        "target": "420/360/300ms，并在弹窗打开时立即结束"
+      },
+      {
+        "priority": "P1",
+        "id": "paint-heavy-rings",
+        "finding": "座位 pop 关键帧动画 box-shadow；手牌闪环 1.2s box-shadow；被偷/扫描无限循环",
+        "target": "伪元素 opacity/scale 环；有限 2–3 次；≤800ms"
+      },
+      {
+        "priority": "P1",
+        "id": "long-tail",
+        "finding": "抽牌后 6 个动画并发，手机最长 1.2s；缺少一动作一拍的分层",
+        "target": "score +60ms、flash 700–800ms、总错峰 ≤500ms"
+      },
+      {
+        "priority": "P2",
+        "id": "touch-feedback",
+        "finding": "牌堆按压反馈只在 hover 媒体下生效，触屏没有按下态",
+        "target": "触屏 100–140ms scale .98"
+      },
+      {
+        "priority": "P2",
+        "id": "landscape-profile",
+        "finding": "横屏 498px 飞行仍 380ms；22px 座位芯片的 1.008 pop 不可见",
+        "target": "横屏 0.85x；座位芯片 220ms 脉冲"
+      }
+    ]
+  },
+  "implementation_notes": {
+    "constraints": [
+      "不改变任何游戏规则、状态机与布局槽位；只改表现层",
+      "保持固定槽位与零跳动；动画不得推高日志/手牌/操作区",
+      "保留 prefers-reduced-motion 全量降级",
+      "不引入动画库；继续使用 CSS 动画 + WAAPI"
+    ],
+    "priority_order": [
+      "P1: card-flight 距离分档与弧高",
+      "P1: 扫光时长与抑制",
+      "P1: 合成层圆环替换 box-shadow 循环",
+      "P1: 触屏按压反馈",
+      "P2: 时长调色板与平台倍率落地",
+      "P2: 入场/回合/结算节奏微调",
+      "P3: 桌面环境光/日志行/页面入场（可选）"
+    ],
+    "verification": [
+      "记录 320/390/393/812/844 与 568×320/844×390 的动画时长、并发数与飞行速度",
+      "回归结束回合/选牌弹窗零位移（dy/dh=0）",
+      "reduced-motion 下 0 动画且状态信息不丢失"
+    ]
+  }
+}
