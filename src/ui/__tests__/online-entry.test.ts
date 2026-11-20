@@ -9,6 +9,7 @@ describe('online entry action', () => {
 
   it('detects join only with a 6-digit code', () => {
     expect(readOnlineEntryAction('', '#/online?join=1&code=123456')).toBe('join');
+    expect(readOnlineEntryAction('?join=1&code=123456', '#/online')).toBe('join');
     expect(readOnlineEntryAction('?join=1&code=12345', '#/online')).toBeNull();
   });
 

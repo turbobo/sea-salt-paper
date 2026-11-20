@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { RoomListSection } from '../components/RoomList';
+import { CopyButton } from '../components/CopyButton';
+import { readEntryQuery } from '../entry-query';
+import { buildRoomInviteUrl } from '../room-invite';
 import { GameTable } from './GameTable';
 import { createLanClient, type LanClient } from '../../net/lan-client';
 import { isGameRelay, type LanPlayer, type ServerMessage } from '../../net/lan-protocol';
@@ -84,22 +87,11 @@ export function LanLobby() {
   const [status, setStatus] = useState<Status>('connecting');
   const [name, setName] = useState(readPlayerName);
   const [savedName, setSavedName] = useState(readPlayerName);
-  const [joinCode, setJoinCode] = useState(() => {
-    try {
-      const searchCode = new URLSearchParams(window.location.search).get('code');
-      if (searchCode) {
-        return searchCode;
-      }
-      const hash = window.location.hash;
-      const queryIndex = hash.indexOf('?');
-      if (queryIndex >= 0) {
-        return new URLSearchParams(hash.slice(queryIndex + 1)).get('code') ?? '';
-      }
-      return '';
-    } catch (error) {
-      return '';
-    }
-  });
+  const entryQueryRef = useRef(
+    readEntryQuery(window.location.search, window.location.hash),
+  );
+  const [joinCode, setJoinCode] = useState(() => entryQueryRef.current.code ?? '');
+  const autoJoinHandledRef = useRef(false);
   const [code, setCode] = useState('');
   const [players, setPlayers] = useState<LanPlayer[]>([]);
   const [isHost, setIsHost] = useState(false);
@@ -693,6 +685,28 @@ export function LanLobby() {
   const joinRoom = () => joinRoomByCode(joinCode);
 
   useEffect(() => {
+    if (autoJoinHandledRef.current || status !== 'lobby') {
+      return;
+    }
+    const query = entryQueryRef.current;
+    if (!query.autoJoin || !query.code) {
+      return;
+    }
+    autoJoinHandledRef.current = true;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('join');
+      url.hash = '#/lan';
+      window.history.replaceState(null, '', url.href);
+    } catch (error) {
+      // 地址栏不可写时忽略
+    }
+    if (canJoinRoom(name, query.code)) {
+      joinRoomByCode(query.code);
+    }
+  }, [status, name]);
+
+  useEffect(() => {
     if (status !== 'lobby') {
       return undefined;
     }
@@ -748,10 +762,6 @@ export function LanLobby() {
     connectClientRef.current();
   };
 
-  const copy = (text: string) => {
-    window.prompt('复制以下内容', text);
-  };
-
   if (status === 'game' && session) {
     return (
       <GameTable
@@ -781,6 +791,10 @@ export function LanLobby() {
       return '';
     }
   })();
+
+  const lanInviteUrl = code
+    ? buildRoomInviteUrl(address, 'lan', code, { autoJoin: true })
+    : '';
 
   return (
     <div className="lan-page desk-scene">
@@ -965,16 +979,12 @@ export function LanLobby() {
             <div className="lan-code-label">房间码</div>
             <div className="lan-code">{code}</div>
             <div className="lan-actions">
-              <button type="button" className="paper-btn paper-btn--ghost" onClick={() => copy(code)}>
+              <CopyButton text={code} successMessage="房间码已复制">
                 复制房间码
-              </button>
-              <button
-                type="button"
-                className="paper-btn paper-btn--ghost"
-                onClick={() => copy(`${address}/?code=${code}#/lan`)}
-              >
+              </CopyButton>
+              <CopyButton text={lanInviteUrl} successMessage="邀请链接已复制">
                 复制邀请链接
-              </button>
+              </CopyButton>
             </div>
 
             <div className="lan-players">

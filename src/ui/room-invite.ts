@@ -1,0 +1,30 @@
+import type { RoomAccess } from '../net/room-access';
+
+export type InviteRoute = 'online' | 'lan';
+
+export function buildRoomInviteUrl(
+  base: string,
+  route: InviteRoute,
+  code: string,
+  options: { access?: RoomAccess; autoJoin?: boolean } = {},
+): string {
+  const fallback =
+    typeof window !== 'undefined' ? window.location.href : 'http://localhost/';
+  let url: URL;
+  try {
+    url = new URL(base || fallback);
+  } catch (error) {
+    url = new URL(fallback);
+  }
+  const params = new URLSearchParams();
+  params.set('code', code);
+  if (options.autoJoin) {
+    params.set('join', '1');
+  }
+  if (options.access === 'password') {
+    params.set('access', 'password');
+  }
+  url.search = params.toString();
+  url.hash = `#/${route}`;
+  return url.href;
+}

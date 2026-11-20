@@ -37,7 +37,10 @@ import {
   type RoomAccess,
 } from '../../net/room-access';
 import { RoomListSection } from '../components/RoomList';
+import { CopyButton } from '../components/CopyButton';
 import { useModalFocus } from '../hooks/useModalFocus';
+import { readEntryQuery } from '../entry-query';
+import { buildRoomInviteUrl } from '../room-invite';
 import {
   readRoomAccessPreference,
   saveRoomAccessPreference,
@@ -144,7 +147,10 @@ export function OnlineLobby() {
   const [currentAccess, setCurrentAccess] = useState<RoomAccess>('public');
   const [createdPassword, setCreatedPassword] = useState('');
   const [joinPassword, setJoinPassword] = useState('');
-  const [joinPasswordOpen, setJoinPasswordOpen] = useState(false);
+  const [joinPasswordOpen, setJoinPasswordOpen] = useState(
+    () =>
+      readEntryQuery(window.location.search, window.location.hash).access === 'password',
+  );
   const [joinPrompt, setJoinPrompt] = useState<RoomSummary | null>(null);
   const [joinPromptPassword, setJoinPromptPassword] = useState('');
   const [joinPromptError, setJoinPromptError] = useState('');
@@ -1189,11 +1195,11 @@ export function OnlineLobby() {
     }
     autoHandledRef.current = true;
     try {
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}${window.location.search}#/online`,
-      );
+      const url = new URL(window.location.href);
+      url.searchParams.delete('create');
+      url.searchParams.delete('join');
+      url.hash = '#/online';
+      window.history.replaceState(null, '', url.href);
     } catch (error) {
       // 地址栏不可写时忽略
     }
@@ -1439,10 +1445,6 @@ export function OnlineLobby() {
     };
   }, []);
 
-  const copy = (text: string) => {
-    window.prompt('复制以下内容', text);
-  };
-
   useEffect(() => {
     if (status !== 'lobby' || !isOnlineConfigured) {
       return undefined;
@@ -1531,13 +1533,12 @@ export function OnlineLobby() {
     );
   }
 
-  const address = (() => {
-    try {
-      return window.location.origin;
-    } catch (error) {
-      return '';
-    }
-  })();
+  const onlineInviteUrl = code
+    ? buildRoomInviteUrl(window.location.href, 'online', code, {
+        access: currentAccess === 'password' ? 'password' : undefined,
+        autoJoin: currentAccess !== 'password',
+      })
+    : '';
 
   return (
     <div className="lan-page desk-scene">
@@ -1800,28 +1801,24 @@ export function OnlineLobby() {
             <div className="lan-code-label">房间码</div>
             <div className="lan-code">{code}</div>
             <div className="lan-actions">
-              <button type="button" className="paper-btn paper-btn--ghost" onClick={() => copy(code)}>
+              <CopyButton text={code} successMessage="房间码已复制">
                 复制房间码
-              </button>
-              <button
-                type="button"
-                className="paper-btn paper-btn--ghost"
-                onClick={() => copy(`${address}/?code=${code}#/online`)}
-              >
+              </CopyButton>
+              <CopyButton text={onlineInviteUrl} successMessage="邀请链接已复制">
                 {currentAccess === 'password' ? '复制邀请链接（不含密码）' : '复制邀请链接'}
-              </button>
+              </CopyButton>
               {isHost && currentAccess === 'password' && createdPassword && (
-                <button
-                  type="button"
-                  className="paper-btn paper-btn--ghost"
-                  onClick={() =>
-                    copy(
-                      `海盐折纸房间 ${code}，密码 ${createdPassword}，${address}/?code=${code}#/online`,
-                    )
-                  }
+                <CopyButton
+                  text={[
+                    '海盐折纸 · 密码房',
+                    `房间码：${code}`,
+                    `密码：${createdPassword}`,
+                    `链接：${onlineInviteUrl}`,
+                  ].join('\n')}
+                  successMessage="邀请信息已复制"
                 >
                   复制邀请信息
-                </button>
+                </CopyButton>
               )}
             </div>
 
