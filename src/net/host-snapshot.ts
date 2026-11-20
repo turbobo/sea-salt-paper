@@ -1,4 +1,5 @@
 import type { GameState } from '../core/types';
+import type { RoomAccess } from './room-access';
 
 export type HostRoomKind = 'online' | 'lan';
 
@@ -15,6 +16,8 @@ export interface HostSnapshot {
   hostName: string;
   hostClientId?: string;
   hostToken?: string;
+  access?: RoomAccess;
+  channelKey?: string;
   players: HostSnapshotPlayer[];
   gameState: GameState;
   savedAt: number;
@@ -61,6 +64,11 @@ function isSnapshot(value: unknown): value is HostSnapshot {
     typeof snapshot.hostName === 'string' &&
     Array.isArray(snapshot.players) &&
     snapshot.players.every(isPlayer) &&
+    (snapshot.access === undefined ||
+      snapshot.access === 'public' ||
+      snapshot.access === 'password' ||
+      snapshot.access === 'private') &&
+    (snapshot.channelKey === undefined || typeof snapshot.channelKey === 'string') &&
     typeof snapshot.gameState === 'object' &&
     snapshot.gameState !== null &&
     typeof snapshot.savedAt === 'number'

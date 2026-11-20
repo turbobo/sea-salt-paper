@@ -1,3 +1,5 @@
+import { isRoomAccess, type RoomAccess } from './room-access';
+
 export interface RoomSummary {
   roomId: string;
   hostName: string;
@@ -5,7 +7,9 @@ export interface RoomSummary {
   capacity: number;
   started: boolean;
   joinable: boolean;
+  access: RoomAccess;
   updatedAt: number;
+  seenAt?: number;
 }
 
 export const ROOM_LIST_TTL_MS = 30_000;
@@ -27,7 +31,9 @@ export function isRoomSummary(value: unknown): value is RoomSummary {
     (room.players as number) <= (room.capacity as number) &&
     typeof room.started === 'boolean' &&
     typeof room.joinable === 'boolean' &&
-    typeof room.updatedAt === 'number'
+    isRoomAccess(room.access) &&
+    typeof room.updatedAt === 'number' &&
+    (room.seenAt === undefined || typeof room.seenAt === 'number')
   );
 }
 
@@ -48,12 +54,12 @@ export function mergeRoomSummaries(
 ): RoomSummary[] {
   const next = new Map<string, RoomSummary>();
   for (const room of previous) {
-    if (isRoomSummary(room) && now - room.updatedAt <= ttl) {
+    if (isRoomSummary(room) && now - (room.seenAt ?? room.updatedAt) <= ttl) {
       next.set(room.roomId, room);
     }
   }
   for (const room of incoming) {
-    if (!isRoomSummary(room)) {
+    if (!isRoomSummary(room) || now - (room.seenAt ?? room.updatedAt) > ttl) {
       continue;
     }
     const current = next.get(room.roomId);
@@ -69,5 +75,7 @@ export function pruneRoomSummaries(
   now = Date.now(),
   ttl = ROOM_LIST_TTL_MS,
 ): RoomSummary[] {
-  return sortRoomSummaries(rooms.filter((room) => now - room.updatedAt <= ttl));
+  return sortRoomSummaries(
+    rooms.filter((room) => now - (room.seenAt ?? room.updatedAt) <= ttl),
+  );
 }

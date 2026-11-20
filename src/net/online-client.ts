@@ -9,6 +9,7 @@ import {
   shouldHandle,
   type OnlineLobbyMessage,
 } from './online-protocol';
+import { roomChannelName } from './room-access';
 
 const APP_KEY = String(import.meta.env.VITE_GOEASY_APPKEY ?? '').trim();
 const HOST = String(import.meta.env.VITE_GOEASY_HOST ?? 'hangzhou.goeasy.io').trim();
@@ -78,6 +79,7 @@ function ensureSdk(sdk: GoEasySdk): void {
 export async function createOnlineClient(options: {
   name: string;
   roomId: string;
+  channelKey?: string;
   clientId?: string;
   onMessage: (message: OnlineEnvelope) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'failed', detail?: string) => void;
@@ -92,7 +94,7 @@ export async function createOnlineClient(options: {
   const clientId =
     options.clientId?.trim() || `p-${Math.random().toString(36).slice(2, 10)}`;
   const roomId = options.roomId;
-  const channel = `seasp-room-${roomId}`;
+  const channel = roomChannelName(roomId, options.channelKey);
   options.onStatus?.('connecting');
 
   await new Promise<void>((resolve, reject) => {

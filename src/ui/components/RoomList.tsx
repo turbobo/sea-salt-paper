@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import type { RoomSummary } from '../../net/room-summary';
 
@@ -41,11 +41,14 @@ function RoomListBody({
                 className="room-row"
                 disabled={!room.joinable}
                 onClick={() => onJoin(room)}
-                aria-label={`${room.hostName} 的房间 ${room.roomId}，${room.players}/${room.capacity}，${state}${room.joinable ? '，点击加入' : ''}`}
+                aria-label={`${room.hostName} 的房间 ${room.roomId}，${room.players}/${room.capacity}，${state}${room.access === 'password' ? '，需要密码' : ''}${room.joinable ? '，点击加入' : ''}`}
               >
                 <span className="room-row__host">
                   <b>{room.hostName}</b>
                   <small className={room.joinable ? 'is-open' : 'is-closed'}>{state}</small>
+                  {room.access === 'password' && (
+                    <small className="room-row__lock">密码</small>
+                  )}
                 </span>
                 <span className="room-row__meta">
                   {room.players}/{room.capacity}
@@ -65,7 +68,7 @@ export function RoomListSection({
   loading,
   error,
   onJoin,
-  emptyText = '暂无公开房间，创建一个或用房间码加入',
+  emptyText = '暂无房间，创建一个或用房间码加入',
   mode,
 }: {
   rooms: RoomSummary[];
@@ -77,17 +80,22 @@ export function RoomListSection({
 }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-  const close = () => setOpen(false);
+  const close = useCallback(() => setOpen(false), []);
+  const requestJoin = (room: RoomSummary) => {
+    setOpen(false);
+    onJoin(room);
+  };
   useModalFocus(panelRef, open ? close : undefined, '.sheet-close');
 
   const joinableCount = rooms.filter((room) => room.joinable).length;
-  const label = mode === 'lan' ? '同一 Wi-Fi 上的房间' : '在线服务上的公开房间';
+  const heading = mode === 'lan' ? '附近房间' : '在线房间';
+  const label = mode === 'lan' ? '同一 Wi-Fi 上的房间' : '在线服务上的房间 · 公开与密码房';
 
   return (
     <>
       <div className="room-list-inline">
         <div className="room-list__head">
-          <b>附近房间</b>
+          <b>{heading}</b>
           <span>
             {joinableCount} 可加入 · 共 {rooms.length}
           </span>
@@ -97,7 +105,7 @@ export function RoomListSection({
           loading={loading}
           error={error}
           emptyText={emptyText}
-          onJoin={onJoin}
+          onJoin={requestJoin}
         />
       </div>
 
@@ -107,7 +115,7 @@ export function RoomListSection({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       >
-        <span>附近房间</span>
+        <span>{heading}</span>
         <b>{joinableCount}</b>
         <span aria-hidden="true">›</span>
       </button>
@@ -117,7 +125,7 @@ export function RoomListSection({
           className="table-sheet room-sheet"
           role="dialog"
           aria-modal="true"
-          aria-label="附近房间"
+          aria-label={heading}
           onPointerDown={close}
         >
           <div
@@ -128,19 +136,19 @@ export function RoomListSection({
             <button
               type="button"
               className="sheet-close"
-              aria-label="关闭附近房间"
+              aria-label={`关闭${heading}`}
               onClick={close}
             >
               ✕
             </button>
-            <h2 className="room-sheet__title">附近房间</h2>
+            <h2 className="room-sheet__title">{heading}</h2>
             <p className="room-sheet__hint">{label} · 自动更新</p>
             <RoomListBody
               rooms={rooms}
               loading={loading}
               error={error}
               emptyText={emptyText}
-              onJoin={onJoin}
+              onJoin={requestJoin}
             />
           </div>
         </div>

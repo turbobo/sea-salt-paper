@@ -1,4 +1,5 @@
 import type { Action, PrivateState, PublicState } from '../core/types';
+import { isRoomAccess, type RoomAccess } from './room-access';
 
 export type OnlineType =
   | 'hello'
@@ -278,6 +279,7 @@ export interface OnlineLobbyRoom {
   players: number;
   capacity: number;
   started: boolean;
+  access: RoomAccess;
   ts: number;
 }
 
@@ -300,6 +302,7 @@ export function isOnlineLobbyMessage(value: unknown): value is OnlineLobbyMessag
     players?: unknown;
     capacity?: unknown;
     started?: unknown;
+    access?: unknown;
     ts?: unknown;
   };
   if (typeof message.roomId !== 'string' || message.roomId.length !== 6) {
@@ -319,6 +322,7 @@ export function isOnlineLobbyMessage(value: unknown): value is OnlineLobbyMessag
     message.players >= 0 &&
     message.players <= message.capacity &&
     typeof message.started === 'boolean' &&
+    (message.access === undefined || isRoomAccess(message.access)) &&
     typeof message.ts === 'number'
   );
 }

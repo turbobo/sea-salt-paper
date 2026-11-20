@@ -52,7 +52,8 @@ function roomSummaries() {
         capacity: 4,
         started: room.started,
         joinable: !room.started && players < 4,
-        updatedAt: room.createdAt,
+        access: 'public',
+        updatedAt: room.updatedAt,
       };
     })
     .sort((left, right) => right.updatedAt - left.updatedAt);
@@ -116,6 +117,7 @@ function removeClient(client, options = {}) {
     client.connected = false;
     client.ws = null;
     room.hostConnected = false;
+    room.updatedAt = Date.now();
     broadcast(room, {
       type: 'host-status',
       connected: false,
@@ -136,6 +138,7 @@ function removeClient(client, options = {}) {
 
   if (!room.started) {
     room.clients.delete(client.id);
+    room.updatedAt = Date.now();
     client.roomCode = null;
     broadcast(room, {
       type: 'room-info',
@@ -196,6 +199,7 @@ wss.on('connection', (ws) => {
         started: false,
         clients: new Map(),
         createdAt: Date.now(),
+        updatedAt: Date.now(),
       };
       client.name = sanitizeName(message.name);
       room.clients.set(client.id, client);
@@ -236,6 +240,7 @@ wss.on('connection', (ws) => {
       client.resumeToken = randomUUID();
       room.clients.set(client.id, client);
       client.roomCode = room.code;
+      room.updatedAt = Date.now();
       send(ws, {
         type: 'joined',
         code: room.code,
@@ -283,6 +288,7 @@ wss.on('connection', (ws) => {
       room.clients.set(client.id, client);
       room.hostId = client.id;
       room.hostConnected = true;
+      room.updatedAt = Date.now();
       send(ws, {
         type: 'resumed',
         code: room.code,
@@ -405,6 +411,7 @@ wss.on('connection', (ws) => {
         return;
       }
       room.started = true;
+      room.updatedAt = Date.now();
       let seat = 0;
       for (const member of room.clients.values()) {
         member.seat = seat;

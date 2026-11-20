@@ -15,6 +15,7 @@ const room = (overrides: Partial<RoomSummary> = {}): RoomSummary => ({
   capacity: 4,
   started: false,
   joinable: true,
+  access: 'public',
   updatedAt: 1000,
   ...overrides,
 });
@@ -51,10 +52,38 @@ describe('room summaries', () => {
     expect(pruneRoomSummaries(merged, 40_000, 30_000)).toHaveLength(0);
   });
 
+  it('drops stale incoming rooms and keeps access mode', () => {
+    const merged = mergeRoomSummaries(
+      [],
+      [
+        room({ roomId: '111111', access: 'password', updatedAt: 19_000 }),
+        room({ roomId: '222222', access: 'public', updatedAt: -20_000 }),
+      ],
+      20_000,
+      30_000,
+    );
+    expect(merged.map((item) => item.roomId)).toEqual(['111111']);
+    expect(merged[0]?.access).toBe('password');
+    expect(isRoomSummary({ ...room(), access: 'secret' })).toBe(false);
+  });
+
+  it('uses local receipt time for TTL but host activity time for ordering', () => {
+    const merged = mergeRoomSummaries(
+      [],
+      [
+        room({ roomId: '111111', updatedAt: 1, seenAt: 19_000 }),
+        room({ roomId: '222222', updatedAt: 40_000, seenAt: -20_000 }),
+      ],
+      20_000,
+      30_000,
+    );
+    expect(merged.map((item) => item.roomId)).toEqual(['111111']);
+  });
+
   it('caps the list to the configured limit', () => {
     const rooms = Array.from({ length: ROOM_LIST_LIMIT + 5 }, (_, index) =>
       room({ roomId: String(100000 + index) }),
     );
-    expect(mergeRoomSummaries([], rooms)).toHaveLength(ROOM_LIST_LIMIT);
+    expect(mergeRoomSummaries([], rooms, 1000)).toHaveLength(ROOM_LIST_LIMIT);
   });
 });

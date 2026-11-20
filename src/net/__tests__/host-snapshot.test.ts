@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame } from '../../core/engine';
+import { hashRoomPassword } from '../room-access';
 import {
   clearHostSnapshot,
   HOST_SNAPSHOT_KEY,
@@ -48,6 +49,21 @@ describe('host snapshot', () => {
     expect(restored?.players).toHaveLength(2);
     expect(restored?.gameState.players).toHaveLength(2);
     expect(restored?.savedAt).toBe(1000);
+  });
+
+  it('persists the password room channel key without the plaintext password', () => {
+    const storage = memoryStorage();
+    const password = '2468';
+    const channelKey = hashRoomPassword('123456', password);
+    saveHostSnapshot(
+      { ...snapshot(), access: 'password', channelKey },
+      storage,
+      1000,
+    );
+    const restored = readHostSnapshot('online', 2000, storage);
+    expect(restored?.access).toBe('password');
+    expect(restored?.channelKey).toBe(channelKey);
+    expect(JSON.stringify(restored)).not.toContain(password);
   });
 
   it('does not restore a snapshot from another transport', () => {

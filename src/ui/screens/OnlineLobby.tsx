@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { GameTable } from './GameTable';
 import {
@@ -24,11 +24,24 @@ import {
   type OnlineViewPayload,
 } from '../../net/online-protocol';
 import {
+  ROOM_LIST_TTL_MS,
   mergeRoomSummaries,
   pruneRoomSummaries,
   type RoomSummary,
 } from '../../net/room-summary';
+import {
+  channelKeyForAccess,
+  isRoomAccess,
+  isValidRoomPassword,
+  sanitizeRoomPassword,
+  type RoomAccess,
+} from '../../net/room-access';
 import { RoomListSection } from '../components/RoomList';
+import { useModalFocus } from '../hooks/useModalFocus';
+import {
+  readRoomAccessPreference,
+  saveRoomAccessPreference,
+} from '../room-access-preference';
 import type { Action } from '../../core/types';
 import {
   createGuestSession,
@@ -72,6 +85,15 @@ const SYNC_COOLDOWN_MS = 3000;
 const ACTION_RETRY_MS = 1200;
 const ACTION_MAX_ATTEMPTS = 4;
 const MAX_TRACKED_ACTIONS = 80;
+const JOIN_FAIL_WINDOW_MS = 30_000;
+const JOIN_FAIL_LIMIT = 3;
+const JOIN_BLOCK_MS = 15_000;
+
+const ACCESS_COPY: Record<RoomAccess, { label: string; hint: string }> = {
+  public: { label: '公开房', hint: '出现在房间列表，任何人可加入' },
+  password: { label: '密码房', hint: '列表可见，加入需 4-6 位数字密码（仅本次显示）' },
+  private: { label: '私密房', hint: '不出现在列表，仅凭房间码邀请' },
+};
 
 export function OnlineLobby() {
   const [status, setStatus] = useState<Status>(
@@ -109,13 +131,23 @@ export function OnlineLobby() {
     roomId: string;
     clientId: string;
     name: string;
+    access?: RoomAccess;
+    channelKey?: string;
   } | null>(null);
   const [savedHost, setSavedHost] = useState<HostSnapshot | null>(null);
   const [hostOnline, setHostOnline] = useState(true);
   const [onlineRooms, setOnlineRooms] = useState<RoomSummary[]>([]);
   const [onlineRoomsLoading, setOnlineRoomsLoading] = useState(true);
   const [onlineRoomsError, setOnlineRoomsError] = useState('');
-  const [publicRoom, setPublicRoom] = useState(true);
+  const [roomAccess, setRoomAccess] = useState<RoomAccess>(readRoomAccessPreference);
+  const [roomPassword, setRoomPassword] = useState('');
+  const [currentAccess, setCurrentAccess] = useState<RoomAccess>('public');
+  const [createdPassword, setCreatedPassword] = useState('');
+  const [joinPassword, setJoinPassword] = useState('');
+  const [joinPasswordOpen, setJoinPasswordOpen] = useState(false);
+  const [joinPrompt, setJoinPrompt] = useState<RoomSummary | null>(null);
+  const [joinPromptPassword, setJoinPromptPassword] = useState('');
+  const [joinPromptError, setJoinPromptError] = useState('');
 
   const clientRef = useRef<OnlineClient | null>(null);
   const hostRef = useRef<HostSession | null>(null);
@@ -130,7 +162,14 @@ export function OnlineLobby() {
   const directoryRef = useRef<OnlineDirectory | null>(null);
   const directoryConnectRef = useRef<Promise<OnlineDirectory> | null>(null);
   const directoryCloseRef = useRef<Promise<void> | null>(null);
-  const publicRoomRef = useRef(true);
+  const accessRef = useRef<RoomAccess>('public');
+  const channelKeyRef = useRef<string | undefined>(undefined);
+  const closedRoomsRef = useRef(new Map<string, number>());
+  const joinFailsRef = useRef(
+    new Map<string, { count: number; lastAt: number; until: number }>(),
+  );
+  const joinPromptRef = useRef<RoomSummary | null>(null);
+  const joinPromptPanelRef = useRef<HTMLDivElement>(null);
   const lobbyAnnounceTimerRef = useRef<number | null>(null);
   const presenceRef = useRef(
     new Map<string, { seat: number; lastSeen: number; connected: boolean }>(),
@@ -150,6 +189,43 @@ export function OnlineLobby() {
   const viewChunksRef = useRef(
     new Map<string, { chunks: OnlineViewChunkPayload[]; updatedAt: number }>(),
   );
+
+  const closeJoinPrompt = useCallback(() => {
+    joinPromptRef.current = null;
+    setJoinPrompt(null);
+    setJoinPromptPassword('');
+    setJoinPromptError('');
+  }, []);
+
+  const openJoinPrompt = (room: RoomSummary) => {
+    joinPromptRef.current = room;
+    setJoinPrompt(room);
+    setJoinPromptPassword('');
+    setJoinPromptError('');
+  };
+
+  useModalFocus(
+    joinPromptPanelRef,
+    joinPrompt && status === 'lobby' ? closeJoinPrompt : undefined,
+    '#join-password',
+  );
+
+  const joinBlockRemaining = (roomId: string): number => {
+    const entry = joinFailsRef.current.get(roomId);
+    return entry && entry.until > Date.now() ? entry.until - Date.now() : 0;
+  };
+
+  const recordJoinFailure = (roomId: string) => {
+    const now = Date.now();
+    const previous = joinFailsRef.current.get(roomId);
+    const count =
+      previous && now - previous.lastAt <= JOIN_FAIL_WINDOW_MS ? previous.count + 1 : 1;
+    joinFailsRef.current.set(roomId, {
+      count,
+      lastAt: now,
+      until: count >= JOIN_FAIL_LIMIT ? now + JOIN_BLOCK_MS : 0,
+    });
+  };
 
   const stopHostPresence = () => {
     if (hostPingTimerRef.current !== null) {
@@ -227,7 +303,13 @@ export function OnlineLobby() {
   const attachHostPersistence = (
     host: HostSession,
     players: OnlinePlayer[],
-    meta: { roomId: string; hostName: string; hostClientId: string },
+    meta: {
+      roomId: string;
+      hostName: string;
+      hostClientId: string;
+      access: RoomAccess;
+      channelKey?: string;
+    },
   ) => {
     hostUnsubRef.current?.();
     const persist = () => {
@@ -237,6 +319,8 @@ export function OnlineLobby() {
         roomId: meta.roomId,
         hostName: meta.hostName,
         hostClientId: meta.hostClientId,
+        access: meta.access,
+        channelKey: meta.channelKey,
         players: players.map((player) => ({
           clientId: player.clientId,
           name: player.name,
@@ -378,9 +462,14 @@ export function OnlineLobby() {
 
   const handleLobbyMessage = (message: OnlineLobbyMessage) => {
     if (message.kind === 'closed') {
+      closedRoomsRef.current.set(message.roomId, message.ts);
       setOnlineRooms((previous) =>
         previous.filter((room) => room.roomId !== message.roomId),
       );
+      return;
+    }
+    const closedAt = closedRoomsRef.current.get(message.roomId);
+    if (closedAt !== undefined && message.ts <= closedAt) {
       return;
     }
     const room: RoomSummary = {
@@ -390,14 +479,17 @@ export function OnlineLobby() {
       capacity: message.capacity,
       started: message.started,
       joinable: !message.started && message.players < message.capacity,
+      access: message.access ?? 'public',
       updatedAt: message.ts,
+      // TTL 用本机接收时间，排序仍用房主活动时间，避免时钟偏差或迟到消息覆盖新状态。
+      seenAt: Date.now(),
     };
     setOnlineRooms((previous) => mergeRoomSummaries(previous, [room]));
   };
 
   const announceLobby = () => {
     const client = clientRef.current;
-    if (!client || !isHostRef.current || !publicRoomRef.current || startedRef.current) {
+    if (!client || !isHostRef.current || accessRef.current === 'private' || startedRef.current) {
       return;
     }
     const host = playersRef.current.find((player) => player.seat === 0) ?? playersRef.current[0];
@@ -408,6 +500,7 @@ export function OnlineLobby() {
       players: playersRef.current.length,
       capacity: 4,
       started: false,
+      access: accessRef.current,
       ts: Date.now(),
     });
   };
@@ -419,7 +512,7 @@ export function OnlineLobby() {
     }
     if (closeRoom) {
       const client = clientRef.current;
-      if (client && isHostRef.current && publicRoomRef.current) {
+      if (client && isHostRef.current && accessRef.current !== 'private') {
         client.publishLobby({ kind: 'closed', roomId: client.roomId, ts: Date.now() });
       }
     }
@@ -427,7 +520,7 @@ export function OnlineLobby() {
 
   const startLobbyAnnounce = () => {
     stopLobbyAnnounce(false);
-    if (!publicRoomRef.current) {
+    if (accessRef.current === 'private') {
       return;
     }
     announceLobby();
@@ -460,6 +553,7 @@ export function OnlineLobby() {
                 players: playersRef.current,
                 started: true,
                 hostId: client.clientId,
+                access: accessRef.current,
               },
               msg.from,
               { qos: 1 },
@@ -478,6 +572,7 @@ export function OnlineLobby() {
               players: playersRef.current,
               started: false,
               hostId: client.clientId,
+              access: accessRef.current,
             },
             msg.from,
             { qos: 1 },
@@ -500,7 +595,13 @@ export function OnlineLobby() {
         announceLobby();
         client.send(
           'welcome',
-          { seat, players: next, started: false, hostId: client.clientId },
+          {
+            seat,
+            players: next,
+            started: false,
+            hostId: client.clientId,
+            access: accessRef.current,
+          },
           msg.from,
           { qos: 1 },
         );
@@ -512,6 +613,7 @@ export function OnlineLobby() {
           players: OnlinePlayer[];
           started: boolean;
           hostId: string;
+          access?: RoomAccess;
         };
         welcomeRef.current = true;
         startedRef.current = payload.started;
@@ -519,6 +621,10 @@ export function OnlineLobby() {
         playersRef.current = payload.players;
         setPlayers(payload.players);
         setSavedRoom(null);
+        joinFailsRef.current.delete(msg.roomId);
+        closeJoinPrompt();
+        accessRef.current = isRoomAccess(payload.access) ? payload.access : 'public';
+        setCurrentAccess(accessRef.current);
         guestHostSeenRef.current = Date.now();
         setHostOnline(true);
         try {
@@ -531,6 +637,8 @@ export function OnlineLobby() {
               roomId: msg.roomId,
               clientId: client.clientId,
               name: self?.name ?? (name.trim() || '玩家'),
+              access: accessRef.current,
+              channelKey: channelKeyRef.current,
             }),
           );
         } catch (error) {
@@ -784,16 +892,40 @@ export function OnlineLobby() {
       reconnect?: boolean;
       name?: string;
       restoreHost?: HostSnapshot;
-      publicRoom?: boolean;
+      access?: RoomAccess;
+      password?: string;
+      channelKey?: string;
     },
   ) => {
+    const password = sanitizeRoomPassword(options?.password ?? '');
+    const nextAccess =
+      options?.access ?? options?.restoreHost?.access ?? (host ? roomAccess : 'public');
+    const channelKey =
+      options?.channelKey ??
+      options?.restoreHost?.channelKey ??
+      (nextAccess === 'password' && password
+        ? channelKeyForAccess(roomCode, nextAccess, password)
+        : undefined);
+    if (host && nextAccess === 'password' && !channelKey) {
+      setError('密码房需要 4-6 位数字密码');
+      setStatus('lobby');
+      return;
+    }
+    if (options?.restoreHost && nextAccess === 'password' && !channelKey) {
+      setError('密码房存档缺少频道凭据，请让玩家重新加入');
+      setStatus('lobby');
+      return;
+    }
     setStatus('connecting');
     setError('');
     setMessage('');
     await closeDirectory();
     // GoEasy 断开后立即 reconnect 会丢首批 view，给目录连接一个缓冲
     await new Promise((resolve) => window.setTimeout(resolve, 400));
-    publicRoomRef.current = options?.publicRoom ?? publicRoom;
+    accessRef.current = nextAccess;
+    channelKeyRef.current = channelKey;
+    setCurrentAccess(nextAccess);
+    setCreatedPassword(host && nextAccess === 'password' ? password : '');
     const nextName = normalizePlayerName(options?.name ?? name);
     if (nextName) {
       savePlayerName(nextName);
@@ -804,6 +936,7 @@ export function OnlineLobby() {
       const client = await createOnlineClient({
         name: nextName || (host ? '房主' : '玩家'),
         roomId: roomCode,
+        channelKey,
         clientId: options?.clientId,
         onMessage: handleMessage,
         onStatus: (state, detail) => {
@@ -855,11 +988,13 @@ export function OnlineLobby() {
           setStatus('game');
           setHostOnline(true);
           setSavedHost(null);
-          publicRoomRef.current = false;
+          setCreatedPassword('');
           attachHostPersistence(restored, ordered, {
             roomId: roomCode,
             hostName: snapshot.hostName || nextName || '房主',
             hostClientId: client.clientId,
+            access: nextAccess,
+            channelKey,
           });
           for (const guest of ordered.filter((player) => player.seat > 0)) {
             client.send(
@@ -869,6 +1004,7 @@ export function OnlineLobby() {
                 players: ordered,
                 started: true,
                 hostId: client.clientId,
+                access: accessRef.current,
               },
               guest.clientId,
               { qos: 1 },
@@ -910,6 +1046,8 @@ export function OnlineLobby() {
               roomId: roomCode,
               clientId: client.clientId,
               name: nextName || '玩家',
+              access: nextAccess,
+              channelKey,
             }),
           );
         } catch (error) {
@@ -918,9 +1056,27 @@ export function OnlineLobby() {
         setSavedRoom(null);
         setStatus('room');
         setTimeout(() => {
-          if (!welcomeRef.current) {
-            setError('没有找到房间，或房主不在线');
+          if (welcomeRef.current || clientRef.current !== client) {
+            return;
           }
+          recordJoinFailure(roomCode);
+          client.leave();
+          clientRef.current = null;
+          setStatus('lobby');
+          const hint =
+            nextAccess === 'password'
+              ? '房间码或密码不正确，或房主不在线'
+              : '没有找到房间，或房主不在线；若是密码房，请填写密码或从房间列表加入';
+          const blocked = joinBlockRemaining(roomCode);
+          const suffix =
+            blocked > 0
+              ? `。尝试过于频繁，请 ${Math.ceil(blocked / 1000)} 秒后再试`
+              : '';
+          if (joinPromptRef.current) {
+            setJoinPromptError(hint);
+            setJoinPrompt(joinPromptRef.current);
+          }
+          setError(`${hint}${suffix}`);
         }, 3000);
       }
     } catch (connectionError) {
@@ -942,10 +1098,17 @@ export function OnlineLobby() {
       setError('请先填写昵称');
       return;
     }
-    void connectRoom(makeRoomCode(), true, { publicRoom });
+    if (roomAccess === 'password' && !isValidRoomPassword(roomPassword)) {
+      setError('密码房需要 4-6 位数字密码');
+      return;
+    }
+    void connectRoom(makeRoomCode(), true, {
+      access: roomAccess,
+      password: roomAccess === 'password' ? sanitizeRoomPassword(roomPassword) : '',
+    });
   };
 
-  const joinRoomByCode = (targetValue: string) => {
+  const joinRoomByCode = (targetValue: string, passwordValue = '') => {
     const target = targetValue.trim();
     if (!canJoinRoom(name, target)) {
       setError(
@@ -953,11 +1116,68 @@ export function OnlineLobby() {
       );
       return;
     }
+    const password = sanitizeRoomPassword(passwordValue);
+    if (passwordValue.trim() && !isValidRoomPassword(password)) {
+      setError('密码需要 4-6 位数字');
+      return;
+    }
+    const blocked = joinBlockRemaining(target);
+    if (blocked > 0) {
+      setError(`尝试过于频繁，请 ${Math.ceil(blocked / 1000)} 秒后再试`);
+      return;
+    }
     setJoinCode(target);
-    void connectRoom(target, false);
+    if (password) {
+      setJoinPassword(password);
+    }
+    void connectRoom(target, false, {
+      access: password ? 'password' : 'public',
+      password,
+    });
   };
 
-  const joinRoom = () => joinRoomByCode(joinCode);
+  const requestJoinRoom = (room: RoomSummary) => {
+    if (!canCreateRoom(name)) {
+      setError('请先填写昵称');
+      return;
+    }
+    if (room.access === 'password') {
+      openJoinPrompt(room);
+      return;
+    }
+    joinRoomByCode(room.roomId);
+  };
+
+  const confirmJoinPrompt = () => {
+    const room = joinPromptRef.current;
+    if (!room) {
+      return;
+    }
+    if (!isValidRoomPassword(joinPromptPassword)) {
+      setJoinPromptError('请输入 4-6 位数字密码');
+      return;
+    }
+    const blocked = joinBlockRemaining(room.roomId);
+    if (blocked > 0) {
+      setJoinPromptError(`尝试过于频繁，请 ${Math.ceil(blocked / 1000)} 秒后再试`);
+      return;
+    }
+    setJoinPromptError('');
+    void connectRoom(room.roomId, false, {
+      access: 'password',
+      password: sanitizeRoomPassword(joinPromptPassword),
+    });
+  };
+
+  const chooseRoomAccess = (access: RoomAccess) => {
+    setRoomAccess(access);
+    saveRoomAccessPreference(access);
+    if (access !== 'password') {
+      setRoomPassword('');
+    }
+  };
+
+  const joinRoom = () => joinRoomByCode(joinCode, joinPassword);
 
   useEffect(() => {
     if (autoHandledRef.current || status !== 'lobby') {
@@ -1027,6 +1247,8 @@ export function OnlineLobby() {
       roomId: client.roomId,
       hostName: ordered[0]?.name ?? '房主',
       hostClientId: client.clientId,
+      access: accessRef.current,
+      channelKey: channelKeyRef.current,
     });
     startHostPresence(ordered);
   };
@@ -1051,6 +1273,11 @@ export function OnlineLobby() {
     lastViewAtRef.current = 0;
     lastSyncAtRef.current = 0;
     stopLobbyAnnounce(true);
+    closeJoinPrompt();
+    accessRef.current = 'public';
+    channelKeyRef.current = undefined;
+    setCurrentAccess('public');
+    setCreatedPassword('');
     setSavedRoom(null);
     setSavedHost(null);
     if (isHostRef.current && startedRef.current) {
@@ -1079,12 +1306,17 @@ export function OnlineLobby() {
           roomId?: string;
           clientId?: string;
           name?: string;
+          access?: RoomAccess;
+          channelKey?: string;
         };
         if (parsed.roomId && parsed.clientId) {
           setSavedRoom({
             roomId: parsed.roomId,
             clientId: parsed.clientId,
             name: parsed.name ?? '',
+            access: isRoomAccess(parsed.access) ? parsed.access : undefined,
+            channelKey:
+              typeof parsed.channelKey === 'string' ? parsed.channelKey : undefined,
           });
         }
       }
@@ -1212,21 +1444,21 @@ export function OnlineLobby() {
   };
 
   useEffect(() => {
-    publicRoomRef.current = publicRoom;
-  }, [publicRoom]);
-
-  useEffect(() => {
     if (status !== 'lobby' || !isOnlineConfigured) {
       return undefined;
     }
     let cancelled = false;
+    let attempts = 0;
+    let retryTimer: number | null = null;
     setOnlineRoomsLoading(true);
-    const timer = window.setTimeout(() => {
+
+    const connectDirectory = () => {
+      attempts += 1;
       // 房间连接 leave 后要等 GoEasy 真正断开，再挂大厅目录
       const creation = createOnlineDirectory({
         onMessage: handleLobbyMessage,
         onStatus: (state, detail) => {
-          if (state === 'failed') {
+          if (state === 'failed' && !cancelled) {
             setOnlineRoomsError(detail ? `房间列表不可用：${detail}` : '房间列表暂不可用');
           }
         },
@@ -1243,20 +1475,31 @@ export function OnlineLobby() {
           setOnlineRoomsError('');
         })
         .catch(() => {
-          if (!cancelled) {
-            setOnlineRoomsLoading(false);
-            setOnlineRoomsError('房间列表暂不可用，仍可用房间码');
+          if (cancelled) {
+            return;
           }
+          setOnlineRoomsLoading(false);
+          if (attempts < 3) {
+            setOnlineRoomsError(`房间列表重连中（${attempts}/3）`);
+            retryTimer = window.setTimeout(connectDirectory, 2500 * attempts);
+            return;
+          }
+          setOnlineRoomsError('房间列表暂不可用，仍可用房间码');
         })
         .finally(() => {
           if (directoryConnectRef.current === creation) {
             directoryConnectRef.current = null;
           }
         });
-    }, 700);
+    };
+
+    const timer = window.setTimeout(connectDirectory, 700);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
       void closeDirectory();
     };
   }, [status]);
@@ -1267,6 +1510,12 @@ export function OnlineLobby() {
     }
     const timer = window.setInterval(() => {
       setOnlineRooms((previous) => pruneRoomSummaries(previous));
+      const timestamp = Date.now();
+      for (const [roomId, closedAt] of closedRoomsRef.current) {
+        if (timestamp - closedAt > ROOM_LIST_TTL_MS) {
+          closedRoomsRef.current.delete(roomId);
+        }
+      }
     }, 5000);
     return () => window.clearInterval(timer);
   }, [status]);
@@ -1302,7 +1551,7 @@ export function OnlineLobby() {
         </div>
       </header>
 
-      <main className="lan-paper">
+      <main className={`lan-paper${roomAccess === 'password' ? ' is-password-room' : ''}`}>
         <div className="lan-head">
           <div className="lan-eyebrow">ONLINE PLAY</div>
           <h1>{UI.onlineTitle}</h1>
@@ -1338,6 +1587,7 @@ export function OnlineLobby() {
 
         {status === 'lobby' && (
           <div className="lan-form">
+            <div className="lan-form__col lan-form__col--create">
             <label className="lan-label" htmlFor="online-name">
               昵称
             </label>
@@ -1367,18 +1617,44 @@ export function OnlineLobby() {
                 </button>
               </div>
             )}
-            <label className="room-public">
-              <input
-                type="checkbox"
-                checked={publicRoom}
-                onChange={(event) => setPublicRoom(event.target.checked)}
-              />
-              <span>
-                <b>公开到房间列表</b>
-                <br />
-                同一在线服务的玩家可看到并加入；不公开则仍可用房间码邀请
-              </span>
-            </label>
+            <div className="room-access" role="radiogroup" aria-label="房间可见性">
+              {(Object.keys(ACCESS_COPY) as RoomAccess[]).map((access) => (
+                <label
+                  key={access}
+                  className={`room-access__option${roomAccess === access ? ' is-active' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="room-access"
+                    value={access}
+                    checked={roomAccess === access}
+                    onChange={() => chooseRoomAccess(access)}
+                  />
+                  <b>{ACCESS_COPY[access].label}</b>
+                </label>
+              ))}
+            </div>
+            <p className="room-access__hint">{ACCESS_COPY[roomAccess].hint}</p>
+            {roomAccess === 'password' && (
+              <div className="room-access__password">
+                <label className="lan-label" htmlFor="room-password">
+                  加入密码
+                </label>
+                <input
+                  id="room-password"
+                  className="field field--line"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={6}
+                  value={roomPassword}
+                  placeholder="4-6 位数字"
+                  onChange={(event) =>
+                    setRoomPassword(sanitizeRoomPassword(event.target.value))
+                  }
+                />
+              </div>
+            )}
             {savedHost && (
               <div className="lan-resume">
                 <p className="lan-note">
@@ -1423,6 +1699,8 @@ export function OnlineLobby() {
                       clientId: savedRoom.clientId,
                       reconnect: true,
                       name: savedRoom.name,
+                      access: savedRoom.access,
+                      channelKey: savedRoom.channelKey,
                     });
                   }}
                 >
@@ -1434,11 +1712,16 @@ export function OnlineLobby() {
               type="button"
               className="paper-btn"
               onClick={createRoom}
-              disabled={!canCreateRoom(name)}
+              disabled={
+                !canCreateRoom(name) ||
+                (roomAccess === 'password' && !isValidRoomPassword(roomPassword))
+              }
             >
               创建房间
             </button>
+            </div>
 
+            <div className="lan-form__col lan-form__col--enter">
             <div className="lan-divider">或加入已有房间</div>
             <div className="lan-join">
               <input
@@ -1448,25 +1731,67 @@ export function OnlineLobby() {
                 inputMode="numeric"
                 placeholder="6 位房间码"
                 onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, ''))}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    joinRoom();
+                  }
+                }}
               />
               <button
                 type="button"
                 className="paper-btn paper-btn--ghost"
                 onClick={joinRoom}
-                disabled={!canJoinRoom(name, joinCode)}
+                disabled={
+                  !canJoinRoom(name, joinCode) ||
+                  (joinPassword.trim().length > 0 && !isValidRoomPassword(joinPassword))
+                }
               >
                 加入
               </button>
             </div>
+            <button
+              type="button"
+              className="lan-join__password"
+              aria-expanded={joinPasswordOpen}
+              onClick={() => {
+                setJoinPasswordOpen((open) => !open);
+                if (joinPasswordOpen) {
+                  setJoinPassword('');
+                }
+              }}
+            >
+              {joinPasswordOpen ? '取消密码输入' : '密码房？填写加入密码'}
+            </button>
+            {joinPasswordOpen && (
+              <input
+                className="field field--line"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                value={joinPassword}
+                placeholder="4-6 位数字密码"
+                aria-label="加入密码"
+                onChange={(event) =>
+                  setJoinPassword(sanitizeRoomPassword(event.target.value))
+                }
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    joinRoom();
+                  }
+                }}
+              />
+            )}
             {error && <p className="lan-error-text">{error}</p>}
             <RoomListSection
               rooms={onlineRooms}
               loading={onlineRoomsLoading}
               error={onlineRoomsError}
-              onJoin={(room) => joinRoomByCode(room.roomId)}
-              emptyText="暂无公开房间，创建一个或用房间码加入"
+              onJoin={requestJoinRoom}
+              emptyText="暂无公开或密码房，创建一个或用房间码加入"
               mode="online"
             />
+            </div>
           </div>
         )}
 
@@ -1483,8 +1808,37 @@ export function OnlineLobby() {
                 className="paper-btn paper-btn--ghost"
                 onClick={() => copy(`${address}/?code=${code}#/online`)}
               >
-                复制邀请链接
+                {currentAccess === 'password' ? '复制邀请链接（不含密码）' : '复制邀请链接'}
               </button>
+              {isHost && currentAccess === 'password' && createdPassword && (
+                <button
+                  type="button"
+                  className="paper-btn paper-btn--ghost"
+                  onClick={() =>
+                    copy(
+                      `海盐折纸房间 ${code}，密码 ${createdPassword}，${address}/?code=${code}#/online`,
+                    )
+                  }
+                >
+                  复制邀请信息
+                </button>
+              )}
+            </div>
+
+            <div className="lan-room__access">
+              <span className={`lan-access-badge is-${currentAccess}`}>
+                {ACCESS_COPY[currentAccess].label}
+              </span>
+              <small>
+                {currentAccess === 'public' && '已显示在房间列表，任何人可加入'}
+                {currentAccess === 'password' &&
+                  (isHost
+                    ? createdPassword
+                      ? `密码：${createdPassword}（仅本机本次显示）`
+                      : '密码未在本机保存，请凭记忆告知朋友'
+                    : '已通过密码加入；邀请链接不含密码')}
+                {currentAccess === 'private' && '不出现在房间列表，仅凭房间码邀请'}
+              </small>
             </div>
 
             <div className="lan-players">
@@ -1530,6 +1884,79 @@ export function OnlineLobby() {
           </div>
         )}
       </main>
+
+      {joinPrompt && status === 'lobby' && (
+        <div
+          className="table-sheet room-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="输入房间密码"
+          onPointerDown={closeJoinPrompt}
+        >
+          <div
+            ref={joinPromptPanelRef}
+            className="table-sheet__panel room-sheet__panel room-password"
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="sheet-close"
+              aria-label="关闭密码输入"
+              onClick={closeJoinPrompt}
+            >
+              ✕
+            </button>
+            <h2 className="room-sheet__title">密码房</h2>
+            <p className="room-sheet__hint">
+              {joinPrompt.hostName} 的房间 {joinPrompt.roomId} · {joinPrompt.players}/
+              {joinPrompt.capacity}
+            </p>
+            <label className="lan-label" htmlFor="join-password">
+              加入密码
+            </label>
+            <input
+              id="join-password"
+              className="field field--line"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              value={joinPromptPassword}
+              placeholder="4-6 位数字"
+              onChange={(event) =>
+                setJoinPromptPassword(sanitizeRoomPassword(event.target.value))
+              }
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  confirmJoinPrompt();
+                }
+              }}
+            />
+            {joinPromptError && (
+              <p className="lan-error-text" role="alert">
+                {joinPromptError}
+              </p>
+            )}
+            <div className="room-password__actions">
+              <button
+                type="button"
+                className="paper-btn"
+                onClick={confirmJoinPrompt}
+                disabled={!isValidRoomPassword(joinPromptPassword)}
+              >
+                加入房间
+              </button>
+              <button
+                type="button"
+                className="paper-btn paper-btn--ghost"
+                onClick={closeJoinPrompt}
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
