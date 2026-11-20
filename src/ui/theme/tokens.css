@@ -1479,7 +1479,7 @@
 .gt-main {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
+  grid-template-columns: minmax(0, 1fr) 220px;
   gap: 18px;
   padding: 0 24px 24px;
   min-height: 0;
@@ -1490,13 +1490,140 @@
 .gt-left {
   display: flex;
   flex-direction: column;
+  gap: 6px;
   min-width: 0;
+  min-height: 0;
+}
+
+.gt-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 4px;
+  overflow: hidden;
+  border: 1px solid rgba(60, 48, 28, 0.18);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+}
+
+.gt-stage::after {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 35%;
+  bottom: 7%;
+  pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 50%;
+  transform: rotate(-3deg);
+}
+
+.gt-stage > * {
+  position: relative;
+  z-index: 1;
 }
 
 .gt-seats {
   display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
   gap: 10px;
 }
+
+@media (min-width: 901px) {
+  .gt-seat {
+    flex: 0 1 196px;
+    max-width: 196px;
+  }
+}
+
+@media (max-width: 900px) {
+  .gt-stage {
+    padding: 6px 8px 4px;
+  }
+}
+
+/* P0 tide line: all transient table feedback lives here, never over the stage */
+.gt-tide {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1200px;
+  height: 40px;
+  min-height: 40px;
+  margin: 2px auto 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 86%, var(--accent) 6%);
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+
+.gt-tide.is-mine {
+  border-left: 3px solid var(--seal);
+}
+
+.gt-tide.is-live {
+  border-left: 3px solid var(--gold);
+}
+
+.gt-tide__label {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.gt-tide__dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+.gt-tide__text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gt-tide__tail {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .gt-tide {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 10px;
+  }
+
+  .gt-tide__label,
+  .gt-tide__tail {
+    display: none;
+  }
+}
+
 
 .gt-seat {
   position: relative;
@@ -3172,6 +3299,18 @@
 
   .gt-journal {
     display: none;
+  }
+
+  /* 横屏沿用现有单列网格：舞台容器透明，tide 仍在顶部 */
+  .gt-stage {
+    display: contents;
+  }
+
+  .gt-tide {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 9px;
   }
 
   /* 该布局为单列紧凑横屏：右侧栏整体隐藏 */
@@ -5428,6 +5567,12 @@
   }
 
   
+}
+
+/* P0: legacy center-feedback slots are replaced by the tide line */
+.public-play-stack,
+.gt-turnstamp {
+  display: none !important;
 }
 
 /* ---------- 回合盖印与强化（方案 A） ---------- */
@@ -8965,5 +9110,885 @@
 @media (prefers-reduced-motion: reduce) {
   .gt-seat__wake {
     display: none;
+  }
+}
+
+/* ---------- P0 牌桌舞台：固定潮线 + 舞台分区 + 单屏手牌 ---------- */
+
+.game-table {
+  height: 100vh;
+  height: 100svh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gt-main {
+  min-height: 0;
+}
+
+/* 所有瞬时反馈只走潮线，底栏不再重复长提示 */
+.gt-hint {
+  display: none !important;
+}
+
+.gt-selected {
+  display: none !important;
+}
+
+.gt-pair--slot {
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+.gt-pair--slot.is-empty {
+  color: var(--text-muted);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.gt-pair--slot.is-empty i {
+  width: 26px;
+  height: 37px;
+  border: 1px dashed color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 2px;
+}
+
+.gt-pair--slot.is-empty em {
+  position: absolute;
+  font-style: normal;
+  font-size: 8px;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.gt-pair--slot {
+  position: relative;
+}
+
+/* 四色收集 */
+.gt-colors {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.gt-colors__head {
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gt-colors__head small {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--body, inherit);
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.gt-colors__tracks {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gt-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gt-color i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.gt-color b {
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.gt-color.is-majority {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--text);
+}
+
+.gt-colors__bonus {
+  flex: 0 0 auto;
+  font-size: 9px;
+  color: var(--gold-ink);
+  white-space: nowrap;
+}
+
+/* 宣言进度 */
+.gt-goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.gt-goal__label {
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  letter-spacing: 1.5px;
+}
+
+.gt-goal__track {
+  flex: 1 1 auto;
+  height: 6px;
+  min-width: 40px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.gt-goal__track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  transition: width 220ms var(--ease-out);
+}
+
+.gt-goal__text {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.gt-goal__text b {
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-goal__track i {
+    transition: none;
+  }
+}
+
+/* 桌面：舞台左列分区 + 手牌带内叠放自我铭牌与操作 */
+@media (min-width: 901px) {
+  .gt-main {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    gap: 18px;
+    padding: 0 24px 18px;
+  }
+
+  .gt-left {
+    gap: 6px;
+  }
+
+  .gt-stage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 12px 6px;
+    overflow: hidden;
+  }
+
+  .gt-seats {
+    flex: 0 0 auto;
+    gap: 18px;
+    min-height: 64px;
+  }
+
+  .gt-seat {
+    flex: 0 1 196px;
+    max-width: 196px;
+  }
+
+  .gt-seat__stack,
+  .gt-seat__table {
+    display: none;
+  }
+
+  .gt-center {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 52px 32px;
+    grid-template-areas:
+      'pairs play'
+      'colors colors'
+      'goal goal';
+    gap: 8px 18px;
+    align-items: stretch;
+    padding: 10px 6px 2px;
+  }
+
+  .gt-pairs {
+    grid-area: pairs;
+    align-self: start;
+    width: 100%;
+    max-width: 360px;
+    gap: 6px;
+  }
+
+  .gt-pairs__head {
+    justify-content: flex-start;
+  }
+
+  .gt-pairs__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 78px;
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .gt-pair--slot {
+    height: 78px;
+  }
+
+  .gt-piles {
+    grid-area: play;
+    align-self: center;
+    justify-self: center;
+  }
+
+  .gt-colors {
+    grid-area: colors;
+    height: 52px;
+  }
+
+  .gt-goal {
+    grid-area: goal;
+    height: 32px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile {
+    display: none;
+  }
+
+  .gt-bottom {
+    position: relative;
+    flex: 0 0 152px;
+    height: 152px;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .gt-status {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 4;
+    height: 48px;
+    margin: 0;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+
+  .gt-status > * {
+    pointer-events: auto;
+  }
+
+  .gt-hand {
+    height: 152px;
+    margin-top: 0;
+    padding-left: 170px;
+    padding-right: 222px;
+  }
+
+  .gt-hand__inner {
+    box-sizing: border-box;
+    min-height: 0;
+    height: 100%;
+    padding: 8px 12px 8px;
+  }
+
+  .gt-bottomline {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    width: 216px;
+    margin: 0;
+    justify-content: flex-end;
+  }
+
+  .gt-bottomline .gt-actions {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .gt-bottomline .gt-act {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+}
+
+/* 移动端：上方座位 / 舞台内部纵向分区 / 手牌与操作在底栏 */
+@media (max-width: 900px) {
+  .gt-top {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 14px 2px;
+  }
+
+  .gt-back {
+    order: 1;
+    flex: 0 0 auto;
+  }
+
+  .gt-room {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px 7px;
+    font-size: 8.5px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gt-room__details {
+    display: none;
+  }
+
+  .gt-tools {
+    order: 3;
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .game-table .gt-tools .theme-switch__trigger {
+    width: 44px;
+    height: 44px;
+    font-size: 15px;
+  }
+
+  .gt-left {
+    gap: 4px;
+  }
+
+  .gt-stage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 6px 8px 4px;
+    overflow: hidden;
+  }
+
+  .gt-seats {
+    flex: 0 0 auto;
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .gt-center {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .gt-pairs {
+    order: 1;
+    width: 100%;
+    max-width: none;
+    gap: 3px;
+    align-items: stretch;
+  }
+
+  .gt-pairs__head {
+    justify-content: space-between;
+  }
+
+  .gt-pairs__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .gt-pair--slot {
+    height: 54px;
+  }
+
+  .gt-pair--slot.is-empty i {
+    width: 20px;
+    height: 28px;
+  }
+
+  .gt-colors {
+    order: 2;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    height: 32px;
+    gap: 6px;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+
+  .gt-colors__head,
+  .gt-color span:last-child,
+  .gt-colors__bonus {
+    display: none;
+  }
+
+  .gt-colors__tracks {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .gt-color {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 2px 4px;
+    gap: 5px;
+  }
+
+  .gt-color b {
+    font-size: 12px;
+  }
+
+  .gt-piles {
+    order: 3;
+    flex: 0 0 auto;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  .gt-goal {
+    order: 4;
+    flex: 0 0 auto;
+    height: 26px;
+    gap: 7px;
+    padding: 0 7px;
+  }
+
+  .gt-goal__track {
+    height: 5px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile {
+    order: 5;
+    flex: 1 1 auto;
+    min-height: 38px;
+    max-height: 76px;
+    height: auto;
+    margin-top: 2px;
+    overflow: hidden;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list {
+    max-height: 46px;
+    overflow-y: auto;
+  }
+
+  .gt-bottom {
+    flex: 0 0 auto;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .gt-status {
+    margin-bottom: 2px;
+  }
+
+  .gt-hand {
+    height: 124px;
+    margin-top: -6px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .gt-hand__inner {
+    box-sizing: border-box;
+    min-height: 0;
+    height: 100%;
+    padding: 6px 4px 6px;
+  }
+
+  .gt-bottomline {
+    margin-top: 4px;
+  }
+
+  .gt-bottomline .gt-actions {
+    width: 100%;
+  }
+
+  .gt-bottomline .gt-act {
+    min-height: 44px;
+  }
+}
+
+/* 手机横屏：左舞台 / 右手牌与操作，固定 390 高 */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1100px) {
+  .gt-main {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 2px 10px 6px 14px;
+  }
+
+  .gt-left {
+    display: grid;
+    grid-template-areas: none;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 316px);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .gt-stage {
+    grid-area: auto;
+    display: flex;
+    min-height: 0;
+    padding: 5px 7px 4px;
+  }
+
+  .gt-seats {
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .gt-seat {
+    max-width: none;
+    padding: 4px 6px;
+    gap: 5px;
+  }
+
+  .gt-seat__pin {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+
+  .gt-center {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 28px 28px;
+    grid-template-areas:
+      'pairs play'
+      'colors play'
+      'log log';
+    align-self: stretch;
+    gap: 4px 8px;
+    min-height: 0;
+    padding: 4px 0 0;
+    overflow: hidden;
+  }
+
+  .gt-pairs {
+    grid-area: pairs;
+    align-self: start;
+    width: 100%;
+    max-width: 200px;
+    gap: 3px;
+  }
+
+  .gt-pairs__list {
+    grid-auto-rows: auto;
+    gap: 3px;
+  }
+
+  .gt-pair--slot {
+    height: 48px;
+  }
+
+  .gt-pair--slot.is-empty i {
+    width: 17px;
+    height: 24px;
+  }
+
+  .gt-piles {
+    grid-area: play;
+    align-self: center;
+    justify-self: center;
+    gap: 7px;
+    margin-top: 0;
+  }
+
+  .gt-colors {
+    grid-area: colors;
+    height: 28px;
+    padding: 0 5px;
+    gap: 4px;
+  }
+
+  .gt-colors__head,
+  .gt-color span:last-child,
+  .gt-colors__bonus {
+    display: none;
+  }
+
+  .gt-colors__tracks {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .gt-color {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0 2px;
+    gap: 4px;
+    font-size: 8px;
+  }
+
+  .gt-color b {
+    font-size: 10px;
+  }
+
+  .gt-goal {
+    display: none;
+  }
+
+  .gt-center > .gt-log-ticker--mobile {
+    grid-area: log;
+    display: flex;
+    flex-direction: column;
+    height: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    margin: 0;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
+    min-height: 28px;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list,
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__empty {
+    display: none;
+  }
+
+  .gt-bottom {
+    grid-area: auto;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    height: 100%;
+    margin-top: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .gt-hand {
+    order: 1;
+    height: 112px;
+    margin-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .gt-hand__inner {
+    --hand-card-w: 52px;
+    box-sizing: border-box;
+    min-height: 0;
+    height: 100%;
+    padding: 4px 4px 6px;
+  }
+
+  .gt-hand__item .card {
+    --w: 52px;
+  }
+
+  .gt-bottomline {
+    order: 2;
+    position: static;
+    width: auto;
+    height: 44px;
+    margin: 0;
+    justify-content: stretch;
+  }
+
+  .gt-bottomline .gt-actions {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .gt-bottomline .gt-act {
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+  }
+
+  .gt-status {
+    order: 3;
+    position: static;
+    height: 36px;
+    margin: 0;
+    align-items: center;
+    pointer-events: auto;
+  }
+
+  .gt-mycards {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 8px;
+  }
+
+  .gt-score--button {
+    min-height: 32px;
+    padding: 1px 6px;
+  }
+
+  .gt-score b {
+    font-size: 16px;
+  }
+
+  .gt-score__label {
+    font-size: 7px;
+  }
+
+  .gt-score__item--total .gt-score__total {
+    font-size: 13px;
+  }
+
+  .gt-score__detail {
+    display: none;
+  }
+
+  .gt-pair .card {
+    --w: 22px;
+  }
+
+  .gt-pile .card {
+    --w: 64px;
+  }
+
+  .gt-pile__empty {
+    width: 64px;
+    height: 90px;
+  }
+}
+
+
+/* 短竖屏兜底（320×568 / 375×600）：隐藏次要区，保证主牌桌可操作且不整页滚动 */
+@media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
+  .gt-stage {
+    padding: 4px 6px;
+  }
+
+  .gt-center {
+    gap: 4px;
+    padding-top: 4px;
+    overflow: hidden;
+  }
+
+  .gt-pairs__head {
+    display: none;
+  }
+
+  .gt-pairs__list {
+    grid-auto-rows: 44px;
+  }
+
+  .gt-pair--slot {
+    height: 44px;
+  }
+
+  .gt-colors,
+  .gt-goal,
+  .gt-center > .gt-log-ticker--mobile {
+    display: none;
+  }
+
+  .gt-piles {
+    margin-top: 0;
+    gap: 8px;
+  }
+
+  .gt-piles__group-title {
+    margin-bottom: 8px;
+  }
+
+  .gt-pile .card {
+    --w: 60px;
+  }
+
+  .gt-pile__empty {
+    width: 60px;
+    height: 84px;
+  }
+
+  .gt-hand {
+    height: 104px;
+  }
+
+  .gt-hand__empty-slots {
+    gap: 4px;
+  }
+
+  .gt-hand__inner {
+    --hand-card-w: 52px;
+    padding: 4px 4px 6px;
+  }
+
+  .gt-hand__item .card {
+    --w: 52px;
+  }
+
+  .gt-hand__empty-card {
+    width: 52px;
+    height: 73px;
+  }
+
+  .gt-status {
+    height: 40px;
   }
 }

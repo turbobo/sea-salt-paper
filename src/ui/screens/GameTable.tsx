@@ -56,7 +56,7 @@ import type {
   PublicPickNotice,
   PublicPlayEvent,
 } from '../../core/types';
-import type { CardRef } from '../../core/cards';
+import { CARD_COLORS, type CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 const PLAYER_NAMES = ['你', '阿福', '小美', '大壮'];
@@ -423,6 +423,13 @@ export function GameTable({
   const myCards = privateState.hand;
   const myTable = me?.table ?? [];
   const myScore = scoreCards([...myCards, ...myTable]);
+  const tablePairs = chunk(myTable, 2);
+  const pairSlots = Array.from({ length: 4 }, (_, index) => tablePairs[index] ?? null);
+  const maxColorCount = Math.max(
+    ...CARD_COLORS.map((color) => myScore.colorCounts[color]),
+    0,
+  );
+  const declareProgress = Math.min(100, Math.round((myScore.cardPoints / 7) * 100));
   const selectedCards = selected
     .map((id) => myCards.find((card) => card.cardId === id))
     .filter((card): card is NonNullable<typeof card> => Boolean(card));
@@ -1301,6 +1308,35 @@ export function GameTable({
     return '';
   })();
 
+  const tideText = (() => {
+    if (stealResult) {
+      const card = `${CARD_NAMES[stealResult.card.type]}（${COLOR_NAMES[stealResult.card.color]}）`;
+      return stealResult.role === 'thief'
+        ? `从${stealResult.victimName}手中偷到「${card}」 · 已加入手牌`
+        : `${stealResult.thiefName} 偷走了你的「${card}」`;
+    }
+    if (activePublicPlay) {
+      const actor = publicState.players[activePublicPlay.seat]?.name ?? '玩家';
+      return `${actor} 打出 ${DUO_LABELS[activePublicPlay.duo]}`;
+    }
+    if (publicPickNotice) {
+      const actor = publicState.players[publicPickNotice.seat]?.name;
+      return publicPickNotice.seat === viewSeat
+        ? '你翻堆取牌 · 已加入手牌（牌面不公开）'
+        : `${actor ?? '玩家'} 翻堆取牌 · 牌面不公开`;
+    }
+    if (actionNotice) {
+      return `${actionNotice.title} · ${actionNotice.sub}`;
+    }
+    if (autoPlayNotice) {
+      return `${publicState.players[autoPlayNotice.seat]?.name ?? '玩家'} 离线超时 · 已自动代打`;
+    }
+    if (privateNotice?.seat === viewSeat) {
+      return privateNotice.text;
+    }
+    return hint;
+  })();
+
   const nextStarterName = publicState.roundResult
     ? getNextStarterName(publicState.players, publicState.roundResult.enderSeat)
     : '';
@@ -1412,6 +1448,21 @@ export function GameTable({
               {iAmNext ? '下一个：你' : `下一个：${publicState.players[nextSeat]?.name ?? ''}`}
             </span>
           )}
+        </div>
+      )}
+
+      {phase !== 'round-end' && phase !== 'game-over' && (
+        <div
+          className={`gt-tide${isMyTurn ? ' is-mine' : ''}${publicStackActive ? ' is-live' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label={tideText}
+        >
+          <span className="gt-tide__label">潮线</span>
+          <span className="gt-tide__dot" aria-hidden="true" />
+          <span className="gt-tide__text" title={tideText}>{tideText}</span>
+          <span className="gt-tide__tail">{phaseLabel} · 第 {publicState.round} 轮</span>
         </div>
       )}
 
@@ -1572,6 +1623,7 @@ export function GameTable({
 
       <div className="gt-main">
         <div className="gt-left">
+          <div className="gt-stage">
           <div className="gt-seats">
             {opponents.map((player) => (
               <SeatCard
@@ -1594,14 +1646,6 @@ export function GameTable({
             ))}
           </div>
 
-          {/* 选牌弹窗期间保持日志条原位，背景布局零位移 */}
-          <GameLogTicker
-            variant="mobile"
-            log={tickerLog}
-            players={publicState.players}
-            onOpen={() => setLogOpen(true)}
-          />
-
           <div className="gt-center">
             <div
               className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
@@ -1616,18 +1660,10 @@ export function GameTable({
                   {myTable.length > 0 ? '打出的牌放这里 · 仍计分' : '打出的对子放这里'}
                 </span>
               </div>
-              <div
-                className={`gt-pairs__list${myTable.length === 0 ? ' is-empty' : ''}`}
-                aria-hidden={myTable.length === 0}
-              >
-                  {myTable.length === 0 && (
-                    <span className="gt-pair gt-pair--ghost" aria-hidden="true">
-                      <i />
-                      <i />
-                    </span>
-                  )}
-                  {chunk(myTable, 2).map((pair, index) => (
-                    <span className="gt-pair" key={index}>
+              <div className="gt-pairs__list">
+                {pairSlots.map((pair, index) =>
+                  pair ? (
+                    <span className="gt-pair gt-pair--slot" key={pair[0]?.cardId ?? index}>
                       {pair.map((card) => (
                         <button
                           key={card.cardId}
@@ -1647,7 +1683,18 @@ export function GameTable({
                         </button>
                       ))}
                     </span>
-                  ))}
+                  ) : (
+                    <span
+                      className="gt-pair gt-pair--slot is-empty"
+                      key={`empty-${index}`}
+                      aria-label={`空对子槽 ${index + 1}`}
+                    >
+                      <i aria-hidden="true" />
+                      <i aria-hidden="true" />
+                      <em aria-hidden="true">空</em>
+                    </span>
+                  ),
+                )}
               </div>
             </div>
             <div className="gt-piles">
@@ -1705,12 +1752,59 @@ export function GameTable({
                 </div>
               </div>
             </div>
+            <div className="gt-colors" role="group" aria-label="颜色收集">
+              <span className="gt-colors__head">
+                颜色收集 <small>同色计数</small>
+              </span>
+              <div className="gt-colors__tracks">
+                {CARD_COLORS.map((color) => {
+                  const count = myScore.colorCounts[color];
+                  const majority = count > 0 && count === maxColorCount;
+                  return (
+                    <span
+                      key={color}
+                      className={`gt-color${majority ? ' is-majority' : ''}`}
+                      aria-label={`${COLOR_NAMES[color]} ${count} 张`}
+                    >
+                      <i
+                        style={{ background: `var(--gc-${color})` }}
+                        aria-hidden="true"
+                      />
+                      <b>{count}</b>
+                      <span>{COLOR_NAMES[color]}</span>
+                    </span>
+                  );
+                })}
+              </div>
+              {lastChanceActive && (
+                <span className="gt-colors__bonus">
+                  最后机会 +{myScore.colorBonus}
+                </span>
+              )}
+            </div>
+
+            <div
+              className="gt-goal"
+              aria-label={`宣言进度：本轮 ${myScore.cardPoints} 分，需 7 分；总分 ${me?.score ?? 0}/${targetScore}`}
+            >
+              <span className="gt-goal__label">宣言进度</span>
+              <span className="gt-goal__track" aria-hidden="true">
+                <i style={{ width: `${declareProgress}%` }} />
+              </span>
+              <span className="gt-goal__text">
+                本轮 <b>{myScore.cardPoints}</b>/7 · 总分 <b>{me?.score ?? 0}</b>/{targetScore}
+              </span>
+            </div>
+
+            {/* 移动端与横屏在舞台底部保留日志槽；桌面端只使用右栏日志 */}
             <GameLogTicker
-              variant="desktop"
+              variant="mobile"
               log={tickerLog}
               players={publicState.players}
               onOpen={() => setLogOpen(true)}
             />
+          </div>
+
           </div>
 
           <div className="gt-bottom">
@@ -1891,7 +1985,10 @@ export function GameTable({
               <b>目标</b> {targetScore} 分 · 你 {me?.score ?? 0}/{targetScore}
             </div>
             <div className="gt-journal__item">
-              <b>提示</b> {hint}
+              <b>牌库</b> {publicState.deckCount} 张
+            </div>
+            <div className="gt-journal__item">
+              <b>宣言</b> 需 7 分 · 你 {myScore.cardPoints}/7
             </div>
           </aside>
           <GameLogTicker
