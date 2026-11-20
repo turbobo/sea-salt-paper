@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
@@ -30,6 +31,11 @@ export function HandFan({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
   const suppressClickId = useRef<string | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<{
+    card: CardRef;
+    left: number;
+    bottom: number;
+  } | null>(null);
 
   useEffect(
     () => () => {
@@ -85,12 +91,34 @@ export function HandFan({
     onToggle(cardId);
   };
 
+  const showHoverPreview = (card: CardRef, element: HTMLButtonElement) => {
+    if (
+      typeof window === 'undefined' ||
+      window.innerHeight < 560 ||
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    const half = 96;
+    const left = Math.min(
+      window.innerWidth - half - 12,
+      Math.max(half + 12, rect.left + rect.width / 2),
+    );
+    setHoverPreview({
+      card,
+      left,
+      bottom: Math.max(8, window.innerHeight - rect.top + 10),
+    });
+  };
+
   let cardIndex = 0;
 
   return (
     <div
       className={`gt-hand${cards.length === 0 ? ' gt-hand--empty' : ''}${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
       onContextMenu={(event) => event.preventDefault()}
+      onScroll={() => setHoverPreview(null)}
     >
       <div className="gt-hand__inner">
         {cards.length === 0 && (
@@ -117,7 +145,12 @@ export function HandFan({
                 aria-pressed={selectedIds.includes(card.cardId)}
                 aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
                 onClick={() => handleClick(card.cardId)}
-                onPointerDown={handlePointerDown(card.cardId)}
+                onMouseEnter={(event) => showHoverPreview(card, event.currentTarget)}
+                onMouseLeave={() => setHoverPreview(null)}
+                onPointerDown={(event) => {
+                  setHoverPreview(null);
+                  handlePointerDown(card.cardId)(event);
+                }}
                 onPointerMove={handlePointerMove}
                 onPointerUp={cancelTimer}
                 onPointerCancel={cancelTimer}
@@ -143,6 +176,27 @@ export function HandFan({
           </div>
         ))}
       </div>
+      {hoverPreview &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="gt-hand-hover"
+            style={{ left: hoverPreview.left, bottom: hoverPreview.bottom }}
+            aria-hidden="true"
+          >
+            <CardView
+              type={hoverPreview.card.type}
+              color={hoverPreview.card.color}
+              size="lg"
+              rule="short"
+              num=""
+            />
+            <span className="gt-hand-hover__caption">
+              {waiting ? '长按看规则 · 等待对手' : '点击选择 · 长按看规则'}
+            </span>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

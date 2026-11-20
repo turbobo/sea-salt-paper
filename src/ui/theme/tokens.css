@@ -9935,15 +9935,13 @@
   }
 
   .gt-pairs__list {
-    grid-auto-rows: 44px;
+    grid-auto-rows: 38px;
   }
 
   .gt-pair--slot {
-    height: 44px;
+    height: 38px;
   }
 
-  .gt-colors,
-  .gt-goal,
   .gt-center > .gt-log-ticker--mobile {
     display: none;
   }
@@ -9954,16 +9952,67 @@
   }
 
   .gt-piles__group-title {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
 
   .gt-pile .card {
-    --w: 60px;
+    --w: 52px;
   }
 
   .gt-pile__empty {
-    width: 60px;
-    height: 84px;
+    width: 52px;
+    height: 73px;
+  }
+
+  .gt-colors {
+    display: flex;
+    flex: 0 0 auto;
+    height: 22px;
+    padding: 0 4px;
+  }
+
+  .gt-colors__tracks {
+    gap: 3px;
+  }
+
+  .gt-color {
+    padding: 0 1px;
+    gap: 3px;
+  }
+
+  .gt-color i {
+    width: 6px;
+    height: 6px;
+  }
+
+  .gt-color b {
+    font-size: 10px;
+  }
+
+  .gt-goal {
+    display: flex;
+    flex: 0 0 auto;
+    height: 20px;
+    padding: 0 5px;
+    gap: 5px;
+  }
+
+  .gt-goal__label {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+
+  .gt-goal__track {
+    height: 4px;
+    min-width: 28px;
+  }
+
+  .gt-goal__text {
+    font-size: 8px;
+  }
+
+  .gt-goal__text b {
+    font-size: 10px;
   }
 
   .gt-hand {
@@ -9990,5 +10039,299 @@
 
   .gt-status {
     height: 40px;
+  }
+}
+
+/* ---------- 剩余布局收尾：空日志、轮末亮牌、手牌 hover、P0 坐标 ---------- */
+
+/* 手牌 hover 大图：桌面精细指针才有，浮在手牌上方，不参与布局 */
+.gt-hand-hover {
+  position: fixed;
+  z-index: 90;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 24px rgba(20, 30, 32, 0.28));
+  animation: gt-hand-hover-in 140ms var(--ease-out) both;
+}
+
+.gt-hand-hover .card {
+  --w: 168px;
+}
+
+.gt-hand-hover__caption {
+  padding: 3px 8px;
+  border: 1px solid rgba(38, 51, 58, 0.16);
+  border-radius: 3px;
+  background: var(--paper-sheet, #fbf6e9);
+  color: #6f6553;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+@keyframes gt-hand-hover-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(5px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .gt-hand-hover {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-hand-hover {
+    animation: none;
+  }
+}
+
+/* 空日志：沿用原槽位，用等待说明替代空白，避免首条日志出现时跳动 */
+.gt-log-ticker.gt-log-ticker--rail.is-empty .gt-log-ticker__empty,
+.gt-log-ticker.gt-log-ticker--mobile.is-empty .gt-log-ticker__empty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 5px 0 2px;
+  text-align: left;
+}
+
+.gt-log-ticker.is-empty .gt-log-ticker__empty::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0.65;
+}
+
+@media (max-width: 900px) {
+  .gt-log-ticker.is-empty .gt-log-ticker__empty {
+    font-size: 9px;
+    line-height: 1.4;
+  }
+}
+
+/* 轮末亮牌：宽面板桌面 2×2，4 人一屏可对比；移动端保持单列 */
+@media (min-width: 721px) {
+  .settle__blocks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+
+  .settle__block {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .settle__block-head {
+    align-items: flex-start;
+  }
+
+  .settle__block .settle__cards {
+    justify-content: flex-start;
+  }
+
+  .settle__block .settle__breakdown {
+    justify-content: flex-start;
+  }
+
+  .settle__block .settle__zone-label {
+    text-align: left;
+  }
+}
+
+@media (max-width: 720px) {
+  .settle__block {
+    text-align: left;
+  }
+
+  .settle__block .settle__cards,
+  .settle__block .settle__breakdown {
+    justify-content: flex-start;
+  }
+
+  .settle__block .settle__zone-label {
+    text-align: left;
+  }
+}
+
+/* P0 桌面坐标：内容列内不再二次内缩，舞台/手牌恢复 960，右栏回到 x=1100 */
+@media (min-width: 901px) {
+  .gt-main {
+    gap: 20px;
+    padding: 0 0 18px;
+  }
+
+  .gt-goal {
+    width: min(360px, 100%);
+    justify-self: start;
+  }
+}
+
+/* 1440×900 等足够高的桌面：回到 P0 的 y 预算，底部留 50 */
+@media (min-width: 901px) and (min-height: 860px) {
+  .gt-main {
+    padding-top: 12px;
+    padding-bottom: 50px;
+  }
+}
+
+/* 轮末亮牌压缩：桌面 2×2 四人都能在首屏看到，移动端仍单列 */
+.settle {
+  gap: 4px;
+}
+
+.settle .settle__stamp {
+  margin-bottom: 6px;
+  padding: 5px 14px;
+}
+
+.settle .sheet-hint {
+  margin-bottom: 2px;
+}
+
+.settle__blocks {
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+
+.settle__block {
+  padding: 8px 10px;
+}
+
+.settle__block-head {
+  margin-bottom: 4px;
+  gap: 4px 8px;
+}
+
+.settle__block-head h4 {
+  font-size: 13px;
+}
+
+.settle__block-score {
+  font-size: 10px;
+}
+
+.settle__block .settle__zone {
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+}
+
+.settle__block .settle__zone-label {
+  margin-bottom: 3px;
+  font-size: 9px;
+}
+
+.settle__block .settle__cards {
+  min-height: 0;
+  gap: 4px;
+}
+
+.settle__block .settle__cards .card {
+  --w: 30px;
+}
+
+.settle__block .settle__breakdown {
+  gap: 3px 8px;
+  margin-top: 4px;
+  font-size: 9px;
+}
+
+.settle__zone--empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 4px 8px;
+}
+
+.settle__zone--empty .settle__zone-label {
+  margin: 0;
+}
+
+.settle__zone--empty .settle__cards {
+  min-height: 0;
+}
+
+.settle__zone--empty .settle__empty {
+  font-size: 9px;
+}
+
+.settle .sheet-round-goal {
+  margin: 2px 0 6px;
+  padding: 7px 10px;
+}
+
+.settle .sheet-round-goal__head {
+  margin-bottom: 2px;
+}
+
+.settle .sheet-round-goal__line {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.settle .sheet-round-goal__note {
+  margin-top: 1px;
+  font-size: 8px;
+}
+
+/* 320 级短屏：保留 11 色计数，收起宣言条与日志，优先保证牌堆和操作完整 */
+@media (max-width: 340px) and (max-height: 600px) and (orientation: portrait) {
+  .gt-goal {
+    display: none;
+  }
+
+  .gt-pile .card {
+    --w: 50px;
+  }
+
+  .gt-pile__empty {
+    width: 50px;
+    height: 70px;
+  }
+}
+
+
+@media (min-width: 341px) and (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
+  .gt-hand {
+    height: 110px;
+  }
+}
+
+/* 右栏日志：有记录时填满 P0 右栏剩余高度，空态保持紧凑卡片 */
+@media (min-width: 901px) {
+  .gt-rail {
+    height: 100%;
+  }
+
+  .gt-rail .gt-log-ticker--rail {
+    flex: 1 1 auto;
+  }
+
+  .gt-rail .gt-log-ticker--rail.is-empty {
+    flex: 0 0 auto;
+  }
+
+  .gt-rail .gt-log-ticker--rail .gt-log-ticker__list {
+    flex: 1 1 auto;
   }
 }

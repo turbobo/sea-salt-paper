@@ -75,11 +75,13 @@ export function GameLogTicker({
       <button type="button" className="gt-log-ticker__head" onClick={onOpen}>
         <span className="gt-log-ticker__title">公开日志</span>
         <span className="gt-log-ticker__count">
-          {log.length} 条{empty ? '' : ' · 查看全部 ›'}
+          {empty ? '0 条' : `${log.length} 条 · 查看全部 ›`}
         </span>
       </button>
       {latest.length === 0 ? (
-        <div className="gt-log-ticker__empty">暂无公开动作</div>
+        <div className="gt-log-ticker__empty">
+          等第一手 · 抽牌 / 出牌后会记在这里
+        </div>
       ) : (
         <ul ref={listRef} className="gt-log-ticker__list">
           {latest.map((entry) => {

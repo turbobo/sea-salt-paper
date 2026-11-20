@@ -607,9 +607,7 @@ export function RoundResultSheet({
         {result.reason === 'stop' && (
           <p className="sheet-hint sheet-hint--muted">STOP 只计卡牌分，颜色奖励本轮不发。</p>
         )}
-        {result.reason === 'deck-empty' && (
-          <p className="sheet-hint sheet-hint--muted">牌库耗尽，本轮所有人不计分，总分不变。</p>
-        )}
+
         <div className="settle__blocks">
           {result.entries.map((entry, index) => {
             const player = players.find((item) => item.seat === entry.seat) ?? null;
@@ -624,7 +622,7 @@ export function RoundResultSheet({
                 <div className="settle__block-head">
                   <h4>
                     {entry.name}
-                    {entry.seat === viewSeat ? ' · 你' : ''}
+                    {entry.seat === viewSeat && entry.name !== '你' ? ' · 你' : ''}
                     {entry.seat === declarerSeat ? ' · 宣言者' : ''}
                   </h4>
                   <span className="settle__block-score">
@@ -653,7 +651,9 @@ export function RoundResultSheet({
                     )}
                   </div>
                 </div>
-                <div className="settle__zone">
+                <div
+                  className={`settle__zone${tableCards.length === 0 ? ' settle__zone--empty' : ''}`}
+                >
                   <div className="settle__zone-label">桌面 · {tableCards.length} 张</div>
                   <div className="settle__cards">
                     {tableCards.length > 0 ? (
@@ -777,7 +777,7 @@ export function GameOverSheet({
                 <div className="settle__block-head">
                   <h4>
                     第 {rankOf(player.seat)} 名 · {player.name}
-                    {player.seat === viewSeat ? ' · 你' : ''}
+                    {player.seat === viewSeat && player.name !== '你' ? ' · 你' : ''}
                     {winner?.seat === player.seat ? ' · 获胜' : ''}
                   </h4>
                   <span className="settle__block-score">
@@ -811,7 +811,9 @@ export function GameOverSheet({
                     )}
                   </div>
                 </div>
-                <div className="settle__zone">
+                <div
+                  className={`settle__zone${tableCards.length === 0 ? ' settle__zone--empty' : ''}`}
+                >
                   <div className="settle__zone-label">桌面 · {tableCards.length} 张</div>
                   <div className="settle__cards">
                     {tableCards.length > 0 ? (
