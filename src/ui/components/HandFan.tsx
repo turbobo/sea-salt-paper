@@ -93,6 +93,15 @@ export function HandFan({
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className="gt-hand__inner">
+        {cards.length === 0 && (
+          <div className="gt-hand__empty-slots" role="status">
+            {Array.from({ length: 5 }, (_, index) => (
+              <span className="gt-hand__empty-card" key={index}>
+                {index === 2 ? '手牌为空 · 先拿牌' : '空'}
+              </span>
+            ))}
+          </div>
+        )}
         {groupHand(cards).map((group, groupIndex) => (
           <div className="gt-hand__group" key={`${group[0]?.type ?? 'empty'}-${groupIndex}`}>
             {group.map((card) => {
@@ -114,7 +123,15 @@ export function HandFan({
                 onPointerCancel={cancelTimer}
                 onPointerLeave={cancelTimer}
               >
-                <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+                <CardView
+                  type={card.type}
+                  color={card.color}
+                  size="hand"
+                  compact
+                  rule="short"
+                  showHandName
+                  num=""
+                />
                 {selectedIds.includes(card.cardId) && (
                   <span className="gt-hand__check" aria-hidden="true">
                     ✓

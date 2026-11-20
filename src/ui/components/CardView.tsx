@@ -14,6 +14,7 @@ export interface CardViewProps {
   compact?: boolean;
   back?: boolean;
   rule?: 'short' | 'tag';
+  showHandName?: boolean;
   className?: string;
 }
 
@@ -25,6 +26,7 @@ export function CardView({
   compact = false,
   back = false,
   rule,
+  showHandName = false,
   className,
 }: CardViewProps) {
   const colorMeta = COLOR_META[color];
@@ -136,6 +138,12 @@ export function CardView({
           <ColorGlyphIcon glyph={colorMeta.glyph} />
         </span>
       </div>
+      {showHandName && (
+        <div className="card__hand-name" aria-hidden="true">
+          <i />
+          <span>{CARD_NAMES[type]} · {COLOR_NAMES[color]}</span>
+        </div>
+      )}
       <div className="card__art">
         <CardIcon type={type} strokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3} />
       </div>

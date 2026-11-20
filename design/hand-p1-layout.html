@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>海盐折纸 · P1 手牌层 · 1:1 规格</title>
+  <style>
+    :root {
+      --ink: #22323a;
+      --muted: #6f6553;
+      --paper: #fbf6e9;
+      --paper-2: #f4ecdc;
+      --line: rgba(34, 50, 58, 0.16);
+      --gold: #c19a4a;
+      --seal: #b3542f;
+      --tide: #2f6f76;
+      --blue: #2c5f8a;
+      --light-blue: #7fb6c9;
+      --green: #4f7a58;
+      --yellow: #d8b34a;
+      --desk: #e9e1d1;
+      --cream: #fffdf6;
+      --serif: "Songti SC", "Noto Serif SC", "STSong", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow: 0 8px 18px rgba(60, 45, 20, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      background: #d8cfbe;
+      color: var(--ink);
+      font-family: var(--sans);
+    }
+
+    body { padding: 34px 0 80px; }
+
+    .doc {
+      width: 1120px;
+      margin: 0 auto;
+    }
+
+    .head {
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(34, 50, 58, 0.24);
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--tide);
+      font-size: 10px;
+      letter-spacing: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 36px;
+      font-weight: 600;
+      letter-spacing: 3px;
+    }
+
+    .lede {
+      width: 900px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .meta span {
+      padding: 5px 10px;
+      border: 1px solid rgba(47, 111, 118, 0.3);
+      border-radius: 999px;
+      background: rgba(47, 111, 118, 0.06);
+      color: var(--tide);
+      font-size: 9px;
+      letter-spacing: 1px;
+    }
+
+    .section {
+      margin-top: 34px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 2px;
+    }
+
+    .section-head span {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+
+    .desk {
+      position: relative;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 7px),
+        linear-gradient(180deg, rgba(255, 252, 242, 0.3), rgba(214, 200, 176, 0.16)),
+        var(--desk);
+      box-shadow: 0 14px 30px rgba(62, 47, 25, 0.22);
+    }
+
+    .hand-desktop {
+      width: 960px;
+      height: 150px;
+      border: 1px solid rgba(60, 48, 28, 0.18);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(221, 204, 178, 0.24)),
+        var(--paper-2);
+    }
+
+    .hand-desktop::before {
+      content: "";
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      top: 7px;
+      border-top: 1px dashed rgba(34, 50, 58, 0.16);
+    }
+
+    .self {
+      position: absolute;
+      left: 24px;
+      top: 44px;
+      width: 168px;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border: 1px solid rgba(34, 50, 58, 0.16);
+      border-radius: 4px;
+      background: rgba(255, 252, 242, 0.72);
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 12px;
+    }
+
+    .self b {
+      display: block;
+      font-family: var(--serif);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .self small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.4;
+    }
+
+    .lane {
+      position: absolute;
+      left: 208px;
+      top: 8px;
+      width: 504px;
+      height: 134px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .lane::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 26px;
+      background: linear-gradient(90deg, transparent, rgba(233, 225, 209, 0.82));
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .lane.is-overflow::after { opacity: 1; }
+
+    .actions {
+      position: absolute;
+      right: 24px;
+      top: 53px;
+      width: 216px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .act {
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      padding: 0 4px;
+      border: 1px solid rgba(34, 50, 58, 0.18);
+      border-radius: 4px;
+      background: rgba(255, 252, 242, 0.72);
+      color: var(--ink);
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .act:nth-child(1) { width: 64px; }
+    .act:nth-child(2) { width: 48px; }
+    .act.primary {
+      width: 88px;
+      border-color: rgba(44, 95, 138, 0.5);
+      background: var(--blue);
+      color: #fffdf6;
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .hand-card {
+      position: relative;
+      width: 92px;
+      height: 128px;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(34, 50, 58, 0.22);
+      border-radius: 4px;
+      background: var(--cream);
+      box-shadow: 0 4px 8px rgba(62, 47, 25, 0.12);
+      text-align: center;
+    }
+
+    .hand-card .tape {
+      height: 10px;
+      flex: 0 0 auto;
+      background: var(--card-color, var(--blue));
+      border-bottom: 1px solid rgba(34, 50, 58, 0.12);
+    }
+
+    .hand-card .art {
+      flex: 1 1 auto;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 22px;
+    }
+
+    .hand-card .name {
+      flex: 0 0 auto;
+      padding: 3px 4px 2px;
+      border-top: 1px solid rgba(34, 50, 58, 0.12);
+      color: var(--ink);
+      font-size: 9px;
+      letter-spacing: 0.2px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .hand-card .name i {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      margin-right: 3px;
+      border-radius: 50%;
+      background: var(--card-color);
+      vertical-align: 1px;
+    }
+
+    .hand-card .effect {
+      flex: 0 0 auto;
+      padding: 3px 4px 4px;
+      border-top: 1px solid rgba(34, 50, 58, 0.1);
+      color: var(--ink);
+      font-size: 8px;
+      letter-spacing: 0.2px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .hand-card .effect small {
+      display: block;
+      color: var(--muted);
+      font-size: 7px;
+    }
+
+    .hand-card.fish { --card-color: var(--yellow); }
+    .hand-card.crab { --card-color: var(--blue); }
+    .hand-card.shell { --card-color: var(--seal); }
+    .hand-card.mermaid { --card-color: #d7d0c0; }
+    .hand-card.swimmer { --card-color: var(--green); }
+
+    .hand-card.is-selected {
+      outline: 3px solid var(--seal);
+      outline-offset: 3px;
+    }
+
+    .hand-card.is-suggested {
+      outline: 2px dashed var(--gold);
+      outline-offset: 2px;
+    }
+
+    .hand-card.is-empty {
+      display: grid;
+      place-items: center;
+      border-style: dashed;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.2);
+      font-size: 9px;
+      letter-spacing: 1px;
+      box-shadow: none;
+    }
+
+    .check {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      width: 17px;
+      height: 17px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--seal);
+      color: #fffdf6;
+      font-size: 9px;
+    }
+
+    .annotation {
+      position: absolute;
+      color: var(--tide);
+      font: 9px var(--sans);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .annotation::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 13px;
+      border-top: 1px dashed rgba(47, 111, 118, 0.35);
+    }
+
+    .annotation span {
+      position: relative;
+      display: inline-block;
+      padding: 0 4px;
+      background: var(--desk);
+    }
+
+    .mobile-hand-board {
+      position: relative;
+      width: 390px;
+      height: 172px;
+      padding: 0 16px;
+    }
+
+    .mobile-slot {
+      position: absolute;
+      left: 16px;
+      top: 0;
+      width: 358px;
+      height: 116px;
+      padding: 8px 12px 8px;
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(60, 48, 28, 0.16);
+      border-radius: 5px;
+      background: var(--paper-2);
+    }
+
+    .mobile-slot .self {
+      left: 12px;
+      top: 4px;
+      width: 82px;
+      height: 18px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      gap: 0;
+    }
+
+    .mobile-slot .self b {
+      display: inline;
+      font-size: 9px;
+    }
+
+    .mobile-slot .self small {
+      display: inline;
+      margin-left: 3px;
+      font-size: 8px;
+    }
+
+    .mobile-slot .hand-card {
+      width: 72px;
+      height: 101px;
+    }
+
+    .mobile-slot .hand-card .tape { height: 8px; }
+    .mobile-slot .hand-card .art { font-size: 18px; }
+    .mobile-slot .hand-card .name { padding: 2px 2px 1px; font-size: 8px; }
+    .mobile-slot .hand-card .effect { padding: 2px 2px 3px; font-size: 7px; }
+    .mobile-slot .hand-card .effect small { font-size: 6px; }
+
+    .mobile-actions {
+      position: absolute;
+      left: 16px;
+      top: 128px;
+      width: 358px;
+      height: 44px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .mobile-actions .act {
+      flex: 1 1 0;
+      min-height: 44px;
+      font-size: 10px;
+    }
+
+    .mobile-actions .act.primary {
+      flex: 1.4;
+      font-size: 12px;
+    }
+
+    .landscape-hand-board {
+      position: relative;
+      width: 316px;
+      height: 162px;
+    }
+
+    .landscape-slot {
+      width: 316px;
+      height: 112px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      overflow: hidden;
+      border: 1px solid rgba(60, 48, 28, 0.16);
+      border-radius: 5px;
+      background: var(--paper-2);
+    }
+
+    .landscape-slot .hand-card {
+      width: 72px;
+      height: 98px;
+    }
+
+    .landscape-slot .hand-card .tape { height: 8px; }
+    .landscape-slot .hand-card .art { font-size: 17px; }
+    .landscape-slot .hand-card .name { padding: 2px; font-size: 8px; }
+    .landscape-slot .hand-card .effect { padding: 2px; font-size: 7px; }
+    .landscape-slot .hand-card .effect small { display: none; }
+
+    .landscape-actions {
+      width: 316px;
+      height: 44px;
+      margin-top: 6px;
+      display: flex;
+      gap: 5px;
+    }
+
+    .landscape-actions .act {
+      flex: 1 1 0;
+      min-height: 44px;
+      font-size: 9px;
+    }
+
+    .landscape-actions .act.primary {
+      flex: 1.3;
+      font-size: 11px;
+    }
+
+    .anatomy {
+      display: flex;
+      align-items: flex-start;
+      gap: 40px;
+      padding: 24px;
+      background: var(--desk);
+      box-shadow: 0 12px 28px rgba(62, 47, 25, 0.18);
+    }
+
+    .anatomy-card {
+      position: relative;
+      width: 92px;
+      height: 128px;
+      margin: 16px 0;
+    }
+
+    .anatomy-zoom {
+      width: 184px;
+      height: 256px;
+      transform: scale(2);
+      transform-origin: top left;
+      margin: 16px 0 280px;
+    }
+
+    .anatomy-labels {
+      width: 360px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .anatomy-labels h3 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .anatomy-labels dl {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 6px 10px;
+      margin: 0;
+    }
+
+    .anatomy-labels dt {
+      color: var(--tide);
+      font: 9px var(--sans);
+      letter-spacing: 0.5px;
+    }
+
+    .anatomy-labels dd {
+      margin: 0;
+      color: var(--ink);
+      font-size: 11px;
+    }
+
+    .state-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 22px;
+      padding: 20px 24px;
+      background: var(--desk);
+      box-shadow: 0 12px 28px rgba(62, 47, 25, 0.18);
+    }
+
+    .state {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .state .hand-card {
+      width: 92px;
+      height: 128px;
+    }
+
+    .state-label {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 1px;
+    }
+
+    .state-label b {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .overflow-lane {
+      position: relative;
+      width: 504px;
+      height: 134px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .overflow-lane::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 70px;
+      background: linear-gradient(90deg, transparent, var(--desk) 78%);
+    }
+
+    .overflow-count {
+      position: absolute;
+      right: 5px;
+      top: 19px;
+      z-index: 2;
+      padding: 3px 7px;
+      border: 1px solid rgba(47, 111, 118, 0.25);
+      border-radius: 99px;
+      background: rgba(255, 252, 242, 0.9);
+      color: var(--tide);
+      font-size: 8px;
+    }
+
+    .budget {
+      width: 1120px;
+      border-collapse: collapse;
+      background: rgba(255, 252, 242, 0.54);
+      box-shadow: 0 10px 24px rgba(62, 47, 25, 0.12);
+      font-size: 11px;
+    }
+
+    .budget th, .budget td {
+      padding: 8px 10px;
+      border: 1px solid rgba(34, 50, 58, 0.13);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .budget th {
+      color: var(--tide);
+      background: rgba(47, 111, 118, 0.06);
+      font-size: 9px;
+      letter-spacing: 1px;
+    }
+
+    .budget td.num {
+      font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    .budget tr.group td {
+      background: rgba(34, 50, 58, 0.06);
+      font-family: var(--serif);
+      font-size: 13px;
+    }
+
+    .notes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .note {
+      padding: 18px 20px;
+      border: 1px solid rgba(34, 50, 58, 0.16);
+      background: rgba(255, 252, 242, 0.5);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .note h3 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .note b { color: var(--ink); }
+    .note ul { margin: 0; padding-left: 18px; }
+    .note li::marker { color: var(--gold); }
+
+    .stamp {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 10px;
+      border: 2px solid rgba(179, 84, 47, 0.7);
+      border-radius: 3px;
+      color: var(--seal);
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 2px;
+      transform: rotate(-2deg);
+    }
+
+    .inline-tag {
+      display: inline-block;
+      padding: 2px 5px;
+      border: 1px solid rgba(47, 111, 118, 0.25);
+      border-radius: 2px;
+      color: var(--tide);
+      font: 8px var(--sans);
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+<div class="doc">
+  <header class="head">
+    <p class="eyebrow">Sea Salt &amp; Paper · P1 Hand Spec</p>
+    <h1>P1 手牌层 · 1:1 规格</h1>
+    <p class="lede">
+      手牌不是图标条，而是玩家最常看的“自己的桌面”。本批只解决手牌的牌面尺寸、牌名/颜色可读性、选中/推荐/空态与溢出行为；
+      尺寸嵌在 P0 的 960 × 150 手牌槽内，不改对局规则、联机协议和桌面舞台坐标。
+    </p>
+    <div class="meta">
+      <span>P1 · HAND LAYER</span>
+      <span>DESKTOP 92 × 128 × 5</span>
+      <span>MOBILE 72 × 101 × 4 + PEEK</span>
+      <span>LANDSCAPE 72 × 98 × 4</span>
+      <span>NO APP CODE CHANGE</span>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>桌面手牌槽 · 960 × 150 · 1:1</h2>
+      <span>5 张 92 × 128 完整可见；第 6 张起在道内横滑</span>
+    </div>
+    <div class="desk hand-desktop">
+      <div class="self">
+        <span class="avatar">你</span>
+        <span><b>你</b><small>手牌 5 · 本轮 2 · 总分 8/30</small></span>
+      </div>
+      <div class="lane">
+        <div class="hand-card fish">
+          <span class="tape"></span><span class="art">◇</span>
+          <span class="name"><i></i>鱼 · 浅蓝</span>
+          <span class="effect">对子 +1<small>抽 1 张</small></span>
+        </div>
+        <div class="hand-card crab">
+          <span class="tape"></span><span class="art">✳</span>
+          <span class="name"><i></i>螃蟹 · 深蓝</span>
+          <span class="effect">对子 +1<small>翻堆取牌</small></span>
+        </div>
+        <div class="hand-card shell">
+          <span class="tape"></span><span class="art">◇</span>
+          <span class="name"><i></i>贝壳 · 橙</span>
+          <span class="effect">收集 0·2<small>·4·6·8</small></span>
+        </div>
+        <div class="hand-card mermaid">
+          <span class="tape"></span><span class="art">✦</span>
+          <span class="name"><i></i>美人鱼 · 白</span>
+          <span class="effect">多张同色<small>4 张即胜</small></span>
+        </div>
+        <div class="hand-card swimmer">
+          <span class="tape"></span><span class="art">○</span>
+          <span class="name"><i></i>水手 · 绿</span>
+          <span class="effect">对子 +1<small>伙伴匹配</small></span>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="act">打对子</span>
+        <span class="act">宣言</span>
+        <span class="act primary">结束回合</span>
+      </div>
+      <span class="annotation" style="left: 208px; top: 147px;"><span>504 / LANE</span></span>
+      <span class="annotation" style="left: 720px; top: 147px;"><span>216 / ACTIONS</span></span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>一张手牌的解剖 · 92 × 128</h2>
+      <span>名称/颜色进入牌面，但不挤压牌图；完整规则交给长按预览</span>
+    </div>
+    <div class="anatomy">
+      <div class="anatomy-card">
+        <div class="hand-card fish">
+          <span class="tape"></span><span class="art">◇</span>
+          <span class="name"><i></i>鱼 · 浅蓝</span>
+          <span class="effect">对子 +1<small>抽 1 张</small></span>
+        </div>
+      </div>
+      <div class="anatomy-labels">
+        <h3>牌面结构</h3>
+        <dl>
+          <dt>TAPE 10px</dt><dd>颜色条：深蓝/浅蓝/黄/白/绿…；保留现有色卡 token</dd>
+          <dt>ART 54–60px</dt><dd>现有 CardIcon 线稿，不换美术</dd>
+          <dt>NAME 16px</dt><dd><b>鱼 · 浅蓝</b>，9px；颜色点 + 中文色名，解决“只有图标”</dd>
+          <dt>EFFECT 32px</dt><dd>8px 短效果；第二行 7px 说明；完整文案仍由长按预览承担</dd>
+          <dt>SELECTED</dt><dd>3px 印泥红描边 + 顶部 ✓，不改盒尺寸</dd>
+          <dt>SUGGESTED</dt><dd>1.5px 金色虚线；与选中可叠加，不改变槽位</dd>
+        </dl>
+      </div>
+      <div class="anatomy-zoom">
+        <div class="hand-card fish">
+          <span class="tape"></span><span class="art">◇</span>
+          <span class="name"><i></i>鱼 · 浅蓝</span>
+          <span class="effect">对子 +1<small>抽 1 张</small></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>状态矩阵 · 92 × 128</h2>
+      <span>默认 / 选中 / 推荐 / 空手牌 / 溢出，都不改变手牌槽高度</span>
+    </div>
+    <div class="state-row">
+      <div class="state">
+        <div class="hand-card fish"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>鱼 · 浅蓝</span><span class="effect">对子 +1<small>抽 1 张</small></span></div>
+        <div class="state-label"><b>默认</b>可点选</div>
+      </div>
+      <div class="state">
+        <div class="hand-card crab is-selected"><span class="check">✓</span><span class="tape"></span><span class="art">✳</span><span class="name"><i></i>螃蟹 · 深蓝</span><span class="effect">对子 +1<small>翻堆取牌</small></span></div>
+        <div class="state-label"><b>选中</b>印泥描边 + ✓</div>
+      </div>
+      <div class="state">
+        <div class="hand-card shell is-suggested"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>贝壳 · 橙</span><span class="effect">收集 0·2<small>·4·6·8</small></span></div>
+        <div class="state-label"><b>推荐</b>金色虚线</div>
+      </div>
+      <div class="state">
+        <div class="hand-card is-empty">空手牌<br />先拿牌</div>
+        <div class="state-label"><b>空态</b>虚线卡位，不是空白</div>
+      </div>
+      <div class="state">
+        <div class="overflow-lane">
+          <div class="hand-card fish"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>鱼</span><span class="effect">+1</span></div>
+          <div class="hand-card crab"><span class="tape"></span><span class="art">✳</span><span class="name"><i></i>蟹</span><span class="effect">+1</span></div>
+          <div class="hand-card shell"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>贝</span><span class="effect">收集</span></div>
+          <div class="hand-card mermaid"><span class="tape"></span><span class="art">✦</span><span class="name"><i></i>鱼</span><span class="effect">同色</span></div>
+          <div class="hand-card swimmer"><span class="tape"></span><span class="art">○</span><span class="name"><i></i>水手</span><span class="effect">+1</span></div>
+          <span class="overflow-count">还有 3 张</span>
+        </div>
+        <div class="state-label"><b>溢出</b>道内横滑，不推页面</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>移动端 · 358 × 116 + 44 · 1:1</h2>
+      <span>4 张完整 + 第 5 张露边；不把 5 张挤成 62px</span>
+    </div>
+    <div class="desk mobile-hand-board">
+      <div class="mobile-slot">
+        <div class="self"><b>你</b><small>5 张 · 2/30</small></div>
+        <div class="hand-card fish"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>鱼 · 浅蓝</span><span class="effect">+1</span></div>
+        <div class="hand-card crab"><span class="tape"></span><span class="art">✳</span><span class="name"><i></i>蟹 · 深蓝</span><span class="effect">翻堆</span></div>
+        <div class="hand-card shell"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>贝 · 橙</span><span class="effect">收集</span></div>
+        <div class="hand-card mermaid"><span class="tape"></span><span class="art">✦</span><span class="name"><i></i>人鱼 · 白</span><span class="effect">同色</span></div>
+        <div class="hand-card swimmer"><span class="tape"></span><span class="art">○</span><span class="name"><i></i>水手</span><span class="effect">+1</span></div>
+      </div>
+      <div class="mobile-actions">
+        <span class="act">打对子</span>
+        <span class="act">宣言</span>
+        <span class="act primary">结束回合</span>
+      </div>
+      <span class="annotation" style="left: 35px; top: 121px;"><span>334 / LANE · 4 + PEEK</span></span>
+      <span class="annotation" style="left: 250px; top: 121px;"><span>44 / ACTIONS</span></span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>手机横屏 · 316 × 112 + 44 · 1:1</h2>
+      <span>4 张 72 × 98 可见；牌名保留，效果缩成短标签，完整规则长按</span>
+    </div>
+    <div class="desk landscape-hand-board">
+      <div class="landscape-slot">
+        <div class="hand-card fish"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>鱼 · 浅蓝</span><span class="effect">抽 1</span></div>
+        <div class="hand-card crab"><span class="tape"></span><span class="art">✳</span><span class="name"><i></i>蟹 · 深蓝</span><span class="effect">翻堆</span></div>
+        <div class="hand-card shell"><span class="tape"></span><span class="art">◇</span><span class="name"><i></i>贝 · 橙</span><span class="effect">收集</span></div>
+        <div class="hand-card mermaid"><span class="tape"></span><span class="art">✦</span><span class="name"><i></i>人鱼 · 白</span><span class="effect">同色</span></div>
+      </div>
+      <div class="landscape-actions">
+        <span class="act">打对子</span>
+        <span class="act">宣言</span>
+        <span class="act primary">结束回合</span>
+      </div>
+      <span class="annotation" style="left: 0; top: 118px;"><span>112 / HAND</span></span>
+      <span class="annotation" style="left: 220px; top: 118px;"><span>44 / ACTIONS</span></span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>尺寸预算表</h2>
+      <span>全部嵌在 P0 手牌槽内；页面本身不出现新的滚动</span>
+    </div>
+    <table class="budget">
+      <thead><tr><th>视口 / 区域</th><th>尺寸</th><th>规则</th></tr></thead>
+      <tbody>
+        <tr class="group"><td colspan="3">桌面 1440 × 900 · P0 手牌槽 960 × 150</td></tr>
+        <tr><td>自我铭牌</td><td class="num">168 × 62</td><td>位置固定 24 / 44；显示手牌数、本轮、总分</td></tr>
+        <tr><td>手牌道</td><td class="num">504 × 134</td><td>5 张 × 92 × 128 + 4 × 8 间距；第 6 张起道内横滑</td></tr>
+        <tr><td>单张牌</td><td class="num">92 × 128</td><td>10 tape + 54–60 art + 16 name + 32 effect + 边框</td></tr>
+        <tr><td>操作区</td><td class="num">216 × 44</td><td>64 / 48 / 88；结束回合始终最右</td></tr>
+        <tr class="group"><td colspan="3">移动竖屏 390 × 844 · P0 手牌槽 358 × 116</td></tr>
+        <tr><td>手牌道</td><td class="num">334 × 105</td><td>4 张 × 72 × 101 + 3 × 6；第 5 张露边，横向滑动</td></tr>
+        <tr><td>单张牌</td><td class="num">72 × 101</td><td>8 tape + 47 art + 14 name + 26 effect；牌名 8px</td></tr>
+        <tr><td>操作区</td><td class="num">358 × 44</td><td>打对子 / 宣言 / 结束回合；结束回合最右</td></tr>
+        <tr class="group"><td colspan="3">手机横屏 844 × 390 · P0 手牌槽 316 × 112</td></tr>
+        <tr><td>手牌道</td><td class="num">296 × 98</td><td>4 张 × 72 × 98 + 3 × 2；第 5 张道内横滑</td></tr>
+        <tr><td>单张牌</td><td class="num">72 × 98</td><td>牌名 8px；效果改短标签，完整规则长按预览</td></tr>
+        <tr><td>操作区</td><td class="num">316 × 44</td><td>结束回合最右；不再放“固定槽”占位按钮</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section notes">
+    <div class="note">
+      <h3>本批解决什么</h3>
+      <ul>
+        <li>桌面 5 张完整可见，92 × 128，不再是 944 行里只占 336 的图标条。</li>
+        <li>牌名 + 中文色名进入牌面；完整规则仍在长按预览，避免把 10px 以下文案塞满牌面。</li>
+        <li>空手牌显示虚线卡位；选中、推荐、溢出都不改变槽位高度。</li>
+        <li>移动端 4 张完整 + 露边；用滑动表达更多牌，而不是把 5 张压成 62px。</li>
+      </ul>
+      <span class="stamp">P1 / HAND ONLY</span>
+    </div>
+    <div class="note">
+      <h3>不改什么</h3>
+      <ul>
+        <li>不改 P0 的舞台、潮线、右栏和座位坐标。</li>
+        <li>不改 CardView 的插画、纸纹、主题 token 和卡牌数据。</li>
+        <li>不改点击/长按/预览/选中的交互语义，只改表现层。</li>
+        <li>新增的只有手牌槽内的 caption/empty/overflow 视觉，不引入新依赖。</li>
+      </ul>
+      <span class="stamp">NO LOGIC CHANGE</span>
+    </div>
+  </section>
+</div>
+</body>
+</html>

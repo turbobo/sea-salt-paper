@@ -278,6 +278,35 @@
   display: none;
 }
 
+.card__hand-name {
+  flex: 0 0 auto;
+  min-height: 14px;
+  padding: 2px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid rgba(34, 50, 58, 0.1);
+  color: var(--card-name);
+  font-size: max(8px, calc(var(--w) * 0.1));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.card__hand-name i {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--card-accent);
+}
+
+.card__hand-name span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .card__rule-band {
   position: absolute;
   left: 4%;
@@ -2406,12 +2435,15 @@
 }
 
 .gt-hand {
+  height: 152px;
+  margin-top: -6px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
 
 .gt-hand__inner {
+  --hand-card-w: 72px;
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -2419,6 +2451,28 @@
   padding: 8px 12px 0;
   width: max-content;
   margin: 0 auto;
+}
+
+.gt-hand__empty-slots {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.gt-hand__empty-card {
+  width: var(--hand-card-w);
+  height: calc(var(--hand-card-w) * 1.4);
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 1px dashed rgba(34, 50, 58, 0.22);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--muted);
+  font-size: max(7px, calc(var(--hand-card-w) * 0.09));
+  line-height: 1.35;
+  text-align: center;
 }
 
 .gt-hand__group {
@@ -2517,7 +2571,7 @@
 }
 
 .gt-hand__item .card {
-  --w: 76px;
+  --w: 72px;
   animation: gt-card-in 180ms ease-out;
 }
 
@@ -2921,8 +2975,12 @@
     margin-left: 4px;
   }
 
+  .gt-hand {
+    height: 124px;
+  }
+
   .gt-hand__item .card {
-    --w: 76px;
+    --w: 72px;
   }
 
   .gt-selected {
@@ -3010,7 +3068,12 @@
     font-size: 7px;
   }
 
+  .gt-hand {
+    height: 186px;
+  }
+
   .gt-hand__inner {
+    --hand-card-w: 120px;
     min-height: 180px;
   }
 
@@ -3148,6 +3211,11 @@
 
   .gt-selected {
     display: none;
+  }
+
+  .gt-hand {
+    height: 118px;
+    margin-top: -6px;
   }
 
   .gt-hand__inner {
@@ -5338,11 +5406,12 @@
 
 @media (min-width: 901px) {
   .gt-hand__inner {
+    --hand-card-w: 92px;
     min-height: 146px;
   }
 
   .gt-hand__item .card {
-    --w: 84px;
+    --w: 92px;
   }
 
   .gt-pile .card {
@@ -7733,12 +7802,18 @@
     height: 84px;
   }
 
+  .gt-hand {
+    height: 96px;
+    margin-top: 0;
+  }
+
   .gt-hand__item .card {
     --w: 60px;
   }
 
   .gt-hand__inner,
   .gt-hand--empty .gt-hand__inner {
+    --hand-card-w: 60px;
     min-height: 96px;
   }
 
