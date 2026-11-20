@@ -1171,24 +1171,28 @@
 
   .fan {
     order: -1;
-    height: 294px;
-    margin: 6px auto 0;
+    /* 基础 flex:1 在纵向布局里会把牌扇压成 0 高，必须固定 flex-basis */
+    flex: 0 0 168px;
+    height: 168px;
+    margin: -2px auto 0;
     width: 100%;
     max-width: 390px;
+    z-index: 1;
   }
 
   .fan__item .card {
-    --w: 92px;
+    --w: 72px;
   }
 
-  .fan__item--1 { left: 7%; top: 132px; }
-  .fan__item--2 { left: 27%; top: 42px; }
-  .fan__item--3 { left: 50%; top: 22px; }
-  .fan__item--4 { left: 68%; top: 112px; }
+  .fan__item--1 { left: 2%; top: 44px; }
+  .fan__item--2 { left: 24%; top: 14px; }
+  .fan__item--3 { left: 47%; top: 2px; }
+  .fan__item--4 { left: 70%; top: 30px; }
 
   .lobby__copy {
     width: 100%;
-    margin-top: 4px;
+    margin-top: 10px;
+    z-index: 2;
     padding: 22px 20px 20px;
     background: var(--paper-sheet);
     border: 1px solid rgba(60, 48, 28, 0.18);
@@ -1290,6 +1294,13 @@
     top: auto;
     bottom: 16px;
     width: auto;
+  }
+}
+
+/* 短竖屏 / 手机横屏：优先保证标题与表单可达，收起牌扇 */
+@media (max-width: 900px) and (max-height: 660px) {
+  .fan {
+    display: none;
   }
 }
 
