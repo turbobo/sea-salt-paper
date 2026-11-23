@@ -813,7 +813,7 @@
   display: flex;
   align-items: flex-end;
   gap: 36px;
-  padding: 10px 40px 54px;
+  padding: 10px 40px 46px;
   position: relative;
   z-index: 2;
 }
@@ -927,12 +927,18 @@
   width: 100%;
 }
 
+.lobby__entries {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 .lobby__lan-entry {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 14px;
   padding: 10px 14px;
   border: 1px dashed color-mix(in srgb, var(--accent) 50%, transparent);
   border-radius: var(--radius-sm);
@@ -970,6 +976,20 @@
   font-size: 15px;
 }
 
+.lobby__lan-entry--solo {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--seal) 34%, transparent);
+  background: color-mix(in srgb, var(--seal) 5%, transparent);
+}
+
+.lobby__lan-entry--solo:hover {
+  border-color: color-mix(in srgb, var(--seal) 68%, transparent);
+}
+
+.gt-stamp--bot {
+  color: var(--accent);
+}
+
 .lobby__note {
   font-size: 10px;
   color: var(--text-muted);
@@ -981,7 +1001,7 @@
 .lobby__steps {
   display: flex;
   gap: 14px;
-  margin-top: 24px;
+  margin-top: 16px;
   font-size: 10px;
   color: var(--text-muted);
   letter-spacing: 1px;
@@ -1088,6 +1108,239 @@
 
 .lobby__foot a:hover {
   color: var(--accent);
+}
+
+/* ---------- 人机对战设置 ---------- */
+
+.solo-setup__main {
+  align-items: center;
+}
+
+.solo-setup__copy {
+  width: 470px;
+}
+
+.solo-setup__title {
+  font-size: 48px;
+  letter-spacing: 11px;
+  margin: 0;
+}
+
+.solo-setup__panel {
+  position: relative;
+  width: 460px;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 20px 22px 16px;
+  background: var(--paper-sheet);
+  border: 1px solid rgba(60, 48, 28, 0.18);
+  border-radius: 4px;
+  box-shadow: 0 2px 3px rgba(60, 45, 20, 0.12), 0 18px 34px rgba(60, 45, 20, 0.22);
+}
+
+.solo-setup__field {
+  margin-top: 16px;
+}
+
+.solo-setup__field-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.solo-setup__field-title b {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.solo-setup__field-title span {
+  min-width: 0;
+  font-size: 9px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.solo-setup__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.solo-setup__choice {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid rgba(60, 48, 28, 0.28);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--paper-sheet) 55%, transparent);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), border-color 140ms, background 140ms;
+}
+
+.solo-setup__choice:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.solo-setup__choice.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--paper-sheet));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.solo-setup__choice:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.solo-setup__start {
+  width: 100%;
+  margin-top: 18px;
+  min-height: var(--control-h-hero);
+}
+
+.solo-setup__privacy {
+  margin: 9px 0 0;
+  font-size: 9px;
+  line-height: 1.6;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.solo-setup__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-decoration: none;
+}
+
+.solo-setup__back:hover {
+  color: var(--accent);
+}
+
+.solo-setup__preview {
+  flex: 1;
+  width: 380px;
+  max-width: 100%;
+  padding: 18px 20px;
+  background: color-mix(in srgb, var(--paper-sheet) 58%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 4px;
+}
+
+.solo-setup__preview-label {
+  margin-bottom: 12px;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+}
+
+.solo-setup__seats {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.solo-setup__seat {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.solo-setup__seat.is-human {
+  border-color: color-mix(in srgb, var(--seal) 52%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seal) 22%, transparent);
+}
+
+.solo-setup__seat-pin {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.solo-setup__seat-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.solo-setup__seat-copy b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text);
+}
+
+.solo-setup__seat-copy small {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+.solo-setup__seat-cards {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+}
+
+.solo-setup__seat-cards .card {
+  --w: 32px;
+  margin-left: -10px;
+  transform: rotate(-3deg);
+}
+
+.solo-setup__seat-cards .card:nth-child(2) {
+  transform: rotate(1deg);
+}
+
+.solo-setup__seat-cards .card:nth-child(3) {
+  transform: rotate(4deg);
+}
+
+.solo-setup__seat-cards .card:first-child {
+  margin-left: 0;
+}
+
+.solo-setup__preview-note {
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  text-align: right;
 }
 
 /* ---------- 卡牌展示页 ---------- */
@@ -1310,6 +1563,54 @@
   .lobby__seal,
   .compass {
     display: none !important;
+  }
+
+  .solo-setup__main {
+    padding-top: 6px;
+  }
+
+  .solo-setup__copy {
+    width: 100%;
+  }
+
+  .solo-setup__title {
+    font-size: 32px;
+    letter-spacing: 8px;
+  }
+
+  .solo-setup__panel {
+    width: 100%;
+    margin-top: 12px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .solo-setup__preview {
+    display: none;
+  }
+
+  .solo-setup__field-title span {
+    font-size: 8px;
+  }
+
+  .solo-setup__choices {
+    gap: 6px;
+  }
+
+  .solo-setup__choice {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+
+  .solo-setup__start {
+    margin-top: 14px;
+  }
+
+  .solo-setup__back {
+    min-height: 44px;
   }
 
   .card--lg {
@@ -2954,6 +3255,13 @@
   .gt-seat__name {
     font-size: 10px;
     gap: 3px;
+  }
+
+  .gt-seat--turn .gt-stamp--bot,
+  .gt-seats--4 .gt-stamp--bot,
+  .gt-seats--4 .gt-stamp--turn,
+  .gt-seats--4 .gt-stamp--next {
+    display: none;
   }
 
   .gt-seat__state {

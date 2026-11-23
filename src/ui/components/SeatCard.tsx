@@ -10,6 +10,8 @@ export function SeatCard({
   isNext = false,
   alert = false,
   boatWake = false,
+  bot = false,
+  thinking = false,
   emoji,
   onOpenTable,
 }: {
@@ -18,6 +20,8 @@ export function SeatCard({
   isNext?: boolean;
   alert?: boolean;
   boatWake?: boolean;
+  bot?: boolean;
+  thinking?: boolean;
   emoji?: string;
   onOpenTable?: () => void;
 }) {
@@ -63,7 +67,7 @@ export function SeatCard({
       }}
       aria-label={
         onOpenTable
-          ? `${player.name}，总分 ${player.score}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
+          ? `${player.name}${bot ? '，电脑' : ''}，总分 ${player.score}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
           : undefined
       }
     >
@@ -102,7 +106,12 @@ export function SeatCard({
           <span className="gt-seat__name-text" title={player.name}>
             {player.name}
           </span>
-          {isTurn && <span className="gt-stamp gt-stamp--turn">行动中</span>}
+          {bot && <span className="gt-stamp gt-stamp--bot">电脑</span>}
+          {isTurn && (
+            <span className="gt-stamp gt-stamp--turn">
+              {bot && thinking ? '思考中' : '行动中'}
+            </span>
+          )}
           {isNext && <span className="gt-stamp gt-stamp--next">下一个</span>}
           {alert && <span className="gt-stamp gt-stamp--stolen">被偷</span>}
           {!player.connected && <span className="gt-stamp gt-stamp--offline">离线</span>}

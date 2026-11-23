@@ -96,7 +96,8 @@ export function GameTable({
   onExit?: () => void;
   connectionNotice?: string;
 }) {
-  const { publicState, privateState } = useGameView(session);
+  const view = useGameView(session);
+  const { publicState, privateState } = view;
   const viewSeat = privateState.seat;
   const me = publicState.players[viewSeat];
   const playerCount = publicState.players.length;
@@ -104,6 +105,9 @@ export function GameTable({
   const targetScore = goal.target;
   const currentPlayer = publicState.players[publicState.currentSeat];
   const isMyTurn = publicState.currentSeat === viewSeat;
+  const botSeats = view.local?.botSeats ?? [];
+  const botThinkingSeat = view.local?.thinkingSeat ?? null;
+  const currentBotThinking = botThinkingSeat === publicState.currentSeat;
   const phase = publicState.phase;
   const opponents = publicState.players.filter((player) => player.seat !== viewSeat);
   const [selected, setSelected] = useState<string[]>([]);
@@ -1432,14 +1436,20 @@ export function GameTable({
       {phase !== 'round-end' && phase !== 'game-over' && (
         <div
           className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
-          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
+          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : currentBotThinking ? `${currentPlayer?.name ?? '电脑'} 正在思考` : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
         >
           {turnWave > 0 && !sheetOpen && !choosing && (
             <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />
           )}
           <span className="gt-turn-ribbon__dot" />
           <span className="gt-turn-ribbon__eyebrow">
-            {lastChanceActive ? '最后机会' : isMyTurn ? '轮到你' : '等待'}
+            {lastChanceActive
+              ? '最后机会'
+              : isMyTurn
+                ? '轮到你'
+                : currentBotThinking
+                  ? '电脑思考中'
+                  : '等待'}
           </span>
           <span className="gt-turn-ribbon__title">
             {myLastChance
@@ -1645,13 +1655,17 @@ export function GameTable({
       <div className="gt-main">
         <div className="gt-left">
           <div className="gt-stage">
-          <div className="gt-seats">
+          <div
+            className={`gt-seats${playerCount === 4 && botSeats.length > 0 ? ' gt-seats--4' : ''}`}
+          >
             {opponents.map((player) => (
               <SeatCard
                 key={player.seat}
                 player={player}
                 isTurn={player.seat === publicState.currentSeat}
                 isNext={nextSeat === player.seat && !isMyTurn}
+                bot={botSeats.includes(player.seat)}
+                thinking={botThinkingSeat === player.seat}
                 alert={
                   activePublicPlay?.targetSeat !== undefined &&
                   activePublicPlay.targetSeat === player.seat

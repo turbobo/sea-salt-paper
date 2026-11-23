@@ -3,11 +3,17 @@ import { rollStarterSeat } from '../core/starter';
 import type { Action, GameState, PrivateState, PublicState } from '../core/types';
 import { toPrivateState, toPublicState } from './protocol';
 
+export interface LocalViewMeta {
+  botSeats: readonly number[];
+  thinkingSeat: number | null;
+}
+
 export interface GameView {
   publicState: PublicState;
   privateState: PrivateState;
   rev?: number;
   epoch?: string;
+  local?: LocalViewMeta;
 }
 
 export interface GameSession {

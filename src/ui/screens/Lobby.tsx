@@ -116,15 +116,27 @@ export function Lobby() {
             </div>
           </div>
 
-          <a className="lobby__lan-entry" href="#/lan">
-            <span className="lobby__lan-entry-copy">
-              <b>{UI.lanTitle}</b>
-              <small>同一 Wi-Fi · 免联网 · 更快更稳</small>
-            </span>
-            <span className="lobby__lan-entry-arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
+          <div className="lobby__entries">
+            <a className="lobby__lan-entry" href="#/lan">
+              <span className="lobby__lan-entry-copy">
+                <b>{UI.lanTitle}</b>
+                <small>同一 Wi-Fi · 免联网 · 更快更稳</small>
+              </span>
+              <span className="lobby__lan-entry-arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+
+            <a className="lobby__lan-entry lobby__lan-entry--solo" href="#/solo">
+              <span className="lobby__lan-entry-copy">
+                <b>{UI.soloTitle}</b>
+                <small>{UI.soloEntryCopy}</small>
+              </span>
+              <span className="lobby__lan-entry-arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          </div>
 
 <div className="lobby__steps">
             <span className="lobby__step">

@@ -22,6 +22,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   'round is not over': '本轮还没有结束',
   'unknown action': '这个操作不可用',
   'game is over': '对局已经结束',
+  'wait for your turn': '现在轮到电脑行动',
 };
 
 export function toUserError(error: string | undefined): string {
