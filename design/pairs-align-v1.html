@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>对子带与牌库组 · 水平对齐示意</title>
+<style>
+  :root{--paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;--line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;--gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1180px;margin:0 auto;padding:28px 32px 40px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.bad{color:var(--danger)}.tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}
+  .crop{position:relative;width:960px;height:300px;border:1px solid var(--line2);border-radius:8px;background:var(--stage);margin:0 auto;overflow:hidden}
+  .crop:before{content:"";position:absolute;left:8%;right:8%;top:28%;bottom:5%;border:1px dashed rgba(47,111,118,.13);border-radius:50%;transform:rotate(-3deg)}
+  .pair{position:absolute;left:20px;border:1px solid rgba(63,122,90,.36);border-radius:5px;background:rgba(63,122,90,.04);padding:6px 8px;z-index:2}
+  .pair.current{border-color:rgba(196,85,59,.35);background:rgba(196,85,59,.03)}
+  .pair-head{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:var(--muted);margin-bottom:4px}
+  .pair-head b{font-family:"Songti SC","STSong",serif;color:var(--ink);font-weight:500;letter-spacing:1px}
+  .tray{display:flex;gap:8px;height:54px;align-items:center}
+  .chip{width:78px;height:54px;border:1px solid rgba(63,122,90,.28);border-radius:4px;background:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;gap:2px;position:relative}
+  .chip.ghost{border-style:dashed;background:transparent;color:#a89b84;font-size:9px}
+  .chip .mini{width:24px;height:34px;border:1px solid var(--line);border-radius:2px;background:#fffdf6;position:relative}
+  .chip .mini:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:#7db6d8;border-radius:2px 2px 0 0}
+  .pair.current .slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:154px}
+  .pair.current .slot{height:73px;border:1px dashed rgba(38,51,58,.2);border-radius:4px;display:grid;place-items:center;color:#a69a84;font-size:9px;position:relative;background:rgba(255,255,255,.14)}
+  .pair.current .slot .mini{width:30px;height:42px}
+  .pair.current .slot .mini:before{height:6px}
+  .deck-group{position:absolute;left:490px;top:30px;width:395px;height:225px;display:flex;align-items:center;justify-content:center;gap:14px;z-index:2}
+  .deck-wrap{position:relative}.deck{width:92px;height:128px;border-radius:3px;background:var(--deck);border:1px solid rgba(0,0,0,.18);box-shadow:4px 4px 0 #d8cdb8;position:relative}.deck:after{content:"海盐折纸";position:absolute;inset:0;display:grid;place-items:center;color:#e9e1d2;font-size:8px;letter-spacing:1px}.deck-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:2px;background:var(--gold);color:#fff;font-size:8px;white-space:nowrap}.deck-cap{text-align:center;font-size:8px;color:var(--muted);margin-top:4px}
+  .pile-wrap{border:1px solid rgba(47,95,110,.22);border-radius:6px;padding:8px;background:rgba(47,95,110,.05);position:relative}.pile-head{text-align:center;font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:6px}.discards{display:flex;gap:7px}.discard{width:82px;height:112px;border:1px dashed var(--line2);border-radius:3px;background:rgba(255,255,255,.2);display:grid;place-items:center;color:#a69a84;font-size:9px}
+  .axis{position:absolute;left:20px;right:20px;height:0;border-top:1px dashed currentColor;z-index:4;opacity:.8}.axis span{position:absolute;right:0;top:-17px;padding:0 4px;font-size:9px;background:rgba(251,247,236,.9);white-space:nowrap}
+  .axis.top{color:var(--gold);top:24px}.axis.center{color:var(--ok);top:136px}.axis.bottom{color:var(--accent);top:248px}
+  .dim{position:absolute;font-size:10px;line-height:1.3;padding:2px 6px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.95);z-index:5;white-space:nowrap}
+  .dim.red{color:var(--danger);left:20px;top:4px}.dim.green{color:var(--ok);left:20px;top:4px}.dim.gold{color:var(--gold);left:420px;top:4px}
+  .blank{position:absolute;left:20px;width:360px;border:1px dashed currentColor;border-radius:3px;z-index:3;font-size:9px;display:grid;place-items:center;color:currentColor;background:repeating-linear-gradient(135deg,transparent,transparent 5px,rgba(196,85,59,.04) 5px,rgba(196,85,59,.04) 10px)}
+  .blank.red{color:var(--danger)}.blank.ghostline{border:0;background:none;color:var(--muted)}
+  .state-row{display:flex;gap:8px;margin-top:10px;align-items:flex-start}
+  .state-note{flex:1;font-size:11px;color:var(--muted);line-height:1.65}
+  .state-note b{color:var(--ink)}
+  .pill{padding:1px 6px;border-radius:2px;border:1px solid currentColor;font-size:9px;letter-spacing:.5px}
+  .pill.red{color:var(--danger)}.pill.ok{color:var(--ok)}.pill.gold{color:var(--gold)}
+  .table{width:100%;border-collapse:collapse;font-size:11px;margin-top:10px}
+  .table th,.table td{border:1px solid var(--line);padding:6px 8px;text-align:left}.table th{background:rgba(47,95,110,.08);font-size:10px}.table td b{font-family:"Songti SC","STSong",serif}.table .yes{color:var(--ok);font-weight:700}.table .no{color:var(--danger);font-weight:700}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:8px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .foot{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.6}
+  @media(max-width:800px){.doc{padding:16px 10px}.crop{width:100%;height:250px}.deck-group{left:48%;width:45%;top:20px}.pair.current{width:44%}.pair.current .slots{height:130px}.axis{left:12px;right:12px}.dim{display:none}.foot{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>对子带与牌库组 · 水平对齐示意</h1>
+  <p class="lede">A 方案：对子带 360×96，牌库+弃牌组 395×225。两者高度不同，必须选“顶边 / 中心 / 底边”中的一条对齐基准；右侧 220px 栏不参与这次对齐。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状 · 没有共同基准</h2><span class="tag bad">不齐</span><span class="tag muted">对子 235–421 / 牌堆 296–521</span></div>
+    <div class="crop">
+      <div class="pair current" style="top:0;width:360px;height:186px">
+        <div class="pair-head"><b>我的桌面</b><span>0 对</span></div>
+        <div class="slots"><div class="slot"><span class="mini"></span><span class="mini"></span></div><div class="slot"><span class="mini"></span><span class="mini"></span></div><div class="slot"><span class="mini"></span><span class="mini"></span></div><div class="slot"><span class="mini"></span><span class="mini"></span></div></div>
+      </div>
+      <div class="deck-group">
+        <div class="deck-wrap"><div class="deck"><span class="deck-tag">先拿牌</span></div><div class="deck-cap">牌库</div></div>
+        <div class="pile-wrap"><div class="pile-head">弃牌堆 · 两个</div><div class="discards"><div class="discard">空</div><div class="discard">空</div></div></div>
+      </div>
+      <span class="axis top" style="top:0"><span>对子顶 235</span></span>
+      <span class="axis top" style="top:30px;color:var(--gold)"><span>牌堆顶 296</span></span>
+      <span class="axis center" style="top:93px"><span>对子中心 328</span></span>
+      <span class="axis center" style="top:142px"><span>牌堆中心 408</span></span>
+      <span class="dim red">对子区 360 × 186</span>
+      <span class="dim gold">牌堆组 395 × 225</span>
+    </div>
+    <p class="foot">现状对子顶比牌堆顶高 61px，中心线相差 80px；A 只把对子带压到 96px 高，不会自动对齐。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 A1 · 顶边对齐</h2><span class="tag gold">标题同线</span><span class="tag muted">左下方留白 129px</span></div>
+    <div class="crop">
+      <div class="pair" style="top:30px;width:360px;height:96px">
+        <div class="pair-head"><b>我的桌面</b><span>0 对 · 最多可见 4 对</span></div>
+        <div class="tray"><span class="chip ghost">空 · 打出的对子放这里</span><span class="chip" style="opacity:.3"></span><span class="chip" style="opacity:.3"></span><span class="chip" style="opacity:.3"></span></div>
+      </div>
+      <div class="deck-group">
+        <div class="deck-wrap"><div class="deck"><span class="deck-tag">先拿牌</span></div><div class="deck-cap">牌库</div></div>
+        <div class="pile-wrap"><div class="pile-head">弃牌堆 · 两个</div><div class="discards"><div class="discard">空</div><div class="discard">空</div></div></div>
+      </div>
+      <span class="axis top" style="top:30px"><span>共同顶边 296</span></span>
+      <span class="blank red" style="top:126px;height:129px">下方留白 129 × 360</span>
+      <span class="dim green">对子带 360 × 96</span>
+      <span class="dim gold">牌堆组 395 × 225</span>
+    </div>
+    <p class="foot">对子标题与牌堆组顶部同线；代价是左侧下方多出 129px 空白，视觉重量集中在上半部。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 A2 · 中心对齐</h2><span class="tag ok">推荐</span><span class="tag muted">共同中心线 408</span></div>
+    <div class="crop">
+      <div class="pair" style="top:94px;width:360px;height:96px">
+        <div class="pair-head"><b>我的桌面</b><span>0 对 · 最多可见 4 对</span></div>
+        <div class="tray"><span class="chip ghost">空 · 打出的对子放这里</span><span class="chip" style="opacity:.3"></span><span class="chip" style="opacity:.3"></span><span class="chip" style="opacity:.3"></span></div>
+      </div>
+      <div class="deck-group">
+        <div class="deck-wrap"><div class="deck"><span class="deck-tag">先拿牌</span></div><div class="deck-cap">牌库</div></div>
+        <div class="pile-wrap"><div class="pile-head">弃牌堆 · 两个</div><div class="discards"><div class="discard">空</div><div class="discard">空</div></div></div>
+      </div>
+      <span class="axis center" style="top:142px"><span>共同中心线 408</span></span>
+      <span class="blank ghostline" style="top:190px;height:65px">下方留白 64px</span>
+      <span class="dim green">对子带 360 × 96</span>
+      <span class="dim gold">牌堆组 395 × 225</span>
+    </div>
+    <p class="foot">两组控件的视觉中心落在同一条轴线上，上下留白各约 64px，整体最平衡；对子标题会比牌堆标签低约 64px。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 A3 · 底边对齐</h2><span class="tag muted">不推荐</span><span class="tag muted">上方留白 129px</span></div>
+    <div class="crop">
+      <div class="pair" style="top:159px;width:360px;height:96px">
+        <div class="pair-head"><b>我的桌面</b><span>0 对 · 最多可见 4 对</span></div>
+        <div class="tray"><span class="chip ghost">空 · 打出的对子放这里</span><span class="chip" style="opacity:.3"></span><span class="chip" style="opacity:.3"></span><span class="chip" style="opacity:.3"></span></div>
+      </div>
+      <div class="deck-group">
+        <div class="deck-wrap"><div class="deck"><span class="deck-tag">先拿牌</span></div><div class="deck-cap">牌库</div></div>
+        <div class="pile-wrap"><div class="pile-head">弃牌堆 · 两个</div><div class="discards"><div class="discard">空</div><div class="discard">空</div></div></div>
+      </div>
+      <span class="axis bottom" style="top:255px"><span>共同底边 521</span></span>
+      <span class="blank red" style="top:30px;height:129px">上方留白 129 × 360</span>
+      <span class="dim green">对子带 360 × 96</span>
+      <span class="dim gold">牌堆组 395 × 225</span>
+    </div>
+    <p class="foot">底边虽然齐，但对子带贴近颜色条，标题离牌堆顶部最远；除非想让对子靠近宣言进度，否则不建议。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>三种对齐的坐标与取舍</h2><span class="tag muted">1440×900 · 舞台 y=152</span></div>
+    <table class="table">
+      <thead><tr><th>方案</th><th>对子带 y</th><th>牌堆组 y</th><th>共同基准</th><th>左侧留白</th><th>判断</th></tr></thead>
+      <tbody>
+        <tr><td><b>现状</b></td><td>235–421</td><td>296–521</td><td class="no">无</td><td>—</td><td>不齐</td></tr>
+        <tr><td><b>A1 顶对齐</b></td><td>296–392</td><td>296–521</td><td class="yes">顶边 296</td><td>下方 129</td><td>标题同线，偏上重</td></tr>
+        <tr><td><b>A2 中心对齐</b></td><td>≈360–456</td><td>296–521</td><td class="yes">中心 408</td><td>上下各 ≈64</td><td class="yes">推荐，整体平衡</td></tr>
+        <tr><td><b>A3 底对齐</b></td><td>425–521</td><td>296–521</td><td class="yes">底边 521</td><td>上方 129</td><td>靠下，不推荐</td></tr>
+      </tbody>
+    </table>
+    <p class="foot">右侧 220px 栏不需要动；A 方案保持舞台 960 + 20 gap + 右栏 220 的横向关系。对子区横向仍在左列 360，牌堆位置不改；只决定对子带在 y 轴上的锚点。</p>
+  </section>
+</div>
+</body>
+</html>
