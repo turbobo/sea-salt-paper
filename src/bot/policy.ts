@@ -3,12 +3,19 @@ import type { Action, DuoKind } from '../core/types';
 import { scoreCards } from '../core/scoring';
 import type { BotLevel, BotObservation } from './types';
 import {
+  cardGain,
   cardPointsOf,
   cardValue,
   partnerCount,
   pickDiscardPile,
   publicCardValue,
 } from './valuation';
+import {
+  buildPublicKnowledge,
+  cardThreat,
+  opponentThreat,
+  type PublicKnowledge,
+} from './public-knowledge';
 
 interface DuoOption {
   kind: DuoKind;
@@ -56,33 +63,138 @@ function duoOptions(observation: BotObservation): DuoOption[] {
   return options.sort((left, right) => right.priority - left.priority);
 }
 
+function hardScarcity(observation: BotObservation, card: CardRef, knowledge: PublicKnowledge): number {
+  const typeRemaining = knowledge.remainingByType[card.type];
+  const typeBonus = typeRemaining === 0 ? 0.35 : typeRemaining === 1 ? 0.2 : 0;
+  const colorBonus = knowledge.remainingByColor[card.color] <= 1 ? 0.1 : 0;
+  const sameColor = [...observation.hand, ...observation.table].some(
+    (item) => item.color === card.color,
+  )
+    ? 0.12
+    : 0;
+  return typeBonus + colorBonus + sameColor;
+}
+
+function hardCardValue(
+  observation: BotObservation,
+  card: CardRef,
+  knowledge: PublicKnowledge,
+): number {
+  return cardValue(observation, card) + hardScarcity(observation, card, knowledge);
+}
+
+function hardDuoPriority(
+  option: DuoOption,
+  observation: BotObservation,
+  knowledge: PublicKnowledge,
+): number {
+  if (option.kind === 'boat') {
+    return 3.4;
+  }
+  if (option.kind === 'crab') {
+    const topValue = observation.discards.reduce((best, pile) => {
+      if (!pile.top) {
+        return best;
+      }
+      return Math.max(best, hardCardValue(observation, pile.top, knowledge));
+    }, 0);
+    return 2.1 + topValue * 0.8;
+  }
+  if (option.kind === 'fish') {
+    return observation.deckCount > 0 ? 1.5 + knowledge.unseenAverageValue * 0.5 : 0.4;
+  }
+  const targets = eligibleStealTargets(observation);
+  const maxHand = targets.reduce((best, target) => Math.max(best, target.handCount), 0);
+  return targets.length > 0 ? 1.3 + maxHand * 0.18 : 0.4;
+}
+
+function immediateDuoForCard(
+  observation: BotObservation,
+  card: CardRef,
+  knowledge: PublicKnowledge,
+): number {
+  const projected: BotObservation = {
+    ...observation,
+    hand: [...observation.hand, card],
+  };
+  const options = duoOptions(projected)
+    .filter((option) => option.cards.some((item) => item.cardId === card.cardId))
+    .map((option) => ({
+      ...option,
+      priority: hardDuoPriority(option, observation, knowledge),
+    }))
+    .sort((left, right) => right.priority - left.priority);
+  return options[0]?.priority ?? 0;
+}
+
+function hardKeepValue(
+  observation: BotObservation,
+  card: CardRef,
+  knowledge: PublicKnowledge,
+): number {
+  const base = cardGain([...observation.hand, ...observation.table], card);
+  const effect = immediateDuoForCard(observation, card, knowledge);
+  return base + hardScarcity(observation, card, knowledge) + effect * 0.35;
+}
+
 function chooseDuo(
   observation: BotObservation,
   level: BotLevel,
   random: () => number,
+  knowledge: PublicKnowledge | null,
 ): DuoOption | null {
-  const options = duoOptions(observation);
-  if (level === 'easy' && options.length > 1 && random() < 0.22) {
+  let options = duoOptions(observation);
+  if (level === 'hard' && knowledge) {
+    options = options
+      .map((option) => ({
+        ...option,
+        priority: hardDuoPriority(option, observation, knowledge),
+      }))
+      .sort((left, right) => right.priority - left.priority);
+  }
+  if (level === 'easy' && options.length > 1 && random() < 0.35) {
     return randomPick(options, random);
   }
   return options[0] ?? null;
 }
 
-function chooseStealTarget(observation: BotObservation): number | undefined {
-  const targets = observation.players
-    .filter(
-      (player) =>
-        player.seat !== observation.seat &&
-        player.handCount > 0 &&
-        !player.protected,
-    )
-    .sort((left, right) => right.score - left.score);
+function eligibleStealTargets(observation: BotObservation) {
+  return observation.players.filter(
+    (player) =>
+      player.seat !== observation.seat &&
+      player.handCount > 0 &&
+      !player.protected,
+  );
+}
+
+function chooseStealTarget(
+  observation: BotObservation,
+  level: BotLevel,
+  knowledge: PublicKnowledge | null,
+): number | undefined {
+  const targets = eligibleStealTargets(observation).sort((left, right) => {
+    if (level === 'hard' && knowledge) {
+      if (right.handCount !== left.handCount) {
+        return right.handCount - left.handCount;
+      }
+      const threatDelta = opponentThreat(right, knowledge) - opponentThreat(left, knowledge);
+      if (threatDelta !== 0) {
+        return threatDelta;
+      }
+    }
+    return right.score - left.score;
+  });
   return targets[0]?.seat;
 }
 
-function actionForDuo(option: DuoOption, observation: BotObservation): Action {
+function actionForDuo(
+  option: DuoOption,
+  observation: BotObservation,
+  level: BotLevel,
+  knowledge: PublicKnowledge | null,
+): Action {
   if (option.kind === 'shark-swimmer') {
-    const targetSeat = chooseStealTarget(observation);
+    const targetSeat = chooseStealTarget(observation, level, knowledge);
     return {
       kind: 'play-duo',
       cardIds: [option.cards[0].cardId, option.cards[1].cardId],
@@ -99,6 +211,7 @@ function chooseDrawAction(
   observation: BotObservation,
   level: BotLevel,
   random: () => number,
+  knowledge: PublicKnowledge | null,
 ): Action | null {
   const takeOptions = observation.discards
     .map((pile, index) => {
@@ -107,7 +220,10 @@ function chooseDrawAction(
       }
       return {
         pile: index as 0 | 1,
-        value: cardValue(observation, pile.top),
+        value:
+          level === 'hard' && knowledge
+            ? hardCardValue(observation, pile.top, knowledge)
+            : cardValue(observation, pile.top),
         pairs: partnerCount(observation.hand, pile.top) > 0,
       };
     })
@@ -128,17 +244,35 @@ function chooseDrawAction(
     return { kind: 'take-discard', pile: bestTake.pile };
   }
 
-  if (level === 'easy' && bestTake && random() < 0.18) {
+  if (level === 'easy' && bestTake && random() < 0.25) {
     return { kind: 'take-discard', pile: bestTake.pile };
   }
 
   return observation.legalActions.includes('draw-deck') ? { kind: 'draw-deck' } : null;
 }
 
+function chooseHardDiscardPile(
+  observation: BotObservation,
+  knowledge: PublicKnowledge,
+): 0 | 1 {
+  const [left, right] = observation.discards;
+  if (left.count === 0) {
+    return 0;
+  }
+  if (right.count === 0) {
+    return 1;
+  }
+  const nextPlayer = observation.players[knowledge.nextSeat];
+  const threatOf = (pile: (typeof observation.discards)[number]): number =>
+    pile.top ? cardThreat(pile.top, nextPlayer, knowledge) : -1;
+  return threatOf(right) > threatOf(left) ? 1 : 0;
+}
+
 function chooseKeepAction(
   observation: BotObservation,
   level: BotLevel,
   random: () => number,
+  knowledge: PublicKnowledge | null,
 ): Action | null {
   const choices = observation.drawnChoices ?? [];
   const first = choices[0];
@@ -147,17 +281,28 @@ function chooseKeepAction(
     return null;
   }
 
-  const firstValue = cardValue(observation, first);
-  const secondValue = cardValue(observation, second);
+  let firstValue = cardValue(observation, first);
+  let secondValue = cardValue(observation, second);
+  if (level === 'hard' && knowledge) {
+    const nextPlayer = observation.players[knowledge.nextSeat];
+    const exposure = (card: CardRef): number =>
+      cardThreat(card, nextPlayer, knowledge) * 0.5;
+    firstValue = hardKeepValue(observation, first, knowledge) - exposure(second);
+    secondValue = hardKeepValue(observation, second, knowledge) - exposure(first);
+  }
+
   let keep = firstValue >= secondValue ? first : second;
-  if (level === 'easy' && random() < 0.2) {
+  if (level === 'easy' && random() < 0.3) {
     keep = keep.cardId === first.cardId ? second : first;
   }
   const discard = keep.cardId === first.cardId ? second : first;
   return {
     kind: 'choose-keep',
     cardId: keep.cardId,
-    pile: pickDiscardPile(observation, discard),
+    pile:
+      level === 'hard' && knowledge
+        ? chooseHardDiscardPile(observation, knowledge)
+        : pickDiscardPile(observation, discard),
   };
 }
 
@@ -165,13 +310,19 @@ function chooseCrabOpen(
   observation: BotObservation,
   level: BotLevel,
   random: () => number,
+  knowledge: PublicKnowledge | null,
 ): Action | null {
   const options = observation.discards
     .map((pile, index) => {
       if (pile.count === 0) {
         return null;
       }
-      const topValue = pile.top ? publicCardValue(pile.top) : 0;
+      const topValue =
+        level === 'hard' && knowledge && pile.top
+          ? hardCardValue(observation, pile.top, knowledge)
+          : pile.top
+            ? publicCardValue(pile.top)
+            : 0;
       return {
         pile: index as 0 | 1,
         value: topValue + Math.min(pile.count, 8) * 0.05,
@@ -184,16 +335,26 @@ function chooseCrabOpen(
     return { kind: 'crab-open', pile: 0 };
   }
   const selected =
-    level === 'easy' && random() < 0.25
+    level === 'easy' && random() < 0.35
       ? randomPick(options, random)
       : [...options].sort((left, right) => right.value - left.value)[0];
   return selected ? { kind: 'crab-open', pile: selected.pile } : null;
 }
 
-function chooseCrabPick(observation: BotObservation): Action | null {
+function chooseCrabPick(
+  observation: BotObservation,
+  level: BotLevel,
+  knowledge: PublicKnowledge | null,
+): Action | null {
   const options = observation.crabOptions ?? [];
   const best = options
-    .map((card) => ({ card, value: cardValue(observation, card) }))
+    .map((card) => ({
+      card,
+      value:
+        level === 'hard' && knowledge
+          ? hardKeepValue(observation, card, knowledge)
+          : cardValue(observation, card),
+    }))
     .sort((left, right) => right.value - left.value)[0];
   return best ? { kind: 'crab-pick', cardId: best.card.cardId } : null;
 }
@@ -201,6 +362,7 @@ function chooseCrabPick(observation: BotObservation): Action | null {
 function chooseDeclare(
   observation: BotObservation,
   level: BotLevel,
+  knowledge: PublicKnowledge | null,
 ): Action | null {
   if (!observation.legalActions.includes('declare')) {
     return null;
@@ -215,6 +377,9 @@ function chooseDeclare(
   // 挑战难度只在明显领先、颜色奖励高且总分仍落后时尝试最后一搏。
   const opponents = observation.players.filter((player) => player.seat !== observation.seat);
   const estimatedOpponent = opponents.reduce((best, player) => {
+    if (knowledge) {
+      return Math.max(best, opponentThreat(player, knowledge));
+    }
     const tablePoints = scoreCards(player.table).cardPoints;
     return Math.max(best, tablePoints + Math.min(player.handCount, 4) * 1.2);
   }, 0);
@@ -235,33 +400,34 @@ export function chooseBotAction(
   random: () => number = Math.random,
 ): Action | null {
   const legal = new Set(observation.legalActions);
+  const knowledge = level === 'hard' ? buildPublicKnowledge(observation) : null;
 
   if (legal.has('confirm-starter')) {
     return { kind: 'confirm-starter' };
   }
   if (legal.has('choose-keep')) {
-    return chooseKeepAction(observation, level, random);
+    return chooseKeepAction(observation, level, random, knowledge);
   }
   if (legal.has('crab-open')) {
-    return chooseCrabOpen(observation, level, random);
+    return chooseCrabOpen(observation, level, random, knowledge);
   }
   if (legal.has('crab-pick')) {
-    return chooseCrabPick(observation);
+    return chooseCrabPick(observation, level, knowledge);
   }
   if (observation.phase === 'turn-draw') {
-    const drawAction = chooseDrawAction(observation, level, random);
+    const drawAction = chooseDrawAction(observation, level, random, knowledge);
     if (drawAction) {
       return drawAction;
     }
   }
   if (legal.has('play-duo')) {
-    const duo = chooseDuo(observation, level, random);
+    const duo = chooseDuo(observation, level, random, knowledge);
     if (duo) {
-      return actionForDuo(duo, observation);
+      return actionForDuo(duo, observation, level, knowledge);
     }
   }
   if (legal.has('declare')) {
-    return chooseDeclare(observation, level);
+    return chooseDeclare(observation, level, knowledge);
   }
   if (legal.has('end-turn')) {
     return { kind: 'end-turn' };

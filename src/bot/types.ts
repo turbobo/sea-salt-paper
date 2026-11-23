@@ -36,6 +36,8 @@ export interface BotObservation {
   legalActions: ActionKind[];
   drawnChoices: CardRef[] | null;
   crabOptions: CardRef[] | null;
+  /** 本局公开出现过的牌：桌面、弃牌记录、公开顶牌、摊牌手牌 */
+  seenCards: CardRef[];
   declared: { seat: number; mode: DeclareMode } | null;
   lastChancePendingSeats: number[];
 }

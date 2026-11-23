@@ -1,4 +1,5 @@
 import { getTargetScore } from '../core/engine';
+import type { CardRef } from '../core/cards';
 import type { GameState } from '../core/types';
 import type { BotObservation, BotPlayerObservation } from '../bot/types';
 import { toPrivateState, toPublicState } from './protocol';
@@ -13,6 +14,30 @@ export function buildBotObservation(
 ): BotObservation {
   const publicState = toPublicState(state);
   const privateState = toPrivateState(state, seat);
+  const seen = new Map<string, CardRef>();
+  const remember = (card: CardRef | null | undefined) => {
+    if (card) {
+      seen.set(card.cardId, { ...card });
+    }
+  };
+  for (const player of publicState.players) {
+    for (const card of player.table) {
+      remember(card);
+    }
+    for (const card of player.revealedHand ?? []) {
+      remember(card);
+    }
+  }
+  for (const card of publicState.discards) {
+    remember(card);
+  }
+  for (const entry of publicState.eventLog) {
+    remember(entry.card);
+  }
+  remember(publicState.playEvent?.cards[0]);
+  remember(publicState.playEvent?.cards[1]);
+  remember(publicState.publicPick?.card);
+
   const players: BotPlayerObservation[] = publicState.players.map((player) => ({
     seat: player.seat,
     name: player.name,
@@ -52,6 +77,7 @@ export function buildBotObservation(
     crabOptions: privateState.crabOptions
       ? privateState.crabOptions.map((card) => ({ ...card }))
       : null,
+    seenCards: [...seen.values()],
     declared: publicState.declared ? { ...publicState.declared } : null,
     lastChancePendingSeats: [...publicState.lastChancePendingSeats],
   };

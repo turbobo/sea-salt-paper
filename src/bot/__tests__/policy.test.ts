@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CardColor, CardRef, CardType } from '../../core/cards';
+import { CARDS, type CardColor, type CardRef, type CardType } from '../../core/cards';
 import type { ActionKind } from '../../core/types';
 import { chooseBotAction } from '../policy';
 import type { BotObservation, BotPlayerObservation } from '../types';
@@ -46,6 +46,7 @@ function observation(patch: Partial<BotObservation> = {}): BotObservation {
     legalActions: [],
     drawnChoices: null,
     crabOptions: null,
+    seenCards: [],
     declared: null,
     lastChancePendingSeats: [],
     ...patch,
@@ -207,5 +208,61 @@ describe('bot policy', () => {
       () => 0.5,
     );
     expect(action).toEqual({ kind: 'end-turn' });
+  });
+
+  it('hard difficulty steals from the opponent with more hand cards', () => {
+    const shark = card('shark');
+    const swimmer = card('swimmer');
+    const base = observation({
+      phase: 'turn-action',
+      hand: [shark, swimmer],
+      players: [player(0), player(1, 2, 30), player(2, 5, 10)],
+      legalActions: legal('play-duo', 'end-turn'),
+    });
+
+    const hard = chooseBotAction(base, 'hard', () => 0.5);
+    expect(hard).toEqual({
+      kind: 'play-duo',
+      cardIds: [shark.cardId, swimmer.cardId],
+      targetSeat: 2,
+    });
+
+    const normal = chooseBotAction(base, 'normal', () => 0.5);
+    expect(normal).toEqual({
+      kind: 'play-duo',
+      cardIds: [shark.cardId, swimmer.cardId],
+      targetSeat: 1,
+    });
+  });
+
+  it('hard difficulty buries the discard top that threatens the next player most', () => {
+    const nextTable = [card('shell', 'deepBlue'), card('shell', 'deepBlue')];
+    const seenShells = CARDS.filter((item) => item.type === 'shell').slice(0, 3);
+    const topShell = card('shell', 'deepBlue');
+    const topMermaid = card('mermaid', 'pink');
+    const base = observation({
+      phase: 'turn-choice',
+      hand: [card('crab'), card('fish')],
+      drawnChoices: [card('boat'), card('octopus')],
+      discards: [
+        { top: topShell, count: 3 },
+        { top: topMermaid, count: 3 },
+      ],
+      seenCards: [...seenShells.map((item) => ({ ...item })), ...nextTable],
+      players: [player(0), { ...player(1, 4, 10), table: nextTable }, player(2)],
+      legalActions: legal('choose-keep'),
+    });
+
+    const hard = chooseBotAction(base, 'hard', () => 0.5);
+    expect(hard?.kind).toBe('choose-keep');
+    if (hard?.kind === 'choose-keep') {
+      expect(hard.pile).toBe(0);
+    }
+
+    const normal = chooseBotAction(base, 'normal', () => 0.5);
+    expect(normal?.kind).toBe('choose-keep');
+    if (normal?.kind === 'choose-keep') {
+      expect(normal.pile).toBe(1);
+    }
   });
 });
