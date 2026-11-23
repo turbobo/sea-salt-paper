@@ -10335,11 +10335,56 @@
     flex: 1 1 auto;
   }
 
-  .gt-rail .gt-log-ticker--rail.is-empty {
-    flex: 0 0 auto;
+  .gt-rail .gt-log-ticker--rail .gt-log-ticker__list {
+    flex: 1 1 auto;
+  }
+
+  .gt-rail .gt-log-ticker--rail.is-empty .gt-log-ticker__empty {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    text-align: center;
+    min-height: 0;
+  }
+}
+
+/* 右栏统一为一张连续面板：信息上、日志下，日志填满剩余高度 */
+@media (min-width: 901px) {
+  .gt-rail {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1), 0 12px 24px rgba(0, 0, 0, 0.16);
+  }
+
+  .gt-rail .gt-journal {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .gt-rail .gt-log-ticker--rail {
+    width: 100%;
+    margin: 0;
+    padding: 8px 12px 10px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .gt-rail .gt-log-ticker--rail .gt-log-ticker__head {
+    padding-top: 1px;
   }
 
   .gt-rail .gt-log-ticker--rail .gt-log-ticker__list {
-    flex: 1 1 auto;
+    padding-top: 4px;
   }
 }
