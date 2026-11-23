@@ -1335,6 +1335,9 @@ export function GameTable({
     if (privateNotice?.seat === viewSeat) {
       return privateNotice.text;
     }
+    if (!isMyTurn) {
+      return '新动作会在这里提示';
+    }
     return hint;
   })();
 
@@ -1384,6 +1387,9 @@ export function GameTable({
           <span className="gt-room__details">
             {' '}· 第 <b>{publicState.round}</b> 轮 · 目标 <b>{targetScore}</b> 分 ·{' '}
             {playerCount} 人
+          </span>
+          <span className="gt-room__brief">
+            第 {publicState.round} 轮 · {targetScore} 分 · {playerCount} 人
           </span>
         </div>
         <div className="gt-tools">
@@ -1438,9 +1444,6 @@ export function GameTable({
                 ? phaseLabel
                 : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
           </span>
-          <span className="gt-turn-ribbon__meta">
-            第 {publicState.round} 轮 · 目标 {targetScore} 分
-          </span>
           {lastChanceActive && (
             <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
           )}
@@ -1462,7 +1465,6 @@ export function GameTable({
         >
           <span className="gt-tide__dot" aria-hidden="true" />
           <span className="gt-tide__text" title={tideText}>{tideText}</span>
-          <span className="gt-tide__tail">{phaseLabel} · 第 {publicState.round} 轮</span>
         </div>
       )}
 
@@ -1972,18 +1974,6 @@ export function GameTable({
         <div className="gt-rail">
           <aside className="gt-journal">
             <h2>对局信息</h2>
-            <div className="gt-journal__item">
-              <b>轮次</b> 第 {publicState.round} 轮
-            </div>
-            <div className="gt-journal__item">
-              <b>阶段</b> {phaseLabel}
-            </div>
-            <div className="gt-journal__item">
-              <b>当前</b> {currentPlayer?.name ?? ''}
-            </div>
-            <div className="gt-journal__item">
-              <b>目标</b> {targetScore} 分 · 你 {me?.score ?? 0}/{targetScore}
-            </div>
             <div className="gt-journal__item">
               <b>牌库</b> {publicState.deckCount} 张
             </div>

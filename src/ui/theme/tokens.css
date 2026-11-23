@@ -1421,6 +1421,10 @@
   color: var(--text);
 }
 
+.gt-room__brief {
+  display: none;
+}
+
 .gt-tools {
   display: flex;
   gap: 10px;
@@ -1596,24 +1600,12 @@
   white-space: nowrap;
 }
 
-.gt-tide__tail {
-  flex: 0 0 auto;
-  color: var(--text-muted);
-  font-size: 9px;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-
 @media (max-width: 900px) {
   .gt-tide {
     height: 40px;
     min-height: 40px;
     padding: 0 14px;
     font-size: 10px;
-  }
-
-  .gt-tide__tail {
-    display: none;
   }
 }
 
@@ -1882,14 +1874,6 @@
   font-size: 12px;
   letter-spacing: 1px;
   color: var(--text);
-}
-
-.gt-turn-ribbon__meta {
-  display: none;
-  align-items: center;
-  font-size: 8px;
-  color: var(--text-muted);
-  white-space: nowrap;
 }
 
 .gt-turn-ribbon__phase {
@@ -7814,8 +7798,32 @@
     text-overflow: ellipsis;
   }
 
+  .gt-room {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    line-height: 1.2;
+  }
+
+  .gt-room__title {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 7.5px;
+    letter-spacing: 0;
+  }
+
   .gt-room__details {
     display: none;
+  }
+
+  .gt-room__brief {
+    display: inline;
+    letter-spacing: 0;
+    white-space: nowrap;
   }
 
   .gt-tools {
@@ -7826,10 +7834,6 @@
 
   .gt-turn-ribbon__eyebrow {
     display: none;
-  }
-
-  .gt-turn-ribbon__meta {
-    display: inline-flex;
   }
 
   .gt-turn-ribbon__title {
@@ -9465,8 +9469,32 @@
     white-space: nowrap;
   }
 
+  .gt-room {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    line-height: 1.2;
+  }
+
+  .gt-room__title {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 7.5px;
+    letter-spacing: 0;
+  }
+
   .gt-room__details {
     display: none;
+  }
+
+  .gt-room__brief {
+    display: inline;
+    letter-spacing: 0;
+    white-space: nowrap;
   }
 
   .gt-tools {
