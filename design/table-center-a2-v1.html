@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A2 · 对子 / 牌库 / 弃牌统一牌尺寸</title>
+<style>
+  :root{--paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;--line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;--gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1180px;margin:0 auto;padding:28px 32px 40px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}.tag.bad{color:var(--danger)}
+  .stage{position:relative;width:960px;height:300px;border:1px solid var(--line2);border-radius:8px;background:var(--stage);margin:0 auto;overflow:hidden}
+  .stage:before{content:"";position:absolute;left:7%;right:7%;top:24%;bottom:5%;border:1px dashed rgba(47,111,118,.14);border-radius:50%;transform:rotate(-3deg)}
+  .group{position:absolute;top:54px;height:137px;border:1px solid var(--line2);border-radius:5px;background:rgba(255,255,255,.25);z-index:2}
+  .pair-group{left:20px;width:360px;padding:6px 8px}
+  .deck-group{left:547px;width:246px;padding:6px 8px}
+  .group-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;height:18px;font-size:9px;color:var(--muted)}
+  .group-head b{font-family:"Songti SC","STSong",serif;color:var(--ink);font-weight:500;letter-spacing:1px}
+  .pair-row{display:flex;gap:6px;height:101px;align-items:flex-end}
+  .pair-chip{position:relative;width:84px;height:101px;flex:0 0 auto}
+  .card{position:absolute;top:0;width:72px;height:101px;border:1px solid var(--line);border-radius:3px;background:#fffdf6;box-shadow:0 2px 4px rgba(60,45,20,.13)}
+  .card:before{content:"";position:absolute;left:0;right:0;top:0;height:13px;border-radius:2px 2px 0 0;background:var(--tape,#7db6d8)}
+  .card:after{content:attr(data-glyph);position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-size:20px;color:var(--ink)}
+  .card .card-name{position:absolute;left:0;right:0;bottom:17px;text-align:center;font-size:9px;color:var(--ink);white-space:nowrap}
+  .card .card-rule{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:7px;color:var(--muted);white-space:nowrap}
+  .pair-chip .card:nth-child(2){left:12px;z-index:2}
+  .pair-chip .card:nth-child(1){z-index:1;filter:saturate(.92)}
+  .pair-chip .pair-count{position:absolute;right:-2px;bottom:-2px;z-index:3;background:var(--ok);color:#fff;border-radius:50%;width:16px;height:16px;display:grid;place-items:center;font-size:8px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .pair-chip.empty{border:1px dashed rgba(38,51,58,.2);border-radius:4px;display:grid;place-items:center;color:#a89b84;font-size:9px;background:rgba(255,255,255,.1)}
+  .pair-chip.faint{opacity:.28}
+  .deck-row{display:flex;align-items:flex-end;justify-content:center;gap:10px;height:101px}
+  .deck-wrap{position:relative;width:72px;height:101px;flex:0 0 auto}
+  .deck{position:absolute;inset:0;border-radius:3px;background:var(--deck);border:1px solid rgba(0,0,0,.18);box-shadow:4px 4px 0 #d8cdb8;z-index:2}
+  .deck:after{content:"海盐折纸";position:absolute;inset:0;display:grid;place-items:center;color:#e9e1d2;font-size:8px;letter-spacing:1px}
+  .deck-tag{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:3;background:var(--gold);color:#fff;font-size:8px;padding:1px 5px;border-radius:2px;white-space:nowrap}
+  .deck-count{position:absolute;right:-8px;top:-7px;z-index:4;background:var(--paper);border:1px solid var(--line);border-radius:9px;min-width:20px;height:16px;display:grid;place-items:center;font-size:8px;padding:0 4px}
+  .discard-wrap{border:1px solid rgba(47,95,110,.24);border-radius:5px;padding:0 6px;background:rgba(47,95,110,.05);height:101px;display:flex;align-items:center}
+  .discards{display:flex;gap:5px}
+  .discard{width:72px;height:101px;border:1px dashed var(--line2);border-radius:3px;background:rgba(255,255,255,.2);display:grid;place-items:center;color:#a89b84;font-size:9px;position:relative}
+  .discard .card{display:none}
+  .axis{position:absolute;left:20px;right:20px;height:0;border-top:1px dashed currentColor;z-index:4;opacity:.8}
+  .axis span{position:absolute;right:0;top:-17px;padding:0 4px;background:rgba(251,247,236,.92);font-size:9px;white-space:nowrap}
+  .axis.top{top:54px;color:var(--ok)}.axis.bottom{top:191px;color:var(--ok)}
+  .dim{position:absolute;z-index:5;font-size:10px;line-height:1.3;padding:2px 6px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.95);white-space:nowrap}
+  .dim.green{color:var(--ok)}.dim.gold{color:var(--gold)}.dim.muted{color:var(--muted)}
+  .dim.pair{left:20px;top:28px}.dim.dim-card{left:20px;top:205px}.dim.dim-deck{left:547px;top:28px}.dim.dim-note{right:20px;top:205px}
+  .color-rail{position:absolute;left:20px;right:20px;bottom:16px;height:28px;border:1px solid var(--line);border-radius:3px;background:rgba(255,255,255,.35);display:flex;align-items:center;gap:12px;padding:0 10px;font-size:9px;color:var(--muted);z-index:2}
+  .color-rail b{font-family:"Songti SC","STSong",serif;font-size:9px;letter-spacing:1px;color:var(--ink)}
+  .color-rail i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7db6d8;margin-right:3px}
+  .states{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}
+  .state{border:1px solid var(--line);border-radius:5px;padding:8px 9px;background:rgba(255,255,255,.35);font-size:10px;color:var(--muted)}
+  .state h3{margin:0 0 4px;font-size:11px;color:var(--ink);font-family:"Songti SC","STSong",serif}
+  .mini-row{display:flex;gap:5px;height:42px;align-items:flex-end}
+  .mini{width:34px;height:38px;border:1px solid var(--line);border-radius:2px;background:#fffdf6;position:relative;flex:0 0 auto}
+  .mini:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:#7db6d8;border-radius:1px 1px 0 0}
+  .mini-row .empty{margin-left:2px;font-size:8px;color:var(--muted)}
+  .table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+  .table th,.table td{border:1px solid var(--line);padding:6px 8px;text-align:left}.table th{background:rgba(47,95,110,.08);font-size:10px}.table td b{font-family:"Songti SC","STSong",serif}.table .yes{color:var(--ok);font-weight:700}.table .no{color:var(--danger);font-weight:700}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:8px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .foot{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.6}
+  @media(max-width:800px){.doc{padding:16px 10px}.stage{width:100%;height:250px}.pair-group{width:44%}.deck-group{left:50%;width:44%}.pair-row{gap:3px}.pair-chip{width:23%;height:84px}.card{width:74%;height:84px}.pair-chip .card:nth-child(2){left:10px}.discard{height:84px}.deck-wrap,.deck{height:84px}.axis{left:12px;right:12px}.dim{display:none}.states{grid-template-columns:1fr 1fr}.color-rail{display:none}}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>A2 · 对子 / 牌库 / 弃牌统一牌尺寸</h1>
+  <p class="lede">同一桌面牌尺寸 72×101 · 三个区域同高 137、同顶同底 · 对子区 360 宽、4 组可见，超出横滑。右侧 220px 栏不动。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>主布局 · A2 统一尺寸</h2><span class="tag ok">推荐</span><span class="tag muted">三组同高同基线</span></div>
+    <div class="stage">
+      <div class="group pair-group">
+        <div class="group-head"><b>我的桌面</b><span>0 对 · 最多可见 4 对</span></div>
+        <div class="pair-row">
+          <div class="pair-chip empty">空 · 打出的对子放这里</div>
+          <div class="pair-chip faint"></div>
+          <div class="pair-chip faint"></div>
+          <div class="pair-chip faint"></div>
+        </div>
+      </div>
+      <div class="group deck-group">
+        <div class="group-head"><b>牌库 / 弃牌</b><span>同牌面 72×101</span></div>
+        <div class="deck-row">
+          <div class="deck-wrap"><span class="deck-count">56</span><div class="deck"></div></div>
+          <div class="discard-wrap"><div class="discards"><div class="discard">空</div><div class="discard">空</div></div></div>
+        </div>
+      </div>
+      <span class="axis top"><span>共同顶边</span></span>
+      <span class="axis bottom"><span>共同底边</span></span>
+      <span class="dim green pair">对子区 360 × 137</span>
+      <span class="dim green dim-card">每组 84 × 101 · 两牌叠 12px</span>
+      <span class="dim gold dim-deck">牌库 / 弃牌组 246 × 137</span>
+      <span class="dim muted dim-note">三组卡面均 72 × 101</span>
+      <div class="color-rail"><b>颜色收集</b><span><i></i>深蓝</span><span><i style="background:#4aa5d4"></i>浅蓝</span><span><i style="background:#2f3437"></i>黑</span><span><i style="background:#f4dd68"></i>黄</span><span><i style="background:#6e9e77"></i>绿</span></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>对子区 / 牌库 / 弃牌组高度一致，天然顶/中/底对齐</span><span><i style="background:var(--gold)"></i>牌库和弃牌共用 72×101，牌库堆叠边与弃牌托盘同高</span><span><i style="background:var(--danger)"></i>不再出现 176×78 的大空槽</span></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>对子区 · 4 组可见 + 横滑</h2><span class="tag ok">72×101</span><span class="tag muted">对子组 84×101</span></div>
+    <div class="states">
+      <div class="state"><h3>0 对</h3><div class="mini-row"><div class="mini" style="border-style:dashed;background:transparent"></div></div><em>1 个虚位 + “打出的对子放这里”</em></div>
+      <div class="state"><h3>2 对</h3><div class="mini-row"><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span><span class="empty">+1 虚位</span></div><em>实际对子 + 1 个虚位</em></div>
+      <div class="state"><h3>4 对</h3><div class="mini-row"><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span></div><em>4 组完整可见；计数 4/4</em></div>
+      <div class="state"><h3>5 对以上</h3><div class="mini-row"><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span><span><i class="mini"></i><i class="mini"></i></span><span class="empty">›</span></div><em>横滑；不隐藏第 5 组</em></div>
+    </div>
+    <p class="foot">每组两个 72×101 叠 12px → 84px 宽；4 组 4×84 + 3×6 = 354px，刚好放进 360 的对子区。空态只留 1 个虚位，不再铺 4 个占位。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>尺寸与对齐</h2><span class="tag muted">桌面 1440×900 · A2 纵向中心线</span></div>
+    <table class="table">
+      <thead><tr><th>区域</th><th>外框</th><th>牌尺寸</th><th>高度</th><th>对齐</th></tr></thead>
+      <tbody>
+        <tr><td><b>我的桌面</b></td><td>360 × 137</td><td>72 × 101（每组 2 张叠 12）</td><td>137</td><td class="yes">同顶 / 同底</td></tr>
+        <tr><td><b>牌库</b></td><td>72 × 101（堆叠边外扩 4）</td><td>72 × 101</td><td>137（含标签）</td><td class="yes">同顶 / 同底</td></tr>
+        <tr><td><b>弃牌堆 ×2</b></td><td>162 × 137（托盘）</td><td>72 × 101</td><td>137</td><td class="yes">同顶 / 同底</td></tr>
+        <tr><td><b>组合行</b></td><td>360 + 20 + 246</td><td>统一 72 × 101</td><td>137</td><td class="yes">中心线自然一致</td></tr>
+        <tr><td><b>旧版</b></td><td>360 × 186 / 395 × 225</td><td>对子 30×42 / 牌库 112×157</td><td class="no">186 / 225 不齐</td><td class="no">无共同基准</td></tr>
+      </tbody>
+    </table>
+    <p class="foot">手牌仍保持 92×128 的独立手牌层，不与桌面牌强行同尺寸；桌面三区统一 72×101，既能保持 5:7 比例，也能让牌库、弃牌、对子形成同一水平带。右侧 220px 栏、颜色条、宣言进度均不改位置。</p>
+  </section>
+</div>
+</body>
+</html>
