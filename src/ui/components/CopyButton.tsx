@@ -28,11 +28,7 @@ export function CopyButton({
 
   const closeManual = useCallback(() => setState('idle'), []);
 
-  useModalFocus(
-    panelRef,
-    state === 'manual' ? closeManual : undefined,
-    '#manual-copy-text',
-  );
+  useModalFocus(panelRef, closeManual, '#manual-copy-text', state === 'manual');
 
   useEffect(() => {
     return () => {

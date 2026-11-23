@@ -1372,6 +1372,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gt-top,
+  .gt-debug,
   .gt-main {
     animation: none;
   }
@@ -2699,19 +2701,6 @@
 
 .gt-hand__item .card {
   --w: 72px;
-  animation: gt-card-in 180ms ease-out;
-}
-
-@keyframes gt-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 @keyframes gt-pair-in {

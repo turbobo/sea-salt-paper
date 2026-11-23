@@ -624,13 +624,14 @@ export function GameTable({
       return null;
     }
     flightSeqRef.current += 1;
+    const flightId = flightSeqRef.current;
     const from = { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 };
     const to = { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 };
     const plan = planFlight(from, to);
     setFlights((list) => [
       ...list.slice(-1),
       {
-        id: flightSeqRef.current,
+        id: flightId,
         card,
         from,
         to,
@@ -776,7 +777,7 @@ export function GameTable({
   const [turnWave, setTurnWave] = useState(0);
   const turnWaveKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    const key = `${publicState.round}:${publicState.currentSeat}:${phase}`;
+    const key = `${publicState.round}:${publicState.currentSeat}`;
     if (turnWaveKeyRef.current === null) {
       turnWaveKeyRef.current = key;
       return;
@@ -789,7 +790,7 @@ export function GameTable({
       return;
     }
     setTurnWave((value) => value + 1);
-  }, [publicState.currentSeat, publicState.round, phase]);
+  }, [publicState.currentSeat, publicState.round]);
 
   // 弹层/选牌打开时直接作废本轮扫光，关闭后不再补播
   useEffect(() => {

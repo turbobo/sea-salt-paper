@@ -212,8 +212,9 @@ export function OnlineLobby() {
 
   useModalFocus(
     joinPromptPanelRef,
-    joinPrompt && status === 'lobby' ? closeJoinPrompt : undefined,
+    closeJoinPrompt,
     '#join-password',
+    Boolean(joinPrompt) && status === 'lobby',
   );
 
   const joinBlockRemaining = (roomId: string): number => {

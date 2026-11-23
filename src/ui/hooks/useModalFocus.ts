@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -7,10 +7,16 @@ export function useModalFocus(
   containerRef: RefObject<HTMLElement | null>,
   onEscape?: () => void,
   initialFocus?: string,
+  enabled = true,
 ) {
+  const escapeRef = useRef(onEscape);
+  escapeRef.current = onEscape;
+  const initialFocusRef = useRef(initialFocus);
+  initialFocusRef.current = initialFocus;
+
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) {
+    if (!enabled || !container) {
       return;
     }
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -18,15 +24,15 @@ export function useModalFocus(
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
         (element) => element.getClientRects().length > 0,
       );
-    const initial = initialFocus
-      ? container.querySelector<HTMLElement>(initialFocus)
+    const initial = initialFocusRef.current
+      ? container.querySelector<HTMLElement>(initialFocusRef.current)
       : getFocusable()[0];
     initial?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && onEscape) {
+      if (event.key === 'Escape' && escapeRef.current) {
         event.preventDefault();
-        onEscape();
+        escapeRef.current();
         return;
       }
       if (event.key !== 'Tab') {
@@ -55,5 +61,5 @@ export function useModalFocus(
       document.removeEventListener('keydown', onKeyDown);
       previous?.focus?.();
     };
-  }, [containerRef, onEscape, initialFocus]);
+  }, [containerRef, enabled]);
 }

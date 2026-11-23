@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 export function ToolsMenu({
   canRestart,
@@ -29,14 +30,50 @@ export function ToolsMenu({
         ⋯
       </button>
       {open && (
+        <ToolsMenuDialog
+          canRestart={canRestart}
+          soundEnabled={soundEnabled}
+          onRestart={onRestart}
+          onOpenLog={onOpenLog}
+          onOpenEmoji={onOpenEmoji}
+          onToggleSound={onToggleSound}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function ToolsMenuDialog({
+  canRestart,
+  soundEnabled,
+  onRestart,
+  onOpenLog,
+  onOpenEmoji,
+  onToggleSound,
+  onClose,
+}: {
+  canRestart: boolean;
+  soundEnabled: boolean;
+  onRestart: () => void;
+  onOpenLog: () => void;
+  onOpenEmoji: () => void;
+  onToggleSound: () => void;
+  onClose: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => onClose(), [onClose]);
+  useModalFocus(panelRef, close, '.tools-menu__item');
+  return (
         <div
           className="tools-menu"
           role="dialog"
           aria-modal="true"
           aria-label="更多工具"
-          onClick={() => setOpen(false)}
+          onClick={close}
         >
           <div
+            ref={panelRef}
             className="tools-menu__panel"
             onClick={(event) => event.stopPropagation()}
           >
@@ -45,7 +82,7 @@ export function ToolsMenu({
                 type="button"
                 className="tools-menu__item"
                 onClick={() => {
-                  setOpen(false);
+                  close();
                   onRestart();
                 }}
               >
@@ -56,7 +93,7 @@ export function ToolsMenu({
               type="button"
               className="tools-menu__item"
               onClick={() => {
-                setOpen(false);
+                close();
                 onOpenLog();
               }}
             >
@@ -66,7 +103,7 @@ export function ToolsMenu({
               type="button"
               className="tools-menu__item"
               onClick={() => {
-                setOpen(false);
+                close();
                 onOpenEmoji();
               }}
             >
@@ -83,13 +120,11 @@ export function ToolsMenu({
             <button
               type="button"
               className="tools-menu__item"
-              onClick={() => setOpen(false)}
+              onClick={close}
             >
               关闭
             </button>
           </div>
         </div>
-      )}
-    </>
   );
 }

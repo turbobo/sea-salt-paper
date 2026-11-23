@@ -85,7 +85,7 @@ export function RoomListSection({
     setOpen(false);
     onJoin(room);
   };
-  useModalFocus(panelRef, open ? close : undefined, '.sheet-close');
+  useModalFocus(panelRef, close, '.sheet-close', open);
 
   const joinableCount = rooms.filter((room) => room.joinable).length;
   const heading = mode === 'lan' ? '附近房间' : '在线房间';
