@@ -63,16 +63,16 @@
   --action-commit-border: rgba(120, 50, 30, 0.6);
 
   --gc-deepBlue: #2c5f8a;
-  --gc-lightBlue: #7db6d8;
+  --gc-lightBlue: #4aa5d4;
   --gc-black: #2f3437;
-  --gc-yellow: #f2d97e;
+  --gc-yellow: #f4dd68;
   --gc-green: #6e9e77;
   --gc-white: #f5f0e4;
   --gc-purple: #8b7bb5;
-  --gc-gray: #a3abb0;
-  --gc-lightOrange: #e8966b;
+  --gc-gray: #a5adb2;
+  --gc-lightOrange: #dd7d52;
   --gc-pink: #e09cc0;
-  --gc-orange: #c96530;
+  --gc-orange: #b55224;
 }
 
 [data-skin='deep'] {
@@ -115,16 +115,16 @@
   --action-secondary-border: var(--line);
 
   --gc-deepBlue: #5b9bd5;
-  --gc-lightBlue: #9bd7f0;
+  --gc-lightBlue: #78cef1;
   --gc-black: #7a848a;
-  --gc-yellow: #f8dd7d;
+  --gc-yellow: #f7e06a;
   --gc-green: #7fc48c;
   --gc-white: #f5f0e4;
   --gc-purple: #b29ae0;
-  --gc-gray: #a7b0b6;
-  --gc-lightOrange: #f2a37c;
+  --gc-gray: #aeb6ba;
+  --gc-lightOrange: #e77e58;
   --gc-pink: #eea2cc;
-  --gc-orange: #e0703a;
+  --gc-orange: #be5024;
 }
 
 /* ---------- 通用面板 ---------- */
