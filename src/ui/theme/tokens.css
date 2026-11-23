@@ -10490,14 +10490,37 @@
 
 /* P0 桌面坐标：内容列内不再二次内缩，舞台/手牌恢复 960，右栏回到 x=1100 */
 @media (min-width: 901px) {
-  .gt-main {
-    gap: 20px;
-    padding: 0 0 18px;
-  }
-
   .gt-goal {
     width: min(360px, 100%);
     justify-self: start;
+  }
+}
+
+/* 桌面双栏：右栏只与舞台同高，手牌层仍只占左列；紧凑横屏保持原网格 */
+@media (min-width: 901px) and (min-height: 561px), (min-width: 1101px) {
+  .gt-main {
+    grid-template-areas:
+      'stage rail'
+      'hand .';
+    grid-template-rows: minmax(0, 1fr) 152px;
+    gap: 6px 20px;
+    padding: 0 0 18px;
+  }
+
+  .gt-left {
+    display: contents;
+  }
+
+  .gt-stage {
+    grid-area: stage;
+  }
+
+  .gt-bottom {
+    grid-area: hand;
+  }
+
+  .gt-rail {
+    grid-area: rail;
   }
 }
 
