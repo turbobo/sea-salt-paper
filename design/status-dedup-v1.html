@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>对局状态信息去重 · 方案示意</title>
+<style>
+  :root{
+    --paper:#fbf7ec; --paper2:#f6efdf; --ink:#1f2c33; --muted:#6f6553;
+    --line:rgba(38,51,58,.16); --accent:#2f5f6e; --seal:#b3542f; --gold:#a3832f;
+    --dup:#c4553b; --ok:#3f7a5a; --stage:#efe7d7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e8e1d3;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1440px;margin:0 auto;padding:28px 32px 36px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);margin:0 0 22px;font-size:13px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin:16px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:19px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border-radius:999px;border:1px solid currentColor}
+  .tag.bad{color:var(--dup)} .tag.good{color:var(--ok)} .tag.neutral{color:var(--muted)}
+  .screen{border:1px solid var(--line);border-radius:8px;background:var(--paper2);padding:10px 12px;position:relative}
+  .screen:after{content:"";position:absolute;inset:8px;border:1px dashed rgba(47,111,118,.12);border-radius:5px;pointer-events:none}
+  .top,.ribbon,.info,.rail-row,.stage{position:relative;z-index:1}
+  .top{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted);padding:7px 9px;border-bottom:1px solid var(--line)}
+  .room{margin:0 auto;padding:4px 12px;background:var(--paper);border:1px solid var(--line);border-radius:3px;color:var(--ink);letter-spacing:1px}
+  .tools{margin-left:auto;display:flex;gap:6px}.tool{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font-size:10px}
+  .ribbon{display:flex;align-items:center;gap:9px;padding:7px 10px;margin-top:6px;background:rgba(255,252,242,.75);border:1px solid rgba(38,51,58,.1);font-size:12px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--seal);box-shadow:0 0 0 3px rgba(179,84,47,.12);flex:0 0 auto}
+  .eyebrow{font-size:9px;letter-spacing:1.5px;color:var(--seal)}
+  .ribbon b{font-family:"Songti SC","STSong",serif;font-size:14px;letter-spacing:1px}
+  .chip{margin-left:auto;padding:2px 7px;border:1px solid rgba(163,131,47,.45);border-radius:999px;color:var(--gold);font-size:9px;white-space:nowrap}
+  .next{padding:2px 7px;border:1px dashed rgba(47,95,110,.45);color:var(--accent);font-size:10px;white-space:nowrap}
+  .info{display:flex;align-items:center;gap:8px;height:38px;margin-top:5px;padding:0 10px;border-top:1px solid rgba(47,111,118,.24);border-bottom:1px solid var(--line);background:rgba(255,252,242,.7);font-size:11px}
+  .info .dot{background:var(--gold)}
+  .tail{margin-left:auto;color:var(--muted);font-size:9px;white-space:nowrap}
+  .body{display:flex;gap:10px;margin-top:8px}
+  .stage{flex:1;min-height:128px;border:1px solid var(--line);border-radius:5px;background:var(--stage);padding:10px;display:flex;gap:12px;align-items:center;justify-content:center;color:#958a74;font-size:10px;position:relative;overflow:hidden}
+  .stage:before{content:"";position:absolute;inset:20% 16%;border:1px dashed rgba(47,111,118,.16);border-radius:50%;transform:rotate(-3deg)}
+  .mini{position:relative;z-index:1;display:flex;gap:8px;align-items:center}
+  .pile{width:44px;height:62px;border-radius:3px;background:#284f72;border:1px solid rgba(0,0,0,.15);box-shadow:3px 3px 0 #d9cfba}
+  .cards{display:flex;gap:5px}.mcard{width:32px;height:45px;border:1px solid var(--line);border-radius:2px;background:#fffdf6}
+  .rail{width:220px;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.34);padding:8px 10px;font-size:9px;color:var(--muted)}
+  .rail b{color:var(--ink);font-weight:500}
+  .rail .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
+  .rail .row:last-child{border:0}
+  .mark{position:relative;border:1.5px dashed var(--dup);border-radius:4px;padding:0 2px;background:rgba(196,85,59,.06)}
+  .mark:after{content:attr(data-n);position:absolute;right:-7px;top:-8px;width:15px;height:15px;border-radius:50%;background:var(--dup);color:#fff;font-size:9px;display:grid;place-items:center;border:1.5px solid var(--paper)}
+  .goodmark{border:1.5px solid rgba(63,122,90,.55);border-radius:4px;padding:0 2px;background:rgba(63,122,90,.07)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  .grid{display:grid;grid-template-columns:1.5fr .8fr .9fr .9fr .9fr;border-top:1px solid var(--line);border-left:1px solid var(--line);font-size:11px}
+  .grid > div{padding:7px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.24)}
+  .grid .head{background:#ede5d5;color:var(--muted);font-size:10px;letter-spacing:.5px}
+  .grid .yes{color:var(--ok);font-weight:600}.grid .dupcell{color:var(--dup);font-weight:600}.grid .no{color:#a99f8d}
+  .grid .field{font-weight:600;color:var(--ink);text-align:left}
+  .state-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .state{border:1px solid var(--line);border-radius:6px;padding:10px 11px;background:rgba(255,255,255,.34);font-size:11px;line-height:1.6}
+  .state h3{margin:0 0 4px;font-family:"Songti SC","STSong",serif;font-size:14px;letter-spacing:1px}
+  .state b{color:var(--accent)}
+  .foot{color:var(--muted);font-size:11px;margin-top:12px}
+  .note{font-size:10.5px;color:var(--muted);margin-top:8px}
+  .arrow{display:flex;align-items:center;justify-content:center;color:#9b8d75;font-size:11px;margin:4px 0}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .panel{background:rgba(255,255,255,.28);border:1px solid var(--line);border-radius:6px;padding:12px}
+  .panel h3{margin:0 0 6px;font-size:13px;font-family:"Songti SC","STSong",serif;letter-spacing:1px}
+  .panel p{margin:0;color:var(--muted);font-size:11px}
+  .small-screens .rail{width:180px}
+  .stamp{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid var(--dup);color:var(--dup);font-size:9px;border-radius:2px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>对局状态信息去重 · 方案示意</h1>
+  <p class="lede">结论先行：顶栏、回合条、信息带、右栏四处都重复了「轮次 / 阶段 / 当前玩家」；等待态还额外重复「下一个」。推荐按“全局 / 回合 / 事件 / 详情”分层，信息带只承担事件与行动指引。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状 · 四处状态源</h2><span class="tag bad">4 处重复</span><span class="tag neutral">截图态：另一玩家拿牌</span></div>
+    <div class="screen">
+      <div class="top"><span>← 返回大厅</span><span class="room">局域网 · 房间 300062 · <span class="mark" data-n="1">第 4 轮</span> · <span class="mark" data-n="1">目标 35 分</span> · 3 人</span><div class="tools"><span class="tool">?</span><span class="tool">⋯</span><span class="tool">◐</span></div></div>
+      <div class="ribbon"><span class="dot"></span><span class="eyebrow">最后机会</span><b><span class="mark" data-n="2">小猫 正在拿牌</span></b><span class="chip">剩 1 人</span><span class="next"><span class="mark" data-n="3">下一个：你</span></span></div>
+      <div class="info"><span class="dot"></span><span><span class="mark" data-n="2">等待 小猫 操作…</span> <span class="mark" data-n="3">（下一个轮到你）</span></span><span class="tail"><span class="mark" data-n="2">拿牌</span> · <span class="mark" data-n="1">第 4 轮</span></span></div>
+      <div class="body">
+        <div class="stage"><div class="mini"><span class="pile"></span><span class="cards"><i class="mcard"></i><i class="mcard"></i><i class="mcard"></i></span><span>牌桌舞台（此处不重复状态）</span></div></div>
+        <div class="rail">
+          <div class="row"><b>轮次</b><span class="mark" data-n="1">第 4 轮</span></div>
+          <div class="row"><b>阶段</b><span class="mark" data-n="2">拿牌</span></div>
+          <div class="row"><b>当前</b><span class="mark" data-n="2">小猫</span></div>
+          <div class="row"><b>目标</b><span class="mark" data-n="1">35 分</span></div>
+          <div class="row"><b>牌库</b><span>29 张</span></div>
+          <div class="row"><b>宣言</b><span>需 7 分 · 你 10/7</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--dup)"></i>红框：同一信息在多处出现</span>
+      <span>① 轮次/目标：顶栏 + 信息带尾注 + 右栏</span>
+      <span>② 当前玩家/阶段：回合条 + 信息带 + 右栏</span>
+      <span>③ 下一个：回合条 + 信息带</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>去重矩阵</h2><span class="tag neutral">同一字段只留一个主展示位</span></div>
+    <div class="grid">
+      <div class="head">信息字段</div><div class="head">顶栏</div><div class="head">回合条</div><div class="head">信息带</div><div class="head">右栏</div>
+      <div class="field">房间 / 轮次 / 目标 / 人数</div><div class="dupcell">主（全局）</div><div class="no">—</div><div class="no">—</div><div class="no">—</div>
+      <div class="field">当前玩家 / 阶段 / 下一个</div><div class="no">—</div><div class="dupcell">主（回合）</div><div class="no">—</div><div class="no">—</div>
+      <div class="field">最新动作 / 被偷 / 代打 / 选牌提示</div><div class="no">—</div><div class="no">—</div><div class="dupcell">主（事件）</div><div class="no">—</div>
+      <div class="field">我该做什么（点牌库/选牌/确认）</div><div class="no">—</div><div class="no">—</div><div class="dupcell">主（行动）</div><div class="no">—</div>
+      <div class="field">牌库 / 宣言门槛 / 计分明细</div><div class="no">—</div><div class="no">—</div><div class="no">—</div><div class="dupcell">主（详情）</div>
+      <div class="field">公开日志</div><div class="no">—</div><div class="no">—</div><div class="no">—</div><div class="goodmark">只在右栏</div>
+    </div>
+    <p class="note">“主”=唯一主展示位；其他位置不再重复。信息带的定位从“状态播报”收窄为“事件 + 行动指引”。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 A · 分层单一职责</h2><span class="tag good">推荐</span></div>
+    <div class="screen small-screens">
+      <div class="top"><span>← 返回大厅</span><span class="room">局域网 · 房间 300062 · 第 4 轮 · 目标 35 分 · 3 人</span><div class="tools"><span class="tool">?</span><span class="tool">⋯</span><span class="tool">◐</span></div></div>
+      <div class="ribbon"><span class="dot"></span><span class="eyebrow">最后机会</span><b>小猫 正在拿牌</b><span class="chip">剩 1 人</span><span class="next">下一个：你</span></div>
+      <div class="info"><span class="dot"></span><span class="goodmark">小猫 从牌库抽 2 张</span><span class="tail">事件条 · 无尾注</span></div>
+      <div class="body">
+        <div class="stage"><div class="mini"><span class="pile"></span><span class="cards"><i class="mcard"></i><i class="mcard"></i><i class="mcard"></i></span><span>牌桌舞台</span></div></div>
+        <div class="rail">
+          <div class="row"><b>牌库</b><span>29 张</span></div>
+          <div class="row"><b>宣言</b><span>需 7 分 · 你 10/7</span></div>
+          <div class="row"><b>公开日志</b><span>175 条</span></div>
+          <div class="row"><b>最近</b><span>我来虐虐你 取弃牌堆</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="split" style="margin-top:12px">
+      <div class="panel"><h3>回合条</h3><p>唯一负责“谁在行动、什么阶段、下一个是谁、最后机会剩余”。</p></div>
+      <div class="panel"><h3>信息带</h3><p>唯一负责“刚发生了什么 / 我现在该做什么”。空闲等待时显示“新动作会在这里提示”，不重复姓名、阶段、轮次。</p></div>
+      <div class="panel"><h3>顶栏</h3><p>唯一负责“房间身份 + 全局目标/轮次/人数”。</p></div>
+      <div class="panel"><h3>右栏</h3><p>只放顶栏与回合条没有的信息：牌库、宣言门槛、公开日志；不再重复轮次/阶段/当前/目标。</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>四种状态的内容分配</h2><span class="tag neutral">信息带 40px 固定，不跳动</span></div>
+    <div class="state-grid">
+      <div class="state"><h3>等待 · 空闲</h3><b>回合条：</b>等待 · 小猫正在拿牌 · 下一个你<br><b>信息带：</b>新动作会在这里提示<br><b>右栏：</b>牌库 / 宣言 / 日志</div>
+      <div class="state"><h3>我的回合</h3><b>回合条：</b>轮到你 · 拿牌<br><b>信息带：</b>点牌库抽 2 选 1，或取弃牌堆顶牌<br><b>右栏：</b>牌库 / 宣言 / 日志</div>
+      <div class="state"><h3>瞬时动作</h3><b>回合条：</b>保持当前回合状态<br><b>信息带：</b>小猫 从牌库抽 2 张 / 偷牌 / 代打<br><b>右栏：</b>日志追加，不抢信息带</div>
+      <div class="state"><h3>最后机会</h3><b>回合条：</b>最后机会 · 剩 1 人 · 下一个你<br><b>信息带：</b>事件或行动指引<br><b>右栏：</b>牌库 / 宣言 / 日志</div>
+    </div>
+    <p class="foot">另一种可选方案 B：删除信息带，把事件并入回合条第二行；但会牺牲 40px 固定反馈槽和“动作不遮牌桌”的 P0 设计，不推荐。方案 C 只改文案（去重等待句 + 删尾注）成本最低，但仍保留右栏四处重复。</p>
+  </section>
+</div>
+</body>
+</html>
