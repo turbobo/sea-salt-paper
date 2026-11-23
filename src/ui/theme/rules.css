@@ -646,6 +646,17 @@
   font-size: 10.5px;
 }
 
+.rule-public-intro {
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.rule-public-intro b {
+  color: var(--text);
+}
+
 @media (max-width: 700px) {
   .rule-public-table {
     font-size: 10.5px;
@@ -659,4 +670,36 @@
   .rule-public-note {
     font-size: 9.5px;
   }
+}
+
+
+/* 对子公开性表：固定列宽，避免窄屏首列/末列被挤成竖排 */
+.rule-public-table--duos {
+  table-layout: fixed;
+}
+
+.rule-public-table--duos th:nth-child(1),
+.rule-public-table--duos td:nth-child(1) {
+  width: 24%;
+}
+
+.rule-public-table--duos th:nth-child(2),
+.rule-public-table--duos td:nth-child(2),
+.rule-public-table--duos th:nth-child(3),
+.rule-public-table--duos td:nth-child(3) {
+  width: 38%;
+}
+
+/* 对子表允许中文说明换行；通用表的“行动/来源”列才需要 nowrap */
+.rule-public-table--duos th,
+.rule-public-table--duos td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.rule-public-table.rule-public-table--duos th,
+.rule-public-table.rule-public-table--duos td,
+.rule-public-table.rule-public-table--duos td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

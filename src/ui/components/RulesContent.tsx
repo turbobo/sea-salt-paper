@@ -161,34 +161,11 @@ export function RulesContent() {
                 <span className="rule-public-note">牌名、颜色、弃到哪一堆</span>
               </td>
             </tr>
-            <tr>
-              <td>鱼对抽 1</td>
-              <td><span className="rule-public-tag is-public">公开</span></td>
-              <td>
-                <span className="rule-public-tag is-private">不公开</span>
-                <span className="rule-public-note">只公开抽牌动作和手牌 +1</span>
-              </td>
-            </tr>
-            <tr>
-              <td>螃蟹翻堆取 1</td>
-              <td><span className="rule-public-tag is-public">公开</span></td>
-              <td>
-                <span className="rule-public-tag is-mixed">部分公开</span>
-                <span className="rule-public-note">翻的壹/贰公开；顶牌/唯一牌公开，深处牌不公开</span>
-              </td>
-            </tr>
-            <tr>
-              <td>鲨鱼 + 游泳者偷 1</td>
-              <td><span className="rule-public-tag is-public">公开</span></td>
-              <td>
-                <span className="rule-public-tag is-private">不公开</span>
-                <span className="rule-public-note">目标公开，偷到的牌只给双方</span>
-              </td>
-            </tr>
           </tbody>
         </table>
         <p className="rule-public-foot">
           开局手牌只公开张数；轮末所有人亮牌。牌库顺序、手牌内容、弃牌堆非顶牌始终非公开。
+          对子的抽/取/偷公开性见下方「四种对子」。
         </p>
       </section>
 
@@ -239,6 +216,63 @@ export function RulesContent() {
             </div>
           </div>
         </div>
+        <p className="rule-public-intro">
+          <b>对子取牌公开性</b>：打出对子本身公开；抽、取、偷到的牌按下面标注。
+        </p>
+        <table className="rule-table rule-public-table rule-public-table--duos">
+          <thead>
+            <tr>
+              <th>对子</th>
+              <th>公开</th>
+              <th>不公开</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>螃蟹 ×2</td>
+              <td>
+                <span className="rule-public-tag is-public">公开</span>
+                <span className="rule-public-note">翻堆壹/贰、取走动作；取到原顶牌/唯一牌时的牌面</span>
+              </td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">从更深位置取到的牌面</span>
+              </td>
+            </tr>
+            <tr>
+              <td>鱼 ×2</td>
+              <td>
+                <span className="rule-public-tag is-public">公开</span>
+                <span className="rule-public-note">出对子、抽 1 张动作、手牌 +1</span>
+              </td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">抽到的牌面</span>
+              </td>
+            </tr>
+            <tr>
+              <td>鲨鱼 + 游泳者</td>
+              <td>
+                <span className="rule-public-tag is-public">公开</span>
+                <span className="rule-public-note">出对子、偷牌目标、手牌变化</span>
+              </td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">偷到的牌面</span>
+              </td>
+            </tr>
+            <tr>
+              <td>船 ×2</td>
+              <td>
+                <span className="rule-public-tag is-public">公开</span>
+                <span className="rule-public-note">出对子、额外回合</span>
+              </td>
+              <td>
+                <span className="rule-public-note">无抽 / 取牌</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </section>
 
       <section className="rules-section">
