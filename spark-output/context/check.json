@@ -1,56 +1,28 @@
 {
   "skill": "check",
-  "generated_at": "2026-11-20T12:47:33+08:00",
+  "generated_at": "2026-11-21T00:00:00+08:00",
   "project_name": "海盐折纸",
-  "target": "全部产品页面（首页、对局、规则、在线大厅、局域网大厅、战绩）在 1440×900 / 1024×768 / 390×844 / 320×568 / 844×390 的尺寸稳定性与溢出滚动；含抽牌弹层与房间密码弹层；#/dev/cards 开发页不纳入",
+  "target": "对局页回合条与信息带在等待/自己回合下的信息职责",
   "findings": [
     {
-      "category": "responsive",
+      "category": "visual-hierarchy",
       "severity": "major",
-      "description": "在线与局域网大厅主卡高度随内容状态变化，小屏/平板/横屏会把整页撑高。桌面在线大厅：公开房 603px → 密码房 707px → 密码房+6 个房间 862px，文档 900→992px；1024×768 密码房文档 837px；320×568 公开 619px → 密码 719px；844×390 LAN 房间 2 人文档 432px。内容可触达，但纸面尺寸不固定。",
-      "suggestion": "固定页面壳并让纸面内滚：`.lan-page { height:100svh; min-height:0; overflow:hidden; }`，`.lan-page > .gt-top { flex:0 0 auto; }`，`.lan-paper { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; }`。密码/房间列表/玩家增减均只在纸面内滚动。",
-      "location": "src/ui/theme/tokens.css:5024 (.lan-page) / :5030 (.lan-paper)；src/ui/screens/OnlineLobby.tsx；src/ui/screens/LanLobby.tsx"
+      "description": "等待状态下回合条与信息带重复玩家名、阶段、下一个玩家与轮次：回合条为「等待/小美 正在拿牌/第1轮·目标40/下一个：你」，信息带为「等待 小美 操作…（下一个轮到你）」+尾注「拿牌·第1轮」。",
+      "suggestion": "回合条作为唯一状态源；信息带仅在有瞬时动作时显示事件，空闲等待态改为不重复姓名/阶段/下一个的提示，自己回合保留状态+行动指引的分工。",
+      "location": "src/ui/screens/GameTable.tsx:1429,1458；src/ui/turn-actions.ts:50"
     },
     {
-      "category": "responsive",
-      "severity": "major",
-      "description": "战绩页 20 条记录时页面被拉长，.history__body 的 overflow-y:auto 因父级高度为 auto 而失效：桌面屏幕高 1710px、390 竖屏 1735px、320 小屏 1696px，body clientHeight === scrollHeight === 1644px，实际滚动的是文档而非列表。",
-      "suggestion": "固定战绩屏幕为视口高度，并让 body 真正成为滚动容器：`.history-screen { height:100svh; min-height:0; overflow:hidden; }`，`.history__body { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; }`；空态与 20 条时外框一致。",
-      "location": "src/ui/theme/tokens.css:6855 (.history-screen) / :6862 (.history__body)"
-    },
-    {
-      "category": "responsive",
-      "severity": "major",
-      "description": "规则页纸面高度随内容增长，页面框体不固定：纸面在桌面 2889px、390 竖屏 4901px、320 小屏 5319px、844×390 横屏 2987px，当前靠文档滚动可读，但违反所有页面框体尺寸稳定的要求。",
-      "suggestion": "规则页改为固定视口 + 纸面内滚：`.rules-page { height:100svh; min-height:0; overflow:hidden; }`，`.rules-paper { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; }`；可选把 `.rules-paper__head` 设为 sticky。",
-      "location": "src/ui/theme/rules.css:1 (.rules-page) / :7 (.rules-paper)"
-    },
-    {
-      "category": "responsive",
-      "severity": "major",
-      "description": "首页页面高度随内容超出视口：1440×900 为 908px（+8）、390×844 为 851px（+7）、320×568 为 926px（+358）、844×390 为 836px（+446）。内容可滚动到表单与页脚，但页面框体被拉长；桌面还多出 8px 文档滚动。",
-      "suggestion": "固定首页壳并让主内容区内滚、页脚保持可见：`.lobby { height:100svh; min-height:0; overflow:hidden; }`，`.lobby__main { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-gutter:stable; }`；桌面消除 8px 溢出，小屏/横屏在 main 内滑动。",
-      "location": "src/ui/theme/tokens.css:746 (.lobby) / :782 (.lobby__main) / :1040 (.lobby__foot)"
-    },
-    {
-      "category": "responsive",
+      "category": "copy",
       "severity": "minor",
-      "description": "对局页在 1024×768 仍有 10px 文档溢出（778px vs 768px），其余 1440×900、390×844、320×568、844×390 均精确等于视口；抽牌弹层在所有视口完整可见。",
-      "suggestion": "定位该断点下多出的 10px（优先核对顶部/底部 padding 与 safe-area 叠加），或在游戏页固定壳上增加 overflow-y:auto 兜底；不改动抽牌弹层与固定槽位。",
-      "location": "src/ui/screens/GameTable.tsx；src/ui/theme/tokens.css:1298 (.game-table) 及对应媒体查询"
-    },
-    {
-      "category": "responsive",
-      "severity": "minor",
-      "description": "所有页面滚动区均未声明 scrollbar-gutter:stable；macOS 覆盖式滚动条无宽度变化，但 Windows/Linux 传统滚动条出现时会占用约 15px 宽，导致内容状态切换时卡片内宽变化。全仓 scrollbar-gutter 命中为 0。",
-      "suggestion": "给首页 main、在线/LAN 纸面、规则纸面、战绩 body 等固定内滚容器统一加 `scrollbar-gutter: stable;`，与第 1–4 条同批落地。",
-      "location": "src/ui/theme/tokens.css（lobby/lan/history 滚动容器）；src/ui/theme/rules.css（rules-paper）"
+      "description": "信息带尾注「拿牌·第1轮」在等待态和自己回合都重复回合条已有的阶段与轮次。",
+      "suggestion": "删除尾注，或只保留回合条没有的瞬时附加信息（如最后机会剩余人数）。",
+      "location": "src/ui/screens/GameTable.tsx:1467"
     }
   ],
   "summary": {
     "blocker": 0,
-    "major": 4,
-    "minor": 2,
-    "pass": 9
+    "major": 1,
+    "minor": 1,
+    "pass": 8
   }
 }
