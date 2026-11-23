@@ -588,3 +588,75 @@
     padding: 20px 16px 24px;
   }
 }
+
+/* 拿牌与公开性：三列表格，窄屏也保持可读 */
+.rule-public-table {
+  margin-top: 10px;
+  font-size: 11.5px;
+}
+
+.rule-public-table th,
+.rule-public-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 9px;
+}
+
+.rule-public-table td:nth-child(2) {
+  white-space: nowrap;
+}
+
+.rule-public-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 1.5;
+}
+
+.rule-public-tag.is-public {
+  color: #2f6b4f;
+  background: rgba(47, 107, 79, 0.06);
+}
+
+.rule-public-tag.is-private {
+  color: #b3542f;
+  background: rgba(179, 84, 47, 0.06);
+}
+
+.rule-public-tag.is-mixed {
+  color: #876b20;
+  background: rgba(163, 131, 47, 0.08);
+}
+
+.rule-public-note {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.rule-public-foot {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+@media (max-width: 700px) {
+  .rule-public-table {
+    font-size: 10.5px;
+  }
+
+  .rule-public-table th,
+  .rule-public-table td {
+    padding: 6px 7px;
+  }
+
+  .rule-public-note {
+    font-size: 9.5px;
+  }
+}

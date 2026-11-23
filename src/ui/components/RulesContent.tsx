@@ -63,6 +63,7 @@ export function RulesContent() {
             <p>
               从牌库顶抽两张，留一张、另一张弃到任意弃牌堆；
               或直接取任意弃牌堆的顶牌。牌库只剩 1 张时只抽这 1 张，不弃牌。
+              两张候选和保留牌不公开；弃掉的牌和弃牌堆顶公开。
             </p>
           </div>
           <div className="rule-step">
@@ -115,6 +116,83 @@ export function RulesContent() {
       </section>
 
       <section className="rules-section">
+        <h2>拿牌与公开性</h2>
+        <p>
+          行动公开不等于牌面公开。所有抽牌、取牌、偷牌按这张表显示：
+        </p>
+        <table className="rule-table rule-public-table">
+          <thead>
+            <tr>
+              <th>操作</th>
+              <th>行动 / 来源</th>
+              <th>牌面</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>牌库抽 2 选 1</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">候选和保留牌只给本人</span>
+              </td>
+            </tr>
+            <tr>
+              <td>牌库最后 1 张</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">直接入手，不弃牌</span>
+              </td>
+            </tr>
+            <tr>
+              <td>取弃牌堆顶</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-public">公开</span>
+                <span className="rule-public-note">顶牌本来就看得到；标明壹/贰</span>
+              </td>
+            </tr>
+            <tr>
+              <td>抽 2 后弃 1</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-public">公开</span>
+                <span className="rule-public-note">牌名、颜色、弃到哪一堆</span>
+              </td>
+            </tr>
+            <tr>
+              <td>鱼对抽 1</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">只公开抽牌动作和手牌 +1</span>
+              </td>
+            </tr>
+            <tr>
+              <td>螃蟹翻堆取 1</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-mixed">部分公开</span>
+                <span className="rule-public-note">翻的壹/贰公开；顶牌/唯一牌公开，深处牌不公开</span>
+              </td>
+            </tr>
+            <tr>
+              <td>鲨鱼 + 游泳者偷 1</td>
+              <td><span className="rule-public-tag is-public">公开</span></td>
+              <td>
+                <span className="rule-public-tag is-private">不公开</span>
+                <span className="rule-public-note">目标公开，偷到的牌只给双方</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="rule-public-foot">
+          开局手牌只公开张数；轮末所有人亮牌。牌库顺序、手牌内容、弃牌堆非顶牌始终非公开。
+        </p>
+      </section>
+
+      <section className="rules-section">
         <h2>四种对子</h2>
         <div className="rule-duos">
           <div className="rule-duo">
@@ -147,7 +225,7 @@ export function RulesContent() {
             </div>
             <div>
               <b>鱼 ×2</b>
-              <p>从牌库顶抽 1 张入手。</p>
+              <p>从牌库顶抽 1 张入手；牌面不公开。</p>
             </div>
           </div>
           <div className="rule-duo">
@@ -157,7 +235,7 @@ export function RulesContent() {
             </div>
             <div>
               <b>鲨鱼 + 游泳者</b>
-              <p>从任一对手手中随机偷 1 张；已摊牌的对手受保护。</p>
+              <p>从任一对手手中随机偷 1 张；目标和手牌变化公开，偷到的牌面不公开；已摊牌的对手受保护。</p>
             </div>
           </div>
         </div>
@@ -359,6 +437,7 @@ export function RulesContent() {
           <li>牌库耗尽时本轮立即结束，所有人不计分。</li>
           <li>弃牌堆只能看顶牌；只有螃蟹对子可以翻看整堆，取到顶牌时牌面仍公开。</li>
           <li>牌库只剩 1 张时直接入手，不触发“抽二弃一”。</li>
+          <li>牌库抽牌、鱼抽、偷牌、螃蟹深处牌的牌面不公开；弃牌堆顶、弃牌、打出对子和轮末亮牌公开。</li>
           <li>一回合可打多组对子；船对可叠加额外回合，LAST CHANCE 阶段除外。</li>
           <li>每轮结束所有牌洗回；上一轮结束者的左手玩家先手。</li>
           <li>开局没有手牌，首回合直接拿牌。</li>
