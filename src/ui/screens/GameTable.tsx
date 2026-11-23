@@ -1460,7 +1460,6 @@ export function GameTable({
           aria-atomic="true"
           aria-label={tideText}
         >
-          <span className="gt-tide__label">牌桌动态</span>
           <span className="gt-tide__dot" aria-hidden="true" />
           <span className="gt-tide__text" title={tideText}>{tideText}</span>
           <span className="gt-tide__tail">{phaseLabel} · 第 {publicState.round} 轮</span>
