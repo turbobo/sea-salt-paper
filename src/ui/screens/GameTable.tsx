@@ -1322,9 +1322,13 @@ export function GameTable({
     }
     if (publicPickNotice) {
       const actor = publicState.players[publicPickNotice.seat]?.name;
-      return publicPickNotice.seat === viewSeat
-        ? '你翻堆取牌 · 已加入手牌（牌面不公开）'
-        : `${actor ?? '玩家'} 翻堆取牌 · 牌面不公开`;
+      const who = publicPickNotice.seat === viewSeat ? '你' : (actor ?? '玩家');
+      const pileName = publicPickNotice.pile === 1 ? '弃牌堆 · 贰' : '弃牌堆 · 壹';
+      if (publicPickNotice.card) {
+        const card = `${CARD_NAMES[publicPickNotice.card.type]}（${COLOR_NAMES[publicPickNotice.card.color]}）`;
+        return `${who} 翻 ${pileName} · 取走 ${card} · 牌面公开`;
+      }
+      return `${who} 翻 ${pileName} 取牌 · 牌面不公开`;
     }
     if (actionNotice) {
       return `${actionNotice.title} · ${actionNotice.sub}`;
@@ -1574,29 +1578,44 @@ export function GameTable({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          aria-label={`${publicState.players[publicPickNotice.seat]?.name ?? '玩家'} 翻堆取牌 · 取走 1 张（牌面不公开）`}
+          aria-label={
+            publicPickNotice.card
+              ? `${publicState.players[publicPickNotice.seat]?.name ?? '玩家'} 翻 ${publicPickNotice.pile === 1 ? '弃牌堆·贰' : '弃牌堆·壹'}，取走 ${CARD_NAMES[publicPickNotice.card.type]}（${COLOR_NAMES[publicPickNotice.card.color]}），牌面公开`
+              : `${publicState.players[publicPickNotice.seat]?.name ?? '玩家'} 翻 ${publicPickNotice.pile === 1 ? '弃牌堆·贰' : '弃牌堆·壹'} 取牌 · 牌面不公开`
+          }
         >
           <span className="public-play__stamp">翻堆</span>
           <div className="public-play__cards">
-            <CardView
-              type="shell"
-              color="deepBlue"
-              size="mini"
-              compact
-              back
-              className="public-play__card"
-            />
+            {publicPickNotice.card ? (
+              <CardView
+                type={publicPickNotice.card.type}
+                color={publicPickNotice.card.color}
+                size="mini"
+                compact
+                rule="tag"
+                num=""
+                className="public-play__card"
+              />
+            ) : (
+              <CardView
+                type="shell"
+                color="deepBlue"
+                size="mini"
+                compact
+                back
+                className="public-play__card"
+              />
+            )}
           </div>
           <div className="public-play__copy">
             <b>
-              {publicPickNotice.seat === viewSeat
-                ? '你翻堆取牌'
-                : `${publicState.players[publicPickNotice.seat]?.name} 翻堆取牌`}
+              {publicPickNotice.seat === viewSeat ? '你' : publicState.players[publicPickNotice.seat]?.name}{' '}
+              翻 {publicPickNotice.pile === 1 ? '弃牌堆 · 贰' : '弃牌堆 · 壹'} 取牌
             </b>
             <span>
-              {publicPickNotice.seat === viewSeat
-                ? '取走 1 张 · 已加入手牌（牌面不公开）'
-                : '取走 1 张（牌面不公开）'}
+              {publicPickNotice.card
+                ? '已加入手牌 · 原本是公开顶牌，牌面公开'
+                : '取走 1 张 · 牌面不公开'}
             </span>
           </div>
         </div>

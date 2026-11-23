@@ -31,11 +31,22 @@ export function formatLogEntry(
     case 'take-discard':
       return { title: `${name} 取走弃牌堆顶牌`, sub: cardText };
     case 'draw-deck':
+      if (entry.count === 1) {
+        return {
+          title: `${name} 抽走牌库最后 1 张`,
+          sub: '直接加入手牌 · 牌面不公开',
+        };
+      }
       return { title: `${name} 从牌库抽 2 选 1`, sub: '保留 1 张 · 弃 1 张' };
     case 'discard':
       return { title: `${name} 弃掉一张牌`, sub: cardText };
-    case 'crab-pick':
-      return { title: `${name} 翻堆取牌`, sub: '取走 1 张 · 牌面不公开' };
+    case 'crab-pick': {
+      const pileName = entry.pile === 1 ? '弃牌堆 · 贰' : '弃牌堆 · 壹';
+      return {
+        title: `${name} 翻 ${pileName} 取牌`,
+        sub: entry.card ? `${cardText} · 牌面公开` : '取走 1 张 · 牌面不公开',
+      };
+    }
     case 'play-duo': {
       const target =
         entry.targetSeat === undefined

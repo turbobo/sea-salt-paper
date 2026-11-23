@@ -51,7 +51,12 @@ export function toPublicState(state: GameState): PublicState {
         }
       : null,
     autoPlay: state.autoPlay ? { ...state.autoPlay } : null,
-    publicPick: state.publicPick ? { ...state.publicPick } : null,
+    publicPick: state.publicPick
+      ? {
+          ...state.publicPick,
+          card: state.publicPick.card ? { ...state.publicPick.card } : undefined,
+        }
+      : null,
     eventLog: (state.eventLog ?? []).map((entry) => ({
       ...entry,
       card: entry.card ? { ...entry.card } : undefined,

@@ -114,6 +114,9 @@ export interface AutoPlayNotice {
 export interface PublicPickNotice {
   id: number;
   seat: number;
+  pile: 0 | 1;
+  /** 取到原公开顶牌（或该堆唯一一张）时公开牌面；取深处牌时为 undefined */
+  card?: CardRef;
 }
 
 export interface StarterReveal {

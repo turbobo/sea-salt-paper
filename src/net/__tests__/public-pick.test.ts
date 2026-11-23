@@ -53,12 +53,12 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
 }
 
 describe('public pick notice', () => {
-  it('publishes the crab pick action without the taken card', () => {
+  it('publishes the crab pick card when it was the public top card', () => {
     const crabs = [card('crab'), card('crab')];
-    const buried = card('octopus', 'purple');
+    const top = card('octopus', 'purple');
     const state = makeState({
       players: [player(0, crabs), player(1)],
-      discards: [[buried], []],
+      discards: [[top], []],
     });
     let result = reduce(state, {
       kind: 'play-duo',
@@ -68,34 +68,34 @@ describe('public pick notice', () => {
     expect(result.state.phase).toBe('pending-crab');
 
     result = reduce(result.state, { kind: 'crab-open', pile: 0 });
+    result = reduce(result.state, { kind: 'crab-pick', cardId: top.cardId });
     expect(result.error).toBeUndefined();
-
-    result = reduce(result.state, { kind: 'crab-pick', cardId: buried.cardId });
-    expect(result.error).toBeUndefined();
-    expect(result.state.publicPick).toEqual({ id: 1, seat: 0 });
-    expect(result.state.lastEffect).toEqual({ type: 'crab-take', seat: 0, card: buried });
-    expect(JSON.stringify(toPublicState(result.state))).not.toContain(buried.cardId);
+    expect(result.state.publicPick).toEqual({ id: 1, seat: 0, pile: 0, card: top });
+    expect(result.state.lastEffect).toEqual({ type: 'crab-take', seat: 0, card: top });
+    expect(JSON.stringify(toPublicState(result.state))).toContain(top.cardId);
   });
 
-  it('redacts the crab pickup card in public state while keeping it in the actor view', () => {
+  it('redacts a crab pickup card taken from deeper in the pile', () => {
     const crabs = [card('crab'), card('crab')];
     const hidden = card('fish', 'yellow');
-    const taken = card('octopus', 'purple');
+    const buried = card('octopus', 'purple');
+    const top = card('shell', 'lightOrange');
     const state = makeState({
       players: [player(0, [hidden, ...crabs]), player(1)],
-      discards: [[taken], []],
+      discards: [[buried, top], []],
     });
     let result = reduce(state, {
       kind: 'play-duo',
       cardIds: [crabs[0]?.cardId ?? '', crabs[1]?.cardId ?? ''],
     });
     result = reduce(result.state, { kind: 'crab-open', pile: 0 });
-    result = reduce(result.state, { kind: 'crab-pick', cardId: taken.cardId });
+    result = reduce(result.state, { kind: 'crab-pick', cardId: buried.cardId });
 
     const json = JSON.stringify(toPublicState(result.state));
-    expect(json).not.toContain(taken.cardId);
+    expect(json).not.toContain(buried.cardId);
     expect(json).not.toContain(hidden.cardId);
-    expect(result.state.lastEffect).toEqual({ type: 'crab-take', seat: 0, card: taken });
+    expect(result.state.publicPick).toEqual({ id: 1, seat: 0, pile: 0 });
+    expect(result.state.lastEffect).toEqual({ type: 'crab-take', seat: 0, card: buried });
   });
 
   it('does not publish the card stolen by a shark duo', () => {

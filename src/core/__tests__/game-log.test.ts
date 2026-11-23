@@ -101,7 +101,7 @@ describe('game event log', () => {
     expect(JSON.stringify(fishResult.state.eventLog)).not.toContain('boat');
   });
 
-  it('never logs the card picked from a crab pile', () => {
+  it('logs the crab card when it was the public top card', () => {
     const crabs = [card('crab'), card('crab')];
     const taken = card('octopus', 'purple');
     const state = makeState({
@@ -115,8 +115,33 @@ describe('game event log', () => {
     result = reduce(result.state, { kind: 'crab-open', pile: 0 });
     result = reduce(result.state, { kind: 'crab-pick', cardId: taken.cardId });
 
-    expect(result.state.eventLog.at(-1)).toMatchObject({ kind: 'crab-pick', seat: 0 });
-    expect(JSON.stringify(result.state.eventLog)).not.toContain(taken.cardId);
+    expect(result.state.eventLog.at(-1)).toMatchObject({
+      kind: 'crab-pick',
+      seat: 0,
+      pile: 0,
+      card: taken,
+    });
+  });
+
+  it('never logs a crab card taken from deeper in the pile', () => {
+    const crabs = [card('crab'), card('crab')];
+    const buried = card('octopus', 'purple');
+    const top = card('fish', 'yellow');
+    const state = makeState({
+      players: [player(0, crabs), player(1)],
+      discards: [[buried, top], []],
+    });
+    let result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [crabs[0]?.cardId ?? '', crabs[1]?.cardId ?? ''],
+    });
+    result = reduce(result.state, { kind: 'crab-open', pile: 0 });
+    result = reduce(result.state, { kind: 'crab-pick', cardId: buried.cardId });
+
+    const entry = result.state.eventLog.at(-1);
+    expect(entry).toMatchObject({ kind: 'crab-pick', seat: 0, pile: 0 });
+    expect(entry?.card).toBeUndefined();
+    expect(JSON.stringify(result.state.eventLog)).not.toContain(buried.cardId);
   });
 
   it('records duos and declares', () => {

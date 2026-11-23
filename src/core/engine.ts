@@ -528,6 +528,9 @@ function applyAction(
       if (index < 0) {
         return { error: 'card not in opened pile' };
       }
+      const pileIndex = draft.pendingCrab.pileIndex;
+      // 取牌前该堆顶牌是公开信息；取到顶牌（或该堆唯一一张）时不得把公开牌面藏回去。
+      const wasPublicTop = pile[pile.length - 1]?.cardId === action.cardId;
       const [card] = pile.splice(index, 1);
       if (!card) {
         return { error: 'failed to take card' };
@@ -536,12 +539,18 @@ function applyAction(
       draft.pendingCrab = null;
       draft.phase = 'turn-action';
       draft.lastEffect = { type: 'crab-take', seat: current.seat, card };
-      // 取走的牌只进入本人手牌与私密 lastEffect，公共事件不携带牌面。
       draft.publicPick = {
         id: (draft.publicPick?.id ?? 0) + 1,
         seat: current.seat,
+        pile: pileIndex,
+        ...(wasPublicTop ? { card } : {}),
       };
-      pushLog(draft, { kind: 'crab-pick', seat: current.seat });
+      pushLog(draft, {
+        kind: 'crab-pick',
+        seat: current.seat,
+        pile: pileIndex,
+        ...(wasPublicTop ? { card } : {}),
+      });
       checkFourMermaids(draft, current.seat);
       return {};
     }
