@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>工具菜单 v3 · 按钮同色 + 奶油金托盘</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;
+    --ok:#3f7a5a;--danger:#c4553b;--gold:#a3832f;
+    --btn:#fffdf6;--tray:#f3e3c2;--tray-line:#c9ae6a;--tray-ink:#7a5f20;
+    --hover:#eaf2f0;--hover-line:#9fb7b6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1120px;margin:0 auto;padding:30px 32px 44px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:29px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:890px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}.tag.bad{color:var(--danger)}
+  .app{position:relative;width:900px;max-width:100%;height:360px;margin:0 auto;border:1px solid var(--line2);border-radius:8px;background:var(--stage);overflow:hidden}
+  .topbar{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 24px;border-bottom:1px solid var(--line);background:rgba(251,247,236,.62)}
+  .iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--btn);display:grid;place-items:center;font-size:18px;color:var(--ink);box-shadow:0 3px 8px rgba(58,45,24,.08)}
+  .iconbtn.trigger{position:relative;z-index:3;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,95,110,.14),0 3px 8px rgba(58,45,24,.08)}
+  .rail{position:absolute;right:20px;top:80px;width:220px;height:260px;border:1px solid var(--line);border-radius:5px;background:var(--paper);box-shadow:0 2px 3px rgba(0,0,0,.08),0 12px 24px rgba(0,0,0,.12);z-index:1;overflow:hidden}
+  .rail h3{margin:0;padding:11px 12px 8px;font:500 13px "Songti SC",serif;letter-spacing:1px;border-bottom:1px solid var(--line)}
+  .rail .row{display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px dashed var(--line);font-size:9px;color:var(--muted)}
+  .rail .row b{color:var(--ink);font-weight:500}
+  .rail .log{padding:9px 12px;font-size:9px;color:var(--muted)}
+  .rail .log b{display:block;margin-bottom:5px;font:500 11px "Songti SC",serif;color:var(--ink)}
+  .rail .log span{display:block;line-height:1.6}
+  .menu{position:absolute;z-index:4;border-radius:10px}
+  .menu.old{right:20px;top:80px;width:220px;height:196px;padding:6px;background:#fbf6e9;border:1px solid var(--line);box-shadow:0 12px 28px rgba(0,0,0,.2)}
+  .menu.tray{right:78px;top:66px;width:200px;padding:6px;background:var(--tray);border:1px solid var(--tray-line);box-shadow:0 16px 32px rgba(80,60,20,.22)}
+  .caret{position:absolute;right:17px;top:-6px;width:12px;height:12px;background:var(--tray);border-left:1px solid var(--tray-line);border-top:1px solid var(--tray-line);transform:rotate(45deg);border-radius:2px 0 0 0}
+  .mi{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 11px;border-radius:6px;font-size:12.5px;line-height:1.2;white-space:nowrap}
+  .old .mi{color:#26333a}
+  .tray .mi{background:var(--btn);border:1px solid rgba(38,51,58,.1);color:#26333a}
+  .tray .mi + .mi{margin-top:3px}
+  .tray .mi.is-hover{background:var(--hover);border-color:var(--hover-line)}
+  .ico{width:18px;flex:0 0 auto;text-align:center;font-size:15px;color:var(--tray-ink);opacity:.95}
+  .state{margin-left:auto;font-size:9px;letter-spacing:1px;padding:1px 7px;border:1px solid rgba(122,95,32,.45);border-radius:9px;color:var(--tray-ink);background:rgba(243,227,194,.35)}
+  .callout{position:absolute;z-index:6;font-size:9px;line-height:1.5;padding:4px 7px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.96);white-space:nowrap}
+  .callout.bad{color:var(--danger);left:24px;bottom:14px}
+  .callout.good{color:var(--ok);left:24px;bottom:14px}
+  .caption{text-align:center;font-size:9.5px;color:var(--muted);margin:7px 0 0}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}
+  .swatch{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:rgba(255,255,255,.35)}
+  .swatch .chip{height:56px;display:flex;align-items:center;justify-content:center;font:500 12px "Songti SC",serif;letter-spacing:1px}
+  .swatch .meta{padding:7px 9px;font-size:9px;color:var(--muted);line-height:1.5}
+  .swatch .meta b{display:block;font-size:10.5px;color:var(--ink)}
+  .swatch.recommend{border-color:var(--ok);box-shadow:0 0 0 2px rgba(63,122,90,.12)}
+  .table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:8px}
+  .table th,.table td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  .table th{background:rgba(47,95,110,.08);font-size:9.5px}
+  .table td b{font-family:"Songti SC",serif;font-weight:500}
+  .table .ok{color:var(--ok);font-weight:700}
+  .swatch-line{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:9px;color:var(--muted)}
+  .swatch-line span{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.4)}
+  .swatch-line i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(38,51,58,.12);display:inline-block}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;margin:6px 0 0;padding:0;list-style:none;font-size:10.5px;color:var(--muted)}
+  .rules li{position:relative;padding-left:14px;line-height:1.75}
+  .rules li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:1px;background:var(--accent);transform:rotate(45deg)}
+  .rules b{color:var(--ink);font-weight:600}
+  .formula{font:11px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;background:#253238;color:#ede9dd;border-radius:6px;padding:11px 13px;margin-top:8px;overflow:auto}
+  .formula b{color:#e9c96a}
+  .foot{font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.7}
+  @media(max-width:800px){.doc{padding:16px 10px}.app{height:330px}.menu.tray{right:54px}.iconbtn{width:40px;height:40px}.swatches,.rules{grid-template-columns:1fr 1fr}.callout{display:none}}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>工具菜单 v3 · 按钮同色 + 奶油金托盘</h1>
+  <p class="lede">菜单项继续使用「⋯」按钮的纸白与墨色，整块菜单换成奶油金托盘，既保住按钮的颜色语言，又与右侧暖纸「对局信息」栏区分。位置仍是紧贴「⋯」下沿 6px、右缘对齐、宽 200；桌面专用，移动端 Sheet 不变。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>01 · 之前两版的问题</h2><span class="tag bad">同色融合</span><span class="tag muted">深色割裂</span></div>
+    <div class="app">
+      <div class="topbar"><span class="iconbtn">?</span><span class="iconbtn">⋯</span><span class="iconbtn">◐</span></div>
+      <div class="rail"><h3>对局信息</h3><div class="row"><span>牌库</span><b>52 张</b></div><div class="row"><span>宣言</span><b>需 7 分 · 0/7</b></div><div class="log"><b>公开日志 · 4 条</b><span>阿福 从牌库抽 2 选 1 · 保留 1 张</span><span>小美 弃掉一张牌 · 船</span></div></div>
+      <div class="menu old">
+        <div class="mi">↻ 新局</div>
+        <div class="mi">◇ 表情</div>
+        <div class="mi">♪ 音效：关</div>
+        <div class="mi">× 关闭</div>
+      </div>
+      <div class="callout bad">纸菜单与右栏同色同宽：像右栏的一部分，离按钮也远</div>
+    </div>
+    <p class="caption">上一版深墨菜单虽然分离，但和纸白按钮不是同一材质；本版改用“同色菜单项 + 异色托盘”。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>02 · v3：按钮下挂 + 奶油金托盘</h2><span class="tag ok">推荐</span><span class="tag gold">菜单项 = 按钮纸白</span></div>
+    <div class="app">
+      <div class="topbar"><span class="iconbtn">?</span><span class="iconbtn trigger">⋯</span><span class="iconbtn">◐</span></div>
+      <div class="rail"><h3>对局信息</h3><div class="row"><span>牌库</span><b>52 张</b></div><div class="row"><span>宣言</span><b>需 7 分 · 0/7</b></div><div class="log"><b>公开日志 · 4 条</b><span>阿福 从牌库抽 2 选 1 · 保留 1 张</span><span>小美 弃掉一张牌 · 船</span></div></div>
+      <div class="menu tray">
+        <span class="caret" aria-hidden="true"></span>
+        <div class="mi"><span class="ico">↻</span>新局</div>
+        <div class="mi is-hover"><span class="ico">◇</span>表情</div>
+        <div class="mi"><span class="ico">♪</span>音效<span class="state">关</span></div>
+        <div class="mi"><span class="ico">×</span>关闭</div>
+      </div>
+      <div class="callout good">菜单项保持按钮纸白；奶油金托盘与右栏暖纸分开</div>
+    </div>
+    <p class="caption">菜单宽 200、距按钮 6px；每个菜单项 44px 高、纸白底，悬停切海盐雾色；托盘本身承担“背景区分”。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>03 · 颜色层级</h2><span class="tag ok">奶油金 A · 推荐</span><span class="tag muted">正文 10.3 : 1</span></div>
+    <div class="swatches">
+      <div class="swatch recommend"><div class="chip" style="background:#f3e3c2;color:#26333a">奶油金托盘</div><div class="meta"><b>#F3E3C2</b>边框 #C9AE6A；与右栏 #FBF7EC 明显偏暖</div></div>
+      <div class="swatch"><div class="chip" style="background:#fffdf6;color:#26333a">菜单项 / 按钮</div><div class="meta"><b>#FFFDF6</b>沿用「⋯」按钮底色；墨色文字 12.8:1</div></div>
+      <div class="swatch"><div class="chip" style="background:#eaf2f0;color:#26333a">悬停 · 海盐雾</div><div class="meta"><b>#EAF2F0</b>悬停/焦点行；边框 #9FB7B6</div></div>
+      <div class="swatch"><div class="chip" style="background:#fbf7ec;color:#6f6553">右栏暖纸</div><div class="meta"><b>#FBF7EC</b>对局信息底色；与托盘形成材质差</div></div>
+    </div>
+    <div class="swatch-line"><span><i style="background:#fffdf6"></i>按钮 #FFFDF6</span><span><i style="background:#f3e3c2"></i>托盘 #F3E3C2</span><span><i style="background:#fbf7ec"></i>右栏 #FBF7EC</span><span>托盘更暖、更饱和，菜单项保持纸白</span></div>
+    <table class="table">
+      <thead><tr><th>项</th><th>规格</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>定位</b></td><td>右缘 = 「⋯」右缘；top = 按钮 bottom + 6px</td><td>12px 尖角指向按钮，右缘对齐</td></tr>
+        <tr><td><b>尺寸</b></td><td>宽 200；托盘内边距 6；项高 44；项间距 3；圆角 10/6</td><td>4 项总高 197；3 项时 150</td></tr>
+        <tr><td><b>菜单项</b></td><td>底 #FFFDF6；字 #26333A；图标 #7A5F20</td><td>与「⋯」按钮同色；正文对比 12.8:1</td></tr>
+        <tr><td><b>托盘</b></td><td>底 #F3E3C2；边 #C9AE6A；阴影 80,60,20 / 22%</td><td>与右栏暖纸 #FBF7EC 区分；整体仍是纸感</td></tr>
+        <tr><td><b>状态</b></td><td>音效右侧「开/关」胶囊；悬停海盐雾</td><td>不靠颜色单独传达状态，保留文字</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>04 · 备选托盘色</h2><span class="tag muted">菜单项始终纸白</span></div>
+    <div class="swatches">
+      <div class="swatch recommend"><div class="chip" style="background:#f3e3c2;color:#26333a">A · 奶油金</div><div class="meta"><b>推荐</b>最贴近按钮纸感，同时和右栏分开</div></div>
+      <div class="swatch"><div class="chip" style="background:#e8f0ef;color:#26333a">B · 海盐雾白</div><div class="meta">更冷、更克制；分离度略高，纸感略弱</div></div>
+      <div class="swatch"><div class="chip" style="background:#f6d9b8;color:#26333a">C · 蜜桃纸</div><div class="meta">更暖更活跃；适合强调“临时操作层”</div></div>
+      <div class="swatch"><div class="chip" style="background:#223b44;color:#f7f1e3">D · 深墨（上一版）</div><div class="meta">分离最强，但与纸白按钮材质割裂，不推荐</div></div>
+    </div>
+    <p class="foot">如果必须让整块菜单与按钮完全同色，可直接去掉托盘色，但会回到“和右栏融成一块”的问题；本版用托盘承担背景区分，菜单项仍保持按钮色。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>05 · 落地规则</h2><span class="tag muted">确认后实施</span></div>
+    <div class="formula">
+<b>top</b> = trigger.bottom + 6px<br>
+<b>right</b> = viewportWidth - trigger.right<br>
+<b>width</b> = 200px; <b>item height</b> = 44px; <b>gap</b> = 3px<br>
+<b>tray</b> = #F3E3C2; <b>item</b> = #FFFDF6; <b>hover</b> = #EAF2F0
+    </div>
+    <ul class="rules">
+      <li><b>桌面</b>：菜单只跟随「⋯」按钮，不再读取右栏矩形；右缘对齐、6px 下挂。</li>
+      <li><b>按钮不变</b>：触发器保持纸白圆形与现有尺寸，不新增描边或深色态。</li>
+      <li><b>菜单项同色</b>：每项纸白 #FFFDF6；托盘金 #F3E3C2 负责背景区分。</li>
+      <li><b>移动端不变</b>：≤900px 继续底部 Sheet；桌面托盘色不下放。</li>
+      <li><b>可访问性</b>：正文 12.8:1、托盘标题 10.3:1；悬停不只靠颜色，保留焦点描边。</li>
+      <li><b>边界</b>：窗口缩放重算；视口高度不足时菜单内部滚动；左右留 14px。</li>
+    </ul>
+    <p class="foot"><b>验收线：</b>1280 / 1440 / 1706 宽下 top = 按钮 bottom + 6、right/width 对齐；4 项 44px 无溢出；菜单项与按钮同色可辨认，托盘与右栏色差可辨认；390 移动端 Sheet 不变。</p>
+    <p class="foot">本轮仅出设计，运行代码暂不改；确认 A 奶油金托盘后再落 CSS 与浏览器回归。</p>
+  </section>
+</div>
+</body>
+</html>
