@@ -1565,7 +1565,9 @@ export function OnlineLobby() {
         }
         if (pending.attempts >= ACTION_MAX_ATTEMPTS) {
           pendingActionsRef.current.delete(actionId);
-          setError('操作未确认，正在重新同步对局…');
+          const text = '操作未确认，正在重新同步对局…';
+          setError(text);
+          setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
           requestSync();
           continue;
         }

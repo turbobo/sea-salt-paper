@@ -208,6 +208,12 @@ export function GameTable({
   const [starterDrawVisible, setStarterDrawVisible] = useState(
     () => publicState.round === 1 && publicState.starterReveal !== null,
   );
+  useEffect(() => {
+    // 房主重开一局时访客不会走本地 restart，必须跟随新视图重新打开抽签浮层。
+    if (publicState.starterReveal) {
+      setStarterDrawVisible(true);
+    }
+  }, [publicState.starterReveal]);
   const [rulesOpen, setRulesOpen] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get('rules') === 'open';
