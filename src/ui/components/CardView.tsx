@@ -150,6 +150,19 @@ export function CardView({
           <i className="card__art-diamond" />
           <span className="card__art-num card__art-num--small">{numTotal}</span>
         </div>
+        <span
+          className={`card__art-stamp is-${ruleMeta.tone}`}
+          aria-hidden="true"
+          title={CARD_BADGES[type]}
+        >
+          {ruleMeta.tag}
+        </span>
+        {showHandName && (
+          <div className="card__hand-name" aria-hidden="true">
+            <i />
+            <span>{CARD_NAMES[type]} · {COLOR_NAMES[color]}</span>
+          </div>
+        )}
         <i className="card__art-sun card__art-sun--a" aria-hidden="true" />
         <i className="card__art-sun card__art-sun--b" aria-hidden="true" />
         <svg className="card__art-waves card__art-waves--tr" viewBox="0 0 120 80" aria-hidden="true">
@@ -175,11 +188,10 @@ export function CardView({
         <div className="card__art-foot">
           <span className="card__art-name">{CARD_NAMES[type]}</span>
           <span className="card__art-en">{CARD_EN_NAMES[type]}</span>
-          {rule && (
-            <span className="card__art-rule">
-              {ruleMeta.band[0]} · {ruleMeta.band[1]}
-            </span>
-          )}
+          <span className="card__art-rule">
+            <b>{ruleMeta.band[0]}</b>
+            <span>{ruleMeta.band[1]}</span>
+          </span>
         </div>
       </div>
     );

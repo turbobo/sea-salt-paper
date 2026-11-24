@@ -347,10 +347,10 @@
 }
 
 .card__art-sun--a {
-  width: calc(var(--w) * 0.068);
-  height: calc(var(--w) * 0.068);
-  top: calc(var(--w) * 0.15);
-  right: calc(var(--w) * 0.17);
+  width: calc(var(--w) * 0.058);
+  height: calc(var(--w) * 0.058);
+  top: calc(var(--w) * 0.175);
+  right: calc(var(--w) * 0.245);
 }
 
 .card__art-sun--b {
@@ -428,12 +428,65 @@
 
 .card__art-rule {
   margin-top: calc(var(--w) * 0.008);
-  font-size: calc(var(--w) * 0.042);
-  padding: calc(var(--w) * 0.008) calc(var(--w) * 0.028);
-  border: 1px solid color-mix(in srgb, var(--art-ink) 26%, transparent);
-  border-radius: 999px;
-  opacity: 0.78;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--w) * 0.005);
+  padding: calc(var(--w) * 0.012) calc(var(--w) * 0.036);
+  border: 1px solid color-mix(in srgb, var(--art-ink) 20%, transparent);
+  border-radius: calc(var(--w) * 0.028);
+  background: color-mix(in srgb, #ffffff 20%, transparent);
+  line-height: 1.3;
   white-space: nowrap;
+}
+
+.card__art-rule b {
+  font-size: calc(var(--w) * 0.046);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.card__art-rule span {
+  font-size: calc(var(--w) * 0.04);
+  opacity: 0.75;
+}
+
+/* 规则类别印章（对/集/色/倍）：右上角手工章 */
+.card__art-stamp {
+  position: absolute;
+  top: calc(var(--w) * 0.05);
+  right: calc(var(--w) * 0.058);
+  z-index: 3;
+  width: calc(var(--w) * 0.15);
+  height: calc(var(--w) * 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--w) * 0.072);
+  font-weight: 800;
+  line-height: 1;
+  border-radius: 50%;
+  border: calc(var(--w) * 0.0045) solid currentColor;
+  color: var(--stamp-color, #a34a3f);
+  background: color-mix(in srgb, var(--stamp-color, #a34a3f) 12%, transparent);
+  transform: rotate(-7deg);
+  pointer-events: none;
+}
+
+.card__art-stamp.is-seal {
+  --stamp-color: #a34a3f;
+}
+
+.card__art-stamp.is-gold {
+  --stamp-color: #94742c;
+}
+
+.card__art-stamp.is-pink {
+  --stamp-color: #b3567a;
+}
+
+.card__art-stamp.is-sea {
+  --stamp-color: #3f6a8a;
 }
 
 /* 手牌小尺寸：只保留名称，隐藏次要信息 */
@@ -463,6 +516,14 @@
 [data-skin='deep'] .card--art::before {
   mix-blend-mode: screen;
   opacity: 0.04;
+}
+
+[data-skin='deep'] .card__art-stamp {
+  filter: brightness(1.45) saturate(1.1);
+}
+
+[data-skin='deep'] .card__art-rule {
+  background: color-mix(in srgb, #ffffff 6%, transparent);
 }
 
 [data-skin='deep'] .card__art {
