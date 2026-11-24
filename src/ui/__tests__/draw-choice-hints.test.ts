@@ -19,6 +19,7 @@ describe('draw choice hints', () => {
     const hint = getDrawChoiceHint(candidate, hand, hand);
     expect(hint.canPair).toBe(true);
     expect(hint.scoreDelta).toBe(1);
+    expect(hint.breakdown.pairs).toBe(1);
   });
 
   it('reports collector progress including the candidate', () => {
@@ -28,6 +29,23 @@ describe('draw choice hints', () => {
     expect(hint.showProgress).toBe(true);
     expect(hint.detail.short).toBe('3/6 张 · 4 分');
     expect(hint.scoreDelta).toBe(2);
+    expect(hint.breakdown.collection).toBe(2);
+  });
+
+  it('reports multiplier target count and its score delta', () => {
+    const ownCards = [card('boat'), card('boat')];
+    const candidate = card('lighthouse');
+    const hint = getDrawChoiceHint(candidate, ownCards, ownCards);
+    expect(hint.multiplierTargetName).toBe('船');
+    expect(hint.multiplierTargetCount).toBe(2);
+    expect(hint.breakdown.multipliers).toBe(2);
+  });
+
+  it('reports mermaid color coverage before and after', () => {
+    const ownCards = [card('mermaid', 'white')];
+    const candidate = card('mermaid', 'pink');
+    const hint = getDrawChoiceHint(candidate, [], ownCards);
+    expect(hint.mermaidColorsAfter).toBeGreaterThan(hint.mermaidColorsBefore);
   });
 
   it('does not treat a played table card as a hand pair partner', () => {

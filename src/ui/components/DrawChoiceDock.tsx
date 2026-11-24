@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { CardRef } from '../../core/cards';
+import { CARD_COLORS } from '../../core/cards';
+import { DECLARE_THRESHOLD } from '../../core/engine';
+import { scoreCards } from '../../core/scoring';
 import { getDrawChoiceHint, getDrawPileUi } from '../draw-choice-hints';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { CardView } from './CardView';
@@ -16,6 +19,8 @@ interface DrawChoiceDockProps {
   forcedPile: 0 | 1 | null;
   hand: CardRef[];
   ownCards: CardRef[];
+  totalScore: number;
+  targetScore: number;
   piles: readonly [CardRef | null, CardRef | null];
   pileCounts: readonly [number, number];
   onSelect: (cardId: string) => void;
@@ -31,6 +36,8 @@ export function DrawChoiceDock({
   forcedPile,
   hand,
   ownCards,
+  totalScore,
+  targetScore,
   piles,
   pileCounts,
   onSelect,
@@ -43,6 +50,22 @@ export function DrawChoiceDock({
     ? (choices.find((card) => card.cardId !== keepCard.cardId) ?? null)
     : null;
   const effectiveStep = step === 2 && keepCard && discardCard ? 2 : 1;
+  const currentPoints = scoreCards(ownCards).cardPoints;
+  const afterCards = keepCard ? [...ownCards, keepCard] : ownCards;
+  const afterPoints = scoreCards(afterCards).cardPoints;
+  const colorCounts = scoreCards(afterCards).colorCounts;
+  const beforeColorCounts = scoreCards(ownCards).colorCounts;
+  const candidateColors = new Set(choices.map((card) => card.color));
+  const maxColorCount = Math.max(
+    ...CARD_COLORS.map((color) => beforeColorCounts[color]),
+    ...choices.map((card) => beforeColorCounts[card.color] + 1),
+    0,
+  );
+  const selectedColor = keepCard?.color;
+  const selectedBefore = selectedColor ? beforeColorCounts[selectedColor] : 0;
+  const selectedAfter = selectedColor ? colorCounts[selectedColor] : 0;
+  const displayPoints = effectiveStep === 2 ? afterPoints : currentPoints;
+  const declareGap = DECLARE_THRESHOLD - displayPoints;
   const rootRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const timerRef = useRef<number | null>(null);
@@ -193,10 +216,38 @@ export function DrawChoiceDock({
         <span className="gt-drawmodal__tags">
           {hint.winNow && <span className="sheet-tag is-win">第 4 张即胜</span>}
           {hint.canPair && <span className="sheet-tag is-pair">可成对</span>}
-          {hint.showProgress && <span className="sheet-tag">{hint.detail.short}</span>}
-          {hint.scoreDelta > 0 && (
-            <span className="sheet-tag is-score">本轮 +{hint.scoreDelta}</span>
+          {hint.showProgress && card.type !== 'mermaid' && (
+            <span className="sheet-tag">{hint.detail.short}</span>
           )}
+          {hint.breakdown.pairs > 0 && (
+            <span className="sheet-tag is-score">对子 +{hint.breakdown.pairs}</span>
+          )}
+          {hint.breakdown.collection > 0 && (
+            <span className="sheet-tag is-score">收集 +{hint.breakdown.collection}</span>
+          )}
+          {hint.breakdown.multipliers > 0 && (
+            <span className="sheet-tag is-score">倍率 +{hint.breakdown.multipliers}</span>
+          )}
+          {hint.breakdown.mermaids > 0 && (
+            <span className="sheet-tag is-score">美人鱼 +{hint.breakdown.mermaids}</span>
+          )}
+          {hint.multiplierTargetName !== undefined && hint.multiplierTargetCount !== undefined && (
+            <span className="sheet-tag">
+              现有{hint.multiplierTargetName} {hint.multiplierTargetCount} 张
+            </span>
+          )}
+          {card.type === 'mermaid' && (
+            <span className="sheet-tag">
+              颜色 {hint.mermaidColorsBefore}→{hint.mermaidColorsAfter}
+            </span>
+          )}
+          {hint.scoreDelta > 0 &&
+            hint.breakdown.pairs === 0 &&
+            hint.breakdown.collection === 0 &&
+            hint.breakdown.multipliers === 0 &&
+            hint.breakdown.mermaids === 0 && (
+              <span className="sheet-tag is-score">卡牌分 +{hint.scoreDelta}</span>
+            )}
         </span>
       </button>
     );
@@ -239,6 +290,63 @@ export function DrawChoiceDock({
             </p>
           )}
         </div>
+
+        <div className="gt-drawmodal__scoreline">
+          <span>
+            本轮 <b>{currentPoints}</b>
+            {effectiveStep === 2 && (
+              <>
+                {' '}→ <b className={declareGap <= 0 ? 'is-ready' : ''}>{afterPoints}</b>
+              </>
+            )}{' '}
+            / {DECLARE_THRESHOLD}
+          </span>
+          <span className={declareGap <= 0 ? 'is-ready' : ''}>
+            {declareGap > 0 ? `宣言还差 ${declareGap} 分` : '达到宣言门槛'}
+          </span>
+          <span className="gt-drawmodal__score-total">
+            总分 {totalScore}/{targetScore} · 轮末结算
+          </span>
+        </div>
+
+        {effectiveStep === 1 ? (
+          <div className="gt-drawmodal__color-rail" aria-label="保留后颜色统计">
+            <div className="gt-drawmodal__color-head">
+              <b>颜色收集 · 当前</b>
+              <span>虚线 = 候选色 +1 · 最多 {maxColorCount} 同色 · 仅 LAST CHANCE</span>
+            </div>
+            <div className="gt-drawmodal__color-grid">
+              {CARD_COLORS.map((color) => {
+                const count = beforeColorCounts[color];
+                const isCandidate = candidateColors.has(color);
+                const isSelected = selectedColor === color;
+                return (
+                  <span
+                    key={color}
+                    className={`gt-drawmodal__color-cell${isCandidate ? ' is-candidate' : ''}${isSelected ? ' is-selected' : ''}`}
+                    aria-label={`${COLOR_NAMES[color]}，当前 ${count} 张${isCandidate ? '，候选色保留后 +1' : ''}`}
+                  >
+                    <i style={{ background: `var(--gc-${color})` }} aria-hidden="true" />
+                    <span>{COLOR_NAMES[color]}</span>
+                    <b>{count}</b>
+                    {isCandidate && <em aria-hidden="true">+1</em>}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          keepCard && (
+            <div className="gt-drawmodal__kept-color">
+              <span>已保留 · {CARD_NAMES[keepCard.type]}</span>
+              <i style={{ background: `var(--gc-${keepCard.color})` }} aria-hidden="true" />
+              <b>
+                {COLOR_NAMES[keepCard.color]} {selectedBefore}→{selectedAfter}
+              </b>
+              <small>颜色奖励仅 LAST CHANCE</small>
+            </div>
+          )
+        )}
 
         <div className={`gt-drawmodal__body ${direction}`.trim()}>
           {effectiveStep === 1 ? (

@@ -22,7 +22,7 @@ export function EmojiPanel({
           ✕
         </button>
         <h3>表情</h3>
-        <p className="sheet-hint">发送给全桌 · 点任意表情立即发出</p>
+        <p className="sheet-hint">发送给全桌 · 点任意表情立即发出 · 自己的表情始终显示</p>
         <div className="emoji-panel__grid">
           {EMOJIS.map((emoji) => (
             <button
@@ -43,7 +43,7 @@ export function EmojiPanel({
             aria-pressed={muted}
             onClick={onToggleMuted}
           >
-            {muted ? '已静音表情' : '静音表情'}
+            {muted ? '已隐藏收到的表情' : '不显示收到的表情'}
           </button>
         </div>
       </div>

@@ -1,9 +1,18 @@
-import type { CardRef } from '../core/cards';
+import type { CardRef, CardType } from '../core/cards';
 import { scoreCards } from '../core/scoring';
 import { getCardDetail, type CardDetail } from './card-details';
 import { duoPartners } from './duo-hints';
 
 const PROGRESS_TYPES = new Set(['shell', 'octopus', 'penguin', 'sailor', 'mermaid']);
+
+const MULTIPLIER_TARGETS: Partial<
+  Record<CardType, { targetOf: CardType; targetName: string }>
+> = {
+  lighthouse: { targetOf: 'boat', targetName: '船' },
+  shoal: { targetOf: 'fish', targetName: '鱼' },
+  colony: { targetOf: 'penguin', targetName: '企鹅' },
+  captain: { targetOf: 'sailor', targetName: '水手' },
+};
 
 export function getForcedDiscardPile(
   pilesEmpty: readonly [boolean, boolean],
@@ -57,10 +66,22 @@ export function getDrawPileUi(
   };
 }
 
+export interface DrawScoreBreakdown {
+  pairs: number;
+  collection: number;
+  multipliers: number;
+  mermaids: number;
+}
+
 export interface DrawChoiceHint {
   detail: CardDetail;
   canPair: boolean;
   scoreDelta: number;
+  breakdown: DrawScoreBreakdown;
+  multiplierTargetCount?: number;
+  multiplierTargetName?: string;
+  mermaidColorsBefore: number;
+  mermaidColorsAfter: number;
   showProgress: boolean;
   winNow: boolean;
 }
@@ -71,11 +92,27 @@ export function getDrawChoiceHint(
   ownCards: readonly CardRef[],
 ): DrawChoiceHint {
   const withCard = [...ownCards, card];
+  const before = scoreCards(ownCards);
+  const after = scoreCards(withCard);
   const mermaidCount = withCard.filter((item) => item.type === 'mermaid').length;
+  const multiplier = MULTIPLIER_TARGETS[card.type];
+  const multiplierTargetCount = multiplier
+    ? ownCards.filter((item) => item.type === multiplier.targetOf).length
+    : undefined;
   return {
     detail: getCardDetail(card, withCard),
     canPair: duoPartners(card, hand).length > 0,
-    scoreDelta: Math.max(0, scoreCards(withCard).cardPoints - scoreCards(ownCards).cardPoints),
+    scoreDelta: Math.max(0, after.cardPoints - before.cardPoints),
+    breakdown: {
+      pairs: Math.max(0, after.pairs - before.pairs),
+      collection: Math.max(0, after.collection - before.collection),
+      multipliers: Math.max(0, after.multipliers - before.multipliers),
+      mermaids: Math.max(0, after.mermaids - before.mermaids),
+    },
+    multiplierTargetCount,
+    multiplierTargetName: multiplier?.targetName,
+    mermaidColorsBefore: before.mermaidColors.length,
+    mermaidColorsAfter: after.mermaidColors.length,
     showProgress: PROGRESS_TYPES.has(card.type),
     winNow: card.type === 'mermaid' && mermaidCount >= 4,
   };

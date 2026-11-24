@@ -128,10 +128,20 @@ export function GameTable({
   const [logOpen, setLogOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiMuted, setEmojiMuted] = useState(readEmojiMuted);
-  const [activeEmoji, setActiveEmoji] = useState<EmojiEvent | null>(null);
+  const [activeEmojis, setActiveEmojis] = useState<Record<number, EmojiEvent>>({});
+  const emojiTimersRef = useRef(new Map<number, number>());
   const seenEmojiRef = useRef<number | null>(null);
   const emojiInitRef = useRef(false);
   const emojiEventId = publicState.emojiEvent?.id ?? null;
+
+  const clearEmojiTimer = (seat: number) => {
+    const timer = emojiTimersRef.current.get(seat);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      emojiTimersRef.current.delete(seat);
+    }
+  };
+
   useEffect(() => {
     if (!emojiInitRef.current) {
       emojiInitRef.current = true;
@@ -141,19 +151,58 @@ export function GameTable({
     const event = publicState.emojiEvent;
     if (!event) {
       seenEmojiRef.current = null;
-      setActiveEmoji(null);
+      for (const timer of emojiTimersRef.current.values()) {
+        window.clearTimeout(timer);
+      }
+      emojiTimersRef.current.clear();
+      setActiveEmojis({});
       return;
     }
-    if (event.id !== seenEmojiRef.current) {
-      seenEmojiRef.current = event.id;
-      if (!emojiMuted) {
-        setActiveEmoji(event);
-      }
+    if (event.id === seenEmojiRef.current) {
+      return;
     }
-    // 每次运行都重设定时器：状态广播会重建事件对象，按 id 依赖防止 cleanup 清掉计时
-    const timer = window.setTimeout(() => setActiveEmoji(null), 2600);
-    return () => window.clearTimeout(timer);
-  }, [emojiEventId, emojiMuted]);
+    seenEmojiRef.current = event.id;
+    if (event.seat !== viewSeat && emojiMuted) {
+      return;
+    }
+    setActiveEmojis((previous) => ({ ...previous, [event.seat]: event }));
+    clearEmojiTimer(event.seat);
+    const timer = window.setTimeout(() => {
+      setActiveEmojis((previous) => {
+        if (previous[event.seat]?.id !== event.id) {
+          return previous;
+        }
+        const next = { ...previous };
+        delete next[event.seat];
+        return next;
+      });
+      emojiTimersRef.current.delete(event.seat);
+    }, 1800);
+    emojiTimersRef.current.set(event.seat, timer);
+  }, [emojiEventId, emojiMuted, viewSeat]);
+
+  useEffect(() => {
+    if (!emojiMuted) {
+      return;
+    }
+    setActiveEmojis((previous) => {
+      const next: Record<number, EmojiEvent> = {};
+      if (previous[viewSeat]) {
+        next[viewSeat] = previous[viewSeat];
+      }
+      return next;
+    });
+  }, [emojiMuted, viewSeat]);
+
+  useEffect(() => {
+    const timers = emojiTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
   const [starterDrawVisible, setStarterDrawVisible] = useState(
     () => publicState.round === 1 && publicState.starterReveal !== null,
   );
@@ -428,7 +477,10 @@ export function GameTable({
   const myTable = me?.table ?? [];
   const myScore = scoreCards([...myCards, ...myTable]);
   const tablePairs = chunk(myTable, 2);
-  const pairSlots = Array.from({ length: 4 }, (_, index) => tablePairs[index] ?? null);
+  const pairSlots: Array<CardRef[] | null> = [
+    ...tablePairs,
+    ...(tablePairs.length < 4 ? [null] : []),
+  ];
   const maxColorCount = Math.max(
     ...CARD_COLORS.map((color) => myScore.colorCounts[color]),
     0,
@@ -1671,7 +1723,7 @@ export function GameTable({
                   activePublicPlay.targetSeat === player.seat
                 }
                 boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
-                emoji={activeEmoji?.seat === player.seat ? activeEmoji.emoji : undefined}
+                emoji={activeEmojis[player.seat]?.emoji}
                 onOpenTable={
                   player.table.length > 0
                     ? () => setOpponentTableSeat(player.seat)
@@ -1698,19 +1750,19 @@ export function GameTable({
               <div className="gt-pairs__list">
                 {pairSlots.map((pair, index) =>
                   pair ? (
-                    <span className="gt-pair gt-pair--slot" key={pair[0]?.cardId ?? index}>
-                      {pair.map((card) => (
+                    <span className="gt-pair gt-pair--chip" key={pair[0]?.cardId ?? index}>
+                      {pair.map((card, cardIndex) => (
                         <button
                           key={card.cardId}
                           type="button"
-                          className="gt-pair__card"
+                          className={`gt-pair__card${cardIndex === 1 ? ' gt-pair__card--second' : ''}`}
                           aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），查看详情`}
                           onClick={() => setPreviewCardId(card.cardId)}
                         >
                           <CardView
                             type={card.type}
                             color={card.color}
-                            size="mini"
+                            size="hand"
                             compact
                             rule="tag"
                             num=""
@@ -1720,9 +1772,9 @@ export function GameTable({
                     </span>
                   ) : (
                     <span
-                      className="gt-pair gt-pair--slot is-empty"
+                      className="gt-pair gt-pair--chip is-empty"
                       key={`empty-${index}`}
-                      aria-label={`空对子槽 ${index + 1}`}
+                      aria-label="空对子槽"
                     >
                       <i aria-hidden="true" />
                       <i aria-hidden="true" />
@@ -1851,6 +1903,15 @@ export function GameTable({
                 onClick={() => setMyCardsOpen(true)}
               >
                 我的牌 <b>{myCards.length + myTable.length}</b>
+                {activeEmojis[viewSeat] && (
+                  <span
+                    className="gt-self-reaction"
+                    role="status"
+                    aria-label={`你发送了表情 ${activeEmojis[viewSeat]?.emoji}`}
+                  >
+                    <span aria-hidden="true">{activeEmojis[viewSeat]?.emoji}</span>
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -2090,6 +2151,8 @@ export function GameTable({
           forcedPile={forcedPile}
           hand={myCards}
           ownCards={ownCards}
+          totalScore={me?.score ?? 0}
+          targetScore={targetScore}
           piles={publicState.discards}
           pileCounts={publicState.discardCounts}
           onSelect={(cardId) => {
@@ -2245,16 +2308,6 @@ export function GameTable({
         />
       )}
 
-      {activeEmoji?.seat === viewSeat && (
-        <div
-          className="gt-self-emoji"
-          role="status"
-          aria-label={`你发送了表情 ${activeEmoji.emoji}`}
-        >
-          <span className="gt-self-emoji__tag" aria-hidden="true">你</span>
-          <span className="gt-self-emoji__glyph" aria-hidden="true">{activeEmoji.emoji}</span>
-        </div>
-      )}
       {error && (
         <div className="gt-toast" role="alert">
           {error}
