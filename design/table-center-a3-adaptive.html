@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A3 · 桌面中心自适应放大</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;
+    --gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1120px;margin:0 auto;padding:30px 32px 44px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:860px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}.tag.bad{color:var(--danger)}
+  .stage{position:relative;width:960px;max-width:100%;height:330px;border:1px solid var(--line2);border-radius:8px;background:var(--stage);overflow:hidden;margin:0 auto}
+  .stage:before{content:"";position:absolute;left:7%;right:7%;top:34%;bottom:6%;border:1px dashed rgba(47,111,118,.12);border-radius:50%;transform:rotate(-2deg)}
+  .stage-tag{position:absolute;right:12px;top:10px;font-size:9px;letter-spacing:1px;color:var(--muted);background:rgba(251,247,236,.8);border:1px solid var(--line);border-radius:3px;padding:1px 6px;z-index:6}
+  .seatline{position:absolute;left:0;right:0;top:14px;display:flex;justify-content:center;gap:16px;z-index:3}
+  .seat{display:flex;align-items:center;gap:7px;min-width:172px;padding:5px 9px;border:1px solid var(--line);border-radius:5px;background:rgba(255,253,246,.9);box-shadow:0 4px 10px rgba(58,45,24,.08)}
+  .avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-family:"Songti SC",serif;font-size:12px;color:#fff;background:var(--accent)}
+  .avatar.alt{background:#b85b7a}
+  .seat b{display:block;font-size:10px;line-height:1.2}
+  .seat small{display:block;color:var(--muted);font-size:8px;line-height:1.3}
+  .seat .score{margin-left:auto;text-align:right;color:var(--muted);font-size:8px}
+  .seat .score b{font-family:"Songti SC",serif;font-size:15px;color:var(--ink)}
+  .band{position:absolute;display:flex;gap:20px;align-items:flex-start;z-index:4}
+  .band.before{left:24px;top:78px}
+  .band.after{left:100px;top:100px}
+  .group{position:relative;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--line2);border-radius:5px;background:rgba(255,255,255,.3)}
+  .group-head{height:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:8px;color:var(--muted);white-space:nowrap}
+  .group-head b{font-family:"Songti SC","STSong",serif;font-size:9px;font-weight:500;letter-spacing:1px;color:var(--ink)}
+  .pair{width:calc(var(--cw) * 4.6667 + 23px);height:max(137px,calc(var(--cw) * 1.4 + 34px))}
+  .pile{width:calc(var(--cw) * 3 + 27px);height:max(137px,calc(var(--cw) * 1.4 + 34px))}
+  .pairrow{display:flex;gap:3px;height:calc(var(--cw) * 1.4)}
+  .chip{position:relative;width:calc(var(--cw) * 1.1667);height:calc(var(--cw) * 1.4);flex:0 0 auto}
+  .card{position:absolute;top:0;left:0;width:var(--cw);height:calc(var(--cw) * 1.4);border:1px solid var(--line);border-radius:3px;background:#fffdf6;box-shadow:0 2px 4px rgba(60,45,20,.13);overflow:hidden}
+  .chip .card:nth-child(2){left:calc(var(--cw) * .1667);z-index:2}
+  .card .tape{height:calc(var(--cw) * .12);background:var(--tape,#7db6d8)}
+  .card .glyph{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:calc(var(--cw) * .44);height:calc(var(--cw) * .44);border-radius:50%;display:grid;place-items:center;font-family:"Songti SC",serif;font-size:calc(var(--cw) * .22);color:var(--ink);background:rgba(47,95,110,.08);border:1px solid rgba(47,95,110,.16)}
+  .card .cname{position:absolute;left:0;right:0;bottom:calc(var(--cw) * .08);text-align:center;font-size:calc(var(--cw) * .085);color:var(--ink);white-space:nowrap}
+  .card.back{background:var(--deck);border-color:rgba(0,0,0,.2);box-shadow:3px 3px 0 #d8cdb8}
+  .card.back:before{content:"";position:absolute;inset:5px;border:1px solid rgba(233,225,210,.45);border-radius:2px}
+  .card.back:after{content:"海盐折纸";position:absolute;inset:0;display:grid;place-items:center;color:#e9e1d2;font-family:"Songti SC",serif;font-size:calc(var(--cw) * .09);letter-spacing:1px;writing-mode:vertical-rl}
+  .pilebody{display:flex;align-items:flex-start;gap:8px;height:calc(var(--cw) * 1.4)}
+  .deck{position:relative;width:var(--cw);height:calc(var(--cw) * 1.4);flex:0 0 auto}
+  .count{position:absolute;right:-7px;top:-7px;z-index:4;min-width:20px;height:16px;border-radius:9px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font-size:8px;padding:0 4px}
+  .tray{display:flex;gap:5px;height:calc(var(--cw) * 1.4)}
+  .tray .card{position:relative}
+  .tagtop{position:absolute;left:50%;top:-9px;transform:translateX(-50%);z-index:5;background:var(--gold);color:#fff;font-size:7px;line-height:1.2;padding:1px 5px;border-radius:7px;white-space:nowrap}
+  .void{position:absolute;left:24px;right:24px;bottom:22px;border:1px dashed rgba(196,85,59,.42);border-radius:5px;background:repeating-linear-gradient(135deg,rgba(196,85,59,.05) 0 8px,transparent 8px 16px);display:grid;place-items:center;font-size:9px;letter-spacing:1px;color:#a65c45;z-index:2}
+  .band.before + .void{top:215px}
+  .void.after{top:262px;border-color:rgba(63,122,90,.35);background:repeating-linear-gradient(135deg,rgba(63,122,90,.045) 0 8px,transparent 8px 16px);color:#537a61}
+  .measure{position:absolute;z-index:7;font-size:9px;line-height:1.3;padding:2px 6px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.95);white-space:nowrap}
+  .measure.red{color:var(--danger);right:14px;top:118px}
+  .measure.green{color:var(--ok);right:14px;top:150px}
+  .measureline{position:absolute;right:72px;border-right:1px dashed currentColor;z-index:6}
+  .measureline.red{top:78px;height:137px;color:var(--danger)}
+  .measureline.green{top:100px;height:162px;color:var(--ok)}
+  .measureline span{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:8px;padding:1px 4px;background:rgba(251,247,236,.95);border:1px solid currentColor;border-radius:2px;white-space:nowrap}
+  .callout{position:absolute;z-index:7;font-size:9px;line-height:1.5;padding:5px 7px;border:1px solid var(--line);border-left:3px solid currentColor;border-radius:3px;background:rgba(251,247,236,.96);box-shadow:0 4px 10px rgba(58,45,24,.08);color:var(--muted)}
+  .callout b{color:var(--ink);font-family:"Songti SC",serif;font-weight:500}
+  .callout.bad{color:var(--danger);left:24px;top:230px;width:300px}
+  .callout.good{color:var(--ok);left:24px;top:272px;width:300px}
+  .caption{text-align:center;font-size:9.5px;color:var(--muted);margin:7px 0 0}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .cardbox{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:rgba(255,255,255,.32)}
+  .cardbox h3{margin:0 0 4px;font-family:"Songti SC",serif;font-size:13px;letter-spacing:.5px}
+  .cardbox p{margin:0 0 6px;font-size:10.5px;color:var(--muted)}
+  .cardbox .foot{font-size:9.5px;color:var(--muted);margin-top:5px}
+  .tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}
+  .tier{border:1px solid var(--line);border-radius:5px;padding:8px 9px;background:rgba(255,255,255,.35)}
+  .tier h4{margin:0 0 3px;font-family:"Songti SC",serif;font-size:11px}
+  .tier strong{display:block;font-family:"Songti SC",serif;font-size:17px;line-height:1.15}
+  .tier span{display:block;font-size:9px;color:var(--muted);line-height:1.45}
+  .tier em{font-style:normal;display:inline-block;margin-top:4px;font-size:8px;color:var(--accent);border:1px solid currentColor;border-radius:8px;padding:0 5px}
+  .table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+  .table th,.table td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  .table th{background:rgba(47,95,110,.08);font-size:10px}
+  .table td b{font-family:"Songti SC",serif;font-weight:500}
+  .table .yes{color:var(--ok);font-weight:700}.table .no{color:var(--danger);font-weight:700}
+  .formula{font:11px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;background:#253238;color:#ede9dd;border-radius:6px;padding:12px 14px;margin:8px 0;overflow:auto}
+  .formula b{color:#e9c96a;font-weight:600}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:6px 0 0;padding:0;list-style:none;font-size:10.5px;color:var(--muted)}
+  .rules li{position:relative;padding-left:14px;line-height:1.7}
+  .rules li:before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:1px;background:var(--accent);transform:rotate(45deg)}
+  .rules b{color:var(--ink);font-weight:600}
+  .steps{counter-reset:step;display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:8px}
+  .step{position:relative;border:1px solid var(--line);border-radius:5px;padding:9px 10px 9px 34px;background:rgba(255,255,255,.3);font-size:10px;color:var(--muted);line-height:1.6}
+  .step:before{counter-increment:step;content:counter(step);position:absolute;left:9px;top:10px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-family:"Songti SC",serif;font-size:10px;color:#fff;background:var(--accent)}
+  .step b{display:block;color:var(--ink);font-size:11px}
+  .foot{font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.7}
+  .pill{display:inline-block;font-size:9px;padding:1px 6px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:rgba(255,255,255,.4);margin-left:6px}
+  @media(max-width:800px){
+    .doc{padding:16px 10px}.stage{height:280px}.seatline{gap:8px}.seat{min-width:140px}.band.before{left:12px;top:72px}.band.after{left:12px;top:92px}
+    .cols,.rules{grid-template-columns:1fr}.tiers{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.measure,.measureline,.callout{display:none}
+    .void,.void.after{display:none}.band.after{position:relative;left:auto;top:auto;margin:72px auto 0;width:max-content}
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>A3 · 桌面中心自适应放大</h1>
+  <p class="lede">当前中心带固定 137 高、牌面 72×101，而 1280×600 窗口的舞台有约 300px 高，中心带只占上半段，下方留下大面积空白。A3 让牌面随「宽 + 高」自适应到 90 / 104 / 108，并把整条中心带水平、垂直居中；4 组对子仍完整可见，手机与短横屏继续使用现有紧凑档。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>01 · 现状：固定 137，靠上留白</h2><span class="tag bad">偏小</span><span class="tag muted">1280×600 实测</span></div>
+    <div class="stage">
+      <span class="stage-tag">现状 · A2 · 1280×600</span>
+      <div class="seatline">
+        <div class="seat"><span class="avatar">阿</span><div><b>阿福</b><small>电脑 · 1 张手牌</small></div><span class="score">总分 <b>0</b></span></div>
+        <div class="seat"><span class="avatar alt">小</span><div><b>小美</b><small>电脑 · 1 张手牌</small></div><span class="score">总分 <b>0</b></span></div>
+      </div>
+      <div class="band before" style="--cw:72px">
+        <div class="group pair">
+          <div class="group-head"><b>我的桌面</b><span>4 组</span></div>
+          <div class="pairrow">
+            <div class="chip" style="--tape:#d89a9a"><div class="card"><span class="tape"></span><span class="glyph">蟹</span><span class="cname">螃蟹</span></div><div class="card"><span class="tape"></span><span class="glyph">蟹</span><span class="cname">螃蟹</span></div></div>
+            <div class="chip" style="--tape:#d9c46d"><div class="card"><span class="tape"></span><span class="glyph">船</span><span class="cname">船</span></div><div class="card"><span class="tape"></span><span class="glyph">船</span><span class="cname">船</span></div></div>
+            <div class="chip" style="--tape:#7db6d8"><div class="card"><span class="tape"></span><span class="glyph">鱼</span><span class="cname">鱼</span></div><div class="card"><span class="tape"></span><span class="glyph">鱼</span><span class="cname">鱼</span></div></div>
+            <div class="chip" style="--tape:#8b98a6"><div class="card"><span class="tape"></span><span class="glyph">鲨</span><span class="cname">鲨鱼</span></div><div class="card"><span class="tape"></span><span class="glyph">鲨</span><span class="cname">鲨鱼</span></div></div>
+          </div>
+        </div>
+        <div class="group pile">
+          <div class="group-head"><b>牌库 / 弃牌</b><span>72×101</span></div>
+          <div class="pilebody">
+            <div class="deck"><span class="count">52</span><div class="card back"></div></div>
+            <div class="tray">
+              <div class="card" style="--tape:#6e9e77;position:relative"><span class="tape"></span><span class="glyph">鱼</span><span class="cname">鱼</span></div>
+              <div class="card" style="--tape:#7db6d8;position:relative"><span class="tape"></span><span class="glyph">船</span><span class="cname">船</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="void">舞台下方约 117px 空置 · 中心带只占上半段</div>
+      <div class="measureline red"><span>137px</span></div>
+      <div class="callout bad"><b>问题不是“牌丑”，是尺度与留白失衡：</b>牌面 72×101 是 1024 级的紧凑尺寸；1280 及以上仍沿用，视觉上像一条小纸带贴在舞台上方。</div>
+    </div>
+    <p class="caption">红色斜线区为当前空置高度；中心带 360 + 20 + 243 = 623，舞台内容宽约 934。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>02 · A3：牌面自适应 + 整带居中</h2><span class="tag ok">推荐</span><span class="tag gold">1280×600</span></div>
+    <div class="stage">
+      <span class="stage-tag">A3 · 1280×600 · 牌面 90×126</span>
+      <div class="seatline">
+        <div class="seat"><span class="avatar">阿</span><div><b>阿福</b><small>电脑 · 1 张手牌</small></div><span class="score">总分 <b>0</b></span></div>
+        <div class="seat"><span class="avatar alt">小</span><div><b>小美</b><small>电脑 · 1 张手牌</small></div><span class="score">总分 <b>0</b></span></div>
+      </div>
+      <div class="band after" style="--cw:90px">
+        <div class="group pair">
+          <div class="group-head"><b>我的桌面</b><span>4 组</span></div>
+          <div class="pairrow">
+            <div class="chip" style="--tape:#d89a9a"><div class="card"><span class="tape"></span><span class="glyph">蟹</span><span class="cname">螃蟹</span></div><div class="card"><span class="tape"></span><span class="glyph">蟹</span><span class="cname">螃蟹</span></div></div>
+            <div class="chip" style="--tape:#d9c46d"><div class="card"><span class="tape"></span><span class="glyph">船</span><span class="cname">船</span></div><div class="card"><span class="tape"></span><span class="glyph">船</span><span class="cname">船</span></div></div>
+            <div class="chip" style="--tape:#7db6d8"><div class="card"><span class="tape"></span><span class="glyph">鱼</span><span class="cname">鱼</span></div><div class="card"><span class="tape"></span><span class="glyph">鱼</span><span class="cname">鱼</span></div></div>
+            <div class="chip" style="--tape:#8b98a6"><div class="card"><span class="tape"></span><span class="glyph">鲨</span><span class="cname">鲨鱼</span></div><div class="card"><span class="tape"></span><span class="glyph">鲨</span><span class="cname">鲨鱼</span></div></div>
+          </div>
+        </div>
+        <div class="group pile">
+          <div class="group-head"><b>牌库 / 弃牌</b><span>90×126</span></div>
+          <div class="pilebody">
+            <div class="deck"><span class="count">52</span><div class="card back"></div></div>
+            <div class="tray">
+              <div class="card" style="--tape:#6e9e77;position:relative"><span class="tape"></span><span class="glyph">鱼</span><span class="cname">鱼</span></div>
+              <div class="card" style="--tape:#7db6d8;position:relative"><span class="tape"></span><span class="glyph">船</span><span class="cname">船</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="void after">上下各留约 60px · 中心带成为舞台视觉重心</div>
+      <div class="measureline green"><span>162px</span></div>
+      <div class="callout good"><b>同一个舞台，更大的桌面：</b>牌面 72 → 90（+25%），组高 137 → 162（+18%），对子区 360 → 443；中心带 760 宽，水平居中后左右各约 87px。</div>
+    </div>
+    <p class="caption">以 1280×600 为基准；更高的窗口继续放大，最高 108×151、组高 185。所有尺寸只由两个 CSS 变量推导，不引入逐屏魔法数。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>03 · 自适应刻度</h2><span class="tag ok">72 → 90 → 104 → 108</span><span class="tag muted">宽高双约束</span></div>
+    <div class="tiers">
+      <div class="tier"><h4>1024×768</h4><strong>74 × 103</strong><span>组高 137 · 对子区 367<br>牌库组 248 · 总宽 635</span><em>≈ 现状，居中</em></div>
+      <div class="tier"><h4>1280×600</h4><strong>90 × 126</strong><span>组高 162 · 对子区 443<br>牌库组 297 · 总宽 760</span><em>短窗主档</em></div>
+      <div class="tier"><h4>1440×900</h4><strong>104 × 145</strong><span>组高 179 · 对子区 508<br>牌库组 339 · 总宽 866</span><em>桌面主档</em></div>
+      <div class="tier"><h4>1920×1080</h4><strong>108 × 151</strong><span>组高 185 · 对子区 527<br>牌库组 351 · 总宽 898</span><em>封顶</em></div>
+    </div>
+    <table class="table">
+      <thead><tr><th>视口</th><th>牌面</th><th>组高</th><th>对子区</th><th>牌库 / 弃牌组</th><th>中心带总宽</th><th>与现状</th></tr></thead>
+      <tbody>
+        <tr><td>1024×768</td><td>74×103</td><td class="yes">137</td><td>367</td><td>248</td><td>635</td><td>尺寸几乎不变，改为居中</td></tr>
+        <tr><td>1280×600</td><td><b>90×126</b></td><td class="yes">162</td><td>443</td><td>297</td><td>760</td><td class="yes">+25% 牌面</td></tr>
+        <tr><td>1280×800</td><td>92×129</td><td class="yes">163</td><td>453</td><td>304</td><td>777</td><td class="yes">+28% 牌面</td></tr>
+        <tr><td>1440×900</td><td><b>104×145</b></td><td class="yes">179</td><td>508</td><td>339</td><td>866</td><td class="yes">+44% 牌面</td></tr>
+        <tr><td>1920×1080</td><td>108×151</td><td class="yes">185</td><td>527</td><td>351</td><td>898</td><td class="yes">封顶，避免过度抢眼</td></tr>
+      </tbody>
+    </table>
+    <p class="foot">规则：4 组对子始终完整可见；第 5 组起在 4 组宽度内横向滑动。所有尺寸由下方公式得出，表格只是验算结果。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>04 · 尺度公式</h2><span class="tag muted">两个约束，一个上限</span></div>
+    <div class="formula">
+<b>--tcw</b> = clamp(72px, min(<b>7.2vw</b>, <b>15vh</b>), <b>108px</b>);   /* 桌面中心牌宽 */<br>
+<span>组高</span> = max(137px, <b>1.4 × --tcw</b> + 34px);<br>
+<span>对子区宽</span> = <b>4.667 × --tcw</b> + 23px;   /* 4 组 + 3×3px 间距 + 内边距/边框 */<br>
+<span>牌库组宽</span> = <b>3 × --tcw</b> + 27px;       /* 牌库 + 8px + 两张弃牌 + 内边距 */<br>
+<span>中心带宽</span> = <b>7.667 × --tcw</b> + 70px;   /* 含 20px 组间距 */
+    </div>
+    <ul class="rules">
+      <li><b>7.2vw</b> 保证宽屏下 4 组对子 + 牌库组仍能并排；不会出现第 5 组才能看到 4 组的情况。</li>
+      <li><b>15vh</b> 保护 1280×600 这类短窗口：宽度够但高度不足时，牌面不会顶到座位与手牌。</li>
+      <li><b>108px 封顶</b>：1920 及以上不再放大，中心带总宽停在约 898，仍小于桌面内容宽 934。</li>
+      <li><b>水平居中 + 垂直居中</b>：中心带不再贴左上；空白由单侧堆积改为上下左右均分。</li>
+      <li><b>≤900px 与短横屏不动</b>：继续使用现有 26–42px 紧凑对子牌与紧凑牌库，避免手机溢出。</li>
+      <li><b>协议零变化</b>：只改展示尺寸与对齐，不改抽牌、计分、日志、动画与网络消息。</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>05 · 两个层级，建议直接做 A3-1</h2><span class="tag muted">改动可控</span></div>
+    <div class="cols">
+      <div class="cardbox">
+        <h3>A3-0 · 只垂直居中</h3>
+        <p>牌面与组高保持 72×101 / 137，只把中心带从“顶部对齐”改为舞台垂直居中。</p>
+        <p><b>效果：</b>空白不再全堆在下方，但仍是一条小纸带；不解决“太小”。</p>
+        <p class="foot">成本：约 10 分钟；适合只调平衡、不动尺寸。</p>
+      </div>
+      <div class="cardbox">
+        <h3>A3-1 · 自适应放大 + 居中 <span class="tag ok">推荐</span></h3>
+        <p>牌宽按 min(7.2vw,15vh) 自适应，组高、对子区、牌库组全部由同一变量推导；水平与垂直同时居中。</p>
+        <p><b>效果：</b>1280 短窗 +25%，1440 桌面 +44%；4 组仍完整，手机保持原样。</p>
+        <p class="foot">成本：约 1–2 小时实现 + 30 分钟四档回归；无协议改动。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>06 · 实施拆分与验收</h2><span class="tag muted">待确认后执行</span></div>
+    <div class="steps">
+      <div class="step"><b>变量</b>在桌面断点声明 --tcw、组高与两组宽度，替换现有 72/137 固定值。</div>
+      <div class="step"><b>牌组</b>对子 chip、牌库、弃牌统一读取 --tcw；保留 4 组 + 1 虚位与 5 组横滑。</div>
+      <div class="step"><b>对齐</b>中心带改为水平居中、垂直居中；颜色条与宣言进度位置不变。</div>
+      <div class="step"><b>回归</b>1024×768 / 1280×600 / 1440×900 / 390×844 / 320×568，4 组与 5 组各测一次。</div>
+    </div>
+    <p class="foot"><b>验收线：</b>1280×600 下牌面 ≥ 90×126、组高 162；1440×900 下牌面 104×145、组高 179；4 组完整可见，5 组可横滑；页面无横纵溢出；座位、颜色条、宣言条、手牌不重叠；reduced-motion 与网络日志不变。</p>
+    <p class="foot"><span class="pill">仅设计</span> 本轮不改运行代码；确认 A3-1 后再落 tokens 与浏览器回归。</p>
+  </section>
+</div>
+</body>
+</html>
