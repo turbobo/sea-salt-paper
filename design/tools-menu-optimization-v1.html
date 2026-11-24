@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>工具菜单遮挡优化 · 设计示意</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;
+    --seal:#b3542f;--gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1240px;margin:0 auto;padding:28px 32px 44px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.bad{color:var(--danger)}.tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}
+  .note{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+  .note b{color:var(--ink)}
+  .mock{position:relative;width:100%;max-width:1000px;margin:0 auto;background:var(--stage);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+  .mock-top{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(251,247,236,.72);border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}
+  .mock-top b{font-size:11px;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:4px 10px;background:var(--paper)}
+  .mock-top .tools{display:flex;gap:6px}
+  .mock-top .tool{width:24px;height:24px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--paper);font-size:10px}
+  .ribbon{height:30px;display:flex;align-items:center;gap:8px;padding:0 14px;background:rgba(251,247,236,.78);border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}
+  .ribbon .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+  .ribbon .next{margin-left:auto;font-size:9px;border:1px dashed var(--line2);border-radius:3px;padding:1px 7px;background:var(--paper);color:var(--ink)}
+  .tide{height:34px;display:flex;align-items:center;gap:8px;padding:0 14px;background:rgba(251,247,236,.86);border-bottom:1px solid var(--line);font-size:10px;color:var(--ink)}
+  .tide .gold{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+  .mock-body{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;padding:12px;min-height:250px}
+  .mock-stage{background:rgba(251,247,236,.75);border:1px solid var(--line);border-radius:5px;padding:10px 12px;position:relative;overflow:hidden}
+  .mock-stage:after{content:"";position:absolute;left:7%;right:7%;top:34%;bottom:8%;border:1px dashed rgba(47,111,118,.2);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+  .mock-seats{display:flex;justify-content:center;gap:8px;position:relative;z-index:1}
+  .seat{width:140px;border:1px solid var(--line);border-radius:4px;background:var(--paper);padding:6px 8px;display:flex;align-items:center;gap:7px;font-size:9px;color:var(--muted)}
+  .seat .pin{width:20px;height:20px;border-radius:50%;background:#e5b6cd;display:grid;place-items:center;color:var(--ink);font-family:"Songti SC",serif;font-size:9px;flex:0 0 auto}
+  .seat.turn{border-color:var(--danger);box-shadow:0 0 0 2px rgba(196,85,59,.14)}
+  .seat b{display:block;color:var(--ink);font-size:10px}
+  .seat em{font-style:normal;color:var(--danger);font-size:8px;border:1px solid currentColor;border-radius:2px;padding:0 3px;margin-left:4px}
+  .mock-table-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center;margin-top:16px;position:relative;z-index:1}
+  .pair-bay{border:1px dashed rgba(38,51,58,.2);border-radius:4px;padding:8px;background:rgba(255,255,255,.25)}
+  .pair-bay .cap,.deck-bay .cap{font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:5px}
+  .slot-row{display:flex;gap:6px}
+  .slot{flex:1;height:48px;border:1px dashed rgba(38,51,58,.2);border-radius:3px;display:grid;place-items:center;color:var(--muted);font-size:8px;background:rgba(255,255,255,.15)}
+  .deck-bay{display:flex;gap:8px;justify-content:center;border:1px solid var(--line);border-radius:4px;padding:7px;background:rgba(255,255,255,.25)}
+  .deck-shape{width:44px;height:62px;border-radius:3px;background:var(--deck);border:1px solid rgba(0,0,0,.18);color:#fff;display:grid;place-items:center;font-size:7px;letter-spacing:1px}
+  .discard-shape{width:44px;height:62px;border:1px dashed var(--line2);border-radius:3px;display:grid;place-items:center;font-size:8px;color:var(--muted)}
+  .mock-rail{background:rgba(251,247,236,.8);border:1px solid var(--line);border-radius:5px;padding:10px;font-size:9px;color:var(--muted)}
+  .mock-rail h4{font-family:"Songti SC",serif;font-size:10px;letter-spacing:2px;color:var(--ink);margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+  .mock-rail p{margin:0 0 5px}.mock-rail .log{border-top:1px dashed var(--line);margin-top:8px;padding-top:7px}
+  .mock-rail .log-line{height:6px;background:rgba(38,51,58,.09);border-radius:3px;margin:5px 0;width:88%}
+  .mock-rail .log-line:nth-child(3){width:64%}
+  .menu-panel{position:absolute;right:16px;width:172px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 18px 44px rgba(0,0,0,.34);z-index:12}
+  .menu-panel .item{min-height:34px;display:flex;align-items:center;padding:6px 10px;border-radius:4px;font-size:11px;color:var(--ink)}
+  .menu-panel .item:hover{background:rgba(38,51,58,.06)}
+  .current-menu{top:48px}
+  .recommended-menu{top:114px;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+  .dim{position:absolute;inset:0;background:rgba(20,28,34,.25);z-index:10}
+  .recommended-menu::before{content:"菜单起点下移到信息带以下";position:absolute;right:0;top:-25px;font-size:9px;color:var(--ok);white-space:nowrap}
+  .hit-layer{position:absolute;inset:0;z-index:9;border:1px dashed rgba(63,122,90,.45);border-radius:8px;pointer-events:none}
+  .hit-layer span{position:absolute;left:10px;bottom:8px;font-size:9px;color:var(--ok);background:rgba(251,247,236,.92);padding:1px 5px;border-radius:3px}
+  .callout{position:absolute;border:1px solid var(--danger);border-radius:4px;z-index:20;pointer-events:none}
+  .callout.one{left:calc(100% - 188px);top:44px;width:176px;height:36px}
+  .callout.two{right:16px;top:84px;width:172px;height:32px}
+  .callout span{position:absolute;left:-1px;top:-19px;background:var(--danger);color:#fff;font-size:9px;padding:1px 5px;border-radius:2px;white-space:nowrap}
+  .axis-note{position:absolute;left:16px;font-size:9px;color:var(--ok);background:rgba(251,247,236,.94);border:1px solid rgba(63,122,90,.4);padding:2px 6px;border-radius:3px;z-index:14}
+  .axis-note.below{top:112px}.axis-note.visible{top:146px;color:var(--ok)}
+  .phone-wrap{display:flex;justify-content:center;padding:10px 0 4px}
+  .phone{position:relative;width:340px;height:620px;border:8px solid #2b2f31;border-radius:30px;background:var(--stage);overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+  .phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:100px;height:18px;border-radius:0 0 10px 10px;background:#2b2f31;z-index:8}
+  .phone .p-top{height:40px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px 0;font-size:8px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .phone .p-ribbon{height:28px;display:flex;align-items:center;padding:0 10px;background:rgba(251,247,236,.8);font-size:8px;color:var(--muted);border-bottom:1px solid var(--line)}
+  .phone .p-ribbon .next{margin-left:auto;border:1px dashed var(--line2);border-radius:3px;padding:1px 5px;background:var(--paper);color:var(--ink)}
+  .phone .p-body{padding:10px;display:flex;flex-direction:column;gap:8px}
+  .phone .p-seats{display:flex;gap:6px;justify-content:center}
+  .phone .p-seat{flex:1;max-width:135px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:5px;font-size:8px;color:var(--muted)}
+  .phone .p-seat b{color:var(--ink);font-size:9px}
+  .phone .p-board{background:rgba(251,247,236,.7);border:1px solid var(--line);border-radius:4px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:center;min-height:150px}
+  .phone .p-deck{width:54px;height:76px;border-radius:3px;background:var(--deck);color:#fff;display:grid;place-items:center;font-size:7px}
+  .phone .p-slots{display:flex;gap:5px}
+  .phone .p-slot{width:48px;height:70px;border:1px dashed var(--line2);border-radius:3px;display:grid;place-items:center;color:var(--muted);font-size:7px}
+  .phone .p-log{background:rgba(251,247,236,.72);border:1px solid var(--line);border-radius:4px;padding:8px;font-size:8px;color:var(--muted);margin-top:2px}
+  .sheet-scrim{position:absolute;inset:0;background:rgba(20,28,34,.08);z-index:9}
+  .bottom-sheet{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--paper);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:8px 10px calc(10px + 12px);box-shadow:0 -12px 30px rgba(0,0,0,.24)}
+  .sheet-grab{width:34px;height:4px;border-radius:2px;background:rgba(38,51,58,.2);margin:0 auto 6px}
+  .bottom-sheet .head{font-family:"Songti SC",serif;font-size:12px;letter-spacing:1px;margin:0 8px 5px;color:var(--ink)}
+  .bottom-sheet .item{min-height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:4px;font-size:11px;color:var(--ink)}
+  .bottom-sheet .item span{font-size:9px;color:var(--muted)}
+  .bottom-sheet .item:hover{background:rgba(38,51,58,.06)}
+  .safe-line{position:absolute;left:0;right:0;bottom:0;height:16px;background:rgba(38,51,58,.06);z-index:11;pointer-events:none}
+  .safe-line::after{content:"safe-area · 底部让位";position:absolute;left:10px;top:2px;font-size:7px;color:var(--muted)}
+  .sheet-note{position:absolute;right:10px;bottom:calc(100% + 8px);font-size:9px;color:var(--ok);background:rgba(251,247,236,.94);border:1px solid rgba(63,122,90,.4);border-radius:3px;padding:2px 6px;white-space:nowrap}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{border:1px solid var(--line);border-radius:6px;padding:12px;background:rgba(255,255,255,.22)}
+  .card h3{font-family:"Songti SC",serif;font-size:14px;margin:0 0 6px;letter-spacing:1px}
+  .card p{font-size:11px;color:var(--muted);line-height:1.7;margin:4px 0}
+  .card b{color:var(--ink)}
+  .table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+  .table th,.table td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+  .table th{background:rgba(47,95,110,.08);font-size:10px}
+  .table td b{font-family:"Songti SC",serif}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--danger);font-weight:700}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .foot{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+  @media(max-width:900px){
+    .doc{padding:16px 10px 30px}
+    .cols{grid-template-columns:1fr}
+    .mock-body{grid-template-columns:1fr}
+    .mock-rail{display:none}
+    .mock-table-row{grid-template-columns:1fr}
+    .callout{display:none}
+    .phone{width:100%;max-width:360px}
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>工具菜单遮挡优化</h1>
+  <p class="lede">「⋯」是轻量工具菜单，不应以全屏模态压住回合状态。桌面改为无遮罩 Popover，移动端改为底部 Sheet。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状 · 全屏模态 + 顶部右侧面板</h2><span class="tag bad">遮挡</span><span class="tag muted">z-index 60 · 全屏暗层</span></div>
+    <div class="mock">
+      <div class="mock-top"><span>← 返回大厅</span><b>局域网 · 房间 921468 · 第 3 轮 · 目标 35 分 · 3 人</b><span class="tools"><span class="tool">?</span><span class="tool">⋯</span><span class="tool">◐</span></span></div>
+      <div class="ribbon"><span class="dot"></span><span>等待 随便虐虐 正在拿牌</span><span class="next">下一个：你</span></div>
+      <div class="tide"><span class="gold"></span><span>新动作会在这里提示</span></div>
+      <div class="mock-body">
+        <div class="mock-stage">
+          <div class="mock-seats"><div class="seat"><span class="pin">小</span><span><b>小猫</b>1 张手牌</span></div><div class="seat turn"><span class="pin">随</span><span><b>随便虐虐<em>行动中</em></b>0 张手牌</span></div></div>
+          <div class="mock-table-row"><div class="pair-bay"><div class="cap">我的桌面 · 打出的对子放这里</div><div class="slot-row"><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div></div></div><div class="deck-bay"><div class="deck-shape">海盐折纸</div><div class="discard-shape">空</div><div class="discard-shape">空</div></div></div>
+        </div>
+        <aside class="mock-rail"><h4>对局信息</h4><p>牌库 56 张</p><p>宣言 需 7 分 · 你 0/7</p><div class="log"><b>公开日志</b><div class="log-line"></div><div class="log-line"></div><div class="log-line"></div></div></aside>
+      </div>
+      <div class="dim"></div>
+      <div class="menu-panel current-menu"><div class="item">↻ 新局</div><div class="item">▤ 对局日志</div><div class="item">😊 表情</div><div class="item">♪ 音效：关</div><div class="item">关闭</div></div>
+      <span class="callout one"><span>① 菜单压住回合条和「下一个」</span></span>
+      <span class="callout two"><span>② 整屏暗层，牌桌被压暗</span></span>
+    </div>
+    <p class="note"><b>根因：</b>当前 `.tools-menu` 是 `fixed inset:0` 的全屏模态（带 0.25 暗层），面板从顶部 56px 开始；它天然会覆盖回合条、下一个提示和右栏。菜单里还保留了宽屏右栏已有的「对局日志」，进一步增高。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 A · 桌面无遮罩 Popover</h2><span class="tag ok">推荐</span><span class="tag muted">状态始终可见</span></div>
+    <div class="mock">
+      <div class="mock-top"><span>← 返回大厅</span><b>局域网 · 房间 921468 · 第 3 轮 · 目标 35 分 · 3 人</b><span class="tools"><span class="tool">?</span><span class="tool">⋯</span><span class="tool">◐</span></span></div>
+      <div class="ribbon"><span class="dot"></span><span>等待 随便虐虐 正在拿牌</span><span class="next">下一个：你</span></div>
+      <div class="tide"><span class="gold"></span><span>新动作会在这里提示</span></div>
+      <div class="mock-body">
+        <div class="mock-stage">
+          <div class="mock-seats"><div class="seat"><span class="pin">小</span><span><b>小猫</b>1 张手牌</span></div><div class="seat turn"><span class="pin">随</span><span><b>随便虐虐<em>行动中</em></b>0 张手牌</span></div></div>
+          <div class="mock-table-row"><div class="pair-bay"><div class="cap">我的桌面 · 打出的对子放这里</div><div class="slot-row"><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div></div></div><div class="deck-bay"><div class="deck-shape">海盐折纸</div><div class="discard-shape">空</div><div class="discard-shape">空</div></div></div>
+        </div>
+        <aside class="mock-rail"><h4>对局信息</h4><p>牌库 56 张</p><p>宣言 需 7 分 · 你 0/7</p><div class="log"><b>公开日志</b><div class="log-line"></div><div class="log-line"></div><div class="log-line"></div></div></aside>
+      </div>
+      <div class="hit-layer"><span>透明点击层 · 不压暗牌桌</span></div>
+      <div class="menu-panel recommended-menu"><div class="item">↻ 新局</div><div class="item">😊 表情</div><div class="item">♪ 音效：关</div><div class="item">关闭</div></div>
+      <span class="axis-note below">菜单起点 = 信息带底 + 8px</span>
+      <span class="axis-note visible">回合条 / 下一个保持可见</span>
+    </div>
+    <div class="cols" style="margin-top:12px">
+      <div class="card"><h3>交互</h3><p>只保留透明点击层负责「点外部关闭」，<b>不再压暗整张牌桌</b>；Esc、焦点陷阱、关闭后归还焦点不变。</p><p>面板不透明纸面，右侧对齐；桌面宽度 172–184px。</p></div>
+      <div class="card"><h3>内容</h3><p>桌面宽屏已有右栏「公开日志」，菜单<b>移除重复的「对局日志」</b>；移动端右栏隐藏时再保留。</p><p>菜单项从 5 项降到 4 项，进一步减少遮挡面积。</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 B · 移动端底部 Sheet</h2><span class="tag ok">推荐</span><span class="tag gold">≤900px</span></div>
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="p-top"><span>← 返回大厅</span><span>局域网 · 第 3 轮 · 35 分</span><span>⋯</span></div>
+        <div class="p-ribbon"><span>等待 随便虐虐 正在拿牌</span><span class="next">下一个：你</span></div>
+        <div class="p-body">
+          <div class="p-seats"><div class="p-seat"><b>小猫</b><br/>1 张手牌</div><div class="p-seat" style="border-color:var(--danger)"><b>随便虐虐</b><br/>0 张手牌</div></div>
+          <div class="p-board"><div class="p-deck">海盐折纸</div><div class="p-slots"><div class="p-slot">空</div><div class="p-slot">空</div></div></div>
+          <div class="p-log">公开日志 · 等待第一手</div>
+        </div>
+        <div class="sheet-scrim"></div>
+        <div class="bottom-sheet">
+          <div class="sheet-grab"></div>
+          <div class="head">更多工具</div>
+          <div class="item">↻ 新局 <span>重新开局</span></div>
+          <div class="item">▤ 对局日志 <span>查看全部</span></div>
+          <div class="item">😊 表情 <span>互动</span></div>
+          <div class="item">♪ 音效：关 <span>开关</span></div>
+          <div class="item">关闭 <span>取消</span></div>
+          <div class="safe-line"></div>
+          <span class="sheet-note">底部 Sheet · 顶部状态不被遮</span>
+        </div>
+      </div>
+    </div>
+    <p class="note">移动端右栏隐藏，因此保留「对局日志」；菜单从底部弹出，避开顶部回合条和「下一个」。Sheet 使用轻微遮罩（≤0.08），底部按 safe-area 让位。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>尺寸与规则</h2><span class="tag muted">实现落点</span></div>
+    <table class="table">
+      <thead><tr><th>项目</th><th>桌面 Popover</th><th>移动 Bottom Sheet</th></tr></thead>
+      <tbody>
+        <tr><td><b>触发/定位</b></td><td>右侧对齐；top = 信息带底 + 8px</td><td>底部贴边；底部 safe-area 让位</td></tr>
+        <tr><td><b>遮罩</b></td><td class="good">无暗层；透明点击层</td><td class="good">轻微暗层 ≤0.08</td></tr>
+        <tr><td><b>宽度</b></td><td>172–184px</td><td>满宽 − 20px</td></tr>
+        <tr><td><b>菜单项</b></td><td>4 项：新局 / 表情 / 音效 / 关闭</td><td>5 项：保留对局日志</td></tr>
+        <tr><td><b>高度</b></td><td>max-height: calc(100dvh − top − 16px)，内部滚动</td><td>max-height: 70dvh，内部滚动</td></tr>
+        <tr><td><b>关闭</b></td><td>点击外部 / Esc / 关闭项；焦点归还 ⋯</td><td>下滑关闭 / 点击遮罩 / 关闭项</td></tr>
+      </tbody>
+    </table>
+    <div class="legend"><span><i style="background:var(--danger)"></i>现状遮挡</span><span><i style="background:var(--ok)"></i>推荐方案中状态始终可见</span><span><i style="background:var(--gold)"></i>移动端保留日志入口</span></div>
+    <p class="foot">实现时只需改 `ToolsMenu` 的容器层级与定位、`tools-menu` CSS 的遮罩策略，以及桌面/移动端菜单项差异；不影响对局状态、焦点陷阱和现有弹层体系。</p>
+  </section>
+</div>
+</body>
+</html>
