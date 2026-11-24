@@ -38,6 +38,7 @@ import {
   canJoinRoom,
   ROOM_CODE_LENGTH,
 } from '../lobby-validation';
+import { toUserError } from '../error-copy';
 import { UI } from '../i18n/strings.zh';
 
 type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error';
@@ -98,6 +99,9 @@ export function LanLobby() {
   const [session, setSession] = useState<GameSession | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [gameNotice, setGameNotice] = useState<{ id: number; text: string } | null>(
+    null,
+  );
   const [savedHost, setSavedHost] = useState<HostSnapshot | null>(() =>
     readHostSnapshot('lan'),
   );
@@ -207,6 +211,7 @@ export function LanLobby() {
   };
 
   const startSession = (nextPlayers: LanPlayer[]) => {
+    setGameNotice(null);
     const self = nextPlayers.find((player) => player.clientId === clientIdRef.current);
     if (self?.seat === 0) {
       const ordered = [...nextPlayers].sort(
@@ -469,11 +474,35 @@ export function LanLobby() {
           const sender = roomPlayersRef.current.find(
             (player) => player.clientId === msg.from,
           );
-          if (sender && sender.seat !== null) {
-            hostRef.current?.receiveAction(sender.seat, data.action);
+          const host = hostRef.current;
+          if (sender && sender.seat !== null && host) {
+            const result = host.receiveAction(sender.seat, data.action);
+            if (result.error) {
+              clientRef.current?.send({
+                type: 'relay',
+                to: msg.from,
+                data: { kind: 'error', message: toUserError(result.error) },
+              });
+              const view = host.getSeatView(sender.seat);
+              if (view) {
+                clientRef.current?.send({
+                  type: 'relay',
+                  to: msg.from,
+                  data: {
+                    kind: 'view',
+                    publicState: view.publicState,
+                    privateState: view.privateState,
+                    rev: view.rev,
+                    epoch: view.epoch,
+                  },
+                });
+              }
+            }
           }
         } else {
-          setError(data.message);
+          const text = data.message || '操作没有完成，请重试';
+          setError(text);
+          setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
         }
         break;
       }
@@ -771,6 +800,7 @@ export function LanLobby() {
         connectionNotice={
           socketNotice || (!hostOnline ? '房主连接中断，正在等待恢复…' : '')
         }
+        remoteNotice={gameNotice ?? undefined}
       />
     );
   }
