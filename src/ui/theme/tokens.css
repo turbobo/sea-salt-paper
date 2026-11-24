@@ -608,13 +608,11 @@
   text-overflow: ellipsis;
 }
 
+/* 规则条进入布局流（原为绝对悬浮，会压住撑满 art 区的折纸位图） */
 .card__rule-band {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: 3%;
-  z-index: 2;
+  flex: 0 0 auto;
   display: block;
+  margin: 0 4% 3%;
   padding: 3px 2px;
   border: 1px solid var(--line);
   border-left-width: 2px;
