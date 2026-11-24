@@ -11669,7 +11669,7 @@ html[data-safe-area='1'] .gt-pairs {
 }
 
 /* 375×667 / 390×700 这类短竖屏：收起宣言条并压实间距，优先保住对子、颜色与牌堆 */
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 700px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 700px) {
   .gt-center {
     gap: 2px;
     padding-top: 0;
@@ -11703,7 +11703,7 @@ html[data-safe-area='1'] .gt-pairs {
   display: none;
 }
 
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
   .gt-status-stack {
     position: relative;
     display: block;
@@ -12013,7 +12013,7 @@ html[data-safe-area='1'] .gt-pairs {
   }
 }
 
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 780px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 780px) {
   .gt-tablemat .gt-pairs {
     --pair-card-w: 36px;
   }
@@ -12041,7 +12041,7 @@ html[data-safe-area='1'] .gt-pairs {
 }
 
 /* 短版 v2：更大桌面 + 保留宣言，同时压缩状态卡与手牌托盘 */
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 780px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 780px) {
   .gt-status-stack {
     flex-basis: 58px;
     height: 58px;
@@ -12095,7 +12095,7 @@ html[data-safe-area='1'] .gt-pairs {
 }
 
 /* 让 v2 的 4 个空桌面槽显示出来；桌面/旧布局仍只保留 1 个虚位 */
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
   .gt-tablemat .gt-pairs__list > .gt-pair--chip.is-empty,
   .gt-tablemat .gt-pairs__list > .gt-pair--chip.is-empty ~ .gt-pair--chip.is-empty {
     display: grid;
@@ -12111,14 +12111,14 @@ html[data-safe-area='1'] .gt-pairs {
   }
 }
 
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 780px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 780px) {
   .game-table {
     --v2-tray-h: 196px;
   }
 }
 
 /* v2 状态卡内不再保留旧的潮线/回合条左侧色条 */
-@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) {
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
   .gt-status-stack .gt-turn-ribbon,
   .gt-status-stack .gt-turn-ribbon.is-mine,
   .gt-status-stack .gt-turn-ribbon.is-last,
@@ -12128,5 +12128,183 @@ html[data-safe-area='1'] .gt-pairs {
     border: 0;
     box-shadow: none;
     background: transparent;
+  }
+}
+
+/* ---------- 竖屏高度自适应：svh 连续预算（600px 起） ---------- */
+
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .game-table {
+    --vh: calc(100svh - var(--sa-top) - var(--sa-bottom));
+    --tcw: clamp(56px, calc(var(--vh) * 0.102), 80px);
+    --hcw: clamp(56px, calc(var(--vh) * 0.096), 74px);
+    --status-h: clamp(56px, calc(var(--vh) * 0.074), 64px);
+    --tray-h: calc(var(--hcw) * 1.4 + 98px);
+  }
+
+  .gt-status-stack {
+    flex: 0 0 var(--status-h);
+    height: var(--status-h);
+    margin-top: 5px;
+    padding: 3px 8px 2px 10px;
+  }
+
+  .gt-status-stack__log {
+    top: calc((var(--status-h) - 32px) / 2);
+  }
+
+  .gt-seats {
+    flex: 0 0 44px;
+    height: 44px;
+  }
+
+  .gt-seat {
+    min-height: 0;
+    padding: 2px 6px;
+  }
+
+  .gt-tablemat {
+    height: auto;
+  }
+
+  .gt-tablemat .gt-pairs {
+    --pair-card-w: calc(var(--tcw) * 0.5);
+  }
+
+  .gt-tablemat .gt-colors {
+    height: 24px;
+  }
+
+  .gt-tablemat .gt-goal {
+    display: flex;
+    height: 18px;
+  }
+
+  .gt-tablemat .gt-pile .card {
+    --w: var(--tcw);
+  }
+
+  .gt-tablemat .gt-pile__empty {
+    width: var(--tcw);
+    height: calc(var(--tcw) * 1.4);
+  }
+
+  .gt-tablemat .gt-pile__cap {
+    font-size: 9px;
+    margin-top: 2px;
+  }
+
+  .gt-tablemat .gt-pile__meta {
+    font-size: 8px;
+    margin-top: 1px;
+  }
+
+  .gt-bottom {
+    flex: 0 0 var(--tray-h);
+    height: var(--tray-h);
+    margin-top: 5px;
+    padding: 4px 6px;
+  }
+
+  .gt-bottom .gt-status {
+    height: 40px;
+  }
+
+  .gt-bottom .gt-score--button {
+    min-height: 40px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .gt-bottom .gt-hand {
+    height: calc(var(--hcw) * 1.4);
+    margin-top: 0;
+    padding: 0;
+  }
+
+  .gt-bottom .gt-hand__inner {
+    --hand-card-w: var(--hcw);
+    box-sizing: border-box;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+  }
+
+  .gt-bottom .gt-hand__inner .card,
+  .gt-bottom .gt-hand__item .card {
+    --w: var(--hcw);
+  }
+
+  .gt-bottom .gt-bottomline {
+    margin-top: 4px;
+  }
+
+  .gt-bottom .gt-bottomline .gt-act {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .gt-obtain,
+  .gt-obtain--lowered {
+    bottom: calc(var(--sa-bottom) + var(--tray-h) + 18px);
+  }
+}
+
+/* 桌台高度由缩放后的内容自然决定；牌库/弃牌标签跟随内容，不裁切 */
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .gt-tablemat {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .gt-bottom .gt-hand__empty-card {
+    width: var(--hcw);
+    height: calc(var(--hcw) * 1.4);
+  }
+}
+
+/* 600 级仍保留“我的桌面”标题，用紧凑单行；牌库标签优先 */
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .gt-tablemat .gt-pairs__head {
+    display: flex;
+    min-height: 12px;
+    margin: 0;
+    align-items: center;
+  }
+
+  .gt-tablemat .gt-pairs__label {
+    font-size: 8.5px;
+    line-height: 1.1;
+  }
+
+  .gt-tablemat .gt-pairs__note {
+    font-size: 8px;
+    line-height: 1.1;
+  }
+}
+
+/* 600 高预留 1–2px 底部呼吸，避免桌台与座位/托盘贴边 */
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .gt-tablemat {
+    gap: 2px;
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .gt-center {
+    overflow: visible;
+  }
+}
+
+/* 牌库/弃牌标签单行保留，桌台高度不因文字换行跳动 */
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .gt-tablemat .gt-pile__cap,
+  .gt-tablemat .gt-pile__meta {
+    flex: 0 0 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
