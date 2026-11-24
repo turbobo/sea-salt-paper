@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>座位表情反馈 · 从玩家栏弹出</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;
+    --gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1240px;margin:0 auto;padding:28px 32px 44px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.bad{color:var(--danger)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}
+  .note{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+  .note b{color:var(--ink)}
+  .stage{position:relative;width:100%;max-width:1000px;margin:0 auto;background:var(--stage);border:1px solid var(--line2);border-radius:8px;padding:18px 16px 10px;overflow:visible}
+  .stage:before{content:"";position:absolute;left:7%;right:7%;top:28%;bottom:5%;border:1px dashed rgba(47,111,118,.16);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+  .stage-label{display:flex;justify-content:space-between;align-items:center;font-size:9px;color:var(--muted);margin-bottom:10px}
+  .seats{display:flex;justify-content:center;gap:14px;position:relative;z-index:2}
+  .seat{position:relative;width:188px;min-height:64px;display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.1)}
+  .seat.turn{border-color:var(--seal);box-shadow:0 0 0 3px rgba(179,84,47,.15),0 3px 6px rgba(0,0,0,.12)}
+  .seat .pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;font-family:"Songti SC",serif;font-size:12px;color:var(--ink);position:relative}
+  .seat .pin.pink{background:#e8b7d0}.seat .pin.orange{background:#e4a070}.seat .pin.green{background:#9fc6a9}
+  .seat .info{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+  .seat .name{font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .seat .meta{font-size:9px;color:var(--muted);white-space:nowrap}
+  .stamp{font-size:7px;border:1px solid currentColor;border-radius:2px;padding:0 3px;color:var(--muted);white-space:nowrap}
+  .seat .score{margin-left:auto;padding-left:8px;border-left:1px solid var(--line);font-family:"Songti SC",serif;font-size:18px;line-height:1}
+  .seat .score small{display:block;font-family:inherit;font-size:7px;color:var(--muted);font-weight:400;margin-top:2px}
+  .seat .pin-reaction{position:absolute;left:10px;top:4px;width:31px;height:31px;border-radius:50%;background:#fffdf6;border:2px solid var(--reaction-color,var(--gold));display:grid;place-items:center;font-size:18px;box-shadow:0 4px 10px rgba(60,45,20,.24);z-index:5;animation:none}
+  .seat .pin-reaction::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid color-mix(in srgb,var(--reaction-color,var(--gold)) 45%,transparent);opacity:.7}
+  .seat .bubble{position:absolute;left:0;top:calc(100% + 6px);z-index:6;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 7px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 18px rgba(84,63,30,.22);white-space:nowrap;font-size:10px}
+  .seat .bubble .mini-pin{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:9px;color:var(--ink)}
+  .seat .bubble .glyph{font-size:18px}
+  .table-area{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;margin-top:48px;position:relative;z-index:1}
+  .pairs{border:1px dashed rgba(38,51,58,.18);border-radius:5px;padding:10px;background:rgba(255,255,255,.18)}
+  .pairs .cap{font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:6px}
+  .slots{display:flex;gap:6px}
+  .slot{flex:1;height:52px;border:1px dashed rgba(38,51,58,.2);border-radius:3px;display:grid;place-items:center;color:var(--muted);font-size:8px}
+  .piles{display:flex;gap:8px;justify-content:center;border:1px solid var(--line);border-radius:5px;padding:8px;background:rgba(255,255,255,.24)}
+  .deck{width:48px;height:67px;border-radius:3px;background:var(--deck);color:#fff;display:grid;place-items:center;font-size:7px}
+  .discard{width:48px;height:67px;border:1px dashed var(--line2);border-radius:3px;display:grid;place-items:center;font-size:8px;color:var(--muted)}
+  .callout{position:absolute;z-index:8;font-size:9px;line-height:1.4;padding:2px 6px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.95);white-space:nowrap}
+  .callout.bad{color:var(--danger)}.callout.ok{color:var(--ok)}.callout.gold{color:var(--gold)}
+  .callout.stack{right:14px;top:74px}
+  .callout.bubble{left:calc(50% - 170px);top:238px}
+  .callout.pin{left:170px;top:4px}
+  .arc{position:absolute;border:1px dashed var(--ok);border-radius:50%;pointer-events:none}
+  .arc.a{left:22px;top:8px;width:70px;height:42px;transform:rotate(-20deg)}
+  .arc.b{left:80px;top:2px;width:64px;height:36px;transform:rotate(22deg)}
+  .timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .frame{border:1px solid var(--line);border-radius:6px;padding:10px;background:rgba(255,255,255,.32);text-align:center;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative}
+  .frame b{font-family:"Songti SC",serif;font-size:11px}
+  .frame small{font-size:9px;color:var(--muted)}
+  .frame .ring{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:var(--paper);font-size:17px}
+  .frame .ring.pop{box-shadow:0 0 0 6px rgba(163,131,47,.14)}
+  .frame .fade{opacity:.35}
+  .phone-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .phone{background:var(--stage);border:1px solid var(--line2);border-radius:8px;padding:12px 10px;min-height:230px;position:relative;overflow:hidden}
+  .phone .pcap{font-size:8px;color:var(--muted);text-align:center;margin-bottom:8px}
+  .phone .m-seats{display:flex;gap:6px;justify-content:center}
+  .phone .m-seat{position:relative;flex:1;max-width:88px;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:6px 5px;min-height:54px;font-size:8px;color:var(--muted)}
+  .phone .m-seat.turn{border-color:var(--seal)}
+  .phone .m-seat .m-pin{width:22px;height:22px;border-radius:50%;background:#e8b7d0;display:grid;place-items:center;font-family:"Songti SC",serif;font-size:9px;color:var(--ink);margin-bottom:4px}
+  .phone .m-seat b{display:block;color:var(--ink);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone .m-reaction{position:absolute;right:-3px;top:-7px;width:25px;height:25px;border-radius:50%;background:#fffdf6;border:2px solid var(--gold);display:grid;place-items:center;font-size:14px;box-shadow:0 3px 8px rgba(60,45,20,.22);z-index:3}
+  .phone .m-board{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px}
+  .phone .m-deck{width:42px;height:59px;border-radius:3px;background:var(--deck);color:#fff;display:grid;place-items:center;font-size:6px}
+  .phone .m-slot{width:42px;height:59px;border:1px dashed var(--line2);border-radius:3px;display:grid;place-items:center;font-size:7px;color:var(--muted)}
+  .phone .m-note{position:absolute;left:10px;bottom:8px;font-size:8px;color:var(--muted)}
+  .self{position:relative;max-width:760px;margin:0 auto;background:var(--stage);border:1px solid var(--line2);border-radius:8px;padding:14px;min-height:190px}
+  .self .hand{display:flex;gap:7px;justify-content:center;margin-top:16px}
+  .self .h-card{width:58px;height:81px;border-radius:3px;background:#fffdf6;border:1px solid var(--line);box-shadow:0 2px 4px rgba(60,45,20,.12);display:grid;place-items:center;font-size:8px;color:var(--muted)}
+  .self .self-chip{position:absolute;left:calc(50% - 16px);top:4px;width:32px;height:32px;border-radius:50%;background:#fffdf6;border:2px solid var(--gold);display:grid;place-items:center;font-size:18px;box-shadow:0 4px 10px rgba(60,45,20,.22);z-index:4}
+  .self .my-tag{position:absolute;left:calc(50% + 20px);top:8px;font-size:9px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:1px 7px;z-index:4}
+  .self .caption{position:absolute;left:14px;top:13px;font-size:10px;color:var(--muted)}
+  .self .caption b{color:var(--ink);font-family:"Songti SC",serif;font-size:12px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{border:1px solid var(--line);border-radius:6px;padding:12px;background:rgba(255,255,255,.22)}
+  .card h3{font-family:"Songti SC",serif;font-size:14px;margin:0 0 6px;letter-spacing:1px}
+  .card p{font-size:11px;color:var(--muted);line-height:1.7;margin:4px 0}
+  .card b{color:var(--ink)}
+  .table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+  .table th,.table td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+  .table th{background:rgba(47,95,110,.08);font-size:10px}
+  .table td b{font-family:"Songti SC",serif}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--danger);font-weight:700}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .foot{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+  @media(max-width:900px){
+    .doc{padding:16px 10px 30px}
+    .cols,.phone-row{grid-template-columns:1fr}
+    .seats{flex-wrap:wrap;gap:10px}
+    .seat{width:calc(50% - 6px)}
+    .table-area{grid-template-columns:1fr}
+    .callout{display:none}
+    .timeline{grid-template-columns:1fr 1fr}
+    .phone{margin-bottom:10px}
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>座位表情反馈 · 从玩家栏弹出</h1>
+  <p class="lede">不再从座位下方长出一条覆盖牌桌的气泡；表情从玩家栏的头像弹出一枚小反应章，1.8 秒后收回。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状 vs 推荐</h2><span class="tag bad">下坠气泡占牌桌</span><span class="tag ok">头像反应章不占牌桌</span></div>
+    <div class="stage">
+      <div class="stage-label"><span>当前：气泡从座位底部下坠</span><span>座位卡 · 表情反馈</span></div>
+      <div class="seats">
+        <div class="seat"><span class="pin pink">小</span><span class="info"><span class="name">小猫 <span class="stamp">电脑</span></span><span class="meta">1 张手牌 · 总分 13</span></span><span class="score">13<small>总分</small></span></div>
+        <div class="seat turn"><span class="pin orange">随</span><span class="info"><span class="name">随便虐虐 <span class="stamp">行动中</span></span><span class="meta">0 张手牌 · 总分 18</span></span><span class="score">18<small>总分</small></span><span class="bubble" style="left:0;top:calc(100% + 6px)"><i class="mini-pin" style="background:#e4a070">随</i><span>随便虐虐</span><span class="glyph">😂</span></span></div>
+        <div class="seat"><span class="pin green">大</span><span class="info"><span class="name">大壮 <span class="stamp">电脑</span></span><span class="meta">2 张手牌 · 总分 9</span></span><span class="score">9<small>总分</small></span></div>
+      </div>
+      <div class="table-area"><div class="pairs"><div class="cap">我的桌面 · 打出的对子放这里</div><div class="slots"><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div></div></div><div class="piles"><div class="deck">牌库</div><div class="discard">空</div><div class="discard">空</div></div></div>
+      <span class="callout bad bubble">气泡压到对子区 / 牌库附近</span>
+    </div>
+    <p class="note">当前气泡固定从座位下方展开，昵称越长越宽；4 人局或矮屏时会明显侵入对子、牌库和弃牌区域。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>推荐 A · 头像反应章</h2><span class="tag ok">从玩家栏弹出</span><span class="tag gold">不占牌桌</span></div>
+    <div class="stage">
+      <div class="stage-label"><span>表情从玩家头像弹出一枚 31px 反应章，停在头像上方</span><span>同一时刻可多个座位各自显示</span></div>
+      <div class="seats">
+        <div class="seat"><span class="pin pink">小</span><span class="info"><span class="name">小猫 <span class="stamp">电脑</span></span><span class="meta">1 张手牌 · 总分 13</span></span><span class="score">13<small>总分</small></span><span class="pin-reaction" style="--reaction-color:#d48bb4">😂</span></div>
+        <div class="seat turn"><span class="pin orange">随</span><span class="info"><span class="name">随便虐虐 <span class="stamp">行动中</span></span><span class="meta">0 张手牌 · 总分 18</span></span><span class="score">18<small>总分</small></span><span class="pin-reaction" style="--reaction-color:#c98055;left:auto;right:10px">👍</span></div>
+        <div class="seat"><span class="pin green">大</span><span class="info"><span class="name">大壮 <span class="stamp">电脑</span></span><span class="meta">2 张手牌 · 总分 9</span></span><span class="score">9<small>总分</small></span></div>
+      </div>
+      <div class="table-area"><div class="pairs"><div class="cap">我的桌面 · 打出的对子放这里</div><div class="slots"><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div></div></div><div class="piles"><div class="deck">牌库</div><div class="discard">空</div><div class="discard">空</div></div></div>
+      <span class="arc a"></span><span class="arc b"></span>
+      <span class="callout ok pin">从头像弹出 · 不占牌桌</span>
+      <span class="callout gold stack">31px · 玩家色描边</span>
+    </div>
+    <div class="cols" style="margin-top:12px">
+      <div class="card"><h3>位置</h3><p>锚定玩家栏头像：桌面头像 28px，反应章 31px，中心与头像重合后向上一格；不向牌桌方向生长。</p><p>右侧座位镜像到头像右侧，避免统一靠左造成视觉偏重。</p></div>
+      <div class="card"><h3>识别</h3><p>反应章边框取玩家头像色，保留身份；不重复昵称，避免长名字把气泡拉宽。</p><p>可访问名称仍读作「随便虐虐 发送了 👍」。</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>多人 / 移动端位置</h2><span class="tag ok">每个座位独立</span><span class="tag muted">4 人也不互压</span></div>
+    <div class="phone-row">
+      <div class="phone">
+        <div class="pcap">4 人 · 每个玩家栏独立反应章</div>
+        <div class="m-seats">
+          <div class="m-seat"><span class="m-pin">阿</span><b>阿福</b><span class="m-reaction" style="--reaction-color:#d48bb4">😮</span></div>
+          <div class="m-seat turn"><span class="m-pin" style="background:#e4a070">小</span><b>小美</b><span class="m-reaction" style="right:-3px;top:-7px;--reaction-color:#c98055">😂</span></div>
+          <div class="m-seat"><span class="m-pin" style="background:#9fc6a9">大</span><b>大壮</b></div>
+          <div class="m-seat"><span class="m-pin" style="background:#b9b2dd">玲</span><b>玲玲</b><span class="m-reaction" style="--reaction-color:#b9b2dd">👏</span></div>
+        </div>
+        <div class="m-board"><div class="m-deck">牌库</div><div class="m-slot">空</div><div class="m-slot">空</div></div>
+        <div class="m-note">反应章 25px · 顶部不出座位卡 · 不占牌桌</div>
+      </div>
+      <div class="phone">
+        <div class="pcap">3 人 · 右侧座位镜像</div>
+        <div class="m-seats">
+          <div class="m-seat"><span class="m-pin">阿</span><b>阿福</b></div>
+          <div class="m-seat turn"><span class="m-pin" style="background:#e4a070">小</span><b>小美</b><span class="m-reaction" style="right:-3px;top:-7px;--reaction-color:#c98055">👍</span></div>
+          <div class="m-seat"><span class="m-pin" style="background:#9fc6a9">大</span><b>大壮</b><span class="m-reaction" style="right:-3px;top:-7px;--reaction-color:#9fc6a9">😂</span></div>
+        </div>
+        <div class="m-board"><div class="m-deck">牌库</div><div class="m-slot">空</div><div class="m-slot">空</div></div>
+        <div class="m-note">同时发生 2–4 个表情也各自保留，不覆盖</div>
+      </div>
+    </div>
+    <p class="note">每个座位只保留一个反应章；同座位的新表情替换旧表情，不同座位互不影响。布局上反应章固定在座位卡内部右上或头像上方，永远不向下侵入牌桌。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>动画时间线</h2><span class="tag ok">1.8 秒</span><span class="tag muted">只动 transform / opacity</span></div>
+    <div class="timeline">
+      <div class="frame"><b>0ms</b><div class="ring" style="transform:scale(.35);opacity:.4">😂</div><small>从头像中心出现</small></div>
+      <div class="frame"><b>120ms</b><div class="ring pop" style="transform:scale(1.08);translate:0 -2px">😂</div><small>弹出 + 轻微上浮</small></div>
+      <div class="frame"><b>160–1600ms</b><div class="ring" style="border-color:var(--gold)">😂</div><small>停在头像上方</small></div>
+      <div class="frame"><b>1600–1800ms</b><div class="ring fade">😂</div><small>淡出，头像恢复</small></div>
+    </div>
+    <p class="note">弹出用 120ms 轻弹簧，停留 1.4s，淡出 200ms；同一座位连续发送时重置当前反应章，不叠加；`prefers-reduced-motion` 下仅保留 1.6s 静态显示。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>自己的表情 · 不要浮在屏幕中央</h2><span class="tag bad">现状：盖住宣言进度</span><span class="tag ok">推荐：从「我的牌」弹出</span></div>
+    <div class="self">
+      <div class="caption"><b>手牌层</b><br/>自己的反应章从「我的牌」/手牌区上方弹出，不遮挡宣言进度与牌堆</div>
+      <div class="self-chip">😂</div><span class="my-tag">你</span>
+      <div class="hand"><div class="h-card">手牌</div><div class="h-card">手牌</div><div class="h-card">手牌</div><div class="h-card">手牌</div></div>
+    </div>
+    <p class="note">现状 `bottom:34%` 的大表情在 390×844 实测会压住「宣言进度 / 本轮 0/7·总分」。改为手牌区附近的同款反应章，尺寸 32–36px，停留 1.8s。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>尺寸与规则</h2><span class="tag muted">位置规格</span></div>
+    <table class="table">
+      <thead><tr><th>项目</th><th>桌面</th><th>移动端</th></tr></thead>
+      <tbody>
+        <tr><td><b>锚点</b></td><td>玩家栏头像中心，向上一格</td><td>玩家栏头像右上</td></tr>
+        <tr><td><b>反应章</b></td><td>31×31px，18px emoji，2px 玩家色描边</td><td>25×25px，14px emoji，2px 玩家色描边</td></tr>
+        <tr><td><b>偏移</b></td><td>头像中心，`translateY(-2px)`</td><td>头像右上，`translate(5px,-5px)`</td></tr>
+        <tr><td><b>方向镜像</b></td><td>右侧座位镜像到头像右侧</td><td>右侧座位镜像，避免越出座位卡</td></tr>
+        <tr><td><b>并发</b></td><td>每座位 1 个，最多 4 个</td><td>每座位 1 个，最多 4 个</td></tr>
+        <tr><td><b>时长</b></td><td>1.8s（弹出 120ms / 停留 1.4s / 淡出 200ms）</td><td>同左</td></tr>
+        <tr><td><b>层级</b></td><td>座位卡内，高于座位内容，低于弹层</td><td>同左</td></tr>
+        <tr><td><b>可访问性</b></td><td>`role=status`，读出「昵称 发送了 表情」</td><td>同左</td></tr>
+      </tbody>
+    </table>
+    <div class="legend"><span><i style="background:var(--ok)"></i>从头像弹出，不占牌桌</span><span><i style="background:var(--gold)"></i>玩家色描边保留身份</span><span><i style="background:var(--danger)"></i>不再使用下方长气泡</span></div>
+    <p class="foot">实现时只需把 SeatCard 的表情气泡改成座位内 reaction chip，并把 GameTable 的全局 activeEmoji 改成按座位保存的事件表；不需要改规则引擎或联机协议。</p>
+  </section>
+</div>
+</body>
+</html>
