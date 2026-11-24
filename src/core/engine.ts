@@ -313,11 +313,17 @@ function applyAction(
     }
 
     case 'draw-deck': {
-      if (draft.phase !== 'turn-draw') {
+      const startExtraTurn = draft.phase === 'turn-action' && draft.extraTurns > 0;
+      if (draft.phase !== 'turn-draw' && !startExtraTurn) {
         return { error: 'not in draw phase' };
       }
       if (draft.deck.length === 0) {
         return { error: 'deck is empty' };
+      }
+      if (startExtraTurn) {
+        draft.extraTurns -= 1;
+        draft.drawnChoices = null;
+        draft.lastEffect = null;
       }
       const count = Math.min(2, draft.deck.length);
       const drawn = draft.deck.splice(draft.deck.length - count, count);
@@ -338,13 +344,19 @@ function applyAction(
     }
 
     case 'take-discard': {
-      if (draft.phase !== 'turn-draw') {
+      const startExtraTurn = draft.phase === 'turn-action' && draft.extraTurns > 0;
+      if (draft.phase !== 'turn-draw' && !startExtraTurn) {
         return { error: 'not in draw phase' };
       }
       const pile = draft.discards[action.pile];
       const card = topOf(pile);
       if (!card) {
         return { error: 'discard pile is empty' };
+      }
+      if (startExtraTurn) {
+        draft.extraTurns -= 1;
+        draft.drawnChoices = null;
+        draft.lastEffect = null;
       }
       pile.pop();
       current.hand.push(card);
@@ -793,6 +805,14 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
     case 'turn-action': {
       const player = requirePlayer(state, seat);
       const actions: ActionKind[] = ['end-turn'];
+      if (state.extraTurns > 0) {
+        if (state.deck.length > 0) {
+          actions.push('draw-deck');
+        }
+        if (state.discards[0].length > 0 || state.discards[1].length > 0) {
+          actions.push('take-discard');
+        }
+      }
       if (hasAnyDuo(player)) {
         actions.push('play-duo');
       }

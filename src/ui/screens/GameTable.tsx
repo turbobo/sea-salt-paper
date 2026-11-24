@@ -90,11 +90,13 @@ export function GameTable({
   title,
   onExit,
   connectionNotice,
+  remoteNotice,
 }: {
   session: GameSession;
   title?: string;
   onExit?: () => void;
   connectionNotice?: string;
+  remoteNotice?: { id: number; text: string };
 }) {
   const view = useGameView(session);
   const { publicState, privateState } = view;
@@ -221,6 +223,11 @@ export function GameTable({
     const timer = window.setTimeout(() => setError(''), 3500);
     return () => window.clearTimeout(timer);
   }, [error]);
+  useEffect(() => {
+    if (remoteNotice) {
+      setError(remoteNotice.text);
+    }
+  }, [remoteNotice]);
   useEffect(() => {
     if (!endTurnArmed) {
       return;
@@ -548,7 +555,11 @@ export function GameTable({
     phase,
   );
   const lastChanceActive = lastChanceRemaining > 0;
-  const canDraw = isMyTurn && phase === 'turn-draw';
+  const canDraw =
+    isMyTurn &&
+    (privateState.legalActions.includes('draw-deck') ||
+      privateState.legalActions.includes('take-discard'));
+  const extraTurnDraw = isMyTurn && phase === 'turn-action' && canDraw;
   const choosing = isMyTurn && phase === 'turn-choice';
   // 选牌期间冻结日志条内容/高度，避免弹窗打开瞬间背景布局位移
   const frozenTickerLogRef = useRef(publicState.eventLog);
@@ -1298,7 +1309,9 @@ export function GameTable({
       : phase === 'turn-choice'
         ? '选牌'
         : phase === 'turn-action'
-          ? '行动'
+          ? extraTurnDraw
+            ? '额外回合'
+            : '行动'
           : phase === 'pending-crab'
             ? '翻堆'
             : phase === 'round-end'
@@ -1323,6 +1336,15 @@ export function GameTable({
         return '点牌库抽 2 选 1，或取弃牌堆顶牌';
       }
       return '没有牌可拿了，结束本回合';
+    }
+    if (extraTurnDraw) {
+      if (availableDuo) {
+        return `帆船额外回合 · 可继续打「${availableDuoName}」，或点牌库/弃牌堆拿牌`;
+      }
+      if (canDeclare) {
+        return '帆船额外回合 · 可宣言，或点牌库/弃牌堆拿牌';
+      }
+      return '帆船额外回合 · 点牌库或弃牌堆继续拿牌';
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
@@ -1426,7 +1448,12 @@ export function GameTable({
       clickable: canDraw,
       disabled: pilesEmpty[pile],
       highlight: canDraw && !pilesEmpty[pile],
-      tag: canDraw && !pilesEmpty[pile] ? '可取顶牌' : undefined,
+      tag:
+        canDraw && !pilesEmpty[pile]
+          ? extraTurnDraw
+            ? '额外回合 · 取顶牌'
+            : '可取顶牌'
+          : undefined,
       onClick: () => dispatch({ kind: 'take-discard', pile }),
     };
   };
@@ -1798,7 +1825,9 @@ export function GameTable({
                 count={publicState.deckCount}
                 tag={
                   canDraw && publicState.deckCount > 0
-                    ? '先拿牌'
+                    ? extraTurnDraw
+                      ? '额外回合 · 拿牌'
+                      : '先拿牌'
                     : canDraw && publicState.deckCount === 0
                       ? '牌库已空'
                       : undefined
@@ -2192,7 +2221,13 @@ export function GameTable({
         phase !== 'game-over' && (
         <HandoffOverlay
           name={publicState.players[handoffSeat]?.name ?? '下一位玩家'}
-          step={phase === 'turn-draw' ? '下一步：先拿牌' : '下一步：继续行动'}
+          step={
+            phase === 'turn-draw'
+              ? '下一步：先拿牌'
+              : extraTurnDraw
+                ? '下一步：拿牌，或继续打对子'
+                : '下一步：继续行动'
+          }
           onReady={() => {
             setHandoffSeat(null);
             flushPendingIntro();

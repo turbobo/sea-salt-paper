@@ -105,6 +105,63 @@ describe('engine turn actions', () => {
     expect(result.state.phase).toBe('turn-draw');
   });
 
+  it('starts the queued extra turn by drawing directly', () => {
+    const boats = [card('boat'), card('boat')];
+    const deck = [card('crab'), card('fish'), card('shell')];
+    const state = makeState({
+      players: [player(0, boats), player(1)],
+      deck,
+    });
+    const played = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [boats[0]?.cardId ?? '', boats[1]?.cardId ?? ''],
+    });
+    expect(played.error).toBeUndefined();
+    expect(getLegalActions(played.state, 0)).toContain('draw-deck');
+
+    const result = reduce(played.state, { kind: 'draw-deck' });
+    expect(result.error).toBeUndefined();
+    expect(result.state.extraTurns).toBe(0);
+    expect(result.state.phase).toBe('turn-choice');
+    expect(result.state.drawnChoices).toHaveLength(2);
+    expect(result.state.players[0]?.hand).toHaveLength(0);
+  });
+
+  it('starts the queued extra turn by taking a discard', () => {
+    const boats = [card('boat'), card('boat')];
+    const top = card('octopus', 'purple');
+    const state = makeState({
+      players: [player(0, boats), player(1)],
+      discards: [[card('crab')], [top]],
+    });
+    const played = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [boats[0]?.cardId ?? '', boats[1]?.cardId ?? ''],
+    });
+    expect(played.error).toBeUndefined();
+    expect(getLegalActions(played.state, 0)).toContain('take-discard');
+
+    const result = reduce(played.state, { kind: 'take-discard', pile: 1 });
+    expect(result.error).toBeUndefined();
+    expect(result.state.extraTurns).toBe(0);
+    expect(result.state.phase).toBe('turn-action');
+    expect(result.state.players[0]?.hand[0]?.cardId).toBe(top.cardId);
+  });
+
+  it('does not allow drawing directly without a queued extra turn', () => {
+    const state = makeState({
+      players: [player(0), player(1)],
+      deck: [card('crab'), card('fish')],
+      discards: [[card('octopus')], []],
+    });
+    expect(getLegalActions(state, 0)).not.toContain('draw-deck');
+    expect(getLegalActions(state, 0)).not.toContain('take-discard');
+    expect(reduce(state, { kind: 'draw-deck' }).error).toBe('not in draw phase');
+    expect(reduce(state, { kind: 'take-discard', pile: 0 }).error).toBe(
+      'not in draw phase',
+    );
+  });
+
   it('does not grant an extra turn for a boat duo during last chance', () => {
     const boats = [card('boat'), card('boat')];
     const state = makeState({

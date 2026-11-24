@@ -130,6 +130,9 @@ export function OnlineLobby() {
   const [session, setSession] = useState<GameSession | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [gameNotice, setGameNotice] = useState<{ id: number; text: string } | null>(
+    null,
+  );
   const [savedRoom, setSavedRoom] = useState<{
     roomId: string;
     clientId: string;
@@ -823,7 +826,9 @@ export function OnlineLobby() {
             payload.epoch !== view.epoch ||
             payload.rev > (view.rev ?? Number.NEGATIVE_INFINITY));
         if (!payload.ok) {
-          setError('操作未生效，正在重新同步对局…');
+          const text = '操作未生效，正在重新同步对局…';
+          setError(text);
+          setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
           requestSync();
           return;
         }
@@ -1674,6 +1679,7 @@ export function OnlineLobby() {
         title={`在线 · 房间 ${code}`}
         onExit={leave}
         connectionNotice={!hostOnline ? '房主连接中断，正在等待恢复…' : ''}
+        remoteNotice={gameNotice ?? undefined}
       />
     );
   }
