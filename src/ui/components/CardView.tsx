@@ -118,19 +118,79 @@ export function CardView({
     );
   }
 
+  const ariaLabel = [
+    CARD_NAMES[type],
+    COLOR_NAMES[color],
+    cardNum,
+    rule ? ruleMeta.band.join('，') : '',
+  ]
+    .filter(Boolean)
+    .join('，');
+
+  // 完整艺术卡版式：有摄影素材且非小尺寸/紧凑模式时启用（示范：鱼）
+  if (CARD_ART[type] && size !== 'mini' && !compact) {
+    const [numMain, numTotal] = cardNum.split('/');
+    return (
+      <div
+        className={`${classes} card--art`}
+        style={style}
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <span className="card__art-border" aria-hidden="true" />
+        <div className="card__art-corner card__art-corner--tl" aria-hidden="true">
+          <span className="card__art-num">{numMain}</span>
+          <i className="card__art-diamond" />
+          <span className="card__art-stroke" />
+        </div>
+        <div className="card__art-corner card__art-corner--br" aria-hidden="true">
+          <span className="card__art-glyph">
+            <ColorGlyphIcon glyph={colorMeta.glyph} />
+          </span>
+          <i className="card__art-diamond" />
+          <span className="card__art-num card__art-num--small">{numTotal}</span>
+        </div>
+        <i className="card__art-sun card__art-sun--a" aria-hidden="true" />
+        <i className="card__art-sun card__art-sun--b" aria-hidden="true" />
+        <svg className="card__art-waves card__art-waves--tr" viewBox="0 0 120 80" aria-hidden="true">
+          <path d="M-12 62 Q8 44 28 56 T68 50 T108 40 T132 46" />
+          <path d="M-12 72 Q8 54 28 66 T68 60 T108 50 T132 56" opacity="0.6" />
+          <path d="M-12 82 Q8 64 28 76 T68 70 T108 60 T132 66" opacity="0.32" />
+          <circle cx="86" cy="34" r="2" fill="currentColor" stroke="none" opacity="0.5" />
+          <circle cx="102" cy="27" r="1.4" fill="currentColor" stroke="none" opacity="0.4" />
+        </svg>
+        <svg className="card__art-waves card__art-waves--bl" viewBox="0 0 120 80" aria-hidden="true">
+          <path d="M-12 62 Q8 44 28 56 T68 50 T108 40 T132 46" />
+          <path d="M-12 72 Q8 54 28 66 T68 60 T108 50 T132 56" opacity="0.6" />
+          <path d="M-12 82 Q8 64 28 76 T68 70 T108 60 T132 66" opacity="0.32" />
+        </svg>
+        <div className="card__art-figure">
+          <img
+            className="card__art-img"
+            src={`${import.meta.env.BASE_URL}${CARD_ART[type]}`}
+            alt=""
+            draggable={false}
+          />
+        </div>
+        <div className="card__art-foot">
+          <span className="card__art-name">{CARD_NAMES[type]}</span>
+          <span className="card__art-en">{CARD_EN_NAMES[type]}</span>
+          {rule && (
+            <span className="card__art-rule">
+              {ruleMeta.band[0]} · {ruleMeta.band[1]}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={classes}
       style={style}
       role="img"
-      aria-label={[
-        CARD_NAMES[type],
-        COLOR_NAMES[color],
-        cardNum,
-        rule ? ruleMeta.band.join('，') : '',
-      ]
-        .filter(Boolean)
-        .join('，')}
+      aria-label={ariaLabel}
     >
       {rule && (
         <span className={`card__corner-mark is-${ruleMeta.tone}`} aria-hidden="true">
