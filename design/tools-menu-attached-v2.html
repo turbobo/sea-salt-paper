@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>工具菜单 v2 · 下挂 + 深墨区分</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--gold:#a3832f;
+    --ok:#3f7a5a;--danger:#c4553b;
+    --menu-bg:#223b44;--menu-bg-hover:#2e505c;--menu-ink:#f7f1e3;--menu-muted:#c8bfae;
+    --menu-gold:#d9bc74;--menu-line:rgba(247,241,227,.12);--menu-border:rgba(247,241,227,.16);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1120px;margin:0 auto;padding:30px 32px 44px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:29px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:880px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}.tag.bad{color:var(--danger)}
+  .app{position:relative;width:900px;max-width:100%;height:360px;margin:0 auto;border:1px solid var(--line2);border-radius:8px;background:var(--stage);overflow:hidden}
+  .topbar{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 24px;border-bottom:1px solid var(--line);background:rgba(251,247,236,.62)}
+  .iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,253,246,.92);display:grid;place-items:center;font-size:18px;color:var(--ink);box-shadow:0 3px 8px rgba(58,45,24,.08)}
+  .iconbtn.trigger{position:relative;z-index:3;border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,95,110,.14),0 3px 8px rgba(58,45,24,.08)}
+  .rail{position:absolute;right:20px;top:80px;width:220px;height:260px;border:1px solid var(--line);border-radius:5px;background:var(--paper);box-shadow:0 2px 3px rgba(0,0,0,.08),0 12px 24px rgba(0,0,0,.12);z-index:1;overflow:hidden}
+  .rail h3{margin:0;padding:11px 12px 8px;font:500 13px "Songti SC",serif;letter-spacing:1px;border-bottom:1px solid var(--line)}
+  .rail .row{display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px dashed var(--line);font-size:9px;color:var(--muted)}
+  .rail .row b{color:var(--ink);font-weight:500}
+  .rail .log{padding:9px 12px;font-size:9px;color:var(--muted)}
+  .rail .log b{display:block;margin-bottom:5px;font:500 11px "Songti SC",serif;color:var(--ink)}
+  .rail .log span{display:block;line-height:1.6}
+  .menu{position:absolute;z-index:4;padding:6px;border-radius:8px}
+  .menu.paper{right:20px;top:80px;width:220px;height:174px;background:#fbf6e9;border:1px solid var(--line);box-shadow:0 12px 28px rgba(0,0,0,.2)}
+  .menu.dark{right:78px;top:66px;width:200px;background:var(--menu-bg);border:1px solid var(--menu-border);box-shadow:0 16px 34px rgba(18,29,34,.38);color:var(--menu-ink)}
+  .caret{position:absolute;right:17px;top:-6px;width:12px;height:12px;background:var(--menu-bg);border-left:1px solid var(--menu-border);border-top:1px solid var(--menu-border);transform:rotate(45deg);border-radius:2px 0 0 0}
+  .mi{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:5px;font-size:12.5px;line-height:1.2;white-space:nowrap}
+  .paper .mi{color:#26333a}
+  .dark .mi{color:var(--menu-ink)}
+  .dark .mi.is-hover{background:var(--menu-bg-hover)}
+  .dark .mi + .mi{border-top:1px solid var(--menu-line);border-radius:0}
+  .dark .mi:last-child{margin-top:2px;border-top-color:rgba(247,241,227,.2)}
+  .ico{width:18px;flex:0 0 auto;text-align:center;font-size:15px;opacity:.9}
+  .state{margin-left:auto;font-size:9px;letter-spacing:1px;padding:1px 7px;border:1px solid rgba(217,188,116,.5);border-radius:9px;color:var(--menu-gold)}
+  .callout{position:absolute;z-index:6;font-size:9px;line-height:1.5;padding:4px 7px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.96);white-space:nowrap}
+  .callout.bad{color:var(--danger);left:24px;bottom:14px}
+  .callout.good{color:var(--ok);left:24px;bottom:14px}
+  .guide{position:absolute;z-index:5;pointer-events:none;border-top:1px dashed currentColor}
+  .guide.right{right:78px;top:92px;width:200px;color:rgba(63,122,90,.7)}
+  .guide.gap{right:58px;top:60px;width:0;height:6px;border-top:0;border-left:1px dashed var(--ok)}
+  .dim{position:absolute;z-index:6;font-size:8px;padding:1px 4px;border:1px solid currentColor;border-radius:2px;background:rgba(251,247,236,.95);white-space:nowrap}
+  .dim.green{color:var(--ok)}.dim.red{color:var(--danger)}
+  .caption{text-align:center;font-size:9.5px;color:var(--muted);margin:7px 0 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .box{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:rgba(255,255,255,.32)}
+  .box h3{margin:0 0 4px;font:500 13px "Songti SC",serif;letter-spacing:.5px}
+  .box p{margin:0 0 4px;font-size:10.5px;color:var(--muted)}
+  .swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .swatch{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:rgba(255,255,255,.35)}
+  .swatch .chip{height:64px;display:flex;align-items:center;justify-content:center;font:500 13px "Songti SC",serif;letter-spacing:1px}
+  .swatch .meta{padding:7px 9px;font-size:9.5px;color:var(--muted);line-height:1.55}
+  .swatch .meta b{display:block;font-size:10.5px;color:var(--ink)}
+  .swatch.recommend{border-color:var(--ok);box-shadow:0 0 0 2px rgba(63,122,90,.12)}
+  .table{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:8px}
+  .table th,.table td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  .table th{background:rgba(47,95,110,.08);font-size:9.5px}
+  .table td b{font-family:"Songti SC",serif;font-weight:500}
+  .table .ok{color:var(--ok);font-weight:700}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;margin:6px 0 0;padding:0;list-style:none;font-size:10.5px;color:var(--muted)}
+  .rules li{position:relative;padding-left:14px;line-height:1.75}
+  .rules li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:1px;background:var(--accent);transform:rotate(45deg)}
+  .rules b{color:var(--ink);font-weight:600}
+  .formula{font:11px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;background:#253238;color:#ede9dd;border-radius:6px;padding:11px 13px;margin-top:8px;overflow:auto}
+  .formula b{color:#e9c96a}
+  .foot{font-size:10.5px;color:var(--muted);margin-top:9px;line-height:1.7}
+  @media(max-width:800px){.doc{padding:16px 10px}.app{height:330px}.menu.dark{right:54px}.iconbtn{width:40px;height:40px}.guide,.dim,.callout{display:none}.two,.rules,.swatches{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>工具菜单 v2 · 下挂 + 深墨区分</h1>
+  <p class="lede">桌面菜单改为紧贴「⋯」按钮下沿弹出（间距 6px、右缘对齐），宽度收到 200px；菜单面换成深墨青，与右侧纸白「对局信息」栏形成明确层级。桌面专用，移动端底部 Sheet 保持现状。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>01 · 现在：与右栏同色同边，像右栏的一部分</h2><span class="tag bad">融合过度</span><span class="tag muted">桌面</span></div>
+    <div class="app">
+      <div class="topbar"><span class="iconbtn">?</span><span class="iconbtn">⋯</span><span class="iconbtn">◐</span></div>
+      <div class="rail"><h3>对局信息</h3><div class="row"><span>牌库</span><b>52 张</b></div><div class="row"><span>宣言</span><b>需 7 分 · 0/7</b></div><div class="log"><b>公开日志 · 4 条</b><span>阿福 从牌库抽 2 选 1 · 保留 1 张</span><span>小美 弃掉一张牌 · 船</span></div></div>
+      <div class="menu paper">
+        <div class="mi"><span class="ico">↻</span>新局</div>
+        <div class="mi"><span class="ico">◇</span>表情</div>
+        <div class="mi"><span class="ico">♪</span>音效：关</div>
+        <div class="mi"><span class="ico">×</span>关闭</div>
+      </div>
+      <div class="callout bad">同纸色、同宽、同顶边：菜单和右栏粘成一块，离「⋯」也远</div>
+    </div>
+    <p class="caption">当前实现：菜单读取右栏矩形，与右栏完全重合。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>02 · v2：紧贴「⋯」下沿 + 深墨菜单面</h2><span class="tag ok">推荐</span><span class="tag gold">右缘对齐按钮</span></div>
+    <div class="app">
+      <div class="topbar"><span class="iconbtn">?</span><span class="iconbtn trigger">⋯</span><span class="iconbtn">◐</span></div>
+      <div class="rail"><h3>对局信息</h3><div class="row"><span>牌库</span><b>52 张</b></div><div class="row"><span>宣言</span><b>需 7 分 · 0/7</b></div><div class="log"><b>公开日志 · 4 条</b><span>阿福 从牌库抽 2 选 1 · 保留 1 张</span><span>小美 弃掉一张牌 · 船</span></div></div>
+      <div class="menu dark">
+        <span class="caret" aria-hidden="true"></span>
+        <div class="mi"><span class="ico">↻</span>新局</div>
+        <div class="mi is-hover"><span class="ico">◇</span>表情</div>
+        <div class="mi"><span class="ico">♪</span>音效<span class="state">关</span></div>
+        <div class="mi"><span class="ico">×</span>关闭</div>
+      </div>
+      <div class="callout good">紧贴「⋯」下沿 6px · 右缘对齐 · 深墨面与纸白右栏分层</div>
+    </div>
+    <p class="caption">菜单宽 200，距按钮 6px；深墨面覆盖部分舞台与右栏，但不再与右栏共用视觉语言。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>03 · 颜色与尺寸</h2><span class="tag ok">深墨青 A · 推荐</span><span class="tag muted">对比度 10.5 : 1</span></div>
+    <div class="swatches">
+      <div class="swatch recommend"><div class="chip" style="background:#223b44;color:#f7f1e3">深墨青 · A</div><div class="meta"><b>#223B44</b>正文 #F7F1E3；悬停 #2E505C；分隔线 12% 米白<br>与纸白右栏对比最强，像“浮起的工具层”</div></div>
+      <div class="swatch"><div class="chip" style="background:#2f5f6e;color:#f7f1e3">海盐蓝 · B</div><div class="meta"><b>#2F5F6E</b>与主按钮同源；品牌感更强，但会与操作按钮抢同一层级</div></div>
+      <div class="swatch"><div class="chip" style="background:#efe2c8;color:#26333a">暖砂纸 · C</div><div class="meta"><b>#EFE2C8</b>更靠近纸面；只靠边框和阴影区分，和右栏仍偏近</div></div>
+    </div>
+    <table class="table">
+      <thead><tr><th>项</th><th>规格</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>定位</b></td><td>右缘 = 「⋯」右缘；top = 按钮 bottom + 6px</td><td>带 12px 尖角指向按钮中心</td></tr>
+        <tr><td><b>尺寸</b></td><td>宽 200；内边距 6；项高 44；圆角 8</td><td>4 项总高 188；3 项时 144</td></tr>
+        <tr><td><b>颜色</b></td><td>底 #223B44；字 #F7F1E3；悬停 #2E505C</td><td>正文对比 10.5:1，悬停 7.7:1</td></tr>
+        <tr><td><b>状态</b></td><td>音效右侧金色胶囊「开/关」</td><td>金 #D9BC74，对比 6.4:1</td></tr>
+        <tr><td><b>层叠</b></td><td>Portal 到 body；z-index 60</td><td>始终压在信息带与右栏之上</td></tr>
+      </tbody>
+    </table>
+    <p class="foot">保留现有 4 项与点击行为；不新增标题行、不改菜单字体，只换表面颜色、宽度与定位。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>04 · 落地规则</h2><span class="tag muted">确认后实施</span></div>
+    <div class="formula">
+<b>top</b> = trigger.bottom + 6px<br>
+<b>right</b> = viewportWidth - trigger.right<br>
+<b>width</b> = 200px（不再读取 .gt-rail）<br>
+<b>background</b> = #223B44; <b>text</b> = #F7F1E3; <b>hover</b> = #2E505C
+    </div>
+    <ul class="rules">
+      <li><b>桌面</b>：菜单完全脱离右栏尺寸，仅跟随「⋯」按钮；窗口缩放时重算。</li>
+      <li><b>移动端不变</b>：≤900px 继续底部 Sheet（纸面 + 遮罩已能区分层级）。</li>
+      <li><b>可读性</b>：深墨面正文 10.5:1；悬停 7.7:1；金色状态 6.4:1，均达 AA。</li>
+      <li><b>可访问性</b>：保留 Portal、焦点阱、Esc、点外部关闭；尖角仅装饰。</li>
+      <li><b>不改协议</b>：菜单项与回调不变，不改对局状态、日志与网络。</li>
+      <li><b>边界</b>：视口高度不足时面板内部滚动；右/左留 14px 安全边距。</li>
+    </ul>
+    <p class="foot"><b>验收线：</b>1280 / 1440 / 1706 宽下，菜单 top = 按钮 bottom + 6、right = 按钮 right、width = 200；深墨面对纸白右栏可一眼区分；4 项无溢出；390 移动端 Sheet 保持原样。</p>
+    <p class="foot">本轮仅出设计，运行代码暂不改；确认 A 方案后再落 CSS 与浏览器回归。</p>
+  </section>
+</div>
+</body>
+</html>
