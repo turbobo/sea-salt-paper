@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useModalFocus } from '../hooks/useModalFocus';
 
 export function ToolsMenu({
@@ -97,17 +98,7 @@ function ToolsMenuDialog({
   useLayoutEffect(() => {
     const update = () => {
       const rect = anchorRef.current?.getBoundingClientRect();
-      const bands = Array.from(
-        document.querySelectorAll('.gt-turn-ribbon, .gt-tide'),
-      );
-      const bandBottom = bands.reduce(
-        (lowest, band) => Math.max(lowest, band.getBoundingClientRect().bottom),
-        0,
-      );
-      const top = Math.max(
-        12,
-        Math.round((bandBottom || rect?.bottom || 88) + 8),
-      );
+      const top = Math.max(12, Math.round((rect?.bottom ?? 88) + 8));
       const right = rect
         ? Math.max(14, Math.round(window.innerWidth - rect.right))
         : 14;
@@ -123,7 +114,7 @@ function ToolsMenuDialog({
     '--tools-menu-right': `${panelOffset.right}px`,
   } as CSSProperties;
 
-  return (
+  return createPortal(
         <div
           className="tools-menu"
           style={style}
@@ -189,6 +180,7 @@ function ToolsMenuDialog({
               关闭
             </button>
           </div>
-        </div>
+        </div>,
+    document.body,
   );
 }
