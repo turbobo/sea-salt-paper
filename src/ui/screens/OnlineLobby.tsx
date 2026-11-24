@@ -195,6 +195,7 @@ export function OnlineLobby() {
   const viewChunksRef = useRef(
     new Map<string, { chunks: OnlineViewChunkPayload[]; updatedAt: number }>(),
   );
+  const ackSyncTimerRef = useRef<number | null>(null);
 
   const closeJoinPrompt = useCallback(() => {
     joinPromptRef.current = null;
@@ -821,12 +822,31 @@ export function OnlineLobby() {
           (!view ||
             payload.epoch !== view.epoch ||
             payload.rev > (view.rev ?? Number.NEGATIVE_INFINITY));
-        if (!payload.ok || behind) {
-          if (!payload.ok) {
-            setError('操作未生效，正在重新同步对局…');
-          }
+        if (!payload.ok) {
+          setError('操作未生效，正在重新同步对局…');
           requestSync();
+          return;
         }
+        if (!behind) {
+          return;
+        }
+        const ackRev = payload.rev as number;
+        const ackEpoch = payload.epoch;
+        // ack 常比视图先到：给视图一个短暂窗口，只有确认落后才发 sync，避免无谓消耗消息额度。
+        if (ackSyncTimerRef.current !== null) {
+          window.clearTimeout(ackSyncTimerRef.current);
+        }
+        ackSyncTimerRef.current = window.setTimeout(() => {
+          ackSyncTimerRef.current = null;
+          const current = guestRef.current?.getView();
+          const stillBehind =
+            !current ||
+            ackEpoch !== current.epoch ||
+            ackRev > (current.rev ?? Number.NEGATIVE_INFINITY);
+          if (stillBehind) {
+            requestSync();
+          }
+        }, 500);
         return;
       }
       case 'sync': {
@@ -1364,6 +1384,10 @@ export function OnlineLobby() {
       window.clearInterval(heartbeatRef.current);
       heartbeatRef.current = null;
     }
+    if (ackSyncTimerRef.current !== null) {
+      window.clearTimeout(ackSyncTimerRef.current);
+      ackSyncTimerRef.current = null;
+    }
     hostUnsubRef.current?.();
     hostUnsubRef.current = null;
     pendingActionsRef.current.clear();
@@ -1427,6 +1451,10 @@ export function OnlineLobby() {
       if (heartbeatRef.current !== null) {
         window.clearInterval(heartbeatRef.current);
         heartbeatRef.current = null;
+      }
+      if (ackSyncTimerRef.current !== null) {
+        window.clearTimeout(ackSyncTimerRef.current);
+        ackSyncTimerRef.current = null;
       }
       hostUnsubRef.current?.();
       hostUnsubRef.current = null;
