@@ -63,7 +63,7 @@
   .measure.green{color:var(--ok);right:14px;top:150px}
   .measureline{position:absolute;right:72px;border-right:1px dashed currentColor;z-index:6}
   .measureline.red{top:78px;height:137px;color:var(--danger)}
-  .measureline.green{top:100px;height:162px;color:var(--ok)}
+  .measureline.green{top:100px;height:160px;color:var(--ok)}
   .measureline span{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:8px;padding:1px 4px;background:rgba(251,247,236,.95);border:1px solid currentColor;border-radius:2px;white-space:nowrap}
   .callout{position:absolute;z-index:7;font-size:9px;line-height:1.5;padding:5px 7px;border:1px solid var(--line);border-left:3px solid currentColor;border-radius:3px;background:rgba(251,247,236,.96);box-shadow:0 4px 10px rgba(58,45,24,.08);color:var(--muted)}
   .callout b{color:var(--ink);font-family:"Songti SC",serif;font-weight:500}
@@ -149,7 +149,7 @@
   <section class="section">
     <div class="sec-head"><h2>02 · A3：牌面自适应 + 整带居中</h2><span class="tag ok">推荐</span><span class="tag gold">1280×600</span></div>
     <div class="stage">
-      <span class="stage-tag">A3 · 1280×600 · 牌面 90×126</span>
+      <span class="stage-tag">A3 · 1280×600 · 牌面 90×126 · 短窗压缩色条</span>
       <div class="seatline">
         <div class="seat"><span class="avatar">阿</span><div><b>阿福</b><small>电脑 · 1 张手牌</small></div><span class="score">总分 <b>0</b></span></div>
         <div class="seat"><span class="avatar alt">小</span><div><b>小美</b><small>电脑 · 1 张手牌</small></div><span class="score">总分 <b>0</b></span></div>
@@ -176,17 +176,17 @@
         </div>
       </div>
       <div class="void after">上下各留约 60px · 中心带成为舞台视觉重心</div>
-      <div class="measureline green"><span>162px</span></div>
-      <div class="callout good"><b>同一个舞台，更大的桌面：</b>牌面 72 → 90（+25%），组高 137 → 162（+18%），对子区 360 → 443；中心带 760 宽，水平居中后左右各约 87px。</div>
+      <div class="measureline green"><span>160px</span></div>
+      <div class="callout good"><b>同一个舞台，更大的桌面：</b>牌面 72 → 90（+25%），组高 137 → 160（+17%），对子区 360 → 443；中心带 760 宽，水平居中后左右各约 87px。</div>
     </div>
-    <p class="caption">以 1280×600 为基准；更高的窗口继续放大，最高 108×151、组高 185。所有尺寸只由两个 CSS 变量推导，不引入逐屏魔法数。</p>
+    <p class="caption">以 1280×600 为基准；高度 &lt;690px 时颜色条压到 22px 并隐藏宣言条，把垂直预算让给中心。更高的窗口继续放大，最高 108×151、组高 185。</p>
   </section>
 
   <section class="section">
     <div class="sec-head"><h2>03 · 自适应刻度</h2><span class="tag ok">72 → 90 → 104 → 108</span><span class="tag muted">宽高双约束</span></div>
     <div class="tiers">
       <div class="tier"><h4>1024×768</h4><strong>74 × 103</strong><span>组高 137 · 对子区 367<br>牌库组 248 · 总宽 635</span><em>≈ 现状，居中</em></div>
-      <div class="tier"><h4>1280×600</h4><strong>90 × 126</strong><span>组高 162 · 对子区 443<br>牌库组 297 · 总宽 760</span><em>短窗主档</em></div>
+      <div class="tier"><h4>1280×600</h4><strong>90 × 126</strong><span>组高 160 · 对子区 443<br>牌库组 297 · 总宽 760</span><em>短窗：色条 22 / 宣言收起</em></div>
       <div class="tier"><h4>1440×900</h4><strong>104 × 145</strong><span>组高 179 · 对子区 508<br>牌库组 339 · 总宽 866</span><em>桌面主档</em></div>
       <div class="tier"><h4>1920×1080</h4><strong>108 × 151</strong><span>组高 185 · 对子区 527<br>牌库组 351 · 总宽 898</span><em>封顶</em></div>
     </div>
@@ -194,7 +194,7 @@
       <thead><tr><th>视口</th><th>牌面</th><th>组高</th><th>对子区</th><th>牌库 / 弃牌组</th><th>中心带总宽</th><th>与现状</th></tr></thead>
       <tbody>
         <tr><td>1024×768</td><td>74×103</td><td class="yes">137</td><td>367</td><td>248</td><td>635</td><td>尺寸几乎不变，改为居中</td></tr>
-        <tr><td>1280×600</td><td><b>90×126</b></td><td class="yes">162</td><td>443</td><td>297</td><td>760</td><td class="yes">+25% 牌面</td></tr>
+        <tr><td>1280×600</td><td><b>90×126</b></td><td class="yes">160</td><td>443</td><td>297</td><td>760</td><td class="yes">+25% 牌面 · 短窗压缩</td></tr>
         <tr><td>1280×800</td><td>92×129</td><td class="yes">163</td><td>453</td><td>304</td><td>777</td><td class="yes">+28% 牌面</td></tr>
         <tr><td>1440×900</td><td><b>104×145</b></td><td class="yes">179</td><td>508</td><td>339</td><td>866</td><td class="yes">+44% 牌面</td></tr>
         <tr><td>1920×1080</td><td>108×151</td><td class="yes">185</td><td>527</td><td>351</td><td>898</td><td class="yes">封顶，避免过度抢眼</td></tr>
@@ -215,6 +215,7 @@
     <ul class="rules">
       <li><b>7.2vw</b> 保证宽屏下 4 组对子 + 牌库组仍能并排；不会出现第 5 组才能看到 4 组的情况。</li>
       <li><b>15vh</b> 保护 1280×600 这类短窗口：宽度够但高度不足时，牌面不会顶到座位与手牌。</li>
+      <li><b>高度 &lt;690px 短窗</b>：颜色条压到 22px、隐藏宣言条，把预算让给中心；&lt;581px 再收起颜色条。右栏仍保留宣言进度。</li>
       <li><b>108px 封顶</b>：1920 及以上不再放大，中心带总宽停在约 898，仍小于桌面内容宽 934。</li>
       <li><b>水平居中 + 垂直居中</b>：中心带不再贴左上；空白由单侧堆积改为上下左右均分。</li>
       <li><b>≤900px 与短横屏不动</b>：继续使用现有 26–42px 紧凑对子牌与紧凑牌库，避免手机溢出。</li>
@@ -246,9 +247,9 @@
       <div class="step"><b>变量</b>在桌面断点声明 --tcw、组高与两组宽度，替换现有 72/137 固定值。</div>
       <div class="step"><b>牌组</b>对子 chip、牌库、弃牌统一读取 --tcw；保留 4 组 + 1 虚位与 5 组横滑。</div>
       <div class="step"><b>对齐</b>中心带改为水平居中、垂直居中；颜色条与宣言进度位置不变。</div>
-      <div class="step"><b>回归</b>1024×768 / 1280×600 / 1440×900 / 390×844 / 320×568，4 组与 5 组各测一次。</div>
+      <div class="step"><b>回归</b>1024×768 / 1280×600 / 1440×900 / 575 极短窗 / 390×844 / 320×568，4 组与 5 组各测一次。</div>
     </div>
-    <p class="foot"><b>验收线：</b>1280×600 下牌面 ≥ 90×126、组高 162；1440×900 下牌面 104×145、组高 179；4 组完整可见，5 组可横滑；页面无横纵溢出；座位、颜色条、宣言条、手牌不重叠；reduced-motion 与网络日志不变。</p>
+    <p class="foot"><b>验收线：</b>1280×600 下牌面 ≥ 90×126、组高 160（短窗压缩色条）；1440×900 下牌面 104×145、组高 179；4 组完整可见，5 组可横滑；页面无横纵溢出；座位、颜色条、宣言条、手牌不重叠；reduced-motion 与网络日志不变。</p>
     <p class="foot"><span class="pill">仅设计</span> 本轮不改运行代码；确认 A3-1 后再落 tokens 与浏览器回归。</p>
   </section>
 </div>

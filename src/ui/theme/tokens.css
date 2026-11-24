@@ -11313,25 +11313,34 @@ html[data-safe-area='1'] .gt-pairs {
   --pair-card-w: 42px;
 }
 
-/* 桌面 A2：三组同高 137、同顶同底，牌面统一 72×101 */
+/* 桌面 A3：牌面随宽高自适应（72→108），中心带水平 + 垂直居中 */
 @media (min-width: 901px) and (min-height: 561px) {
   .gt-center {
-    grid-template-columns: minmax(0, 360px) 243px;
-    justify-content: start;
-    column-gap: 20px;
+    --tcw: clamp(72px, min(7.2vw, 15vh), 108px);
+    grid-template-columns:
+      minmax(0, 1fr)
+      calc(var(--tcw) * 4.6667 + 43px)
+      calc(var(--tcw) * 3 + 27px)
+      minmax(0, 1fr);
+    grid-template-areas:
+      'blank-left pairs play blank-right'
+      'colors colors colors colors'
+      'goal goal goal goal';
+    column-gap: 0;
   }
 
   .gt-pairs {
-    --pair-card-w: 72px;
+    --pair-card-w: var(--tcw);
     box-sizing: border-box;
-    height: 137px;
-    max-width: 360px;
+    width: calc(100% - 20px);
+    max-width: none;
+    height: max(137px, calc(var(--tcw) * 1.4 + 34px));
     padding: 6px;
     gap: 4px;
     border: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
     border-radius: 5px;
     background: color-mix(in srgb, var(--surface) 32%, transparent);
-    align-self: start;
+    align-self: center;
   }
 
   .gt-pairs__head {
@@ -11352,7 +11361,7 @@ html[data-safe-area='1'] .gt-pairs {
     display: flex;
     flex-wrap: nowrap;
     width: 100%;
-    height: 100.8px;
+    height: calc(var(--tcw) * 1.4);
     min-height: 0;
     gap: 3px;
     padding: 0;
@@ -11363,25 +11372,13 @@ html[data-safe-area='1'] .gt-pairs {
     overflow-y: hidden;
   }
 
-  .gt-pair--chip {
-    width: 84px;
-  }
-
-  .gt-pair--chip .gt-pair__card {
-    width: 72px;
-  }
-
-  .gt-pair--chip .gt-pair__card--second {
-    left: 12px;
-  }
-
   .gt-pile .card {
-    --w: 72px;
+    --w: var(--tcw);
   }
 
   .gt-pile__empty {
-    width: 72px;
-    height: 100.8px;
+    width: var(--tcw);
+    height: calc(var(--tcw) * 1.4);
   }
 
   .gt-pile__cap,
@@ -11392,15 +11389,16 @@ html[data-safe-area='1'] .gt-pairs {
   .gt-piles {
     position: relative;
     box-sizing: border-box;
-    height: 137px;
-    padding: 30px 6px 4px;
+    width: 100%;
+    height: max(137px, calc(var(--tcw) * 1.4 + 34px));
+    padding: 30px 6px 2px;
     gap: 8px;
     align-items: flex-end;
     border: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
     border-radius: 5px;
     background: color-mix(in srgb, var(--surface) 32%, transparent);
-    align-self: start;
-    justify-self: start;
+    align-self: center;
+    justify-self: stretch;
   }
 
   .gt-piles::before {
@@ -11430,6 +11428,67 @@ html[data-safe-area='1'] .gt-pairs {
   }
 
   .gt-piles__group-title {
+    display: none;
+  }
+}
+
+/* A3 短窗：压缩颜色条并隐藏宣言条，把垂直预算让给中心牌面 */
+@media (min-width: 901px) and (min-height: 561px) and (max-height: 689px) {
+  .gt-center {
+    --tcw: clamp(72px, min(7.2vw, 15vh, calc((100vh - 472px) / 1.4)), 108px);
+    grid-template-rows: minmax(0, 1fr) 22px;
+    grid-template-areas:
+      'blank-left pairs play blank-right'
+      'colors colors colors colors';
+  }
+
+  .gt-goal {
+    display: none;
+  }
+
+  .gt-colors {
+    height: 22px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .gt-colors__head {
+    display: none;
+  }
+
+  .gt-colors__tracks {
+    gap: 8px;
+  }
+
+  .gt-color {
+    gap: 3px;
+    padding: 0 3px;
+    font-size: 8px;
+  }
+
+  .gt-color i {
+    width: 6px;
+    height: 6px;
+  }
+
+  .gt-color b {
+    font-size: 10px;
+  }
+
+  .gt-colors__bonus {
+    font-size: 8px;
+  }
+}
+
+/* 极短桌面：颜色条也收起，仅保留中心牌面与右栏计分 */
+@media (min-width: 901px) and (min-height: 561px) and (max-height: 580px) {
+  .gt-center {
+    --tcw: 72px;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'blank-left pairs play blank-right';
+  }
+
+  .gt-colors {
     display: none;
   }
 }
