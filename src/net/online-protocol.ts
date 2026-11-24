@@ -168,6 +168,8 @@ export interface OnlineAckPayload {
   actionId: string;
   ok: boolean;
   error?: string;
+  rev?: number;
+  epoch?: string;
 }
 
 export type OnlineRelay = OnlineViewPayload | OnlineActionPayload;

@@ -545,6 +545,7 @@ export function OnlineLobby() {
     if (!client) {
       return;
     }
+    const fromKnownHost = !hostIdRef.current || msg.from === hostIdRef.current;
     switch (msg.type) {
       case 'hello': {
         if (!isHostRef.current) {
@@ -619,6 +620,9 @@ export function OnlineLobby() {
         return;
       }
       case 'welcome': {
+        if (isHostRef.current || !fromKnownHost) {
+          return;
+        }
         const payload = msg.payload as {
           players: OnlinePlayer[];
           started: boolean;
@@ -658,6 +662,9 @@ export function OnlineLobby() {
         return;
       }
       case 'room': {
+        if (isHostRef.current || !fromKnownHost) {
+          return;
+        }
         const payload = msg.payload as {
           players: OnlinePlayer[];
           started: boolean;
@@ -667,6 +674,9 @@ export function OnlineLobby() {
         return;
       }
       case 'start': {
+        if (isHostRef.current || !fromKnownHost) {
+          return;
+        }
         const payload = msg.payload as { players: OnlinePlayer[] };
         playersRef.current = payload.players;
         setPlayers(payload.players);
@@ -677,7 +687,7 @@ export function OnlineLobby() {
         return;
       }
       case 'view': {
-        if (isHostRef.current) {
+        if (isHostRef.current || !fromKnownHost) {
           return;
         }
         const payload = msg.payload as OnlineRelay | null;
@@ -688,7 +698,7 @@ export function OnlineLobby() {
         return;
       }
       case 'view-chunk': {
-        if (isHostRef.current) {
+        if (isHostRef.current || !fromKnownHost) {
           return;
         }
         const payload = msg.payload as OnlineViewChunkPayload | null;
@@ -751,9 +761,16 @@ export function OnlineLobby() {
         if (actionId) {
           const processed = processedActionsRef.current.get(msg.from) ?? [];
           if (processed.includes(actionId)) {
+            const seatView = hostRef.current?.getSeatView(sender.seat);
             client.send(
               'ack',
-              { kind: 'ack', actionId, ok: true },
+              {
+                kind: 'ack',
+                actionId,
+                ok: true,
+                rev: seatView?.rev,
+                epoch: seatView?.epoch,
+              },
               msg.from,
               { qos: 1 },
             );
@@ -769,6 +786,7 @@ export function OnlineLobby() {
         }
         const result = hostRef.current.receiveAction(sender.seat, payload.action);
         if (actionId) {
+          const seatView = hostRef.current.getSeatView(sender.seat);
           client.send(
             'ack',
             {
@@ -776,6 +794,8 @@ export function OnlineLobby() {
               actionId,
               ok: !result?.error,
               error: result?.error,
+              rev: seatView?.rev,
+              epoch: seatView?.epoch,
             },
             msg.from,
             { qos: 1 },
@@ -787,13 +807,24 @@ export function OnlineLobby() {
         return;
       }
       case 'ack': {
+        if (!fromKnownHost) {
+          return;
+        }
         const payload = msg.payload as OnlineAckPayload | null;
         if (!payload || typeof payload.actionId !== 'string') {
           return;
         }
         pendingActionsRef.current.delete(payload.actionId);
-        if (!payload.ok) {
-          setError('操作未生效，正在重新同步对局…');
+        const view = guestRef.current?.getView();
+        const behind =
+          payload.rev !== undefined &&
+          (!view ||
+            payload.epoch !== view.epoch ||
+            payload.rev > (view.rev ?? Number.NEGATIVE_INFINITY));
+        if (!payload.ok || behind) {
+          if (!payload.ok) {
+            setError('操作未生效，正在重新同步对局…');
+          }
           requestSync();
         }
         return;
@@ -813,7 +844,7 @@ export function OnlineLobby() {
         return;
       }
       case 'ping': {
-        if (isHostRef.current) {
+        if (isHostRef.current || !fromKnownHost) {
           return;
         }
         guestHostSeenRef.current = Date.now();
@@ -865,6 +896,9 @@ export function OnlineLobby() {
         return;
       }
       case 'reject': {
+        if (isHostRef.current || !fromKnownHost) {
+          return;
+        }
         const payload = msg.payload as { message: string };
         setError(payload.message);
         return;
@@ -891,8 +925,36 @@ export function OnlineLobby() {
         return;
       }
       case 'host-left': {
+        if (isHostRef.current || !fromKnownHost) {
+          return;
+        }
         setError('房主已离开，房间结束');
         setStatus('lobby');
+        stopHostPresence();
+        if (heartbeatRef.current !== null) {
+          window.clearInterval(heartbeatRef.current);
+          heartbeatRef.current = null;
+        }
+        hostUnsubRef.current?.();
+        hostUnsubRef.current = null;
+        pendingActionsRef.current.clear();
+        processedActionsRef.current.clear();
+        viewChunksRef.current.clear();
+        startedRef.current = false;
+        guestRef.current = null;
+        hostRef.current = null;
+        setSession(null);
+        playersRef.current = [];
+        hostPlayersRef.current = [];
+        setPlayers([]);
+        try {
+          sessionStorage.removeItem('ssap.online');
+        } catch (error) {
+          // 清理失败忽略
+        }
+        setSavedRoom(null);
+        clientRef.current?.leave();
+        clientRef.current = null;
         return;
       }
       default:
