@@ -477,10 +477,10 @@ export function GameTable({
   const myTable = me?.table ?? [];
   const myScore = scoreCards([...myCards, ...myTable]);
   const tablePairs = chunk(myTable, 2);
-  const pairSlots: Array<CardRef[] | null> = [
-    ...tablePairs,
-    ...(tablePairs.length < 4 ? [null] : []),
-  ];
+  const pairSlots: Array<CardRef[] | null> = Array.from(
+    { length: 4 },
+    (_, index) => tablePairs[index] ?? null,
+  );
   const maxColorCount = Math.max(
     ...CARD_COLORS.map((color) => myScore.colorCounts[color]),
     0,
@@ -1486,6 +1486,7 @@ export function GameTable({
       </header>
 
       {phase !== 'round-end' && phase !== 'game-over' && (
+      <div className="gt-status-stack">
         <div
           className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
           aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : currentBotThinking ? `${currentPlayer?.name ?? '电脑'} 正在思考` : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
@@ -1519,9 +1520,7 @@ export function GameTable({
             </span>
           )}
         </div>
-      )}
 
-      {phase !== 'round-end' && phase !== 'game-over' && (
         <div
           className={`gt-tide${isMyTurn ? ' is-mine' : ''}${publicStackActive ? ' is-live' : ''}`}
           role="status"
@@ -1532,6 +1531,15 @@ export function GameTable({
           <span className="gt-tide__dot" aria-hidden="true" />
           <span className="gt-tide__text" title={tideText}>{tideText}</span>
         </div>
+        <button
+          type="button"
+          className="gt-status-stack__log"
+        aria-label={`查看对局日志，共 ${publicState.eventLog.length} 条`}
+        onClick={() => setLogOpen(true)}
+      >
+        日志 {publicState.eventLog.length} ›
+        </button>
+      </div>
       )}
 
       {notice && (
@@ -1734,6 +1742,7 @@ export function GameTable({
           </div>
 
           <div className="gt-center">
+            <div className="gt-tablemat">
             <div
               className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
               role="group"
@@ -1883,6 +1892,7 @@ export function GameTable({
               </span>
             </div>
 
+            </div>
             {/* 移动端与横屏在舞台底部保留日志槽；桌面端只使用右栏日志 */}
             <GameLogTicker
               variant="mobile"
@@ -1896,6 +1906,9 @@ export function GameTable({
 
           <div className="gt-bottom">
             <div className="gt-status">
+              <span className="gt-hand-count">
+                手牌 <b>{myCards.length}</b> 张
+              </span>
               <button
                 type="button"
                 className="gt-score gt-score--button"

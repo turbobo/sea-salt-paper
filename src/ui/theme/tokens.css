@@ -3043,7 +3043,7 @@
   text-align: right;
 }
 
-.gt-status > .gt-score--button:only-child {
+.gt-status > .gt-score--button {
   margin-left: auto;
 }
 
@@ -11512,34 +11512,30 @@ html[data-safe-area='1'] .gt-pairs {
   .gt-obtain--lowered {
     top: auto;
     bottom: calc(var(--sa-bottom) + 230px);
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    grid-template-areas:
-      'card tag'
-      'card meta';
+    display: flex;
+    flex-direction: row;
     align-items: center;
-    gap: 2px 10px;
-    width: min(320px, calc(100% - 24px));
-    padding: 8px 10px;
+    gap: 8px;
+    width: min(340px, calc(100% - 24px));
+    padding: 6px 8px;
     border-radius: 10px;
     transform: translateX(-50%);
     animation: gt-obtain-compact-in 240ms var(--ease-out);
   }
 
   .gt-obtain__tag {
-    grid-area: tag;
-    justify-self: start;
-    max-width: 100%;
+    flex: 0 1 auto;
+    max-width: 42%;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding: 2px 8px;
-    font-size: 9px;
-    letter-spacing: 1px;
+    padding: 2px 6px;
+    font-size: 8.5px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
   }
 
   .gt-obtain__card {
-    grid-area: card;
-    align-self: center;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -11548,15 +11544,16 @@ html[data-safe-area='1'] .gt-pairs {
   }
 
   .gt-obtain__card .card {
-    --w: 40px;
+    --w: 32px;
   }
 
   .gt-obtain__meta {
-    grid-area: meta;
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 9px;
-    letter-spacing: 0.5px;
+    font-size: 8.5px;
+    letter-spacing: 0.3px;
     white-space: nowrap;
   }
 
@@ -11687,5 +11684,449 @@ html[data-safe-area='1'] .gt-pairs {
 @media (max-width: 900px) {
   .gt-drawmodal__panel {
     max-height: calc(100svh - var(--sa-top) - var(--sa-bottom) - 24px);
+  }
+}
+
+/* ---------- 移动端竖屏 v2：状态卡 / 海盐桌台 / 手牌托盘 ---------- */
+
+.gt-status-stack,
+.gt-tablemat {
+  display: contents;
+}
+
+.gt-status-stack__log,
+.gt-hand-count {
+  display: none;
+}
+
+.gt-pairs__list > .gt-pair--chip.is-empty ~ .gt-pair--chip.is-empty {
+  display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) {
+  .gt-status-stack {
+    position: relative;
+    display: block;
+    flex: 0 0 64px;
+    height: 64px;
+    margin: 6px 10px 0;
+    padding: 5px 8px 4px 10px;
+    border: 1px solid rgba(47, 95, 110, 0.24);
+    border-left: 3px solid var(--accent);
+    border-radius: 5px;
+    background: #fffdf6;
+    box-shadow: 0 4px 10px rgba(58, 45, 24, 0.06);
+  }
+
+  .gt-turn-ribbon {
+    display: flex;
+    align-items: center;
+    width: auto;
+    max-width: none;
+    min-height: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0 52px 0 14px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    gap: 6px;
+  }
+
+  .gt-turn-ribbon__sweep {
+    display: none;
+  }
+
+  .gt-turn-ribbon__eyebrow {
+    display: inline;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+  }
+
+  .gt-turn-ribbon__title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    border-left: 1px solid var(--line);
+    padding-left: 6px;
+    font-size: 9px;
+    color: var(--text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gt-turn-ribbon__next {
+    display: none;
+  }
+
+  .gt-turn-ribbon__last {
+    font-size: 8px;
+  }
+
+  .gt-tide {
+    display: flex;
+    align-items: center;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    height: 24px;
+    margin: 0;
+    padding: 2px 52px 0 20px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 9.5px;
+  }
+
+  .gt-tide__dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .gt-tide__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gt-status-stack__log {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 58px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.5);
+    color: var(--accent);
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .gt-status-stack__log::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  .gt-center {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    padding: 6px 10px 0;
+    overflow: hidden;
+  }
+
+  .gt-center > .gt-log-ticker--mobile {
+    display: none;
+  }
+
+  .gt-tablemat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.26);
+    box-shadow: 0 8px 22px rgba(58, 45, 24, 0.07);
+  }
+
+  .gt-tablemat .gt-pairs {
+    --pair-card-w: 40px;
+    order: 1;
+    width: 100%;
+    max-width: none;
+    gap: 3px;
+    align-items: stretch;
+  }
+
+  .gt-tablemat .gt-pairs__list {
+    display: flex;
+    justify-content: center;
+    justify-content: safe center;
+    gap: 6px;
+    height: calc(var(--pair-card-w) * 1.4);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .gt-tablemat .gt-pairs__list > .gt-pair--chip.is-empty {
+    display: grid;
+  }
+
+  .gt-tablemat .gt-pairs__head {
+    justify-content: space-between;
+  }
+
+  .gt-tablemat .gt-colors {
+    order: 2;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    height: 26px;
+    margin-top: 2px;
+    padding: 3px 2px 0;
+    border: 0;
+    border-top: 1px dashed rgba(38, 51, 58, 0.14);
+    border-radius: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  .gt-tablemat .gt-colors__tracks {
+    width: 100%;
+    justify-content: space-between;
+    gap: 3px;
+  }
+
+  .gt-tablemat .gt-color {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 1px;
+  }
+
+  .gt-tablemat .gt-color b {
+    font-size: 11px;
+  }
+
+  .gt-tablemat .gt-goal {
+    order: 3;
+    flex: 0 0 auto;
+    display: flex;
+    height: 20px;
+    margin: 0;
+    padding: 1px 2px 0;
+    border: 0;
+    border-top: 1px dashed rgba(38, 51, 58, 0.14);
+    border-radius: 0;
+    background: transparent;
+    gap: 6px;
+  }
+
+  .gt-tablemat .gt-goal__label {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .gt-tablemat .gt-goal__track {
+    height: 4px;
+  }
+
+  .gt-tablemat .gt-goal__text {
+    font-size: 8px;
+  }
+
+  .gt-tablemat .gt-goal__text b {
+    font-size: 9px;
+  }
+
+  .gt-tablemat .gt-piles {
+    order: 4;
+    flex: 0 0 auto;
+    margin-top: 2px;
+    gap: 10px;
+  }
+
+  .gt-tablemat .gt-pile .card {
+    --w: 80px;
+  }
+
+  .gt-tablemat .gt-pile__empty {
+    width: 80px;
+    height: 112px;
+  }
+
+  .gt-tablemat .gt-pile__cap {
+    font-size: 9px;
+  }
+
+  .gt-tablemat .gt-pile__meta {
+    font-size: 8.5px;
+  }
+
+  .gt-bottom {
+    flex: 0 0 224px;
+    height: 224px;
+    margin: 5px 10px 0;
+    padding: 5px 8px 6px;
+    border: 1px solid rgba(163, 131, 47, 0.34);
+    border-top: 2px solid var(--gold);
+    border-radius: 12px 12px 6px 6px;
+    background: linear-gradient(180deg, rgba(255, 253, 246, 0.95), rgba(247, 240, 222, 0.92));
+    box-shadow: 0 -6px 20px rgba(58, 45, 24, 0.07);
+    overflow: hidden;
+  }
+
+  .gt-bottom .gt-status {
+    height: 44px;
+    margin-bottom: 0;
+  }
+
+  .gt-hand-count {
+    display: block;
+    font-size: 9px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .gt-hand-count b {
+    font-family: var(--serif);
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .gt-bottom .gt-score--button {
+    min-height: 40px;
+  }
+
+  .gt-bottom .gt-hand {
+    height: 118px;
+    margin-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .gt-bottom .gt-hand__inner {
+    box-sizing: border-box;
+    min-height: 0;
+    height: 100%;
+    padding: 4px 4px 0;
+  }
+
+  .gt-bottom .gt-bottomline {
+    margin-top: 4px;
+  }
+
+  .gt-bottom .gt-bottomline .gt-act {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 780px) {
+  .gt-tablemat .gt-pairs {
+    --pair-card-w: 36px;
+  }
+
+  .gt-tablemat .gt-pile .card {
+    --w: 70px;
+  }
+
+  .gt-tablemat .gt-pile__empty {
+    width: 70px;
+    height: 98px;
+  }
+
+  .gt-tablemat .gt-pile__meta {
+    font-size: 8px;
+  }
+
+  .gt-tablemat .gt-goal {
+    height: 18px;
+  }
+
+  .gt-tablemat .gt-colors {
+    height: 24px;
+  }
+}
+
+/* 短版 v2：更大桌面 + 保留宣言，同时压缩状态卡与手牌托盘 */
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 780px) {
+  .gt-status-stack {
+    flex-basis: 58px;
+    height: 58px;
+    padding: 3px 8px 2px 10px;
+    margin-top: 5px;
+  }
+
+  .gt-status-stack__log {
+    top: 7px;
+  }
+
+  .gt-tablemat {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+
+  .gt-tablemat .gt-pairs {
+    --pair-card-w: 34px;
+  }
+
+  .gt-bottom {
+    flex-basis: 196px;
+    height: 196px;
+    padding: 4px 6px;
+  }
+
+  .gt-bottom .gt-status {
+    height: 40px;
+  }
+
+  .gt-bottom .gt-hand {
+    height: 98px;
+  }
+
+  .gt-bottom .gt-hand__inner {
+    --hand-card-w: 70px;
+    padding: 0;
+  }
+
+  .gt-bottom .gt-hand__item .card {
+    --w: 70px;
+  }
+
+  .gt-bottom .gt-bottomline {
+    margin-top: 2px;
+  }
+
+  .gt-bottom .gt-bottomline .gt-act {
+    min-height: 40px;
+  }
+}
+
+/* 让 v2 的 4 个空桌面槽显示出来；桌面/旧布局仍只保留 1 个虚位 */
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) {
+  .gt-tablemat .gt-pairs__list > .gt-pair--chip.is-empty,
+  .gt-tablemat .gt-pairs__list > .gt-pair--chip.is-empty ~ .gt-pair--chip.is-empty {
+    display: grid;
+  }
+
+  .game-table {
+    --v2-tray-h: 224px;
+  }
+
+  .gt-obtain,
+  .gt-obtain--lowered {
+    bottom: calc(var(--sa-bottom) + var(--v2-tray-h) + 18px);
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) and (max-height: 780px) {
+  .game-table {
+    --v2-tray-h: 196px;
+  }
+}
+
+/* v2 状态卡内不再保留旧的潮线/回合条左侧色条 */
+@media (max-width: 900px) and (orientation: portrait) and (min-height: 661px) {
+  .gt-status-stack .gt-turn-ribbon,
+  .gt-status-stack .gt-turn-ribbon.is-mine,
+  .gt-status-stack .gt-turn-ribbon.is-last,
+  .gt-status-stack .gt-tide,
+  .gt-status-stack .gt-tide.is-mine,
+  .gt-status-stack .gt-tide.is-live {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
   }
 }
