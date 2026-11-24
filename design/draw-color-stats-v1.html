@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>抽牌选牌 · 颜色统计设计</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;
+    --gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72;
+    --c-deepBlue:#2c5f8a;--c-lightBlue:#4aa5d4;--c-black:#2f3437;--c-yellow:#f4dd68;
+    --c-green:#6e9e77;--c-white:#f5f0e4;--c-purple:#8b7bb5;--c-gray:#a5adb2;
+    --c-lightOrange:#dd7d52;--c-pink:#e09cc0;--c-orange:#b55224;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1240px;margin:0 auto;padding:28px 32px 44px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.bad{color:var(--danger)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}
+  .note{font-size:11px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+  .note b{color:var(--ink)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .demo{position:relative;background:var(--stage);border:1px solid var(--line2);border-radius:8px;padding:18px 16px;min-height:470px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .demo:before{content:"";position:absolute;inset:0;background:rgba(10,16,20,.42);backdrop-filter:blur(2px);z-index:1}
+  .modal{position:relative;z-index:2;width:340px;background:var(--paper);border-radius:5px;box-shadow:0 20px 48px rgba(0,0,0,.38);padding:14px 16px 12px;text-align:center}
+  .step{font-size:8px;letter-spacing:2px;color:var(--muted)}
+  .modal h3{font-family:"Songti SC",serif;font-size:16px;letter-spacing:2px;margin:3px 0 2px;color:#1f2c33}
+  .modal .hint{font-size:9px;color:var(--muted);margin:0 0 8px}
+  .cands{display:flex;justify-content:center;gap:14px}
+  .cand{display:flex;flex-direction:column;align-items:center;gap:5px;width:104px}
+  .stamp{font-size:9px;letter-spacing:1px;color:var(--seal);background:rgba(179,84,47,.1);border:1px solid rgba(179,84,47,.35);border-radius:999px;padding:1px 8px}
+  .card{position:relative;width:82px;height:115px;border-radius:4px;background:#fffdf6;border:1px solid var(--line);box-shadow:0 3px 7px rgba(60,45,20,.15);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .card:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;border-radius:3px 3px 0 0;background:var(--tape)}
+  .card .badge{position:absolute;left:4px;top:4px;font-size:7px;color:#fff;background:var(--seal);border-radius:2px;padding:0 3px}
+  .cand.keep .card{outline:2px solid var(--seal);outline-offset:2px}
+  .cand.pending .card{opacity:.72}
+  .meta{font-size:9px;color:var(--ink);line-height:1.3}
+  .meta small{display:block;font-size:8px;color:var(--muted)}
+  .tags{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+  .tagm{font-size:7px;border:1px solid var(--line);border-radius:2px;padding:0 3px;color:var(--muted)}
+  .tagm.win{color:var(--ok);border-color:rgba(63,122,90,.4)}
+  .tagm.score{color:var(--gold);border-color:rgba(163,131,47,.4)}
+  .foot{font-size:9px;color:var(--muted);margin-top:9px}
+  .behind-bar{position:absolute;left:8%;right:8%;bottom:28px;height:30px;border:1px solid var(--line);border-radius:4px;background:rgba(251,247,236,.6);z-index:0;display:flex;align-items:center;padding:0 10px;gap:10px;font-size:7px;color:var(--muted);filter:blur(1px)}
+  .behind-bar i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:3px}
+  .behind-bar .cut{position:absolute;right:8px;top:-22px;font-size:9px;color:#fff;background:var(--danger);border-radius:2px;padding:1px 5px;filter:none}
+  .callout{position:absolute;z-index:3;font-size:9px;padding:2px 6px;border:1px solid currentColor;border-radius:3px;background:rgba(251,247,236,.95);white-space:nowrap}
+  .callout.bad{color:var(--danger)}.callout.ok{color:var(--ok)}
+  .callout.a{right:16px;bottom:58px}.callout.b{left:16px;top:20px}
+  .color-rail{margin:7px 0 8px;padding:7px 8px 6px;border:1px solid rgba(38,51,58,.14);border-radius:4px;background:rgba(255,255,255,.28);text-align:left}
+  .rail-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px}
+  .rail-head b{font-family:"Songti SC",serif;font-size:9px;letter-spacing:1px;color:#26333a}
+  .rail-head span{font-size:7px;color:var(--muted);white-space:nowrap}
+  .rail-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .color-cell{display:flex;align-items:center;gap:3px;min-height:20px;padding:2px 4px;border-radius:3px;border:1px solid transparent;font-size:8px;color:var(--muted);position:relative;white-space:nowrap}
+  .color-cell i{width:7px;height:7px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(38,51,58,.12)}
+  .color-cell b{font-size:9px;color:var(--ink);margin-left:auto}
+  .color-cell.is-selected{border-color:var(--gold);background:rgba(163,131,47,.1)}
+  .color-cell.is-selected::after{content:"+1";position:absolute;right:-2px;top:-6px;font-size:7px;line-height:1;color:#fff;background:var(--gold);border-radius:6px;padding:1px 3px}
+  .color-cell.is-other{border-style:dashed;border-color:rgba(47,95,110,.35)}
+  .kept-line{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 0;font-size:9px;color:var(--muted)}
+  .kept-line i{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .kept-line b{color:var(--ink)}
+  .small-demo{width:250px;padding:12px 12px 10px}
+  .small-demo .modal h3{font-size:14px;letter-spacing:1px}
+  .small-demo .modal .hint{font-size:8px}
+  .small-demo .cands{gap:9px}
+  .small-demo .cand{width:88px}
+  .small-demo .card{width:68px;height:95px;font-size:24px}
+  .small-demo .rail-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .small-demo .color-cell{font-size:7px;min-height:18px;padding:1px 3px}
+  .small-demo .color-cell b{font-size:8px}
+  .small-demo .color-rail{padding:6px}
+  .small-demo .foot{font-size:8px}
+  .small-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .small-wrap .cap{font-size:9px;color:var(--muted)}
+  .spec-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+  .spec-table th,.spec-table td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+  .spec-table th{background:rgba(47,95,110,.08);font-size:10px}
+  .spec-table td b{font-family:"Songti SC",serif}
+  .good{color:var(--ok);font-weight:700}.bad{color:var(--danger);font-weight:700}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  .foot-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+  @media(max-width:900px){
+    .doc{padding:16px 10px 30px}
+    .cols{grid-template-columns:1fr}
+    .demo{min-height:420px}
+    .callout{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>抽牌选牌 · 加入颜色统计</h1>
+  <p class="lede">选牌时颜色条被弹窗遮住。把“保留后颜色统计”放进第 1 步弹窗，每张候选的颜色变化直接可见；第 2 步只保留一行已选颜色。</p>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状 · 颜色条在弹窗背后</h2><span class="tag bad">被遮挡</span><span class="tag muted">桌面 / 移动端都被盖住</span></div>
+    <div class="cols">
+      <div class="demo">
+        <div class="behind-bar"><span><i style="background:var(--c-deepBlue)"></i>深蓝 1</span><span><i style="background:var(--c-yellow)"></i>黄 2</span><span><i style="background:var(--c-pink)"></i>粉 1</span><span class="cut">颜色条被弹窗遮挡</span></div>
+        <div class="modal">
+          <div class="step">第 1 步 / 共 2 步</div><h3>选一张作为手牌</h3><p class="hint">先选一张，另一张将在下一步弃到弃牌堆</p>
+          <div class="cands">
+            <div class="cand keep"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-yellow)"><span class="badge">对</span>🐟</div><div class="meta">鱼<small>黄</small></div><div class="tags"><span class="tagm">对子 +1</span><span class="tagm score">本轮 +1</span></div></div>
+            <div class="cand"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-deepBlue)"><span class="badge">对</span>🦈</div><div class="meta">鲨鱼<small>深蓝</small></div><div class="tags"><span class="tagm">对子 +1</span></div></div>
+          </div>
+          <div class="foot">先选一张，另一张将在下一步弃到弃牌堆</div>
+        </div>
+        <span class="callout bad a">颜色统计在舞台底部，弹窗看不见</span>
+      </div>
+      <div class="demo">
+        <div class="behind-bar" style="bottom:20px"><span><i style="background:var(--c-deepBlue)"></i>深蓝 1</span><span><i style="background:var(--c-yellow)"></i>黄 2</span><span><i style="background:var(--c-pink)"></i>粉 1</span><span class="cut">移动端同样被遮</span></div>
+        <div class="modal" style="width:310px">
+          <div class="step">第 1 步 / 共 2 步</div><h3>选一张作为手牌</h3><p class="hint">先选一张，另一张将在下一步弃到弃牌堆</p>
+          <div class="cands">
+            <div class="cand keep"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-yellow)"><span class="badge">对</span>🐟</div><div class="meta">鱼<small>黄</small></div><div class="tags"><span class="tagm">对子 +1</span></div></div>
+            <div class="cand"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-deepBlue)"><span class="badge">对</span>🦈</div><div class="meta">鲨鱼<small>深蓝</small></div><div class="tags"><span class="tagm">对子 +1</span></div></div>
+          </div>
+          <div class="foot">先选一张，另一张将在下一步弃到弃牌堆</div>
+        </div>
+        <span class="callout bad b">弹窗盖住颜色条</span>
+      </div>
+    </div>
+    <p class="note">当前颜色条属于舞台底部，抽牌弹窗是居中浮层并带 0.5 暗层 + 3px 模糊；用户选牌时无法同时读取颜色计数。候选卡只有“可成对 / 收集进度 / 本轮分数”，没有颜色统计。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案 A · 第 1 步内嵌“保留后颜色统计”</h2><span class="tag ok">推荐</span><span class="tag gold">2 行 6+5</span></div>
+    <div class="cols">
+      <div class="demo">
+        <div class="modal">
+          <div class="step">第 1 步 / 共 2 步</div><h3>选一张作为手牌</h3><p class="hint">先选一张，另一张将在下一步弃到弃牌堆</p>
+          <div class="color-rail">
+            <div class="rail-head"><b>颜色收集 · 保留后</b><span>颜色奖励仅 LAST CHANCE</span></div>
+            <div class="rail-grid">
+              <span class="color-cell"><i style="background:var(--c-deepBlue)"></i>深蓝<b>1</b></span>
+              <span class="color-cell"><i style="background:var(--c-lightBlue)"></i>浅蓝<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-black)"></i>黑<b>0</b></span>
+              <span class="color-cell is-selected"><i style="background:var(--c-yellow)"></i>黄<b>3</b></span>
+              <span class="color-cell"><i style="background:var(--c-green)"></i>绿<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-white)"></i>白<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-purple)"></i>紫<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-gray)"></i>灰<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-lightOrange)"></i>浅橙<b>0</b></span>
+              <span class="color-cell is-other"><i style="background:var(--c-pink)"></i>粉<b>1</b></span>
+              <span class="color-cell"><i style="background:var(--c-orange)"></i>橙<b>0</b></span>
+            </div>
+          </div>
+          <div class="cands">
+            <div class="cand keep"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-yellow)"><span class="badge">对</span>🐟</div><div class="meta">鱼<small>黄 · 同色 2→3</small></div><div class="tags"><span class="tagm">对子 +1</span><span class="tagm score">本轮 +1</span></div></div>
+            <div class="cand"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-deepBlue)"><span class="badge">对</span>🦈</div><div class="meta">鲨鱼<small>深蓝</small></div><div class="tags"><span class="tagm">对子 +1</span></div></div>
+          </div>
+          <div class="foot">先选一张，另一张将在下一步弃到弃牌堆</div>
+        </div>
+        <span class="callout ok a">选中候选的颜色 +1 高亮</span>
+      </div>
+      <div class="demo">
+        <div class="modal" style="width:360px">
+          <div class="step">第 1 步 / 共 2 步</div><h3>选一张作为手牌</h3><p class="hint">先选一张，另一张将在下一步弃到弃牌堆</p>
+          <div class="color-rail">
+            <div class="rail-head"><b>颜色收集 · 保留后</b><span>仅 LAST CHANCE</span></div>
+            <div class="rail-grid">
+              <span class="color-cell"><i style="background:var(--c-deepBlue)"></i>深蓝<b>1</b></span>
+              <span class="color-cell"><i style="background:var(--c-lightBlue)"></i>浅蓝<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-black)"></i>黑<b>0</b></span>
+              <span class="color-cell is-selected"><i style="background:var(--c-yellow)"></i>黄<b>3</b></span>
+              <span class="color-cell"><i style="background:var(--c-green)"></i>绿<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-white)"></i>白<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-purple)"></i>紫<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-gray)"></i>灰<b>0</b></span>
+              <span class="color-cell"><i style="background:var(--c-lightOrange)"></i>浅橙<b>0</b></span>
+              <span class="color-cell is-other"><i style="background:var(--c-pink)"></i>粉<b>1</b></span>
+              <span class="color-cell"><i style="background:var(--c-orange)"></i>橙<b>0</b></span>
+            </div>
+          </div>
+          <div class="cands">
+            <div class="cand keep"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-yellow)"><span class="badge">对</span>🐟</div><div class="meta">鱼<small>黄 · 同色 2→3</small></div></div>
+            <div class="cand"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-deepBlue)"><span class="badge">对</span>🦈</div><div class="meta">鲨鱼<small>深蓝</small></div></div>
+          </div>
+          <div class="foot">先选一张，另一张将在下一步弃到弃牌堆</div>
+        </div>
+        <span class="callout ok b">390 宽：6 列 2 行</span>
+      </div>
+    </div>
+    <p class="note"><b>核心规则：</b>颜色计数基于手牌 + 桌面；当前候选选中的颜色显示 <b>+1</b> 高亮，另一候选颜色用虚线环提示；计数变化直接显示为“同色 N→N+1”。不改变候选牌尺寸和选择手势。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>第 2 步 · 只保留一行已选颜色</h2><span class="tag muted">不重复整条 11 色</span><span class="tag ok">减少高度</span></div>
+    <div class="demo" style="min-height:360px">
+      <div class="modal" style="width:340px">
+        <div class="step">第 2 步 / 共 2 步</div><h3>把这张弃到哪个堆？</h3><p class="hint">待弃牌 · 鲨鱼（深蓝）</p>
+        <div class="kept-line"><span>已保留 · 鱼</span><i style="background:var(--c-yellow)"></i><b>黄 2→3</b><span>· 颜色奖励仅 LAST CHANCE</span></div>
+        <div class="cands" style="margin-top:8px"><div class="cand pending"><span class="stamp">待弃牌</span><div class="card" style="--tape:var(--c-deepBlue)"><span class="badge">对</span>🦈</div><div class="meta">鲨鱼<small>深蓝</small></div></div></div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:10px"><span class="tagm" style="padding:15px 26px;border-style:dashed">弃牌堆 · 壹</span><span class="tagm" style="padding:15px 26px;border-style:dashed">弃牌堆 · 贰</span></div>
+        <div class="foot">← 返回重选</div>
+      </div>
+    </div>
+    <p class="note">第 2 步已确定保留牌，完整 11 色条会挤占弃牌堆按钮空间；只显示一行“已保留 · 鱼 · 黄 2→3”，让玩家知道颜色变化但不再增加认知负担。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>小屏 320 · 4 列 3 行</h2><span class="tag muted">全部 11 色仍可见</span></div>
+    <div class="small-wrap">
+      <div class="cap">320×568 · 颜色格压缩，不横向滚动</div>
+      <div class="demo" style="min-height:430px;padding:14px 10px">
+        <div class="modal small-demo">
+          <div class="step">第 1 步 / 共 2 步</div><h3>选一张作为手牌</h3><p class="hint">先选一张，另一张将在下一步弃到弃牌堆</p>
+          <div class="color-rail"><div class="rail-head"><b>颜色收集 · 保留后</b><span>仅 LAST CHANCE</span></div><div class="rail-grid">
+            <span class="color-cell"><i style="background:var(--c-deepBlue)"></i>深蓝<b>1</b></span><span class="color-cell"><i style="background:var(--c-lightBlue)"></i>浅蓝<b>0</b></span><span class="color-cell"><i style="background:var(--c-black)"></i>黑<b>0</b></span><span class="color-cell is-selected"><i style="background:var(--c-yellow)"></i>黄<b>3</b></span>
+            <span class="color-cell"><i style="background:var(--c-green)"></i>绿<b>0</b></span><span class="color-cell"><i style="background:var(--c-white)"></i>白<b>0</b></span><span class="color-cell"><i style="background:var(--c-purple)"></i>紫<b>0</b></span><span class="color-cell"><i style="background:var(--c-gray)"></i>灰<b>0</b></span>
+            <span class="color-cell"><i style="background:var(--c-lightOrange)"></i>浅橙<b>0</b></span><span class="color-cell is-other"><i style="background:var(--c-pink)"></i>粉<b>1</b></span><span class="color-cell"><i style="background:var(--c-orange)"></i>橙<b>0</b></span>
+          </div></div>
+          <div class="cands"><div class="cand keep"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-yellow)"><span class="badge">对</span>🐟</div><div class="meta">鱼<small>黄 · 2→3</small></div></div><div class="cand"><span class="stamp">选这张入手</span><div class="card" style="--tape:var(--c-deepBlue)"><span class="badge">对</span>🦈</div><div class="meta">鲨鱼<small>深蓝</small></div></div></div>
+          <div class="foot">先选一张，另一张将在下一步弃到弃牌堆</div>
+        </div>
+      </div>
+    </div>
+    <p class="note">阈值建议：≥360px 用 6 列 2 行；&lt;360px 用 4 列 3 行；每格仍保留色点 + 中文色名 + 数字，不把颜色作为唯一识别。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>尺寸与交互规则</h2><span class="tag muted">实现规格</span></div>
+    <table class="spec-table">
+      <thead><tr><th>项目</th><th>桌面 / 平板</th><th>手机 360–430</th><th>小屏 &lt;360</th></tr></thead>
+      <tbody>
+        <tr><td><b>位置</b></td><td colspan="3">第 1 步标题下、候选牌上方；第 2 步只留一行已选颜色</td></tr>
+        <tr><td><b>列数</b></td><td>6 列 × 2 行（11 格）</td><td>6 列 × 2 行</td><td>4 列 × 3 行</td></tr>
+        <tr><td><b>格子</b></td><td>高 22px；色点 7px；色名 8.5px；数字 10px</td><td>高 21px；色名 8px</td><td>高 18–20px；色名 7px</td></tr>
+        <tr><td><b>选中候选色</b></td><td colspan="3">金色描边 + 右上“+1”小章；数字显示保留后的 N+1</td></tr>
+        <tr><td><b>另一候选色</b></td><td colspan="3">虚线细描边，不与选中色混淆</td></tr>
+        <tr><td><b>数据口径</b></td><td colspan="3">手牌 + 桌面同色计数；选中候选颜色 +1；不把颜色奖励计入 7 分门槛</td></tr>
+        <tr><td><b>高度影响</b></td><td>约 +48px</td><td>约 +48px</td><td>约 +64px（仍在 max-height 内）</td></tr>
+        <tr><td><b>交互</b></td><td colspan="3">不新增点击；切换候选牌时统计联动更新；保留原长按预览和两步流程</td></tr>
+        <tr><td><b>无障碍</b></td><td colspan="3">每格 `aria-label="黄，当前 2 张，保留后 3 张"`；状态不只靠颜色</td></tr>
+      </tbody>
+    </table>
+    <div class="legend"><span><i style="background:var(--gold)"></i>选中候选色 +1</span><span><i style="background:var(--accent)"></i>另一候选色虚线</span><span><i style="background:var(--ok)"></i>所有 11 色保持中文名 + 数字</span></div>
+    <p class="foot-note">不推荐把舞台颜色条直接浮到弹窗上方：会与候选牌、弹层标题抢层级，也无法显示“保留后 +1”。推荐把统计作为弹窗的一部分，跟着选择状态实时更新。</p>
+  </section>
+</div>
+</body>
+</html>
