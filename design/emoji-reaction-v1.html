@@ -36,7 +36,7 @@
   .stamp{font-size:7px;border:1px solid currentColor;border-radius:2px;padding:0 3px;color:var(--muted);white-space:nowrap}
   .seat .score{margin-left:auto;padding-left:8px;border-left:1px solid var(--line);font-family:"Songti SC",serif;font-size:18px;line-height:1}
   .seat .score small{display:block;font-family:inherit;font-size:7px;color:var(--muted);font-weight:400;margin-top:2px}
-  .seat .pin-reaction{position:absolute;left:10px;top:4px;width:31px;height:31px;border-radius:50%;background:#fffdf6;border:2px solid var(--reaction-color,var(--gold));display:grid;place-items:center;font-size:18px;box-shadow:0 4px 10px rgba(60,45,20,.24);z-index:5;animation:none}
+  .seat .pin-reaction{position:absolute;left:6px;top:3px;width:36px;height:36px;border-radius:50%;background:#fffdf6;border:2px solid var(--reaction-color,var(--gold));display:grid;place-items:center;font-size:21px;box-shadow:0 4px 10px rgba(60,45,20,.24);z-index:5;animation:none}
   .seat .pin-reaction::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid color-mix(in srgb,var(--reaction-color,var(--gold)) 45%,transparent);opacity:.7}
   .seat .bubble{position:absolute;left:0;top:calc(100% + 6px);z-index:6;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 7px;border-radius:999px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 18px rgba(84,63,30,.22);white-space:nowrap;font-size:10px}
   .seat .bubble .mini-pin{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:9px;color:var(--ink)}
@@ -61,7 +61,7 @@
   .frame{border:1px solid var(--line);border-radius:6px;padding:10px;background:rgba(255,255,255,.32);text-align:center;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative}
   .frame b{font-family:"Songti SC",serif;font-size:11px}
   .frame small{font-size:9px;color:var(--muted)}
-  .frame .ring{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:var(--paper);font-size:17px}
+  .frame .ring{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:var(--paper);font-size:21px}
   .frame .ring.pop{box-shadow:0 0 0 6px rgba(163,131,47,.14)}
   .frame .fade{opacity:.35}
   .phone-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -72,7 +72,7 @@
   .phone .m-seat.turn{border-color:var(--seal)}
   .phone .m-seat .m-pin{width:22px;height:22px;border-radius:50%;background:#e8b7d0;display:grid;place-items:center;font-family:"Songti SC",serif;font-size:9px;color:var(--ink);margin-bottom:4px}
   .phone .m-seat b{display:block;color:var(--ink);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .phone .m-reaction{position:absolute;right:-3px;top:-7px;width:25px;height:25px;border-radius:50%;background:#fffdf6;border:2px solid var(--gold);display:grid;place-items:center;font-size:14px;box-shadow:0 3px 8px rgba(60,45,20,.22);z-index:3}
+  .phone .m-reaction{position:absolute;right:-4px;top:-8px;width:29px;height:29px;border-radius:50%;background:#fffdf6;border:2px solid var(--gold);display:grid;place-items:center;font-size:16px;box-shadow:0 3px 8px rgba(60,45,20,.22);z-index:3}
   .phone .m-board{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px}
   .phone .m-deck{width:42px;height:59px;border-radius:3px;background:var(--deck);color:#fff;display:grid;place-items:center;font-size:6px}
   .phone .m-slot{width:42px;height:59px;border:1px dashed var(--line2);border-radius:3px;display:grid;place-items:center;font-size:7px;color:var(--muted)}
@@ -80,7 +80,7 @@
   .self{position:relative;max-width:760px;margin:0 auto;background:var(--stage);border:1px solid var(--line2);border-radius:8px;padding:14px;min-height:190px}
   .self .hand{display:flex;gap:7px;justify-content:center;margin-top:16px}
   .self .h-card{width:58px;height:81px;border-radius:3px;background:#fffdf6;border:1px solid var(--line);box-shadow:0 2px 4px rgba(60,45,20,.12);display:grid;place-items:center;font-size:8px;color:var(--muted)}
-  .self .self-chip{position:absolute;left:calc(50% - 16px);top:4px;width:32px;height:32px;border-radius:50%;background:#fffdf6;border:2px solid var(--gold);display:grid;place-items:center;font-size:18px;box-shadow:0 4px 10px rgba(60,45,20,.22);z-index:4}
+  .self .self-chip{position:absolute;left:calc(50% - 19px);top:1px;width:38px;height:38px;border-radius:50%;background:#fffdf6;border:2px solid var(--gold);display:grid;place-items:center;font-size:22px;box-shadow:0 4px 10px rgba(60,45,20,.22);z-index:4}
   .self .my-tag{position:absolute;left:calc(50% + 20px);top:8px;font-size:9px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:1px 7px;z-index:4}
   .self .caption{position:absolute;left:14px;top:13px;font-size:10px;color:var(--muted)}
   .self .caption b{color:var(--ink);font-family:"Songti SC",serif;font-size:12px}
@@ -112,7 +112,7 @@
 <body>
 <div class="doc">
   <h1>座位表情反馈 · 从玩家栏弹出</h1>
-  <p class="lede">不再从座位下方长出一条覆盖牌桌的气泡；表情从玩家栏的头像弹出一枚小反应章，1.8 秒后收回。</p>
+  <p class="lede">不再从座位下方长出一条覆盖牌桌的气泡；表情从玩家栏的头像弹出一枚反应章，尺寸比上一版放大约 15%，1.8 秒后收回。</p>
 
   <section class="section">
     <div class="sec-head"><h2>现状 vs 推荐</h2><span class="tag bad">下坠气泡占牌桌</span><span class="tag ok">头像反应章不占牌桌</span></div>
@@ -132,7 +132,7 @@
   <section class="section">
     <div class="sec-head"><h2>推荐 A · 头像反应章</h2><span class="tag ok">从玩家栏弹出</span><span class="tag gold">不占牌桌</span></div>
     <div class="stage">
-      <div class="stage-label"><span>表情从玩家头像弹出一枚 31px 反应章，停在头像上方</span><span>同一时刻可多个座位各自显示</span></div>
+      <div class="stage-label"><span>表情从玩家头像弹出一枚 36px 反应章，停在头像上方</span><span>同一时刻可多个座位各自显示</span></div>
       <div class="seats">
         <div class="seat"><span class="pin pink">小</span><span class="info"><span class="name">小猫 <span class="stamp">电脑</span></span><span class="meta">1 张手牌 · 总分 13</span></span><span class="score">13<small>总分</small></span><span class="pin-reaction" style="--reaction-color:#d48bb4">😂</span></div>
         <div class="seat turn"><span class="pin orange">随</span><span class="info"><span class="name">随便虐虐 <span class="stamp">行动中</span></span><span class="meta">0 张手牌 · 总分 18</span></span><span class="score">18<small>总分</small></span><span class="pin-reaction" style="--reaction-color:#c98055;left:auto;right:10px">👍</span></div>
@@ -141,10 +141,10 @@
       <div class="table-area"><div class="pairs"><div class="cap">我的桌面 · 打出的对子放这里</div><div class="slots"><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div><div class="slot">空</div></div></div><div class="piles"><div class="deck">牌库</div><div class="discard">空</div><div class="discard">空</div></div></div>
       <span class="arc a"></span><span class="arc b"></span>
       <span class="callout ok pin">从头像弹出 · 不占牌桌</span>
-      <span class="callout gold stack">31px · 玩家色描边</span>
+      <span class="callout gold stack">36px · 玩家色描边</span>
     </div>
     <div class="cols" style="margin-top:12px">
-      <div class="card"><h3>位置</h3><p>锚定玩家栏头像：桌面头像 28px，反应章 31px，中心与头像重合后向上一格；不向牌桌方向生长。</p><p>右侧座位镜像到头像右侧，避免统一靠左造成视觉偏重。</p></div>
+      <div class="card"><h3>位置</h3><p>锚定玩家栏头像：桌面头像 28px，反应章 36px，中心与头像重合后向上一格；不向牌桌方向生长。</p><p>右侧座位镜像到头像右侧，避免统一靠左造成视觉偏重。</p></div>
       <div class="card"><h3>识别</h3><p>反应章边框取玩家头像色，保留身份；不重复昵称，避免长名字把气泡拉宽。</p><p>可访问名称仍读作「随便虐虐 发送了 👍」。</p></div>
     </div>
   </section>
@@ -161,7 +161,7 @@
           <div class="m-seat"><span class="m-pin" style="background:#b9b2dd">玲</span><b>玲玲</b><span class="m-reaction" style="--reaction-color:#b9b2dd">👏</span></div>
         </div>
         <div class="m-board"><div class="m-deck">牌库</div><div class="m-slot">空</div><div class="m-slot">空</div></div>
-        <div class="m-note">反应章 25px · 顶部不出座位卡 · 不占牌桌</div>
+        <div class="m-note">反应章 29px · 顶部不出座位卡 · 不占牌桌</div>
       </div>
       <div class="phone">
         <div class="pcap">3 人 · 右侧座位镜像</div>
@@ -195,7 +195,7 @@
       <div class="self-chip">😂</div><span class="my-tag">你</span>
       <div class="hand"><div class="h-card">手牌</div><div class="h-card">手牌</div><div class="h-card">手牌</div><div class="h-card">手牌</div></div>
     </div>
-    <p class="note">现状 `bottom:34%` 的大表情在 390×844 实测会压住「宣言进度 / 本轮 0/7·总分」。改为手牌区附近的同款反应章，尺寸 32–36px，停留 1.8s。</p>
+    <p class="note">现状 `bottom:34%` 的大表情在 390×844 实测会压住「宣言进度 / 本轮 0/7·总分」。改为手牌区附近的同款反应章，尺寸 36–40px，停留 1.8s。</p>
   </section>
 
   <section class="section">
@@ -204,7 +204,7 @@
       <thead><tr><th>项目</th><th>桌面</th><th>移动端</th></tr></thead>
       <tbody>
         <tr><td><b>锚点</b></td><td>玩家栏头像中心，向上一格</td><td>玩家栏头像右上</td></tr>
-        <tr><td><b>反应章</b></td><td>31×31px，18px emoji，2px 玩家色描边</td><td>25×25px，14px emoji，2px 玩家色描边</td></tr>
+        <tr><td><b>反应章</b></td><td>36×36px，21px emoji，2px 玩家色描边</td><td>29×29px，16px emoji，2px 玩家色描边</td></tr>
         <tr><td><b>偏移</b></td><td>头像中心，`translateY(-2px)`</td><td>头像右上，`translate(5px,-5px)`</td></tr>
         <tr><td><b>方向镜像</b></td><td>右侧座位镜像到头像右侧</td><td>右侧座位镜像，避免越出座位卡</td></tr>
         <tr><td><b>并发</b></td><td>每座位 1 个，最多 4 个</td><td>每座位 1 个，最多 4 个</td></tr>
