@@ -7955,7 +7955,7 @@
 .tools-menu__panel {
   position: fixed;
   top: var(--tools-menu-top, 96px);
-  right: max(14px, var(--sa-right));
+  right: var(--tools-menu-right, 14px);
   margin: 0;
   width: 176px;
   min-width: 0;

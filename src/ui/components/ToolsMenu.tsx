@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type RefObject,
 } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
 
@@ -24,10 +25,12 @@ export function ToolsMenu({
   onToggleSound: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className="theme-switch__trigger"
         aria-label="更多工具"
@@ -40,6 +43,7 @@ export function ToolsMenu({
       </button>
       {open && (
         <ToolsMenuDialog
+          anchorRef={triggerRef}
           canRestart={canRestart}
           soundEnabled={soundEnabled}
           onRestart={onRestart}
@@ -54,6 +58,7 @@ export function ToolsMenu({
 }
 
 function ToolsMenuDialog({
+  anchorRef,
   canRestart,
   soundEnabled,
   onRestart,
@@ -62,6 +67,7 @@ function ToolsMenuDialog({
   onToggleSound,
   onClose,
 }: {
+  anchorRef: RefObject<HTMLButtonElement>;
   canRestart: boolean;
   soundEnabled: boolean;
   onRestart: () => void;
@@ -76,7 +82,7 @@ function ToolsMenuDialog({
       ? false
       : window.matchMedia('(max-width: 900px)').matches,
   );
-  const [panelTop, setPanelTop] = useState(96);
+  const [panelOffset, setPanelOffset] = useState({ top: 96, right: 14 });
   const close = useCallback(() => onClose(), [onClose]);
   useModalFocus(panelRef, close, '.tools-menu__item');
 
@@ -90,20 +96,31 @@ function ToolsMenuDialog({
 
   useLayoutEffect(() => {
     const update = () => {
-      const anchor =
-        document.querySelector('.gt-tide') ??
-        document.querySelector('.gt-turn-ribbon') ??
-        document.querySelector('.gt-top');
-      const bottom = anchor?.getBoundingClientRect().bottom ?? 88;
-      setPanelTop(Math.max(12, Math.round(bottom + 8)));
+      const rect = anchorRef.current?.getBoundingClientRect();
+      const bands = Array.from(
+        document.querySelectorAll('.gt-turn-ribbon, .gt-tide'),
+      );
+      const bandBottom = bands.reduce(
+        (lowest, band) => Math.max(lowest, band.getBoundingClientRect().bottom),
+        0,
+      );
+      const top = Math.max(
+        12,
+        Math.round((bandBottom || rect?.bottom || 88) + 8),
+      );
+      const right = rect
+        ? Math.max(14, Math.round(window.innerWidth - rect.right))
+        : 14;
+      setPanelOffset({ top, right });
     };
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
-  }, []);
+  }, [anchorRef]);
 
   const style = {
-    '--tools-menu-top': `${panelTop}px`,
+    '--tools-menu-top': `${panelOffset.top}px`,
+    '--tools-menu-right': `${panelOffset.right}px`,
   } as CSSProperties;
 
   return (
