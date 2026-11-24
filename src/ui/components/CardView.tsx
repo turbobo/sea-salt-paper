@@ -4,9 +4,22 @@ import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, COLOR_NAMES, UI } from '../i18n
 import { CardIcon, ColorGlyphIcon } from '../icons/CardIcon';
 import { CARD_RULES } from '../card-rules';
 
-// 位图卡面素材（逐步替换 SVG 图标）：type → public 下的相对路径
-const CARD_ART: Partial<Record<CardType, string>> = {
+// 位图卡面素材（折纸摄影风）：type → public 下的相对路径
+const CARD_ART: Record<CardType, string> = {
+  crab: 'cards/crab-origami.png',
+  boat: 'cards/boat-origami.png',
   fish: 'cards/fish-origami.png',
+  shark: 'cards/shark-origami.png',
+  swimmer: 'cards/swimmer-origami.png',
+  shell: 'cards/shell-origami.png',
+  octopus: 'cards/octopus-origami.png',
+  penguin: 'cards/penguin-origami.png',
+  sailor: 'cards/sailor-origami.png',
+  mermaid: 'cards/mermaid-origami.png',
+  lighthouse: 'cards/lighthouse-origami.png',
+  shoal: 'cards/shoal-origami.png',
+  colony: 'cards/colony-origami.png',
+  captain: 'cards/captain-origami.png',
 };
 
 export type CardSize = 'lg' | 'hand' | 'mini';
