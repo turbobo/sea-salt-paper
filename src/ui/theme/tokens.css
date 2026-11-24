@@ -7957,7 +7957,7 @@
   top: var(--tools-menu-top, 96px);
   right: var(--tools-menu-right, 14px);
   margin: 0;
-  width: 176px;
+  width: var(--tools-menu-width, 176px);
   min-width: 0;
   max-height: calc(100dvh - var(--tools-menu-top, 96px) - 16px);
   overflow-y: auto;
