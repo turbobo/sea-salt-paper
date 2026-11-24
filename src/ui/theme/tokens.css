@@ -11492,3 +11492,57 @@ html[data-safe-area='1'] .gt-pairs {
     display: none;
   }
 }
+
+/* ---------- 工具菜单 v3：按钮下挂 + 奶油金托盘（桌面） ---------- */
+
+.tools-menu__caret {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .tools-menu__panel {
+    background: #f3e3c2;
+    color: #26333a;
+    border-color: #c9ae6a;
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: 0 16px 32px rgba(80, 60, 20, 0.22);
+  }
+
+  .tools-menu__item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0 11px;
+    border: 1px solid rgba(38, 51, 58, 0.1);
+    border-radius: 6px;
+    background: #fffdf6;
+    color: #26333a;
+    font-size: 12.5px;
+  }
+
+  .tools-menu__item + .tools-menu__item {
+    margin-top: 3px;
+  }
+
+  .tools-menu__item:hover {
+    background: #eaf2f0;
+    border-color: #9fb7b6;
+  }
+
+  .tools-menu__caret {
+    display: block;
+    position: fixed;
+    top: calc(var(--tools-menu-top) - 6px);
+    right: calc(var(--tools-menu-right) + 17px);
+    z-index: 61;
+    width: 12px;
+    height: 12px;
+    border-left: 1px solid #c9ae6a;
+    border-top: 1px solid #c9ae6a;
+    border-radius: 2px 0 0 0;
+    background: #f3e3c2;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+}

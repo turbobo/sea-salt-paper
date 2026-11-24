@@ -83,7 +83,7 @@ function ToolsMenuDialog({
       ? false
       : window.matchMedia('(max-width: 900px)').matches,
   );
-  const [panelOffset, setPanelOffset] = useState({ top: 96, right: 14, width: 176 });
+  const [panelOffset, setPanelOffset] = useState({ top: 96, right: 14, width: 200 });
   const close = useCallback(() => onClose(), [onClose]);
   useModalFocus(panelRef, close, '.tools-menu__item');
 
@@ -97,22 +97,13 @@ function ToolsMenuDialog({
 
   useLayoutEffect(() => {
     const update = () => {
-      const rail = document.querySelector('.gt-rail')?.getBoundingClientRect();
-      if (rail && rail.width > 0) {
-        setPanelOffset({
-          top: Math.max(12, Math.round(rail.top)),
-          right: Math.max(14, Math.round(window.innerWidth - rail.right)),
-          width: Math.round(rail.width),
-        });
-        return;
-      }
       const rect = anchorRef.current?.getBoundingClientRect();
       setPanelOffset({
-        top: Math.max(12, Math.round((rect?.bottom ?? 88) + 8)),
+        top: Math.max(12, Math.round((rect?.bottom ?? 88) + 6)),
         right: rect
           ? Math.max(14, Math.round(window.innerWidth - rect.right))
           : 14,
-        width: 176,
+        width: 200,
       });
     };
     update();
@@ -135,6 +126,7 @@ function ToolsMenuDialog({
           aria-label="更多工具"
           onClick={close}
         >
+          <span className="tools-menu__caret" aria-hidden="true" />
           <div
             ref={panelRef}
             className="tools-menu__panel"
