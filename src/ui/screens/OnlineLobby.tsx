@@ -408,6 +408,9 @@ export function OnlineLobby() {
         rev: payload.rev,
         epoch: payload.epoch,
       });
+      if (!isHostRef.current) {
+        setStatus('game');
+      }
       return;
     }
     const guest = createGuestSession({
@@ -668,11 +671,15 @@ export function OnlineLobby() {
         playersRef.current = payload.players;
         setPlayers(payload.players);
         if (!isHostRef.current) {
-          setStatus('waiting');
+          // start 是 qos0 状态广播，可能晚于开局视图到达；不要用旧状态覆盖已进入的对局。
+          setStatus(guestRef.current ? 'game' : 'waiting');
         }
         return;
       }
       case 'view': {
+        if (isHostRef.current) {
+          return;
+        }
         const payload = msg.payload as OnlineRelay | null;
         if (!payload || typeof payload !== 'object' || payload.kind !== 'view') {
           return;
@@ -750,6 +757,8 @@ export function OnlineLobby() {
               msg.from,
               { qos: 1 },
             );
+            // 重试说明上一次视图可能丢了，补发该座位当前视图。
+            sendSeatView(client, msg.from, sender.seat, 1);
             return;
           }
           processed.push(actionId);
@@ -940,18 +949,39 @@ export function OnlineLobby() {
       setName(nextName);
     }
     try {
-      const client = await createOnlineClient({
-        name: nextName || (host ? '房主' : '玩家'),
-        roomId: roomCode,
-        channelKey,
-        clientId: options?.clientId,
-        onMessage: handleMessage,
-        onStatus: (state, detail) => {
-          if (state === 'failed') {
-            setError(detail ? `网络异常：${detail}` : '网络连接异常');
+      const reconnectAttempts =
+        options?.reconnect || options?.restoreHost ? 3 : 1;
+      let client: OnlineClient | null = null;
+      let lastError: unknown = null;
+      for (let attempt = 1; attempt <= reconnectAttempts; attempt += 1) {
+        try {
+          client = await createOnlineClient({
+            name: nextName || (host ? '房主' : '玩家'),
+            roomId: roomCode,
+            channelKey,
+            clientId: options?.clientId,
+            timeoutMs: attempt === 1 ? undefined : 8_000,
+            onMessage: handleMessage,
+            onStatus: (state, detail) => {
+              if (state === 'failed') {
+                setError(detail ? `网络异常：${detail}` : '网络连接异常');
+              }
+            },
+          });
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt < reconnectAttempts) {
+            await new Promise((resolve) =>
+              window.setTimeout(resolve, 700 * attempt),
+            );
           }
-        },
-      });
+        }
+      }
+      if (!client) {
+        throw lastError instanceof Error ? lastError : new Error('连接失败');
+      }
+      setError('');
       clientRef.current = client;
       isHostRef.current = host;
       setIsHost(host);
@@ -1288,7 +1318,7 @@ export function OnlineLobby() {
     setSavedRoom(null);
     setSavedHost(null);
     if (isHostRef.current && startedRef.current) {
-      clientRef.current?.send('host-left', {});
+      clientRef.current?.send('host-left', {}, undefined, { qos: 1 });
     }
     clientRef.current?.leave();
     clientRef.current = null;
@@ -1393,6 +1423,30 @@ export function OnlineLobby() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (status !== 'waiting') {
+      return undefined;
+    }
+    if (guestRef.current) {
+      setStatus('game');
+      return undefined;
+    }
+    const askHost = () => {
+      if (guestRef.current) {
+        return;
+      }
+      clientRef.current?.send(
+        'hello',
+        { name: name.trim() || '玩家', reconnect: true },
+        undefined,
+        { qos: 1 },
+      );
+    };
+    askHost();
+    const timer = window.setInterval(askHost, 2500);
+    return () => window.clearInterval(timer);
+  }, [status, name]);
 
   useEffect(() => {
     const watchdog = window.setInterval(() => {

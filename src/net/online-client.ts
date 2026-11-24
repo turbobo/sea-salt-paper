@@ -81,6 +81,7 @@ export async function createOnlineClient(options: {
   roomId: string;
   channelKey?: string;
   clientId?: string;
+  timeoutMs?: number;
   onMessage: (message: OnlineEnvelope) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'failed', detail?: string) => void;
 }): Promise<OnlineClient> {
@@ -95,73 +96,81 @@ export async function createOnlineClient(options: {
     options.clientId?.trim() || `p-${Math.random().toString(36).slice(2, 10)}`;
   const roomId = options.roomId;
   const channel = roomChannelName(roomId, options.channelKey);
+  const timeoutMs = options.timeoutMs ?? 15_000;
   options.onStatus?.('connecting');
 
-  await new Promise<void>((resolve, reject) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        reject(new Error('连接 GoEasy 超时'));
-      }
-    }, 15000);
-    sdk.connect({
-      id: clientId,
-      data: { name: options.name },
-      onSuccess: () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        options.onStatus?.('connected');
-        resolve();
-      },
-      onFailed: (error) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        options.onStatus?.('failed', String(error));
-        reject(new Error('连接 GoEasy 失败'));
-      },
+  try {
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error('连接 GoEasy 超时'));
+        }
+      }, timeoutMs);
+      sdk.connect({
+        id: clientId,
+        data: { name: options.name },
+        onSuccess: () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          options.onStatus?.('connected');
+          resolve();
+        },
+        onFailed: (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          options.onStatus?.('failed', String(error));
+          reject(new Error('连接 GoEasy 失败'));
+        },
+      });
     });
-  });
 
-  await new Promise<void>((resolve, reject) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        reject(new Error('订阅房间超时'));
-      }
-    }, 15000);
-    sdk.pubsub.subscribe({
-      channel,
-      onMessage: (message) => {
-        let envelope: unknown;
-        try {
-          envelope = JSON.parse(message.content);
-        } catch (error) {
-          return;
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error('订阅房间超时'));
         }
-        if (!isOnlineEnvelope(envelope) || !shouldHandle(envelope, clientId)) {
-          return;
-        }
-        options.onMessage(envelope);
-      },
-      onSuccess: () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve();
-      },
-      onFailed: (error) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        options.onStatus?.('failed', String(error));
-        reject(new Error('订阅房间失败'));
-      },
+      }, timeoutMs);
+      sdk.pubsub.subscribe({
+        channel,
+        onMessage: (message) => {
+          let envelope: unknown;
+          try {
+            envelope = JSON.parse(message.content);
+          } catch (error) {
+            return;
+          }
+          if (!isOnlineEnvelope(envelope) || !shouldHandle(envelope, clientId)) {
+            return;
+          }
+          options.onMessage(envelope);
+        },
+        onSuccess: () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        },
+        onFailed: (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          options.onStatus?.('failed', String(error));
+          reject(new Error('订阅房间失败'));
+        },
+      });
     });
-  });
+  } catch (error) {
+    // 连接/订阅失败时释放全局 SDK，避免下一次重连撞上残留连接。
+    sdk.pubsub.unsubscribe({ channel });
+    sdk.disconnect();
+    throw error;
+  }
 
   let closed = false;
 
@@ -200,12 +209,12 @@ export async function createOnlineClient(options: {
     },
     leave() {
       if (closed) return;
-      send('leave', {});
+      send('leave', {}, undefined, { qos: 1 });
       closed = true;
       setTimeout(() => {
         sdk.pubsub.unsubscribe({ channel });
         sdk.disconnect();
-      }, 200);
+      }, 350);
     },
   };
 }
