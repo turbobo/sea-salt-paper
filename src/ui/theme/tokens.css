@@ -229,9 +229,23 @@
   height: 76%;
 }
 
+/* 位图卡面（折纸摄影风）：透明底 PNG，靠 drop-shadow 模拟纸片浮起 */
+.card__art-img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 calc(var(--w) * 0.012) calc(var(--w) * 0.022) rgba(32, 52, 74, 0.22));
+}
+
 [data-skin='deep'] .card__art {
   color: var(--card-accent);
   filter: drop-shadow(0 0 calc(var(--w) * 0.03) rgba(120, 200, 230, 0.25));
+}
+
+[data-skin='deep'] .card__art-img {
+  filter: drop-shadow(0 0 calc(var(--w) * 0.035) rgba(120, 200, 230, 0.32));
 }
 
 .card__meta {

@@ -4,6 +4,11 @@ import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, COLOR_NAMES, UI } from '../i18n
 import { CardIcon, ColorGlyphIcon } from '../icons/CardIcon';
 import { CARD_RULES } from '../card-rules';
 
+// 位图卡面素材（逐步替换 SVG 图标）：type → public 下的相对路径
+const CARD_ART: Partial<Record<CardType, string>> = {
+  fish: 'cards/fish-origami.png',
+};
+
 export type CardSize = 'lg' | 'hand' | 'mini';
 
 export interface CardViewProps {
@@ -145,7 +150,16 @@ export function CardView({
         </div>
       )}
       <div className="card__art">
-        <CardIcon type={type} strokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3} />
+        {CARD_ART[type] ? (
+          <img
+            className="card__art-img"
+            src={`${import.meta.env.BASE_URL}${CARD_ART[type]}`}
+            alt=""
+            draggable={false}
+          />
+        ) : (
+          <CardIcon type={type} strokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3} />
+        )}
       </div>
       {!compact && (
         <>
