@@ -136,24 +136,18 @@ export function MyCardsSheet({
               <b>{breakdown.mermaids} 分</b>
             </p>
           )}
-          <div className="my-cards__score-color">
-            颜色奖励 +{breakdown.colorBonus} · 仅 LAST CHANCE
-          </div>
-          <div className="my-cards__score-note">
-            {breakdown.cardPoints >= DECLARE_THRESHOLD
-              ? `已达到 ${DECLARE_THRESHOLD} 分宣言门槛（只算卡牌分）。`
-              : `再得 ${DECLARE_THRESHOLD - breakdown.cardPoints} 分达到 ${DECLARE_THRESHOLD} 分宣言门槛（只算卡牌分）。`}
-          </div>
-          <div className="my-cards__score-note is-muted">
-            系统按规则自动计分；手牌和桌面一起计算。
+          <div className="my-cards__score-meta">
+            <span>颜色奖励 +{breakdown.colorBonus} · 仅 LAST CHANCE</span>
+            <span>
+              {breakdown.cardPoints >= DECLARE_THRESHOLD
+                ? `已达到 ${DECLARE_THRESHOLD} 分宣言门槛（只算卡牌分）。`
+                : `再得 ${DECLARE_THRESHOLD - breakdown.cardPoints} 分达到 ${DECLARE_THRESHOLD} 分宣言门槛（只算卡牌分）。`}
+            </span>
           </div>
         </div>
-        <div className="my-cards__guide">
-          <b>手牌和桌面都计分</b>
-          <span>
-            手牌只有你能看；打出的对子会公开并放到桌面。收集卡、倍率卡、美人鱼留在手里也能计分。
-          </span>
-        </div>
+        <p className="my-cards__hint">
+          手牌只有你能看；桌面牌公开且仍计分。收集、倍率、美人鱼留在手里也计分。
+        </p>
         <div className="my-cards__deck">
           <b>牌库 {deckCount} 张 · 内容不可查看</b>
           <span>牌库背面朝下；抽牌时从顶取 2 张选 1，弃牌堆只公开顶牌。</span>

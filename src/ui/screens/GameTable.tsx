@@ -1898,25 +1898,8 @@ export function GameTable({
             <div className="gt-status">
               <button
                 type="button"
-                className="gt-mycards"
-                aria-label={`我的牌，手牌 ${myCards.length} 张，桌面 ${myTable.length} 张`}
-                onClick={() => setMyCardsOpen(true)}
-              >
-                我的牌 <b>{myCards.length + myTable.length}</b>
-                {activeEmojis[viewSeat] && (
-                  <span
-                    className="gt-self-reaction"
-                    role="status"
-                    aria-label={`你发送了表情 ${activeEmojis[viewSeat]?.emoji}`}
-                  >
-                    <span aria-hidden="true">{activeEmojis[viewSeat]?.emoji}</span>
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
                 className="gt-score gt-score--button"
-                aria-label={`查看计分明细：本轮卡牌分 ${myScore.cardPoints}，总分 ${me?.score ?? 0}/${targetScore}`}
+                aria-label={`查看我的牌与计分明细：本轮卡牌分 ${myScore.cardPoints}，总分 ${me?.score ?? 0}/${targetScore}`}
                 onClick={() => setMyCardsOpen(true)}
               >
                 <span className="gt-score__item">
@@ -1930,7 +1913,16 @@ export function GameTable({
                     <small>/{targetScore}</small>
                   </em>
                 </span>
-                <span className="gt-score__detail">明细 ›</span>
+                <span className="gt-score__detail">我的牌 ›</span>
+                {activeEmojis[viewSeat] && (
+                  <span
+                    className="gt-self-reaction"
+                    role="status"
+                    aria-label={`你发送了表情 ${activeEmojis[viewSeat]?.emoji}`}
+                  >
+                    <span aria-hidden="true">{activeEmojis[viewSeat]?.emoji}</span>
+                  </span>
+                )}
                 {scoreBump && (
                   <span key={scoreBump.id} className="gt-score__bump" aria-hidden="true">
                     {formatScoreDelta(scoreBump.delta)}

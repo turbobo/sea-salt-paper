@@ -3033,42 +3033,18 @@
   margin-bottom: 4px;
 }
 
-.gt-mycards {
-  position: relative;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 10px;
-  letter-spacing: 1px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.gt-mycards b {
-  margin-left: 3px;
-  font-family: var(--serif);
-  color: var(--gold-ink);
-}
-
-.gt-mycards:hover {
-  border-color: var(--accent);
-}
-
-.gt-mycards:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .gt-score {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: flex-end;
   gap: 2px 12px;
   text-align: right;
+}
+
+.gt-status > .gt-score--button:only-child {
+  margin-left: auto;
 }
 
 .gt-score--button {
@@ -4578,9 +4554,9 @@
 }
 
 .my-cards__score-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px dashed rgba(38, 51, 58, 0.15);
@@ -4589,8 +4565,8 @@
 }
 
 .my-cards__score-grid span {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
+  align-items: baseline;
   gap: 4px;
 }
 
@@ -4611,42 +4587,26 @@
   color: #1f2c33;
 }
 
-.my-cards__score-color {
+.my-cards__score-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 16px;
   margin-top: 6px;
-  font-size: 9px;
-  color: #6f6553;
-}
-
-.my-cards__score-note {
-  margin-top: 3px;
   font-size: 9px;
   line-height: 1.55;
   color: #6f6553;
 }
 
-.my-cards__score-note.is-muted {
-  font-size: 8px;
-  color: #8a7f6a;
+.my-cards__score-meta span {
+  display: inline-flex;
+  gap: 4px;
 }
 
-.my-cards__guide {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 10px 0 0;
-  padding: 8px 10px;
-  border: 1px solid rgba(184, 92, 62, 0.24);
-  border-left-width: 2px;
-  border-radius: 3px;
-  background: rgba(184, 92, 62, 0.06);
+.my-cards__hint {
+  margin: 6px 2px 0;
   font-size: 9px;
-  color: #6f6553;
   line-height: 1.6;
-}
-
-.my-cards__guide b {
-  color: #9e472d;
-  font-size: 11px;
+  color: #6f6553;
 }
 
 .my-cards__deck {
@@ -5749,10 +5709,6 @@
 
   .table-sheet__panel {
     padding: 18px 16px 20px;
-  }
-
-  .my-cards__score-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 
   .sheet-cards {
@@ -7316,13 +7272,11 @@
     transform: translateY(-3px) scale(var(--seat-turn-scale));
   }
 
-  .gt-score--button,
-  .gt-mycards {
+  .gt-score--button {
     transition: transform 160ms var(--ease-out);
   }
 
-  .gt-score--button:hover,
-  .gt-mycards:hover {
+  .gt-score--button:hover {
     transform: translateY(-1px);
   }
 }
@@ -7334,7 +7288,6 @@
   .paper-btn,
   .gt-seat[role='button'],
   .gt-score--button,
-  .gt-mycards,
   .gt-drawmodal__pile {
     transition: none;
   }
@@ -10670,12 +10623,6 @@
     margin: 0;
     align-items: center;
     pointer-events: auto;
-  }
-
-  .gt-mycards {
-    min-height: 32px;
-    padding: 0 8px;
-    font-size: 8px;
   }
 
   .gt-score--button {
