@@ -5,31 +5,60 @@ import { CardIcon } from '../icons/CardIcon';
 export function CardArtImage({
   type,
   src,
+  placeholderSrc,
   iconStrokeWidth = 3,
   loading = 'eager',
 }: {
   type: CardType;
   src: string;
+  placeholderSrc?: string;
   iconStrokeWidth?: number;
   loading?: 'eager' | 'lazy';
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [fullLoaded, setFullLoaded] = useState(false);
+  const [fullFailed, setFullFailed] = useState(false);
+  const [placeholderLoaded, setPlaceholderLoaded] = useState(false);
+  const [placeholderFailed, setPlaceholderFailed] = useState(false);
 
   useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-  }, [src]);
+    setFullLoaded(false);
+    setFullFailed(false);
+    setPlaceholderLoaded(false);
+    setPlaceholderFailed(false);
+  }, [src, placeholderSrc]);
+
+  const showingFallback = fullFailed && (!placeholderSrc || placeholderFailed);
+  const showingPlaceholder = !fullLoaded && !!placeholderSrc && placeholderLoaded;
+  const artState = showingFallback
+    ? 'fallback'
+    : fullLoaded
+      ? 'loaded'
+      : showingPlaceholder
+        ? 'placeholder'
+        : 'loading';
 
   return (
     <span
-      className={`card__art-media${loaded ? ' is-loaded' : ''}${failed ? ' is-failed' : ''}`}
-      data-art-state={failed ? 'fallback' : loaded ? 'loaded' : 'loading'}
+      className={`card__art-media${fullLoaded ? ' is-loaded' : ''}${showingPlaceholder ? ' is-placeholder' : ''}${showingFallback ? ' is-fallback' : ''}`}
+      data-art-state={artState}
     >
+      <span className="card__art-skeleton" aria-hidden="true" />
       <span className="card__art-fallback" aria-hidden="true">
         <CardIcon type={type} strokeWidth={iconStrokeWidth} />
       </span>
-      {!failed && (
+      {placeholderSrc && !placeholderFailed && (
+        <img
+          className="card__art-placeholder"
+          src={placeholderSrc}
+          alt=""
+          draggable={false}
+          loading="eager"
+          decoding="async"
+          onLoad={() => setPlaceholderLoaded(true)}
+          onError={() => setPlaceholderFailed(true)}
+        />
+      )}
+      {!fullFailed && (
         <img
           className="card__art-img"
           src={src}
@@ -37,8 +66,8 @@ export function CardArtImage({
           draggable={false}
           loading={loading}
           decoding="async"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
+          onLoad={() => setFullLoaded(true)}
+          onError={() => setFullFailed(true)}
         />
       )}
     </span>

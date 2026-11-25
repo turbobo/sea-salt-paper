@@ -180,7 +180,7 @@ export function CardView({
           <path d="M-12 82 Q8 64 28 76 T68 70 T108 60 T132 66" opacity="0.32" />
         </svg>
         <div className="card__art-figure">
-          <CardArtImage type={type} src={cardArtSrc(type, 'lg')} iconStrokeWidth={3} />
+          <CardArtImage type={type} src={cardArtSrc(type, 'lg')} placeholderSrc={cardArtSrc(type, 'mini')} iconStrokeWidth={3} />
         </div>
         <div className="card__art-foot">
           <span className="card__art-name">{CARD_NAMES[type]}</span>
@@ -222,6 +222,7 @@ export function CardView({
         <CardArtImage
           type={type}
           src={cardArtSrc(type, size === 'mini' ? 'mini' : 'sm')}
+          placeholderSrc={size === 'mini' ? undefined : cardArtSrc(type, 'mini')}
           iconStrokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3}
           loading={size === 'mini' ? 'lazy' : 'eager'}
         />

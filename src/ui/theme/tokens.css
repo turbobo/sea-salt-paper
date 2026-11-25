@@ -241,6 +241,19 @@
   min-height: 0;
 }
 
+.card__art-skeleton {
+  position: absolute;
+  inset: 9% 11%;
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--card-accent) 9%, transparent),
+      color-mix(in srgb, var(--card-accent) 3%, transparent));
+  opacity: 0.5;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
 .card__art-fallback {
   position: absolute;
   inset: 0;
@@ -248,7 +261,7 @@
   align-items: center;
   justify-content: center;
   color: var(--card-accent);
-  opacity: 1;
+  opacity: 0;
   transition: opacity 160ms ease;
   pointer-events: none;
 }
@@ -258,6 +271,7 @@
   height: 76%;
 }
 
+.card__art-placeholder,
 .card__art-img {
   position: absolute;
   inset: 0;
@@ -272,7 +286,22 @@
   filter: drop-shadow(0 calc(var(--w) * 0.012) calc(var(--w) * 0.022) rgba(32, 52, 74, 0.22));
 }
 
+.card__art-media.is-placeholder .card__art-placeholder {
+  opacity: 1;
+}
+
 .card__art-media.is-loaded .card__art-img {
+  opacity: 1;
+}
+
+.card__art-media.is-loaded .card__art-placeholder,
+.card__art-media.is-loaded .card__art-skeleton,
+.card__art-media.is-placeholder .card__art-skeleton,
+.card__art-media.is-fallback .card__art-skeleton {
+  opacity: 0;
+}
+
+.card__art-media.is-fallback .card__art-fallback {
   opacity: 1;
 }
 
@@ -435,7 +464,8 @@
   z-index: 1;
 }
 
-.card__art-figure .card__art-media .card__art-img {
+.card__art-figure .card__art-media .card__art-img,
+.card__art-figure .card__art-media .card__art-placeholder {
   width: 100%;
   height: 100%;
 }
