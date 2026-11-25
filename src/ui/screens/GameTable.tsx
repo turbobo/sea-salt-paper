@@ -1749,7 +1749,7 @@ export function GameTable({
         <div className="gt-left">
           <div className="gt-stage">
           <div
-            className={`gt-seats${playerCount === 4 && botSeats.length > 0 ? ' gt-seats--4' : ''}`}
+            className={`gt-seats${playerCount >= 3 ? ' gt-seats--dense' : ''}${playerCount === 4 && botSeats.length > 0 ? ' gt-seats--4' : ''}`}
           >
             {opponents.map((player) => (
               <SeatCard
@@ -1786,7 +1786,7 @@ export function GameTable({
                   我的桌面{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
                 </span>
                 <span className="gt-pairs__note">
-                  {myTable.length > 0 ? '打出的牌放这里 · 仍计分' : '打出的对子放这里'}
+                  {myTable.length > 0 ? '公开 · 打出的牌仍计分' : '公开 · 打出的对子放这里'}
                 </span>
               </div>
               <div className="gt-pairs__list">
@@ -1883,6 +1883,7 @@ export function GameTable({
                 </div>
               </div>
             </div>
+            <div className="gt-mystats">
             <div className="gt-colors" role="group" aria-label="颜色收集">
               <span className="gt-colors__head">
                 颜色收集 <small>同色计数</small>
@@ -1923,8 +1924,10 @@ export function GameTable({
                 <i style={{ width: `${declareProgress}%` }} />
               </span>
               <span className="gt-goal__text">
-                本轮 <b>{myScore.cardPoints}</b>/7 · 总分 <b>{me?.score ?? 0}</b>/{targetScore}
+                本轮 <b>{myScore.cardPoints}</b>/7
+                <span className="gt-goal__total"> · 总分 <b>{me?.score ?? 0}</b>/{targetScore}</span>
               </span>
+            </div>
             </div>
 
             </div>
@@ -1941,6 +1944,12 @@ export function GameTable({
 
           <div className="gt-bottom">
             <div className="gt-status">
+              <span className="gt-myzone__id">
+                <b>我的牌</b>
+                <small>
+                  桌面 {Math.ceil(myTable.length / 2)} 组 · 手牌 {myCards.length} 张 · 仅你可见
+                </small>
+              </span>
               <span className="gt-hand-count">
                 手牌 <b>{myCards.length}</b> 张
               </span>
@@ -1961,7 +1970,7 @@ export function GameTable({
                     <small>/{targetScore}</small>
                   </em>
                 </span>
-                <span className="gt-score__detail">我的牌 ›</span>
+                <span className="gt-score__detail">明细 ›</span>
                 {activeEmojis[viewSeat] && (
                   <span
                     className="gt-self-reaction"
@@ -2022,6 +2031,15 @@ export function GameTable({
             <div
               className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}`}
             >
+              {!isMyTurn && phase !== 'round-end' && phase !== 'game-over' && (
+                <div className="gt-waitbar" role="status">
+                  <i className="gt-waitbar__dot" aria-hidden="true" />
+                  <span>等待 {currentPlayer?.name ?? '对手'} 行动…</span>
+                  <em>
+                    下一个：{iAmNext ? '你' : (publicState.players[nextSeat]?.name ?? '')}
+                  </em>
+                </div>
+              )}
               <div className="gt-hint" role="status">
                 {privateNotice?.seat !== viewSeat && !isMyTurn && (
                   <span className="gt-hint__tag is-waiting">等待</span>
