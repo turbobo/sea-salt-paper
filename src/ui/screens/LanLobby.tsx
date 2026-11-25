@@ -40,8 +40,9 @@ import {
 } from '../lobby-validation';
 import { toUserError } from '../error-copy';
 import { UI } from '../i18n/strings.zh';
+import { isLanOrigin } from '../lan-origin';
 
-type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error';
+type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error' | 'unsupported';
 
 interface LanGuestSave {
   roomId: string;
@@ -85,7 +86,10 @@ function writeSavedGuest(value: LanGuestSave | null): void {
 }
 
 export function LanLobby() {
-  const [status, setStatus] = useState<Status>('connecting');
+  const lanAvailable = isLanOrigin();
+  const [status, setStatus] = useState<Status>(
+    lanAvailable ? 'connecting' : 'unsupported',
+  );
   const [name, setName] = useState(readPlayerName);
   const [savedName, setSavedName] = useState(readPlayerName);
   const entryQueryRef = useRef(
@@ -118,6 +122,7 @@ export function LanLobby() {
   const [roomsError, setRoomsError] = useState('');
 
   const clientRef = useRef<LanClient | null>(null);
+  const socketOpenRef = useRef(false);
   const clientIdRef = useRef('');
   const hostIdRef = useRef('');
   const codeRef = useRef('');
@@ -551,6 +556,10 @@ export function LanLobby() {
   };
 
   useEffect(() => {
+    if (!lanAvailable) {
+      setStatus('unsupported');
+      return;
+    }
     let disposed = false;
 
     const scheduleReconnect = () => {
@@ -579,6 +588,7 @@ export function LanLobby() {
     const connect = () => {
       const client = createLanClient({
         onOpen: () => {
+          socketOpenRef.current = true;
           if (hostRef.current) {
             setSocketNotice('正在恢复连接…');
             const token = hostTokenRef.current || savedHostRef.current?.hostToken;
@@ -640,6 +650,7 @@ export function LanLobby() {
           setStatus('lobby');
         },
         onClose: () => {
+          socketOpenRef.current = false;
           if (disposed || manualCloseRef.current) {
             return;
           }
@@ -693,6 +704,10 @@ export function LanLobby() {
       return;
     }
     rememberName();
+    if (!socketOpenRef.current) {
+      setError('局域网服务连接已断开，请点击「重试连接」');
+      return;
+    }
     clientRef.current?.send({ type: 'create', name: name.trim() });
   };
 
@@ -708,6 +723,10 @@ export function LanLobby() {
     setMessage('');
     setJoinCode(target);
     rememberName();
+    if (!socketOpenRef.current) {
+      setError('局域网服务连接已断开，请点击「重试连接」');
+      return;
+    }
     clientRef.current?.send({ type: 'join', code: target, name: name.trim() });
   };
 
@@ -844,6 +863,23 @@ export function LanLobby() {
           <h1>{UI.lanTitle}</h1>
           <p>同一 Wi-Fi 下，房主创建房间，朋友输入房间码加入。不需要外网。</p>
         </div>
+
+        {status === 'unsupported' && (
+          <div className="lan-error lan-unavailable">
+            <p className="lan-error-text">在线域名不能创建局域网房间</p>
+            <p className="lan-note">
+              局域网服务只运行在电脑本机。请先在电脑运行 <code>npm run lan</code>，然后电脑和手机用终端打印的局域网地址（如 <code>http://192.168.x.x:8787</code>）打开。
+            </p>
+            <div className="lan-actions">
+              <a className="paper-btn" href="#/online">
+                去在线联机
+              </a>
+              <a className="paper-btn paper-btn--ghost" href="#/">
+                返回大厅
+              </a>
+            </div>
+          </div>
+        )}
 
         {status === 'connecting' && <p className="lan-note">正在连接局域网服务…</p>}
 

@@ -6,9 +6,11 @@ import { readPlayerName, savePlayerName } from '../player-name';
 import { canCreateRoom, canJoinRoom } from '../lobby-validation';
 import { UI } from '../i18n/strings.zh';
 import { usePreloadCardArt } from '../preload-card-art';
+import { isLanOrigin } from '../lan-origin';
 
 export function Lobby() {
   usePreloadCardArt();
+  const lanAvailable = isLanOrigin();
   const [nickname, setNickname] = useState(readPlayerName);
   const [roomCode, setRoomCode] = useState('');
 
@@ -119,15 +121,30 @@ export function Lobby() {
           </div>
 
           <div className="lobby__entries">
-            <a className="lobby__lan-entry" href="#/lan">
-              <span className="lobby__lan-entry-copy">
-                <b>{UI.lanTitle}</b>
-                <small>同一 Wi-Fi · 免联网 · 更快更稳</small>
-              </span>
-              <span className="lobby__lan-entry-arrow" aria-hidden="true">
-                →
-              </span>
-            </a>
+            {lanAvailable ? (
+              <a className="lobby__lan-entry" href="#/lan">
+                <span className="lobby__lan-entry-copy">
+                  <b>{UI.lanTitle}</b>
+                  <small>同一 Wi-Fi · 免联网 · 更快更稳</small>
+                </span>
+                <span className="lobby__lan-entry-arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            ) : (
+              <div
+                className="lobby__lan-entry lobby__lan-entry--offline"
+                aria-disabled="true"
+              >
+                <span className="lobby__lan-entry-copy">
+                  <b>{UI.lanTitle}</b>
+                  <small>需用电脑局域网地址打开</small>
+                </span>
+                <a className="lobby__lan-entry-online" href="#/online">
+                  在线联机 →
+                </a>
+              </div>
+            )}
 
             <a className="lobby__lan-entry lobby__lan-entry--solo" href="#/solo">
               <span className="lobby__lan-entry-copy">
