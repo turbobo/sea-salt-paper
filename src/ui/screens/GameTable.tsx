@@ -16,6 +16,7 @@ import { GameLogSheet } from '../components/GameLogSheet';
 import { GameLogTicker } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
 import { StealFx, type StealFxSpec } from '../components/StealFx';
+import { ScrollAffordance, useScrollAffordance } from '../components/ScrollAffordance';
 import { formatScoreDelta, planFlight, prefersReducedMotion } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
@@ -457,7 +458,7 @@ export function GameTable({
       seat: viewSeat,
       text: formatPrivateEffect(lastEffect, viewSeat, publicState.players),
     });
-    const timer = window.setTimeout(() => setPrivateNotice(null), 3500);
+    const timer = window.setTimeout(() => setPrivateNotice(null), 5000);
     return () => window.clearTimeout(timer);
   }, [effectKey]);
 
@@ -494,6 +495,12 @@ export function GameTable({
     { length: 4 },
     (_, index) => tablePairs[index] ?? null,
   );
+  const pairsScroll = useScrollAffordance<HTMLDivElement>({
+    itemSelector: '.gt-pair--chip',
+    stepSelector: '.gt-pair--chip',
+    gap: 8,
+    updateKey: myTable.length,
+  });
   const maxColorCount = Math.max(
     ...CARD_COLORS.map((color) => myScore.colorCounts[color]),
     0,
@@ -616,6 +623,12 @@ export function GameTable({
     thiefName: string;
     victimName: string;
   } | null>(null);
+  const [stolenGap, setStolenGap] = useState<{
+    id: number;
+    card: CardRef;
+    thiefName: string;
+  } | null>(null);
+  const stolenGapSeqRef = useRef(0);
   const [scoreBump, setScoreBump] = useState<{ delta: number; id: number } | null>(null);
   const obtainSeqRef = useRef(0);
   const flightSeqRef = useRef(0);
@@ -815,9 +828,28 @@ export function GameTable({
       thiefName: thief?.name ?? '对手',
       victimName: victim?.name ?? '对手',
     });
-    const timer = window.setTimeout(() => setStealResult(null), 2600);
+    if (viewSeat === stealEffect.fromSeat) {
+      playSound('steal');
+      const nav = navigator as Navigator & { vibrate?: (pattern: number | number[]) => boolean };
+      nav.vibrate?.(30);
+      stolenGapSeqRef.current += 1;
+      setStolenGap({
+        id: stolenGapSeqRef.current,
+        card: stealEffect.card,
+        thiefName: thief?.name ?? '对手',
+      });
+    }
+    const timer = window.setTimeout(() => setStealResult(null), 4500);
     return () => window.clearTimeout(timer);
   }, [stealKey, viewSeat]);
+
+  useEffect(() => {
+    if (!stolenGap) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setStolenGap(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [stolenGap]);
 
   useEffect(() => {
     const event = activePublicPlay;
@@ -1801,7 +1833,11 @@ export function GameTable({
                   {myTable.length > 0 ? '公开 · 打出的牌仍计分' : '公开 · 打出的对子放这里'}
                 </span>
               </div>
-              <div className="gt-pairs__list">
+              <div
+                ref={pairsScroll.ref}
+                className="gt-pairs__list"
+                onScroll={() => pairsScroll.update()}
+              >
                 {pairSlots.map((pair, index) =>
                   pair ? (
                     <span className="gt-pair gt-pair--chip" key={pair[0]?.cardId ?? index}>
@@ -1836,6 +1872,12 @@ export function GameTable({
                     </span>
                   ),
                 )}
+                <ScrollAffordance
+                  state={pairsScroll.state}
+                  tone="table"
+                  onLeft={() => pairsScroll.scrollByStep(-1)}
+                  onRight={() => pairsScroll.scrollByStep(1)}
+                />
               </div>
             </div>
             <div className="gt-piles">
@@ -2010,6 +2052,7 @@ export function GameTable({
               waiting={!isMyTurn}
               shaken={stolenNotice}
               flashId={handFlashId}
+              stolenGap={stolenGap}
             />
             {selectedDetail && firstSelected && (
               <button
@@ -2102,7 +2145,8 @@ export function GameTable({
                         aria-label={selectedDuoAria}
                         onClick={playDuo}
                       >
-                        打对子{selectedDuoName ? ` · ${selectedDuoName}` : ''}
+                        <span className="gt-act__main">打对子</span>
+                        {selectedDuoName && <span className="gt-act__sub">{selectedDuoName}</span>}
                       </button>
                     )}
                     {privateState.legalActions.includes('declare') && (
@@ -2338,6 +2382,9 @@ export function GameTable({
           breakdown={myScore}
           totalScore={me?.score ?? 0}
           targetScore={targetScore}
+          seat={viewSeat}
+          players={publicState.players}
+          privateEvents={privateState.privateEvents}
           onPreview={setPreviewCardId}
           onClose={() => setMyCardsOpen(false)}
         />

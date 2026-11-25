@@ -3,6 +3,7 @@ import { getLegalActions } from '../core/engine';
 import type {
   GameState,
   PrivateState,
+  PrivateStealEvent,
   PublicPlayer,
   PublicState,
 } from '../core/types';
@@ -84,6 +85,9 @@ export function toPrivateState(state: GameState, seat: number): PrivateState {
     (state.lastEffect.seat === seat || state.lastEffect.fromSeat === seat)
       ? state.lastEffect
       : null;
+  const privateEvents: PrivateStealEvent[] = (state.privateEvents ?? [])
+    .filter((event) => event.actorSeat === seat || event.victimSeat === seat)
+    .map((event) => ({ ...event, card: { ...event.card } }));
 
   return {
     seat,
@@ -95,5 +99,6 @@ export function toPrivateState(state: GameState, seat: number): PrivateState {
         : null,
     crabOptions,
     lastEffect,
+    privateEvents,
   };
 }

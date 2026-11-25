@@ -59,6 +59,14 @@ export interface LastEffect {
   fromSeat?: number;
 }
 
+export interface PrivateStealEvent {
+  id: number;
+  round: number;
+  actorSeat: number;
+  victimSeat: number;
+  card: CardRef;
+}
+
 export interface GameState {
   round: number;
   phase: Phase;
@@ -76,6 +84,8 @@ export interface GameState {
   readySeats?: number[];
   winnerSeat: number | null;
   lastEffect: LastEffect | null;
+  /** 仅按座位下发的私密事件；公开状态会剔除。 */
+  privateEvents?: PrivateStealEvent[];
   playEvent: PublicPlayEvent | null;
   playEventSeq: number;
   autoPlay: AutoPlayNotice | null;
@@ -226,6 +236,7 @@ export interface PrivateState {
   drawnChoices: CardRef[] | null;
   crabOptions: CardRef[] | null;
   lastEffect: LastEffect | null;
+  privateEvents: PrivateStealEvent[];
 }
 
 export interface ScoreLine {

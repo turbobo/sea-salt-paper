@@ -2708,6 +2708,7 @@
 }
 
 .gt-pairs__list {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -3118,6 +3119,7 @@
 }
 
 .gt-hand {
+  position: relative;
   height: 152px;
   margin-top: -6px;
   overflow-x: auto;
@@ -3257,6 +3259,98 @@
   --w: 72px;
 }
 
+.gt-hand-gap {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 3;
+  width: 64px;
+  height: 92px;
+  pointer-events: none;
+  animation: gt-gap-in 220ms ease-out both;
+}
+
+.gt-hand-gap__slot {
+  position: absolute;
+  inset: 0;
+  border: 1px dashed rgba(38, 51, 58, 0.3);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  box-shadow: 0 2px 8px rgba(40, 30, 10, 0.12);
+}
+
+.gt-hand-gap__face {
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  width: 54px;
+  opacity: 0.8;
+}
+
+.gt-hand-gap__face .card {
+  --w: 54px;
+}
+
+.gt-hand-gap__label {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  z-index: 1;
+  max-width: 96px;
+  overflow: hidden;
+  padding: 1px 4px;
+  border: 1px solid rgba(179, 84, 47, 0.28);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--seal);
+  font-size: 8px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@keyframes gt-gap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 900px) {
+  .gt-hand-gap {
+    right: 10px;
+    bottom: 6px;
+    width: 52px;
+    height: 76px;
+  }
+
+  .gt-hand-gap__face {
+    left: 4px;
+    top: 3px;
+    width: 44px;
+  }
+
+  .gt-hand-gap__face .card {
+    --w: 44px;
+  }
+
+  .gt-hand-gap__label {
+    max-width: 76px;
+    font-size: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-hand-gap {
+    animation: none;
+  }
+}
+
 @keyframes gt-pair-in {
   from {
     opacity: 0;
@@ -3384,6 +3478,24 @@
 /* 桌面与移动统一：主操作在左，结束回合永远最右，并与主动作留一道细分隔 */
 .gt-act--duo {
   order: 1;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
+  padding: 3px 6px;
+  text-align: center;
+}
+
+.gt-act--duo .gt-act__main {
+  font-size: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+}
+
+.gt-act--duo .gt-act__sub {
+  font-size: clamp(7px, 1.1vw, 8px);
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .gt-act--declare {
@@ -3407,6 +3519,113 @@
   bottom: 6px;
   width: 1px;
   background: var(--line);
+}
+
+/* 横向滚动提示：渐隐 + 条件箭头（手牌 / 我的桌面共用） */
+.gt-scroll-overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.gt-scroll-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52px;
+  pointer-events: none;
+}
+
+.gt-scroll-fade.left {
+  left: 0;
+  background: linear-gradient(to left, transparent, var(--surface));
+}
+
+.gt-scroll-fade.right {
+  right: 0;
+  background: linear-gradient(to right, transparent, var(--surface));
+}
+
+.gt-scroll-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(38, 51, 58, 0.22);
+  background: rgba(255, 253, 246, 0.96);
+  box-shadow: 0 2px 6px rgba(40, 30, 10, 0.18);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+}
+
+.gt-scroll-arrow::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+
+.gt-scroll-arrow svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.gt-scroll-arrow.left {
+  left: 8px;
+}
+
+.gt-scroll-arrow.right {
+  right: 8px;
+}
+
+.gt-scroll-arrow.tone-hand {
+  color: var(--accent);
+}
+
+.gt-scroll-arrow.tone-table {
+  color: var(--gold);
+  border-color: rgba(163, 131, 47, 0.35);
+}
+
+.gt-scroll-arrow__badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  padding: 0 4px;
+  border: 1px solid var(--paper);
+  background: var(--seal);
+  color: #fff;
+  font: 700 8px/16px sans-serif;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .gt-scroll-fade {
+    width: 40px;
+  }
+
+  .gt-scroll-arrow {
+    width: 28px;
+    height: 28px;
+  }
+
+  .gt-scroll-arrow svg {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 .gt-rail {
@@ -4720,6 +4939,54 @@
   font-size: 8px;
   color: #6f6553;
   text-align: center;
+}
+
+.my-cards__private {
+  margin-top: 8px;
+  padding: 2px 8px 6px;
+  border: 1px dashed rgba(179, 84, 47, 0.32);
+  border-radius: 4px;
+  background: rgba(179, 84, 47, 0.05);
+}
+
+.my-cards__private h4 {
+  margin-top: 8px;
+  color: var(--seal);
+}
+
+.my-cards__private-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px dashed rgba(179, 84, 47, 0.18);
+}
+
+.my-cards__private-card {
+  flex: 0 0 auto;
+  display: flex;
+}
+
+.my-cards__private-card .card {
+  --w: 28px;
+  box-shadow: none;
+}
+
+.my-cards__private-tag {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--seal);
+  color: #fff;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.my-cards__private-note {
+  margin: 6px 2px 0;
+  font-size: 8px;
+  color: #6f6553;
+  line-height: 1.5;
 }
 
 .sheet-actions {
@@ -13030,5 +13297,45 @@ html[data-safe-area='1'] .gt-pairs {
 
   .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
     min-height: 24px;
+  }
+}
+
+/* v2：常规高度桌面「我的桌面」固定 80px 单行横滑，覆盖 A3 的 pairs 自适应网格 */
+@media (min-width: 901px) and (min-height: 561px) {
+  .gt-pairs {
+    --pair-card-w: 80px;
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    padding: 0;
+  }
+
+  .gt-pairs__list {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    height: 112px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .gt-pairs__list::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* v2：桌面手牌为操作区预留安全区，避免最后一张牌压住按钮；短窗保持原有横屏布局 */
+@media (min-width: 901px) and (min-height: 561px) {
+  .gt-hand {
+    width: calc(100% - 222px);
+    padding-right: 12px;
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { CardView } from './CardView';
+import { ScrollAffordance, useScrollAffordance } from './ScrollAffordance';
 import type { CardRef } from '../../core/cards';
 import { groupHand } from '../hand-order';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -18,6 +19,7 @@ export function HandFan({
   waiting = false,
   shaken = false,
   flashId = null,
+  stolenGap = null,
 }: {
   cards: CardRef[];
   selectedIds: string[];
@@ -27,10 +29,17 @@ export function HandFan({
   waiting?: boolean;
   shaken?: boolean;
   flashId?: string | null;
+  stolenGap?: { id: number; card: CardRef; thiefName: string } | null;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
   const suppressClickId = useRef<string | null>(null);
+  const scroll = useScrollAffordance<HTMLDivElement>({
+    itemSelector: '.gt-hand__item',
+    stepSelector: '.gt-hand__item',
+    gap: 4,
+    updateKey: cards.length,
+  });
   const [hoverPreview, setHoverPreview] = useState<{
     card: CardRef;
     left: number;
@@ -116,9 +125,13 @@ export function HandFan({
 
   return (
     <div
+      ref={scroll.ref}
       className={`gt-hand${cards.length === 0 ? ' gt-hand--empty' : ''}${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
       onContextMenu={(event) => event.preventDefault()}
-      onScroll={() => setHoverPreview(null)}
+      onScroll={() => {
+        setHoverPreview(null);
+        scroll.update();
+      }}
     >
       <div className="gt-hand__inner">
         {cards.length === 0 && (
@@ -176,6 +189,32 @@ export function HandFan({
           </div>
         ))}
       </div>
+      {cards.length > 0 && !stolenGap && (
+        <ScrollAffordance
+          state={scroll.state}
+          tone="hand"
+          showCount
+          countUnit="张"
+          onLeft={() => scroll.scrollByStep(-1)}
+          onRight={() => scroll.scrollByStep(1)}
+        />
+      )}
+      {stolenGap && (
+        <div className="gt-hand-gap" key={stolenGap.id} aria-hidden="true">
+          <span className="gt-hand-gap__slot" />
+          <span className="gt-hand-gap__face">
+            <CardView
+              type={stolenGap.card.type}
+              color={stolenGap.card.color}
+              size="hand"
+              compact
+              rule="short"
+              num=""
+            />
+          </span>
+          <span className="gt-hand-gap__label">被 {stolenGap.thiefName} 拿走</span>
+        </div>
+      )}
       {hoverPreview &&
         typeof document !== 'undefined' &&
         createPortal(

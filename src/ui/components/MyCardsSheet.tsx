@@ -4,6 +4,7 @@ import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { getCardDetail } from '../card-details';
 import { groupHand } from '../hand-order';
 import type { CardRef } from '../../core/cards';
+import type { PrivateStealEvent, PublicPlayer } from '../../core/types';
 import type { ScoreBreakdown } from '../../core/scoring';
 import { DECLARE_THRESHOLD } from '../../core/engine';
 import { useModalFocus } from '../hooks/useModalFocus';
@@ -44,6 +45,9 @@ export function MyCardsSheet({
   breakdown,
   totalScore,
   targetScore,
+  seat,
+  players,
+  privateEvents,
   onPreview,
   onClose,
 }: {
@@ -53,6 +57,9 @@ export function MyCardsSheet({
   breakdown: ScoreBreakdown;
   totalScore: number;
   targetScore: number;
+  seat: number;
+  players: readonly PublicPlayer[];
+  privateEvents: readonly PrivateStealEvent[];
   onPreview: (cardId: string) => void;
   onClose: () => void;
 }) {
@@ -152,6 +159,44 @@ export function MyCardsSheet({
           <b>牌库 {deckCount} 张 · 内容不可查看</b>
           <span>牌库背面朝下；抽牌时从顶取 2 张选 1，弃牌堆只公开顶牌。</span>
         </div>
+
+        {privateEvents.length > 0 && (
+          <section className="my-cards__section my-cards__private">
+            <h4>私密记录 · 与你有关</h4>
+            {[...privateEvents].slice().reverse().map((event) => {
+              const actor = players[event.actorSeat]?.name ?? '对手';
+              const victim = players[event.victimSeat]?.name ?? '对手';
+              const asActor = event.actorSeat === seat;
+              return (
+                <div className="my-cards__private-row" key={`steal-${event.round}-${event.id}`}>
+                  <span className="my-cards__private-card" aria-hidden="true">
+                    <CardView
+                      type={event.card.type}
+                      color={event.card.color}
+                      size="mini"
+                      compact
+                      num=""
+                    />
+                  </span>
+                  <span className="my-cards__meta">
+                    <b>
+                      {asActor
+                        ? `你从 ${victim} 手中偷到`
+                        : `${actor} 偷走了你的`}
+                    </b>
+                    <small>
+                      {CARD_NAMES[event.card.type]}（{COLOR_NAMES[event.card.color]}） · 第 {event.round} 轮
+                    </small>
+                  </span>
+                  <span className="my-cards__private-tag">私密</span>
+                </div>
+              );
+            })}
+            <p className="my-cards__private-note">
+              只有你可见；公开日志仍只记「偷 1 张」。
+            </p>
+          </section>
+        )}
 
         <section className="my-cards__section">
           <h4>手牌 · {hand.length} 张</h4>

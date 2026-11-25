@@ -1,6 +1,6 @@
 const SOUND_KEY = 'ssap.sound.v1';
 
-export type SoundName = 'draw' | 'duo' | 'declare' | 'turn';
+export type SoundName = 'draw' | 'duo' | 'declare' | 'turn' | 'steal';
 
 export function readSoundEnabled(): boolean {
   try {
@@ -107,6 +107,10 @@ export function playSound(name: SoundName): void {
       paperNoise(context, start, 0.06, 0.04);
       tone(context, 110, start, 0.18, 0.055, 'sine');
       tone(context, 180, start + 0.01, 0.12, 0.025, 'triangle');
+    } else if (name === 'steal') {
+      paperNoise(context, start, 0.12, 0.04);
+      tone(context, 330, start, 0.09, 0.03, 'triangle');
+      tone(context, 220, start + 0.06, 0.12, 0.028, 'triangle');
     } else {
       tone(context, 523, start, 0.13, 0.035, 'sine');
       tone(context, 659, start + 0.1, 0.18, 0.03, 'sine');

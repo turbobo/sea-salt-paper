@@ -16,6 +16,7 @@ import type {
 } from './types';
 
 const MAX_LOG_ENTRIES = 200;
+const MAX_PRIVATE_EVENTS = 60;
 
 const TARGET_SCORES: Record<number, number> = { 2: 40, 3: 35, 4: 30 };
 const DECLARE_THRESHOLD = 7;
@@ -271,6 +272,7 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
     readySeats: [],
     winnerSeat: null,
     lastEffect: null,
+    privateEvents: [],
     playEvent: null,
     playEventSeq: 0,
     autoPlay: null,
@@ -511,6 +513,16 @@ function applyAction(
           card: stolen,
           fromSeat: targetSeat,
         };
+        draft.privateEvents = [
+          ...(draft.privateEvents ?? []),
+          {
+            id: playEventSeq,
+            round: draft.round,
+            actorSeat: current.seat,
+            victimSeat: targetSeat,
+            card: stolen,
+          },
+        ].slice(-MAX_PRIVATE_EVENTS);
         checkFourMermaids(draft, current.seat);
       }
       return {};
