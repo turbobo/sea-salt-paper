@@ -1192,7 +1192,7 @@ export function GameTable({
     if (duo === 'shark-swimmer') {
       const targets = getStealTargets(publicState.players, viewSeat);
       if (targets.length === 0) {
-        setError('没有可偷的对手（手牌为空或已受保护）');
+        setError('没有可偷的对手（手牌为空、已受保护或已摊牌）');
         return;
       }
       if (targets.length > 1) {

@@ -738,14 +738,20 @@ function findStealTarget(
       return null;
     }
     const target = state.players[requested];
-    if (!target || target.hand.length === 0 || target.protected) {
+    // 已摊牌的玩家（如 LAST CHANCE 宣言者）不能再被偷
+    if (!target || target.hand.length === 0 || target.protected || target.revealed) {
       return null;
     }
     return requested;
   }
   for (let offset = 1; offset < state.players.length; offset += 1) {
     const candidate = state.players[(seat + offset) % state.players.length];
-    if (candidate && candidate.hand.length > 0 && !candidate.protected) {
+    if (
+      candidate &&
+      candidate.hand.length > 0 &&
+      !candidate.protected &&
+      !candidate.revealed
+    ) {
       return candidate.seat;
     }
   }

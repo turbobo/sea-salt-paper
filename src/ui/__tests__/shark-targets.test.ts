@@ -26,6 +26,18 @@ describe('shark steal targets', () => {
     expect(getStealTargets(players, 0).map((item) => item.seat)).toEqual([1]);
   });
 
+  it('excludes revealed players (last-chance declarer)', () => {
+    const players = [
+      player({ seat: 0 }),
+      player({ seat: 1 }),
+      player({
+        seat: 2,
+        revealedHand: [{ cardId: 'c1', type: 'fish', color: 'yellow' }],
+      }),
+    ];
+    expect(getStealTargets(players, 0).map((item) => item.seat)).toEqual([1]);
+  });
+
   it('keeps multiple eligible opponents for player choice', () => {
     const players = [
       player({ seat: 0 }),

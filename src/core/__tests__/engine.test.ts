@@ -272,6 +272,41 @@ describe('engine turn actions', () => {
     expect(result.state.playEvent?.effect).toBe('steal-none');
   });
 
+  it('does not steal from a revealed player (last-chance declarer)', () => {
+    const duo = [card('shark'), card('swimmer')];
+    const revealedPlayer = { ...player(1, [card('fish')]), revealed: true };
+    const state = makeState({
+      players: [player(0, duo), revealedPlayer],
+    });
+    const result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [duo[0]?.cardId ?? '', duo[1]?.cardId ?? ''],
+      targetSeat: 1,
+    });
+    expect(result.state.players[1]?.hand).toHaveLength(1);
+    expect(result.state.lastEffect).toBeNull();
+    expect(result.state.playEvent?.effect).toBe('steal-none');
+  });
+
+  it('skips revealed players when auto-selecting a steal target', () => {
+    const duo = [card('shark'), card('swimmer')];
+    const target = card('shell', 'lightOrange');
+    const revealedPlayer = { ...player(1, [card('fish')]), revealed: true };
+    const state = makeState({
+      players: [player(0, duo), revealedPlayer, player(2, [target])],
+    });
+    const result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [duo[0]?.cardId ?? '', duo[1]?.cardId ?? ''],
+    });
+    expect(result.state.players[0]?.hand.map((item) => item.cardId)).toContain(
+      target.cardId,
+    );
+    expect(result.state.players[1]?.hand).toHaveLength(1);
+    expect(result.state.playEvent?.effect).toBe('steal');
+    expect(result.state.playEvent?.targetSeat).toBe(2);
+  });
+
   it('ends the round without scoring when the deck is empty', () => {
     const state = makeState({ phase: 'turn-draw', deck: [], discards: [[], []] });
     const result = reduce(state, { kind: 'end-turn' });
