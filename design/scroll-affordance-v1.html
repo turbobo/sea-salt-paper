@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海盐折纸 · 我的桌面 / 手牌 横向滑动可发现性</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;
+    --gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72;
+    --gc-deepBlue:#2C5F8A;--gc-lightBlue:#4AA5D4;--gc-black:#2F3437;--gc-yellow:#E8C64A;
+    --gc-green:#3F8A6E;--gc-white:#F5F1E6;--gc-purple:#7E5A9E;--gc-gray:#8A9298;
+    --gc-lightOrange:#DD7D52;--gc-pink:#D77C9A;--gc-orange:#C96A3A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1220px;margin:0 auto;padding:30px 30px 46px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 16px;max-width:980px}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 8px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}.tag.bad{color:var(--danger)}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .sec-head p{font-size:11px;color:var(--muted);margin:0}
+  .conclusion{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .conclusion .item{border:1px solid var(--line);border-radius:7px;padding:11px 12px;background:rgba(255,255,255,.34)}
+  .conclusion b{display:block;font:500 13px "Songti SC",serif;margin-bottom:3px}
+  .conclusion span{font-size:10px;color:var(--muted);line-height:1.65}
+  .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font:10px "Songti SC",serif;margin-right:6px}
+  .table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.55}
+  .table th{background:var(--paper2);text-align:left;font-weight:600;padding:7px 9px;border:1px solid var(--line);white-space:nowrap}
+  .table td{padding:7px 9px;border:1px solid var(--line);vertical-align:top;color:#3f3a2f}
+  .table code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;background:rgba(47,95,110,.07);padding:1px 4px;border-radius:3px;color:var(--accent)}
+  .table .yes{color:var(--ok);font-weight:600}.table .no{color:var(--danger);font-weight:600}
+  .note{font-size:10px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+  .option-grid{display:grid;grid-template-columns:1.1fr 1.1fr .8fr;gap:10px}
+  .option{border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:rgba(255,255,255,.3)}
+  .option h3{font:600 13px "Songti SC",serif;margin:0 0 5px;letter-spacing:.5px}
+  .option p{font-size:10px;color:var(--muted);line-height:1.65;margin:0 0 7px}
+  .option .pill{display:inline-block;font-size:9px;letter-spacing:1px;padding:1px 7px;border-radius:999px;margin-bottom:6px}
+  .option .pill.rec{background:rgba(63,122,90,.14);color:var(--ok);border:1px solid rgba(63,122,90,.35)}
+  .option .pill.alt{background:rgba(163,131,47,.12);color:var(--gold);border:1px solid rgba(163,131,47,.35)}
+  .option .pill.no{background:rgba(196,85,59,.1);color:var(--danger);border:1px solid rgba(196,85,59,.3)}
+  .option .mini{height:58px;border:1px dashed var(--line);border-radius:5px;position:relative;overflow:hidden;background:var(--paper);margin-top:4px}
+  .option .mini i{position:absolute;top:50%;width:26px;height:36px;margin-top:-18px;border-radius:3px;border:1px solid rgba(40,50,52,.2);background:#fffdf6;box-shadow:0 2px 4px rgba(40,30,10,.1)}
+  .option .mini .fade{position:absolute;top:0;bottom:0;width:30px;background:linear-gradient(to right,rgba(251,247,236,0),var(--paper))}
+  .option .mini .chev{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;font:16px/1 Georgia,serif;color:var(--accent)}
+  .option .mini .bar{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:2px;background:rgba(47,95,110,.18)}
+  .option .mini .bar b{display:block;width:42%;height:100%;border-radius:2px;background:var(--accent)}
+  .frame-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .frame{background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 20px rgba(58,45,24,.08);padding:12px;position:relative}
+  .frame.desktop{width:760px}
+  .frame.desktop.handframe{width:500px}
+  .frame.desktop.handframe .hand-shell{width:400px;margin:0 auto}
+  .frame.desktop.handframe .hand-viewport{justify-content:flex-start;height:118px}
+  .frame.mobile{width:390px;padding:10px}
+  .frame-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .frame-top b{font:600 12px "Songti SC",serif;letter-spacing:.5px}
+  .frame-top span{font-size:9px;color:var(--muted);letter-spacing:.3px}
+  .frame-score{font-size:9px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:3px 7px;background:rgba(255,255,255,.5);white-space:nowrap}
+  .hand-shell{position:relative;background:rgba(255,255,255,.42);border:1px solid var(--line);border-left:1px dashed rgba(38,51,58,.13);border-right:1px dashed rgba(38,51,58,.13);border-radius:5px;padding:10px 10px 8px;overflow:hidden}
+  .hand-viewport{overflow:hidden;position:relative;height:112px;display:flex;align-items:flex-end;justify-content:center}
+  .hand-row{display:flex;align-items:flex-end;gap:5px;width:max-content;padding:0 2px}
+  .mini-card{width:66px;height:94px;border-radius:4px;background:#fffdf6;border:1px solid rgba(40,50,52,.2);box-shadow:0 2px 5px rgba(40,30,10,.12);position:relative;flex:0 0 auto;overflow:hidden;transform-origin:50% 100%}
+  .mini-card:nth-child(odd){transform:rotate(-2deg)}
+  .mini-card:nth-child(even){transform:rotate(2deg)}
+  .mini-card .mct{height:12px;background:var(--c);display:flex;align-items:center;justify-content:space-between;padding:0 4px;color:#fff;font:700 7px/1 "Songti SC",serif;letter-spacing:.5px}
+  .mini-card .mct em{font-style:normal;font-size:6px;opacity:.9}
+  .mini-card .mcn{font:600 9px/1.2 "Songti SC",serif;padding:4px 4px 0;white-space:nowrap}
+  .mini-card .mca{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 76%,#fff),color-mix(in srgb,var(--c) 92%,#000 8%));display:grid;place-items:center;color:#fff;font:600 13px "Songti SC",serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+  .mini-card .mcs{position:absolute;left:4px;bottom:4px;font-size:6px;color:var(--muted);letter-spacing:.2px}
+  .mini-card .mcsel{position:absolute;right:-1px;top:-1px;width:14px;height:14px;border-radius:0 4px 0 6px;background:var(--seal);color:#fff;font:700 8px/14px sans-serif;text-align:center}
+  .edge{position:absolute;top:0;bottom:0;width:52px;pointer-events:none;z-index:2}
+  .edge.right{right:0;background:linear-gradient(to right,rgba(251,247,236,0),rgba(251,247,236,.94) 62%,var(--paper))}
+  .edge.left{left:0;background:linear-gradient(to left,rgba(251,247,236,0),rgba(251,247,236,.94) 62%,var(--paper))}
+  .chev{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:32px;height:32px;border-radius:50%;border:1px solid rgba(38,51,58,.22);background:rgba(255,253,246,.96);box-shadow:0 2px 6px rgba(40,30,10,.18);display:grid;place-items:center;color:var(--accent);cursor:pointer}
+  .chev svg{width:14px;height:14px;display:block}
+  .chev.right{right:8px}.chev.left{left:8px}
+  .chev .badge{position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;border-radius:999px;background:var(--seal);color:#fff;font:700 8px/16px sans-serif;text-align:center;padding:0 4px;border:1px solid var(--paper)}
+  .frame-note{font-size:9px;color:var(--muted);line-height:1.55;margin-top:8px}
+  .frame-note b{color:var(--danger);font-weight:600}
+  .annotation{display:flex;gap:6px;align-items:flex-start;font-size:9.5px;color:var(--muted);margin-top:7px;line-height:1.55}
+  .annotation .pin{flex:0 0 auto;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(179,84,47,.12);color:var(--seal);font:9px "Songti SC",serif;margin-top:1px}
+  .phone-body{background:var(--stage);border-radius:14px;padding:12px 10px;border:1px solid rgba(38,51,58,.30)}
+  .phone-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:0 2px}
+  .phone-top b{font:600 11px "Songti SC",serif}
+  .phone-top span{font-size:8px;color:var(--muted)}
+  .phone-hand{background:var(--paper);border:1px solid var(--line);border-top:1px dashed rgba(38,51,58,.18);border-radius:5px;overflow:hidden;position:relative}
+  .phone-hand .hand-viewport{height:112px;padding:8px 7px 6px;justify-content:flex-start}
+  .phone-hand .mini-card{width:70px;height:100px}
+  .phone-hand .mcn{font-size:8px;padding-top:3px}
+  .phone-hand .mca{width:24px;height:24px;font-size:11px}
+  .phone-hand .mcs{font-size:5px}
+  .phone-hand .chev{width:28px;height:28px;right:4px}
+  .phone-hand .chev:before{content:"";position:absolute;inset:-8px;border-radius:50%}
+  .phone-hand .chev svg{width:12px;height:12px}
+  .phone-hand .edge{width:38px}
+  .phone-hand .edge.right{background:linear-gradient(to right,rgba(251,247,236,0),rgba(251,247,236,.95) 66%,var(--paper))}
+  .phone-hand .edge.left{background:linear-gradient(to left,rgba(251,247,236,0),rgba(251,247,236,.95) 66%,var(--paper))}
+  .phone-note{font-size:9px;color:var(--muted);line-height:1.55;margin-top:7px}
+  .phone-note b{color:var(--danger)}
+  .pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:rgba(255,255,255,.35);border:1px solid var(--line);border-radius:5px;padding:10px}
+  .pair-chip{display:flex;align-items:center;justify-content:center;gap:0;min-height:64px;border:1px dashed rgba(38,51,58,.12);border-radius:4px;background:rgba(255,255,255,.24)}
+  .pair-chip .mini-card{width:45px;height:63px}
+  .pair-chip .mini-card + .mini-card{margin-left:-32px;z-index:2}
+  .pair-chip .mini-card .mcn{font-size:7px;padding-top:2px}
+  .pair-chip .mini-card .mca{width:19px;height:19px;font-size:9px}
+  .pair-chip .mini-card .mct{height:9px;font-size:6px}
+  .pair-chip .mini-card .mcs{display:none}
+  .pair-chip .mini-card .mcsel{display:none}
+  .pair-row{display:flex;gap:5px;background:rgba(255,255,255,.35);border:1px solid var(--line);border-radius:5px;padding:7px;overflow:hidden}
+  .pair-row .pair-chip{flex:0 0 auto;min-height:56px;padding:4px}
+  .pair-row .mini-card{width:38px;height:53px}
+  .pair-row .mini-card + .mini-card{margin-left:-27px}
+  .empty-slot{width:120px;height:84px;border:1px dashed rgba(38,51,58,.22);border-radius:4px;background:rgba(255,255,255,.22);display:grid;place-items:center;color:var(--muted);font-size:10px;letter-spacing:2px}
+  .frame-label{display:flex;align-items:center;gap:6px;margin-bottom:7px;font-size:9px;color:var(--muted)}
+  .frame-label b{font-size:10px;color:var(--ink);font-weight:600}
+  .frame-label .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+  .frame-label .dot.no{background:var(--muted)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:var(--muted);margin-top:9px}
+  .legend span{display:inline-flex;align-items:center;gap:4px}
+  .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .legend .a{background:var(--accent)}.legend .b{background:var(--gold)}.legend .c{background:var(--danger)}
+  .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .rule{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:rgba(255,255,255,.3)}
+  .rule b{display:block;font-size:10px;margin-bottom:2px}
+  .rule span{font-size:9.5px;color:var(--muted);line-height:1.55}
+  .impact{font-size:10.5px;color:#3f3a2f;line-height:1.75;margin:0;padding-left:18px}
+  .impact li{margin:2px 0}
+  .footer{font-size:10px;color:var(--muted);text-align:center;margin-top:22px;letter-spacing:.5px}
+  @media (max-width:900px){
+    .doc{padding:20px 14px 36px}
+    .conclusion,.option-grid,.rules{grid-template-columns:1fr}
+    .frame.desktop{width:100%}
+    .frame.mobile{width:100%;max-width:390px}
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>横向滑动可发现性</h1>
+  <p class="lede">「我的桌面」和「手牌」现在都能滑吗？左右要不要加标识、标识应该长什么样？本页只做分析与设计稿，代码未改。</p>
+  <div class="meta">
+    <span class="tag">仅分析</span>
+    <span class="tag">代码未改</span>
+    <span class="tag gold">设计稿 v1</span>
+    <span class="tag muted">2026-11-25</span>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><h2>结论先行</h2><p>先看三句话</p></div>
+    <div class="conclusion">
+      <div class="item"><b><span class="num">1</span>我的桌面：不需要左右标识</b><span>桌面 2×2 网格、移动单行，最多 4 组全部可见；容器虽写了 <code>overflow-x:auto</code>，但内容不产生溢出。空态那块大空白是固定槽位，不是可滑区域。</span></div>
+      <div class="item"><b><span class="num">2</span>手牌：需要提示</b><span>全端可横滑，但滚动条被隐藏；移动 390 六张手牌约 476px、可视区约 360px，已经溢出 116px；桌面 1024 档 5 张起、901 档 3 张起也会溢出。现在没有任何“还能滑”的线索。</span></div>
+      <div class="item"><b><span class="num">3</span>只给手牌加条件提示</b><span>边缘渐隐 + 仅在该侧有内容时出现的箭头/剩余量；到边自动消失。我的桌面保持干净，未来若超过 4 组再复用同一套。</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状核对</h2><p>哪些真的能滑、哪些只是“写了可滚动”</p></div>
+    <table class="table">
+      <thead><tr><th>区域</th><th>桌面 ≥901</th><th>移动 ≤900</th><th>当前可滑</th><th>当前提示</th><th>结论</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>我的桌面</b></td>
+          <td>2 列网格，最多 4 组，全部展开，<code>overflow:visible</code></td>
+          <td>单行 4 槽横排；4 组宽约 202px，可视区约 360px，全部放得下</td>
+          <td class="yes">移动容器支持<br>但内容不溢出</td>
+          <td>无</td>
+          <td><b>不加左右标识</b>；超过 4 组才需要</td>
+        </tr>
+        <tr>
+          <td><b>手牌</b></td>
+          <td>单行横滑，滚动条隐藏；1238 宽 7 张不溢出，1024 档 5 张起、901 档 3 张起溢出</td>
+          <td>单行横滑；390 六张约 476px vs 360px，375 六张约 428px vs 345px</td>
+          <td class="yes">支持触屏 / 触控板横滑</td>
+          <td class="no">无箭头、无渐隐、无滚动条</td>
+          <td><b>需要条件提示</b></td>
+        </tr>
+        <tr>
+          <td><b>我的区域（整体）</b></td>
+          <td>固定布局，不滚动</td>
+          <td>固定布局，不滚动</td>
+          <td class="no">否</td>
+          <td>—</td>
+          <td>只让内部两行各自横滑，不做整区滚动</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">数据依据：<code>pairSlots</code> 固定 4 组（GameTable.tsx）、桌面 <code>.gt-pairs__list</code> 为 2 列网格（tokens.css 10098），移动 <code>.gt-pairs__list</code> 为单行横滑（tokens.css 12716）；手牌 <code>.gt-hand</code> 全端 <code>overflow-x:auto</code>，滚动条隐藏。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>方案对比</h2><p>只讨论手牌；我的桌面不加</p></div>
+    <div class="option-grid">
+      <div class="option">
+        <span class="pill rec">推荐 · 桌面</span>
+        <h3>A. 边缘渐隐 + 条件箭头</h3>
+        <p>有隐藏内容的一侧出现 52px 渐隐和 32px 圆形箭头；到边自动消失。点击前进一张牌宽，tooltip/aria 报“还有 N 张”。</p>
+        <div class="mini">
+          <i style="left:6px"></i><i style="left:34px"></i><i style="left:62px"></i><i style="left:90px"></i><i style="left:118px"></i>
+          <span class="fade" style="right:0"></span>
+          <span class="chev">›</span>
+        </div>
+        <p style="margin:7px 0 0">不占布局高度；不挡牌面中心；鼠标用户也能操作。</p>
+      </div>
+      <div class="option">
+        <span class="pill alt">推荐 · 移动</span>
+        <h3>B. 渐隐 + 剩余量胶囊</h3>
+        <p>移动端把箭头换成 44px 命中区的纸质胶囊：右侧显示「2 张 ›」，滚到中段显示两侧剩余量，到边隐藏。视觉更轻，不压牌。</p>
+        <div class="mini">
+          <i style="left:6px"></i><i style="left:34px"></i><i style="left:62px"></i><i style="left:90px"></i><i style="left:118px"></i>
+          <span class="fade" style="right:0"></span>
+          <span class="chev" style="width:auto;padding:0 6px;font:9px/22px 'Songti SC',serif;border-radius:999px">2 张 ›</span>
+        </div>
+        <p style="margin:7px 0 0">适合窄屏；数字比纯箭头更能解释“还有多少”。</p>
+      </div>
+      <div class="option">
+        <span class="pill no">不推荐</span>
+        <h3>C. 常显滚动条 / 永久箭头</h3>
+        <p>始终显示一条滚动条或两侧常驻箭头。可发现性最高，但破坏纸感，且在没有溢出时也占视觉注意力。</p>
+        <div class="mini">
+          <i style="left:6px"></i><i style="left:34px"></i><i style="left:62px"></i><i style="left:90px"></i><i style="left:118px"></i>
+          <span class="bar"><b></b></span>
+        </div>
+        <p style="margin:7px 0 0">滚动条只在悬停时淡入可作为桌面兜底，不作为主方案。</p>
+      </div>
+    </div>
+    <div class="legend"><span><i class="a"></i>渐隐遮罩</span><span><i class="b"></i>条件箭头 / 胶囊</span><span><i class="c"></i>仅在该侧还有内容时出现</span></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>1:1 设计 · 桌面手牌</h2><p>窄桌面 1024 档 · 7 张手牌 · 右侧还有 2 张</p></div>
+    <div class="frame-row">
+      <div class="frame desktop handframe">
+        <div class="frame-top"><b>我的牌</b><span>桌面 2 组 · 手牌 7 张 · 仅你可见</span><span class="frame-score">本轮 8 · 总分 0/40</span></div>
+        <div class="hand-shell">
+          <div class="hand-viewport">
+            <div class="hand-row">
+              <div class="mini-card" style="--c:var(--gc-lightOrange)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">螃蟹 · 深蓝</div><div class="mca">蟹</div><div class="mcs">对子 +1</div></div>
+              <div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">集 <em>SET</em></div><div class="mcn">企鹅 · 深蓝</div><div class="mca">企</div><div class="mcs">收集</div></div>
+              <div class="mini-card" style="--c:var(--gc-pink)"><div class="mct">色 <em>COLOR</em></div><div class="mcn">美人鱼 · 白</div><div class="mca">人</div><div class="mcs">颜色计分</div></div>
+              <div class="mini-card" style="--c:var(--gc-yellow)"><div class="mct">集 <em>SET</em></div><div class="mcn">贝壳 · 黄</div><div class="mca">贝</div><div class="mcs">收集</div></div>
+              <div class="mini-card" style="--c:var(--gc-green)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">帆船 · 绿</div><div class="mca">帆</div><div class="mcs">额外回合</div></div>
+              <div class="mini-card" style="--c:var(--gc-lightBlue)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">鱼 · 浅蓝</div><div class="mca">鱼</div><div class="mcs">抽 1 张</div></div>
+              <div class="mini-card" style="--c:var(--gc-purple)"><div class="mct">集 <em>SET</em></div><div class="mcn">章鱼 · 紫</div><div class="mca">章</div><div class="mcs">收集</div></div>
+            </div>
+          </div>
+          <span class="edge right"></span>
+          <button class="chev right" aria-label="向右查看更多手牌，还有 2 张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span class="badge">2</span></button>
+        </div>
+        <div class="annotation"><span class="pin">1</span><span>起点：左侧没有箭头；右侧 52px 渐隐 + 32px 纸面箭头，箭头带剩余数量角标。点击前进一张牌宽；滚到中段后左侧箭头出现。</span></div>
+        <div class="annotation"><span class="pin">2</span><span>箭头浮在渐隐层上，不改变手牌槽位高度；最后一张牌的边缘本来已被渐隐，因此不会遮住可读牌面。</span></div>
+        <div class="frame-note">当前状态：<b>无箭头、无渐隐、滚动条隐藏</b>。七张手牌在 1024 档裁掉右侧两张，但用户看不出还能滑。</div>
+      </div>
+
+      <div class="frame desktop handframe">
+        <div class="frame-top"><b>我的牌</b><span>桌面 2 组 · 手牌 7 张 · 仅你可见</span><span class="frame-score">本轮 8 · 总分 0/40</span></div>
+        <div class="hand-shell">
+          <div class="hand-viewport">
+            <div class="hand-row" style="transform:translateX(-72px)">
+              <div class="mini-card" style="--c:var(--gc-lightOrange)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">螃蟹 · 深蓝</div><div class="mca">蟹</div><div class="mcs">对子 +1</div></div>
+              <div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">集 <em>SET</em></div><div class="mcn">企鹅 · 深蓝</div><div class="mca">企</div><div class="mcs">收集</div></div>
+              <div class="mini-card" style="--c:var(--gc-pink)"><div class="mct">色 <em>COLOR</em></div><div class="mcn">美人鱼 · 白</div><div class="mca">人</div><div class="mcs">颜色计分</div></div>
+              <div class="mini-card" style="--c:var(--gc-yellow)"><div class="mct">集 <em>SET</em></div><div class="mcn">贝壳 · 黄</div><div class="mca">贝</div><div class="mcs">收集</div></div>
+              <div class="mini-card" style="--c:var(--gc-green)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">帆船 · 绿</div><div class="mca">帆</div><div class="mcs">额外回合</div></div>
+              <div class="mini-card" style="--c:var(--gc-lightBlue)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">鱼 · 浅蓝</div><div class="mca">鱼</div><div class="mcs">抽 1 张</div></div>
+              <div class="mini-card" style="--c:var(--gc-purple)"><div class="mct">集 <em>SET</em></div><div class="mcn">章鱼 · 紫</div><div class="mca">章</div><div class="mcs">收集</div></div>
+            </div>
+          </div>
+          <span class="edge left"></span>
+          <span class="edge right"></span>
+          <button class="chev left" aria-label="向左查看更多手牌，前面还有 2 张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="chev right" aria-label="向右查看更多手牌，还有 1 张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span class="badge">1</span></button>
+        </div>
+        <div class="annotation"><span class="pin">3</span><span>中段：两侧都有内容时两个箭头同时出现，角标分别显示两侧剩余张数；到任一端后该侧箭头与渐隐一起消失。</span></div>
+        <div class="annotation"><span class="pin">4</span><span>点击箭头滚动一张牌宽 + 间距；不改变选中状态，也不会触发卡牌点击。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>1:1 设计 · 移动手牌</h2><p>390 宽 · 6 张手牌 · 右侧还有 2 张</p></div>
+    <div class="frame-row">
+      <div class="frame mobile">
+        <div class="phone-body">
+          <div class="phone-top"><b>我的牌</b><span>桌面 2 组 · 手牌 6 张 · 仅你可见</span></div>
+          <div class="phone-hand">
+            <div class="hand-viewport">
+              <div class="hand-row">
+                <div class="mini-card" style="--c:var(--gc-lightOrange)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">螃蟹 · 深蓝</div><div class="mca">蟹</div></div>
+                <div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">集 <em>SET</em></div><div class="mcn">企鹅 · 深蓝</div><div class="mca">企</div></div>
+                <div class="mini-card" style="--c:var(--gc-pink)"><div class="mct">色 <em>COLOR</em></div><div class="mcn">美人鱼 · 白</div><div class="mca">人</div></div>
+                <div class="mini-card" style="--c:var(--gc-yellow)"><div class="mct">集 <em>SET</em></div><div class="mcn">贝壳 · 黄</div><div class="mca">贝</div></div>
+                <div class="mini-card" style="--c:var(--gc-green)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">帆船 · 绿</div><div class="mca">帆</div></div>
+                <div class="mini-card" style="--c:var(--gc-lightBlue)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">鱼 · 浅蓝</div><div class="mca">鱼</div></div>
+              </div>
+            </div>
+            <span class="edge right"></span>
+            <button class="chev right" aria-label="向右查看更多手牌，还有 2 张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span class="badge">2</span></button>
+          </div>
+          <div class="phone-note">移动端箭头视觉 28px，命中区扩到 44px；只覆盖渐隐边缘，不挡牌面中心。左右滑动仍是主操作。</div>
+        </div>
+        <div class="frame-note">当前状态：<b>裁切 + 无提示</b>。六张牌只看到前四张半，用户不知道后面还有两张。</div>
+      </div>
+
+      <div class="frame mobile">
+        <div class="phone-body">
+          <div class="phone-top"><b>我的牌</b><span>桌面 2 组 · 手牌 6 张 · 仅你可见</span></div>
+          <div class="phone-hand">
+            <div class="hand-viewport">
+              <div class="hand-row" style="transform:translateX(-70px)">
+                <div class="mini-card" style="--c:var(--gc-lightOrange)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">螃蟹 · 深蓝</div><div class="mca">蟹</div></div>
+                <div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">集 <em>SET</em></div><div class="mcn">企鹅 · 深蓝</div><div class="mca">企</div></div>
+                <div class="mini-card" style="--c:var(--gc-pink)"><div class="mct">色 <em>COLOR</em></div><div class="mcn">美人鱼 · 白</div><div class="mca">人</div></div>
+                <div class="mini-card" style="--c:var(--gc-yellow)"><div class="mct">集 <em>SET</em></div><div class="mcn">贝壳 · 黄</div><div class="mca">贝</div></div>
+                <div class="mini-card" style="--c:var(--gc-green)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">帆船 · 绿</div><div class="mca">帆</div></div>
+                <div class="mini-card" style="--c:var(--gc-lightBlue)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">鱼 · 浅蓝</div><div class="mca">鱼</div></div>
+              </div>
+            </div>
+            <span class="edge left"></span>
+            <span class="edge right"></span>
+            <button class="chev left" aria-label="向左查看更多手牌，前面还有 2 张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button class="chev right" aria-label="向右查看更多手牌，还有 1 张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><span class="badge">1</span></button>
+          </div>
+          <div class="phone-note">中段：两侧剩余量用角标表达；到边隐藏。箭头不改变选中，长按看规则仍然可用。</div>
+        </div>
+        <div class="frame-note">可选变体：把角标换成「2 张 ›」胶囊，适合觉得数字太小的小屏；两者不叠加。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>1:1 设计 · 我的桌面</h2><p>最多 4 组 · 全部可见 · 不加左右标识</p></div>
+    <div class="frame-row">
+      <div class="frame desktop" style="width:620px">
+        <div class="frame-label"><span class="dot"></span><b>桌面 · 4 组</b><span>2×2 网格，全部展开</span></div>
+        <div class="pair-grid">
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-lightOrange)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">螃蟹</div><div class="mca">蟹</div></div><div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">螃蟹</div><div class="mca">蟹</div></div></div>
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">集 <em>SET</em></div><div class="mcn">企鹅</div><div class="mca">企</div></div><div class="mini-card" style="--c:var(--gc-lightBlue)"><div class="mct">集 <em>SET</em></div><div class="mcn">企鹅</div><div class="mca">企</div></div></div>
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-pink)"><div class="mct">色 <em>COLOR</em></div><div class="mcn">美人鱼</div><div class="mca">人</div></div><div class="mini-card" style="--c:var(--gc-white)"><div class="mct">色 <em>COLOR</em></div><div class="mcn">美人鱼</div><div class="mca">人</div></div></div>
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-green)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">帆船</div><div class="mca">帆</div></div><div class="mini-card" style="--c:var(--gc-gray)"><div class="mct">对 <em>PAIR</em></div><div class="mcn">帆船</div><div class="mca">帆</div></div></div>
+        </div>
+        <div class="annotation"><span class="pin">1</span><span>四组全部可见，没有隐藏内容，因此不放左右箭头；否则会制造“这里还能滑”的错误暗示。</span></div>
+      </div>
+
+      <div class="frame mobile" style="width:390px">
+        <div class="frame-label"><span class="dot"></span><b>移动 · 4 组</b><span>单行 4 槽，全部可见</span></div>
+        <div class="pair-row">
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-lightOrange)"><div class="mct">对</div><div class="mcn">蟹</div><div class="mca">蟹</div></div><div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">对</div><div class="mcn">蟹</div><div class="mca">蟹</div></div></div>
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-deepBlue)"><div class="mct">集</div><div class="mcn">企</div><div class="mca">企</div></div><div class="mini-card" style="--c:var(--gc-lightBlue)"><div class="mct">集</div><div class="mcn">企</div><div class="mca">企</div></div></div>
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-pink)"><div class="mct">色</div><div class="mcn">人</div><div class="mca">人</div></div><div class="mini-card" style="--c:var(--gc-white)"><div class="mct">色</div><div class="mcn">人</div><div class="mca">人</div></div></div>
+          <div class="pair-chip"><div class="mini-card" style="--c:var(--gc-green)"><div class="mct">对</div><div class="mcn">帆</div><div class="mca">帆</div></div><div class="mini-card" style="--c:var(--gc-gray)"><div class="mct">对</div><div class="mcn">帆</div><div class="mca">帆</div></div></div>
+        </div>
+        <div class="phone-note">四组宽约 202px，390 可视区约 360px；320 档也放得下。容器虽然写了横滑，但实际不会触发。</div>
+      </div>
+
+      <div class="frame" style="width:300px">
+        <div class="frame-label"><span class="dot no"></span><b>空态 · 0 组</b><span>固定槽位占位</span></div>
+        <div style="display:grid;place-items:center;height:104px;border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.3)">
+          <div class="empty-slot">空</div>
+        </div>
+        <div class="annotation"><span class="pin">2</span><span>截图里那块大空白是 4 组槽位的预留空间，只显示 1 个虚线“空”槽；不是可滑动内容，也不需要箭头。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>行为规则与验收</h2><p>箭头什么时候出现、怎么动、怎么读</p></div>
+    <div class="rules">
+      <div class="rule"><b>显示条件</b><span><code>scrollWidth - clientWidth &gt; 2</code> 才启用；左侧仅在 <code>scrollLeft &gt; 2</code> 出现，右侧仅在未到最右时出现。</span></div>
+      <div class="rule"><b>更新时机</b><span>scroll、resize、手牌数量变化、字体/主题切换后重新计算；不使用固定 cards.length 判断，因为卡宽会随断点变化。</span></div>
+      <div class="rule"><b>点击步进</b><span>一次滚动“一张牌宽 + 间距”；平滑 180–240ms；<code>prefers-reduced-motion</code> 直接跳转。到边后隐藏对应箭头。</span></div>
+      <div class="rule"><b>触控与长按</b><span>不拦截滑动；保留现有 10px 移动阈值与 380ms 长按看规则；箭头点击不触发卡牌选中。</span></div>
+      <div class="rule"><b>命中区</b><span>桌面视觉 32px / 移动 28px，移动用透明外扩到 44×44；箭头位于渐隐区，不挡牌面中心的可读内容。</span></div>
+      <div class="rule"><b>读屏 / 键盘</b><span>手牌容器补 <code>aria-label="手牌，可横向滑动，共 N 张"</code>；箭头按钮报“向右查看更多手牌，还有 N 张”；Tab 可聚焦，聚焦时自动滚入视野。</span></div>
+      <div class="rule"><b>无溢出</b><span>完全移除箭头与渐隐；不显示滚动条；不改变手牌槽位高度，避免零跳动。</span></div>
+      <div class="rule"><b>我的桌面</b><span>不启用；仅当未来开放 5 组以上或出现真实溢出时复用同一套逻辑。</span></div>
+    </div>
+    <p class="note">验收尺寸：320 / 375 / 390 / 667 / 844 / 901 / 1024 / 1238 / 1440；手牌 4 / 6 / 7 张；横屏 667×375 与 844×390 回归。以实际 <code>scrollWidth</code> 与箭头显隐为准，不靠截图目测。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>落地影响</h2><p>后续实施时只动 UI 层</p></div>
+    <ul class="impact">
+      <li><b>HandFan.tsx</b>：增加容器 ref、左右溢出状态、滚动步进与 aria-label；不改变选牌/长按逻辑。</li>
+      <li><b>GameTable.tsx</b>：无需改规则或协议；我的桌面保持现状。</li>
+      <li><b>tokens.css</b>：新增手牌外壳、渐隐、箭头/胶囊样式；移动 v3 只覆盖尺寸，不改高度预算。</li>
+      <li><b>测试</b>：溢出判定纯函数单测；320/375/390/1024/1238/1440 实机断言箭头显隐与 <code>scrollLeft</code> 边界；横屏回归无新增滚动。</li>
+      <li><b>不做</b>：常显滚动条、永久双箭头、整区纵向滚动、我的桌面箭头。</li>
+    </ul>
+  </section>
+
+  <div class="footer">仅分析与设计稿 · 代码未改 · 2026-11-25</div>
+</div>
+</body>
+</html>
