@@ -94,7 +94,8 @@ export function SeatCard({
             {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组 ›` : ''}
           </span>
           <span className="gt-seat__state-short">
-            <span>{shown ? '亮牌' : `${player.handCount}张`}</span>
+            <span>{shown ? '亮牌' : `手${player.handCount}`}</span>
+            {tableGroups > 0 && <span aria-hidden="true">·</span>}
             {tableGroups > 0 && <span>桌{tableGroups} ›</span>}
           </span>
         </div>

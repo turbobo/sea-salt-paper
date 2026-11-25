@@ -529,6 +529,18 @@ export function GameTable({
       : availableDuo
         ? CARD_NAMES[availableDuo.cards[0].type]
         : '';
+  const selectedDuoName =
+    duo === 'shark-swimmer'
+      ? '鲨+泳者'
+      : duo && selectedCards[0]
+        ? `${CARD_NAMES[selectedCards[0].type]} ×2`
+        : '';
+  const selectedDuoAria =
+    duo === 'shark-swimmer'
+      ? '打出对子：鲨鱼 + 游泳者'
+      : duo && selectedCards[0]
+        ? `打出对子：${CARD_NAMES[selectedCards[0].type]} ×2`
+        : '打出对子';
   const endTurnReason = availableDuo
     ? `还有可打对子「${availableDuoName}」`
     : canDeclare
@@ -1354,7 +1366,7 @@ export function GameTable({
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
-        return duo ? `可以打出这组对子 · ${DUO_LABELS[duo]}` : '这两张不能配对';
+        return duo ? '可打对子，或结束回合' : '这两张不能配对';
       }
       if (selected.length === 1 && firstSelected) {
         const partners = duoPartners(firstSelected, myCards);
@@ -1749,7 +1761,7 @@ export function GameTable({
         <div className="gt-left">
           <div className="gt-stage">
           <div
-            className={`gt-seats${playerCount >= 3 ? ' gt-seats--dense' : ''}${playerCount === 4 && botSeats.length > 0 ? ' gt-seats--4' : ''}`}
+            className={`gt-seats${playerCount === 4 && botSeats.length > 0 ? ' gt-seats--4' : ''}`}
           >
             {opponents.map((player) => (
               <SeatCard
@@ -2088,9 +2100,10 @@ export function GameTable({
                       <button
                         type="button"
                         className="paper-btn gt-act gt-act--duo"
+                        aria-label={selectedDuoAria}
                         onClick={playDuo}
                       >
-                        打对子
+                        打对子{selectedDuoName ? ` · ${selectedDuoName}` : ''}
                       </button>
                     )}
                     {privateState.legalActions.includes('declare') && (

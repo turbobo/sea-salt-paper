@@ -271,8 +271,8 @@
     <h1>文案去重 · 两个方案</h1>
     <p class="lede">同一局面、同一 390×844 布局，只比较“选中有没有被文字再说一遍”和“手牌数归属”。两个方案都删掉设备标签里的重复文案，也都不再在手牌行重复“手牌 4”。</p>
     <div class="meta">
-      <span class="tag gold">仅设计 · 未改代码</span>
-      <span class="tag ok">方案 A · 零文字重复（推荐）</span>
+      <span class="tag ok">A 已实施 · B 备选</span>
+      <span class="tag ok">方案 A · 零文字重复（已实施）</span>
       <span class="tag muted">方案 B · 一次数字确认</span>
     </div>
     <div class="counts-bar">
@@ -448,17 +448,17 @@
         <tr><td>可见文案计数</td><td>2 / 3 / 2</td><td><b>1 / 0 / 1</b></td><td><b>1 / 1 / 1</b></td></tr>
       </tbody>
     </table>
-    <p class="note"><b>现状口径：</b>“已选”三次来自设计稿的状态章、提示和设备标签；“手牌 4”两次来自我的牌标题和手牌行。实际 App 当前没有“已选”文案，且手牌行没有头部；如果按 App 代码计数，更接近方案 A，但 TurnStamp 仍有 1.8 秒的“轮到你了”短暂重复。</p>
+    <p class="note"><b>现状口径：</b>“已选”三次来自设计稿的状态章、提示和设备标签；“手牌 4”两次来自我的牌标题和手牌行。实际 App 已按方案 A 落地：可见计数为 1/0/1，TurnStamp 改为 sr-only 读屏播报，对手为「手4 · 桌1」。</p>
   </section>
 
   <section class="section">
     <div class="sec-head"><h2>怎么选</h2><p>视觉一致性优先选 A；新手可用性测试担心“选中感弱”选 B</p></div>
-    <p class="note"><b>方案 A（推荐）：</b>选中状态完全交给三件事——卡片抬升、卡片勾选、按钮「打对子 · 船 ×2」。状态条只承担回合归属，不再写“已选”。适合熟悉玩家和紧凑竖屏；建议补一条 `aria-live` 隐藏播报“已选 2 张：船 ×2”，不增加可见文字。</p>
+    <p class="note"><b>方案 A（已实施）：</b>选中状态完全交给三件事——卡片抬升、卡片勾选、按钮「打对子 · 船 ×2」。状态条只承担回合归属，不再写“已选”。适合熟悉玩家和紧凑竖屏；建议补一条 `aria-live` 隐藏播报“已选 2 张：船 ×2”，不增加可见文字。</p>
     <p class="note"><b>方案 B：</b>保留一次阶段章「已选 2 张」，作为明确的数字确认；提示只说下一步，按钮只写动作。比现状少 2 次“已选”，但比 A 多 1 次。适合首玩玩家、或可用性测试发现“选了两张但不确定是否生效”的场景。</p>
     <p class="note"><b>两个方案共同项：</b>手牌数只在「我的牌」标题出现一次；对手改为「手4 · 桌1」；设备标签只写“操作态”；移动端 v3 的 TurnStamp 文字隐藏，保留读屏播报。</p>
   </section>
 
-  <p class="footer">设计稿：design/mobile-zone-v3-copy-options.html · 390×844 1:1 · 仅设计，未改产品代码</p>
+  <p class="footer">设计稿：design/mobile-zone-v3-copy-options.html · 390×844 1:1<br/>方案 A 已落地（v2.50）；方案 B 保留备选。</p>
 </div>
 </body>
 </html>
