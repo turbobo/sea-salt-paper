@@ -1936,8 +1936,7 @@ export function GameTable({
                 <i style={{ width: `${declareProgress}%` }} />
               </span>
               <span className="gt-goal__text">
-                本轮 <b>{myScore.cardPoints}</b>/7
-                <span className="gt-goal__total"> · 总分 <b>{me?.score ?? 0}</b>/{targetScore}</span>
+                <b>{myScore.cardPoints}</b>/7
               </span>
             </div>
             </div>
@@ -2137,15 +2136,6 @@ export function GameTable({
         </div>
 
         <div className="gt-rail">
-          <aside className="gt-journal">
-            <h2>对局信息</h2>
-            <div className="gt-journal__item">
-              <b>牌库</b> {publicState.deckCount} 张
-            </div>
-            <div className="gt-journal__item">
-              <b>宣言</b> 需 7 分 · 你 {myScore.cardPoints}/7
-            </div>
-          </aside>
           <GameLogTicker
             variant="rail"
             log={publicState.eventLog}

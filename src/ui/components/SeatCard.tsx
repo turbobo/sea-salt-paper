@@ -89,10 +89,6 @@ export function SeatCard({
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>
         <div className="gt-seat__state">
-          <span className="gt-seat__state-long">
-            {shown ? '已亮牌' : `${player.handCount} 张手牌`}
-            {player.table.length > 0 ? ` · 桌面 ${tableGroups} 组 ›` : ''}
-          </span>
           <span className="gt-seat__state-short">
             <span>{shown ? '亮牌' : `手${player.handCount}`}</span>
             {tableGroups > 0 && <span aria-hidden="true">·</span>}

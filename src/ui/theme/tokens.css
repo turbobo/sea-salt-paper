@@ -2302,7 +2302,9 @@
 }
 
 .gt-seat__state-short {
-  display: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
 }
 
 .gt-seat__score {
@@ -8799,11 +8801,17 @@
   }
 
   .gt-seat__pin,
-  .gt-seat__state,
   .gt-seat__score-label,
   .gt-seat__score-value small,
   .gt-seat .gt-stamp {
     display: none;
+  }
+
+  .gt-seat__state {
+    display: block;
+    margin-top: 0;
+    font-size: 7px;
+    line-height: 1.1;
   }
 
   .gt-seat__name {
@@ -12471,10 +12479,6 @@ html[data-safe-area='1'] .gt-pairs {
     line-height: 1.2;
   }
 
-  .gt-main .gt-seat__state-long {
-    display: none;
-  }
-
   .gt-main .gt-seat__state-short {
     display: flex;
     gap: 3px;
@@ -12815,10 +12819,6 @@ html[data-safe-area='1'] .gt-pairs {
     font-size: 8.5px;
   }
 
-  .gt-main .gt-goal__total {
-    display: none;
-  }
-
   .gt-main .gt-hand {
     order: 6;
     flex: 0 0 var(--hand-h);
@@ -12956,5 +12956,79 @@ html[data-safe-area='1'] .gt-pairs {
     background: none;
     box-shadow: none;
     animation: none;
+  }
+}
+
+/* 超短横屏（≤800×430）：单列重排，保证牌库 + 两堆弃牌完整可见 */
+@media (orientation: landscape) and (max-height: 430px) and (max-width: 800px) {
+  .gt-center {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .gt-pairs {
+    order: 1;
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
+  }
+
+  .gt-pairs__list {
+    height: 44px;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .gt-pair .card {
+    --w: 28px;
+  }
+
+  .gt-colors {
+    order: 2;
+    height: 24px;
+    padding: 0 4px;
+  }
+
+  .gt-piles {
+    order: 3;
+    flex: 1 1 auto;
+    align-self: stretch;
+    justify-self: stretch;
+    gap: 5px;
+    min-height: 0;
+    margin-top: 0;
+  }
+
+  .gt-pile .card {
+    --w: 50px;
+  }
+
+  .gt-pile__empty {
+    width: 50px;
+    height: 70px;
+  }
+
+  .gt-piles__discards {
+    padding: 2px 4px;
+  }
+
+  .gt-piles__discard-pair {
+    gap: 5px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile {
+    order: 4;
+    height: 24px;
+    min-height: 24px;
+    max-height: 24px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
+    min-height: 24px;
   }
 }
