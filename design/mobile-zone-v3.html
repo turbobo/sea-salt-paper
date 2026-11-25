@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>移动端竖屏 · 我的区域与牌桌分区 v3</title>
+<style>
+  :root{
+    --paper:#fbf7ec;--paper2:#f3ecdc;--stage:#efe7d7;--ink:#1f2c33;--muted:#6f6553;
+    --line:rgba(38,51,58,.16);--line2:rgba(38,51,58,.3);--accent:#2f5f6e;--seal:#b3542f;
+    --gold:#a3832f;--ok:#3f7a5a;--danger:#c4553b;--deck:#284f72;
+    --gc-deepBlue:#2C5F8A;--gc-lightBlue:#4AA5D4;--gc-black:#2F3437;--gc-yellow:#E8C64A;
+    --gc-green:#3F8A6E;--gc-white:#F5F1E6;--gc-purple:#7E5A9E;--gc-gray:#8A9298;
+    --gc-lightOrange:#DD7D52;--gc-pink:#D77C9A;--gc-orange:#C96A3A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e7dfd0;color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  .doc{max-width:1180px;margin:0 auto;padding:30px 30px 46px}
+  h1{font-family:"Songti SC","STSong",serif;font-size:30px;letter-spacing:2px;margin:0 0 4px}
+  .lede{color:var(--muted);font-size:13px;margin:0 0 18px;max-width:930px}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .tag{font-size:10px;letter-spacing:1px;padding:2px 8px;border:1px solid currentColor;border-radius:999px;white-space:nowrap}
+  .tag.ok{color:var(--ok)}.tag.gold{color:var(--gold)}.tag.muted{color:var(--muted)}.tag.bad{color:var(--danger)}
+  .section{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 10px 26px rgba(58,45,24,.08)}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  .sec-head h2{font-family:"Songti SC","STSong",serif;font-size:18px;letter-spacing:1px;margin:0}
+  .sec-head p{font-size:11px;color:var(--muted);margin:0}
+  .conclusion{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .conclusion .item{border:1px solid var(--line);border-radius:7px;padding:11px 12px;background:rgba(255,255,255,.34)}
+  .conclusion b{display:block;font:500 13px "Songti SC",serif;margin-bottom:3px}
+  .conclusion span{font-size:10px;color:var(--muted);line-height:1.65}
+  .conclusion .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font:10px "Songti SC",serif;margin-right:6px}
+  .current{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+  .shot-wrap{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#ddd4c4}
+  .shot-wrap img{display:block;width:100%}
+  .shot-cap{font-size:10px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .issues{counter-reset:issue;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+  .issues li{position:relative;padding-left:30px;font-size:11px;color:#3f3a2f;line-height:1.65}
+  .issues li:before{counter-increment:issue;content:counter(issue);position:absolute;left:0;top:1px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(179,84,47,.12);color:var(--seal);font:10px "Songti SC",serif}
+  .issues b{font-weight:600}
+  .issues em{font-style:normal;color:var(--seal)}
+  .zoning{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .zone-card{border:1px solid var(--line);border-radius:8px;padding:12px;background:rgba(255,255,255,.28)}
+  .zone-card h3{font:500 13px "Songti SC",serif;margin:0 0 8px;letter-spacing:.5px}
+  .stack{display:flex;flex-direction:column;gap:4px;min-height:330px}
+  .band{border-radius:5px;padding:7px 9px;font-size:9px;line-height:1.4;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .band small{font-size:8px;opacity:.8;white-space:nowrap}
+  .band.top{background:#6d7466;flex:0 0 34px}
+  .band.shared{background:var(--accent);flex:0 0 40px}
+  .band.shared.grow{flex:1 1 auto;min-height:88px;align-items:center}
+  .band.personal{background:var(--gold);flex:0 0 34px}
+  .band.personal.big{flex:1 1 auto;min-height:108px;align-items:flex-start;flex-direction:column;justify-content:center;gap:4px}
+  .band.action{background:#26333a;flex:0 0 34px}
+  .band.ghost{background:rgba(38,51,58,.22);color:var(--ink)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:9px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  table.compare{width:100%;border-collapse:collapse;font-size:10px}
+  table.compare th,table.compare td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+  table.compare th{font:500 10px "Songti SC",serif;color:var(--muted);letter-spacing:.5px}
+  table.compare td:first-child{font-weight:600;white-space:nowrap}
+  .pick{display:inline-block;font-size:9px;padding:1px 6px;border-radius:999px;background:rgba(63,122,90,.12);color:var(--ok);margin-left:5px}
+  .devices{display:flex;gap:38px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+  .device-wrap{width:390px;max-width:100%}
+  .device-wrap.short{width:375px}
+  .device-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;font-size:10px;color:var(--muted)}
+  .device-label b{font:500 12px "Songti SC",serif;color:var(--ink);letter-spacing:.5px}
+  .device{width:100%;height:844px;background:var(--paper);border:1px solid var(--line2);border-radius:26px;box-shadow:0 24px 60px rgba(58,45,24,.18);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .device.short{height:667px}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;background:
+    radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,.45),transparent 60%),
+    var(--paper)}
+  .appbar{flex:0 0 54px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+  .short .appbar{flex-basis:48px;padding:0 9px;gap:6px}
+  .back{font-size:10px;color:var(--muted);white-space:nowrap;flex:0 0 auto}
+  .room{flex:1;min-width:0;text-align:center;line-height:1.18}
+  .room b{display:block;font:500 11px "Songti SC",serif;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .room span{display:block;font-size:8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tools{display:flex;gap:5px;flex:0 0 auto}
+  .tool{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fffdf6;display:grid;place-items:center;font-size:14px;color:var(--ink);box-shadow:0 2px 6px rgba(58,45,24,.08)}
+  .short .tool{width:32px;height:32px;font-size:13px}
+  .status{margin:4px 9px 0;border:1px solid rgba(47,95,110,.22);border-left:3px solid var(--accent);border-radius:5px;background:rgba(255,253,246,.92);padding:4px 8px;flex:0 0 auto}
+  .short .status{margin:4px 7px 0;padding:3px 7px}
+  .status-row{display:flex;align-items:center;gap:6px;min-height:20px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(47,95,110,.12);flex:0 0 auto}
+  .status b{font:500 11px "Songti SC",serif;letter-spacing:.4px;white-space:nowrap}
+  .status .phase{font-size:8px;color:var(--muted);border-left:1px solid var(--line);padding-left:6px;white-space:nowrap}
+  .status .next{margin-left:auto;font-size:9px;color:var(--accent);white-space:nowrap;border:1px dashed rgba(47,95,110,.35);border-radius:3px;padding:1px 5px}
+  .status-hint{font-size:8.5px;color:var(--muted);padding-left:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+  .seats{display:flex;gap:6px;padding:4px 9px 0;flex:0 0 auto}
+  .short .seats{padding:3px 7px 0}
+  .seat{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 7px;border:1px solid var(--line);border-radius:5px;background:rgba(255,253,246,.9);box-shadow:0 2px 6px rgba(58,45,24,.05)}
+  .seat.active{border-color:rgba(179,84,47,.5);box-shadow:0 0 0 2px rgba(179,84,47,.08)}
+  .avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:11px "Songti SC",serif;flex:0 0 auto;background:var(--c,#b85b7a)}
+  .seat-id{min-width:0;line-height:1.15}
+  .seat-id b{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seat-id small{display:block;font-size:7.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seat-score{margin-left:auto;text-align:right;line-height:1.05;flex:0 0 auto}
+  .seat-score b{font:500 15px "Songti SC",serif;display:block}
+  .seat-score small{font-size:7px;color:var(--muted)}
+  .table{flex:1;min-height:0;margin:4px 9px 0;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);padding:6px 9px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .short .table{margin:3px 7px 0;padding:5px 7px}
+  .table:before{content:"";position:absolute;left:12%;right:12%;top:20%;bottom:12%;border:1px dashed rgba(47,111,118,.13);border-radius:50%;transform:rotate(-3deg);pointer-events:none}
+  .table-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:baseline;font-size:8px;color:var(--muted);gap:8px}
+  .table-head b{font:500 10px "Songti SC",serif;color:var(--ink);letter-spacing:.5px}
+  .table-center{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:0}
+  .short .table-center{gap:9px}
+  .pile{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .cap{text-align:center;line-height:1.25}
+  .cap b{display:block;font:500 8px "Songti SC",serif;color:var(--ink);white-space:nowrap}
+  .cap span{display:block;font-size:6.5px;color:var(--muted);white-space:nowrap}
+  .pcard{position:relative;width:var(--w,64px);height:var(--h,88px);background:#fffdf6;border:1px solid var(--line);border-radius:3px;overflow:hidden;box-shadow:0 3px 7px rgba(60,45,20,.13);display:flex;flex-direction:column;flex:0 0 auto}
+  .pcard .band{height:6px;background:var(--band,var(--gc-lightBlue));flex:0 0 auto}
+  .pcard img{display:block;width:100%;flex:1 1 auto;min-height:0;object-fit:contain;padding:1px 3px 0;background:#fffdf6}
+  .pcard .pname{font-size:7px;text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;margin-top:-1px}
+  .pcard .prule{font-size:5.5px;text-align:center;color:var(--muted);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px 2px}
+  .pcard .badge{position:absolute;left:3px;top:8px;z-index:2;font-size:6px;line-height:1;padding:2px 3px;border-radius:2px;background:rgba(251,247,236,.9);border:1px solid var(--line);color:var(--ink)}
+  .pcard.is-selected{outline:2px solid var(--gold);outline-offset:-2px;box-shadow:0 8px 14px rgba(58,45,24,.2);transform:translateY(-6px)}
+  .deck{--w:64px;--h:88px}
+  .short .deck{--w:56px;--h:78px}
+  .deck .back{width:var(--w);height:var(--h);position:relative;border-radius:4px;background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 7px),
+    radial-gradient(circle at 50% 45%,rgba(255,255,255,.12),transparent 55%),
+    var(--deck);border:1px solid rgba(0,0,0,.2);box-shadow:4px 4px 0 #d8cdb8,0 4px 10px rgba(40,79,114,.18);display:grid;place-items:center}
+  .deck .back:before{content:"";position:absolute;inset:6px;border:1px solid rgba(233,225,210,.38);border-radius:2px}
+  .deck .back span{writing-mode:vertical-rl;font:7px "Songti SC",serif;letter-spacing:1.5px;color:#e9e1d2;z-index:1}
+  .deck .count{position:absolute;right:-6px;top:-6px;min-width:20px;height:16px;border:1px solid var(--line);border-radius:9px;background:var(--paper);display:grid;place-items:center;font-size:8px;padding:0 4px;z-index:2}
+  .discard{position:relative}
+  .discard:before,.discard:after{content:"";position:absolute;inset:0;border-radius:4px;background:#f2ead9;border:1px solid var(--line)}
+  .discard:before{transform:translate(3px,3px) rotate(2deg)}
+  .discard:after{transform:translate(1.5px,1.5px) rotate(1deg)}
+  .discard .pcard{position:relative;z-index:1}
+  .table-note{position:relative;z-index:1;text-align:center;font-size:7px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .myzone{flex:0 0 auto;margin:4px 8px 6px;border:1px solid rgba(163,131,47,.34);border-top:2px solid var(--gold);border-radius:12px 12px 7px 7px;background:linear-gradient(180deg,rgba(255,253,246,.96),rgba(247,240,222,.94));box-shadow:0 -8px 24px rgba(58,45,24,.08);padding:6px 9px 7px;display:flex;flex-direction:column;gap:3px}
+  .short .myzone{margin:3px 6px 5px;padding:5px 7px 6px;gap:2px}
+  .myhead{display:flex;align-items:center;gap:7px;min-height:30px}
+  .short .myhead{min-height:28px;gap:5px}
+  .mytitle{min-width:0;line-height:1.15}
+  .mytitle b{font:500 12px "Songti SC",serif;letter-spacing:.6px;display:block}
+  .mytitle span{display:block;font-size:7.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .myscore{margin-left:auto;display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+  .myscore .label{font-size:7px;color:var(--muted)}
+  .myscore b{font:500 16px "Songti SC",serif;color:var(--seal)}
+  .myscore .total{font-size:8px;color:var(--muted)}
+  .detail{border:1px solid var(--line);border-radius:4px;background:#fffdf6;padding:2px 6px;font-size:7.5px;color:var(--accent);white-space:nowrap}
+  .mytable{border-top:1px dashed rgba(38,51,58,.13);padding-top:3px}
+  .mytable-head{display:flex;align-items:baseline;gap:6px;font-size:8px;color:var(--muted);line-height:1.25;margin-bottom:2px}
+  .mytable-head b{font:500 8.5px "Songti SC",serif;color:var(--ink);letter-spacing:.4px}
+  .mytable-head .pub{margin-left:auto;font-size:6.5px;color:var(--ok)}
+  .slots{display:flex;gap:6px;align-items:center;min-height:54px}
+  .short .slots{gap:5px;min-height:48px}
+  .slot{position:relative;width:46px;height:58px;flex:0 0 auto}
+  .short .slot{width:42px;height:56px}
+  .slot .pcard{--w:30px;--h:42px;position:absolute;left:0;top:2px}
+  .short .slot .pcard{--w:30px;--h:42px}
+  .slot .pcard:nth-child(2){left:11px;top:0;z-index:2}
+  .short .slot .pcard:nth-child(2){left:11px}
+  .slot.empty{border:1px dashed rgba(38,51,58,.22);border-radius:4px;display:grid;place-items:center;font-size:7px;color:#a89b84;background:rgba(255,255,255,.1)}
+  .stats{border-top:1px dashed rgba(38,51,58,.13);padding-top:3px;display:flex;align-items:center;gap:8px}
+  .colors{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+  .color{display:flex;align-items:center;gap:1px;font-size:7px;color:var(--muted);flex:0 0 auto}
+  .color i{width:6px;height:6px;border-radius:50%;background:var(--c);border:1px solid rgba(38,51,58,.14);display:block}
+  .color b{font:500 7.5px "Songti SC",serif;color:var(--ink)}
+  .declare{display:flex;align-items:center;gap:4px;white-space:nowrap;flex:0 0 auto}
+  .declare span{font-size:7px;color:var(--muted)}
+  .declare b{font:500 9px "Songti SC",serif;color:var(--seal)}
+  .bar{width:40px;height:4px;border-radius:2px;background:rgba(38,51,58,.1);overflow:hidden;display:block}
+  .bar i{display:block;height:100%;width:86%;background:linear-gradient(90deg,var(--seal),var(--gold))}
+  .hand{border-top:1px dashed rgba(38,51,58,.13);padding-top:3px;min-height:0}
+  .hand-head{display:flex;align-items:baseline;gap:5px;font-size:8px;color:var(--muted);line-height:1.2;margin-bottom:2px}
+  .hand-head b{font:500 8.5px "Songti SC",serif;color:var(--ink)}
+  .hand-head .private{font-size:6.5px;color:var(--accent);border:1px solid rgba(47,95,110,.24);border-radius:999px;padding:0 5px;line-height:1.5}
+  .hand-row{display:flex;align-items:flex-end;gap:6px;height:96px;overflow:hidden;position:relative}
+  .short .hand-row{height:84px;gap:5px}
+  .hand-row .pcard{--w:64px;--h:88px;margin-top:4px}
+  .short .hand-row .pcard{--w:60px;--h:82px}
+  .hand-row .pcard .pname{font-size:7.5px}
+  .hand-row .fade{position:absolute;right:0;top:0;bottom:0;width:20px;background:linear-gradient(90deg,transparent,rgba(247,240,222,.96));pointer-events:none}
+  .actions{height:44px;flex:0 0 44px;display:flex;align-items:center;gap:6px;margin-top:2px}
+  .btn{height:36px;border-radius:6px;border:1px solid var(--line);background:#fffdf6;color:var(--ink);font:500 10px "Songti SC",serif;letter-spacing:.5px;padding:0 12px;white-space:nowrap;box-shadow:0 2px 5px rgba(58,45,24,.05)}
+  .btn.ghost{color:var(--muted);background:rgba(255,253,246,.55)}
+  .btn.primary{margin-left:auto;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 10px rgba(47,95,110,.2)}
+  .btn.seal{background:rgba(179,84,47,.08);border-color:rgba(179,84,47,.35);color:var(--seal)}
+  .waitbar{height:36px;flex:1;border:1px dashed rgba(47,95,110,.28);border-radius:6px;background:rgba(47,95,110,.045);display:flex;align-items:center;gap:6px;padding:0 9px;font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden}
+  .waitbar .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(47,95,110,.12);flex:0 0 auto}
+  .waitbar em{margin-left:auto;font-style:normal;font-size:8px;color:var(--accent)}
+  .short .myzone .mytitle b{font-size:11.5px}
+  .short .myzone .myscore b{font-size:15px}
+  .short .table-head b{font-size:9px}
+  .short .table-head{font-size:7px}
+  .short .seat-id b{font-size:9px}
+  .short .seat-score b{font-size:14px}
+  .short .waitbar{font-size:8.5px}
+  .short .hand-row{overflow:hidden}
+  .short .table .table-center{gap:8px}
+  .short .table .pcard{--w:52px;--h:72px}
+  .short .deck .back{width:52px;height:72px}
+  .short .deck .back span{font-size:6.5px}
+  .short .deck .count{font-size:7px}
+  .short .cap b{font-size:7.5px}
+  .short .cap span{font-size:6px}
+  .short .table-note{font-size:6.5px}
+  .short .status-hint{font-size:8px}
+  .short .myzone{flex-basis:auto}
+  .slot .pname,.slot .prule{display:none}
+  .device:not(.short) .slot{width:58px;height:74px}
+  .device:not(.short) .slot .pcard{--w:40px;--h:56px}
+  .device:not(.short) .slot .pcard:nth-child(2){left:15px}
+  .device:not(.short) .slots{min-height:76px;gap:7px}
+  .device:not(.short) .myzone{padding:8px 10px 9px;gap:4px}
+  .device:not(.short) .myhead{min-height:36px}
+  .device:not(.short) .mytitle b{font-size:13px}
+  .device:not(.short) .mytitle span{font-size:8px}
+  .device:not(.short) .myscore b{font-size:18px}
+  .device:not(.short) .hand-row{height:122px;gap:8px;padding-top:6px}
+  .device:not(.short) .hand-row .pcard{--w:76px;--h:104px}
+  .device:not(.short) .hand-row .pcard .pname{font-size:8px}
+  .device:not(.short) .actions{height:46px;flex-basis:46px}
+  .device:not(.short) .btn{height:38px;font-size:11px;padding:0 14px}
+  .device:not(.short) .deck{--w:68px;--h:94px}
+  .device:not(.short) .table .pcard{--w:68px;--h:94px}
+  .device:not(.short) .table-head b{font-size:11px}
+  .device:not(.short) .table-head{font-size:8.5px}
+  .device:not(.short) .table-note{font-size:7.5px}
+  .device:not(.short) .myzone .mytable-head{font-size:8.5px;margin-bottom:3px}
+  .device:not(.short) .myzone .stats{padding-top:4px}
+  .device:not(.short) .myzone .color{font-size:7.5px}
+  .device:not(.short) .myzone .declare b{font-size:10px}
+  .device:not(.short) .myzone .bar{width:50px;height:5px}
+  .device:not(.short) .myzone .hand-head{font-size:8.5px;margin-bottom:3px}
+  .section table.budget{width:100%;border-collapse:collapse;font-size:10px}
+  table.budget th,table.budget td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+  table.budget th{font:500 10px "Songti SC",serif;color:var(--muted)}
+  table.budget td:nth-child(2),table.budget td:nth-child(3){font-variant-numeric:tabular-nums}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .notes ul{margin:0;padding-left:16px;font-size:10.5px;color:#3f3a2f;line-height:1.7}
+  .notes li{margin-bottom:3px}
+  .notes b{font-weight:600}
+  .footer{font-size:10px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.7}
+  @media (max-width:900px){
+    .doc{padding:18px 14px 40px}
+    .conclusion,.current,.zoning,.notes{grid-template-columns:1fr}
+    .devices{gap:26px}
+    .device-wrap,.device-wrap.short{width:100%;max-width:390px}
+  }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header>
+    <h1>我的区域 × 牌桌分区</h1>
+    <p class="lede">移动端竖屏 v3 · 目标：把「我的桌面」「我的牌」「分数」收成一个个人区；共享牌桌只保留对手、牌库、弃牌堆与回合状态。先分析，再给 375×667 / 390×844 的 1:1 设计图。</p>
+    <div class="meta">
+      <span class="tag gold">仅设计 · 未改代码</span>
+      <span class="tag muted">375×667 / 390×844</span>
+      <span class="tag muted">2 人 / 4 人</span>
+      <span class="tag ok">操作条固定可见</span>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="sec-head"><h2>结论先行</h2><p>先回答「要不要放到一起」与「怎么分区」</p></div>
+    <div class="conclusion">
+      <div class="item"><b><span class="num">1</span>合并「我的」信息</b><span>我的桌面 + 我的牌 + 分数 + 颜色/宣言 → 一个底部「我的区域」。桌面是公开、手牌是私密，用标签区分，不混在一起。</span></div>
+      <div class="item"><b><span class="num">2</span>上下分区</b><span>上半屏是共享牌桌：对手 chips + 牌库/弃牌 + 回合状态；下半屏是个人区：我的牌（桌面/手牌/分数）与操作条。</span></div>
+      <div class="item"><b><span class="num">3</span>明细降级</b><span>「我的牌」抽屉保留，但入口缩成标题右侧「明细 ›」；不再用一张独立大分数卡隔在手牌和牌桌之间。</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>现状拆解</h2><p>截图里的红框，恰好是三处被拆开的「我的」信息</p></div>
+    <div class="current">
+      <div>
+        <div class="shot-wrap"><img src="../assets/verify/mobile-my-area-before-20261125.png" alt="当前移动端竖屏对局" /></div>
+        <p class="shot-cap">现状：对手大卡、我的桌面、分数卡分别占据三段；颜色计数落在牌桌区；手牌在最底部，操作条在首屏之外。</p>
+      </div>
+      <ol class="issues">
+        <li><b>我的信息拆成三处：</b>我的桌面在牌桌中段、分数/我的牌在牌库下方、手牌在最底部。玩家算分时要来回扫三块。</li>
+        <li><b>我的桌面占了共享牌桌的垂直空间：</b>牌库/弃牌被压到中下，牌库标签贴边；短屏时操作条容易被挤出首屏。</li>
+        <li><b>对手大卡与回合条重复：</b>「windows 正在行动」在回合条已经说过一次，座位卡又用接近整行的高度重复。</li>
+        <li><b>颜色/宣言是个人计分信息，却混在牌桌区：</b>它们和牌库/弃牌不是同一类信息，放在一起会削弱牌桌的“公共”语义。</li>
+        <li><b>分数卡与手牌断开：</b>「本轮 6 / 总分 0/40 / 我的牌」浮在牌库和手牌之间，既不像牌桌，也不像手牌。</li>
+        <li><b>空提示带太贵：</b>「新动作会在这里提示」在无事件时占一整行；可以收进状态条第二行。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>分区模型</h2><p>共享牌桌只放公共信息，个人区收拢所有“我的”信息</p></div>
+    <div class="zoning">
+      <div class="zone-card">
+        <h3>现状：信息交错</h3>
+        <div class="stack">
+          <div class="band top">顶栏 <small>返回 / 房间 / 工具</small></div>
+          <div class="band top">回合条 + 空提示 <small>两条</small></div>
+          <div class="band shared">对手大卡 <small>与回合条重复</small></div>
+          <div class="band personal">我的桌面 <small>个人但放在牌桌</small></div>
+          <div class="band personal">11 色计数 <small>个人但放在牌桌</small></div>
+          <div class="band shared">牌库 / 弃牌 <small>被压</small></div>
+          <div class="band personal">分数 / 我的牌 <small>独立卡</small></div>
+          <div class="band personal">手牌 <small>最底</small></div>
+          <div class="band ghost">操作条 <small>可能出首屏</small></div>
+        </div>
+      </div>
+      <div class="zone-card">
+        <h3>方案 A：上下分区 <span class="pick">推荐</span></h3>
+        <div class="stack">
+          <div class="band top">顶栏 <small>固定</small></div>
+          <div class="band top">状态条 <small>回合 + 事件一行</small></div>
+          <div class="band shared">对手 chips <small>紧凑、可点看桌面</small></div>
+          <div class="band shared grow">共享牌桌 <small>牌库 + 两堆弃牌 + 安全标签</small></div>
+          <div class="band personal big">我的区域 <small>标题/分数 · 桌面（公开）· 颜色/宣言 · 手牌（私密）</small></div>
+          <div class="band action">操作条 <small>固定 44px，始终可见</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#6d7466"></i>导航/状态</span>
+      <span><i style="background:var(--accent)"></i>共享牌桌</span>
+      <span><i style="background:var(--gold)"></i>个人区</span>
+      <span><i style="background:#26333a"></i>操作</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>放一起，还是分开？</h2><p>把“我的桌面”当个人区，不丢公共信息</p></div>
+    <table class="compare">
+      <thead><tr><th>判断维度</th><th>方案 A：统一个人区 <span class="pick">推荐</span></th><th>方案 B：维持现状的分区</th></tr></thead>
+      <tbody>
+        <tr><td>我的桌面</td><td>放进个人区，标「桌面 · 公开 · 仍计分」；对手通过座位 chip 查看我的桌面。</td><td>留在共享牌桌；与手牌、分数相隔。</td></tr>
+        <tr><td>分数 / 我的牌</td><td>个人区标题行：本轮 + 总分 + 明细 ›；与手牌和桌面同一容器。</td><td>独立分数卡；入口与手牌断开。</td></tr>
+        <tr><td>颜色 / 宣言</td><td>个人区内一行细条；属于计分上下文。</td><td>留在牌桌区，和牌库混在一起。</td></tr>
+        <tr><td>公共/私密</td><td>同一容器内用「桌面 · 公开」与「手牌 · 仅你可见」两条标签区分。</td><td>靠上下位置区分，但玩家仍需跨区找信息。</td></tr>
+        <tr><td>短屏高度</td><td>释放对手大卡和空提示带；操作条固定，375×667 可单屏。</td><td>对手卡 + 我的桌面 + 分数卡挤压，操作条有出屏风险。</td></tr>
+      </tbody>
+    </table>
+    <p class="shot-cap" style="margin-top:8px">结论：<b>放到一起</b>，但不是把桌面和手牌混成一张卡；是同一个「我的区域」里两条有明确公开/私密标签的子区。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>1:1 设计图</h2><p>同一份示意牌面，分别看等待态与操作态</p></div>
+    <div class="devices">
+      <div class="device-wrap short">
+        <div class="device-label"><b>375 × 667 · 等待对手</b><span>与现状同状态</span></div>
+        <div class="device short">
+          <div class="screen">
+            <div class="appbar">
+              <span class="back">← 返回大厅</span>
+              <span class="room"><b>在线 · 房间 269312</b><span>第 1 轮 · 40 分 · 2 人</span></span>
+              <span class="tools"><span class="tool">?</span><span class="tool">⋯</span><span class="tool">◐</span></span>
+            </div>
+            <div class="status">
+              <div class="status-row"><i class="dot"></i><b>windows 行动中</b><span class="phase">桌面 1 组</span><span class="next">下一个：你</span></div>
+              <div class="status-hint">新动作会在这里提示</div>
+            </div>
+            <div class="seats">
+              <div class="seat active">
+                <span class="avatar" style="--c:#b85b7a">W</span>
+                <span class="seat-id"><b>windows</b><small>4 张手牌 · 桌面 1 组</small></span>
+                <span class="seat-score"><b>0</b><small>总分</small></span>
+              </div>
+            </div>
+            <div class="table">
+              <div class="table-head"><b>共享牌桌</b><span>桌面牌公开 · 弃牌只看顶牌</span></div>
+              <div class="table-center">
+                <div class="pile deck">
+                  <div class="back"><span>海盐折纸</span><i class="count">38</i></div>
+                  <div class="cap"><b>牌库</b><span>抽 2 选 1</span></div>
+                </div>
+                <div class="pile discard">
+                  <div class="pcard" style="--w:52px;--h:72px;--band:var(--gc-orange)">
+                    <span class="band"></span><span class="badge">对</span>
+                    <img src="../public/cards/shark-origami.png" alt="" />
+                    <span class="pname">鲨鱼</span><span class="prule">对子 +1</span>
+                  </div>
+                  <div class="cap"><b>弃牌堆 · 壹</b><span>鲨鱼 · 橙</span></div>
+                </div>
+                <div class="pile discard">
+                  <div class="pcard" style="--w:52px;--h:72px;--band:var(--gc-deepBlue)">
+                    <span class="band"></span><span class="badge">对</span>
+                    <img src="../public/cards/swimmer-origami.png" alt="" />
+                    <span class="pname">游泳者</span><span class="prule">对子 +1</span>
+                  </div>
+                  <div class="cap"><b>弃牌堆 · 贰</b><span>游泳者 · 深蓝</span></div>
+                </div>
+              </div>
+              <div class="table-note">牌库 38 · 弃牌堆 2 堆</div>
+            </div>
+            <div class="myzone">
+              <div class="myhead">
+                <span class="mytitle"><b>我的牌</b><span>桌面 1 组 · 手牌 4 张</span></span>
+                <span class="myscore"><span class="label">本轮</span><b>6</b><span class="total">总分 0/40</span><span class="detail">明细 ›</span></span>
+              </div>
+              <div class="mytable">
+                <div class="mytable-head"><b>桌面 · 公开</b><span>打出的牌仍计分</span><span class="pub">1 组 · 船 ×2</span></div>
+                <div class="slots">
+                  <span class="slot">
+                    <span class="pcard" style="--w:30px;--h:42px;--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span></span>
+                    <span class="pcard" style="--w:30px;--h:42px;--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span></span>
+                  </span>
+                  <span class="slot empty">空</span><span class="slot empty">空</span><span class="slot empty">空</span>
+                </div>
+              </div>
+              <div class="stats">
+                <div class="colors">
+                  <span class="color"><i style="--c:var(--gc-deepBlue)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-lightBlue)"></i><b>5</b></span>
+                  <span class="color"><i style="--c:var(--gc-black)"></i><b>1</b></span>
+                  <span class="color"><i style="--c:var(--gc-yellow)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-green)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-white)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-purple)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-gray)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-lightOrange)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-pink)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-orange)"></i><b>0</b></span>
+                </div>
+                <div class="declare"><span>宣言</span><b>6</b><span>/7</span><i class="bar"><em style="width:86%"></em></i></div>
+              </div>
+              <div class="hand">
+                <div class="hand-head"><b>手牌 4</b><span class="private">仅你可见</span></div>
+                <div class="hand-row">
+                  <span class="pcard" style="--band:var(--gc-black)"><span class="band"></span><span class="badge">集</span><img src="../public/cards/shell-origami.png" alt="" /><span class="pname">贝壳</span><span class="prule">收集</span></span>
+                  <span class="pcard" style="--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span><span class="prule">对子 +1</span></span>
+                  <span class="pcard" style="--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span><span class="prule">对子 +1</span></span>
+                  <span class="pcard" style="--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">倍</span><img src="../public/cards/lighthouse-origami.png" alt="" /><span class="pname">灯塔</span><span class="prule">每船 +1</span></span>
+                  <span class="fade"></span>
+                </div>
+              </div>
+              <div class="actions"><div class="waitbar"><i class="pulse"></i>等待 windows 行动…<em>下一个：你</em></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="device-wrap">
+        <div class="device-label"><b>390 × 844 · 轮到你</b><span>操作态 / 选中两张船</span></div>
+        <div class="device">
+          <div class="screen">
+            <div class="appbar">
+              <span class="back">← 返回大厅</span>
+              <span class="room"><b>在线 · 房间 269312</b><span>第 1 轮 · 40 分 · 2 人</span></span>
+              <span class="tools"><span class="tool">?</span><span class="tool">⋯</span><span class="tool">◐</span></span>
+            </div>
+            <div class="status">
+              <div class="status-row"><i class="dot"></i><b>轮到你 · 行动</b><span class="phase">已选 2 张</span><span class="next">下一个：windows</span></div>
+              <div class="status-hint">已选两张船 · 可打对子，或结束回合</div>
+            </div>
+            <div class="seats">
+              <div class="seat">
+                <span class="avatar" style="--c:#b85b7a">W</span>
+                <span class="seat-id"><b>windows</b><small>4 张手牌 · 桌面 1 组</small></span>
+                <span class="seat-score"><b>0</b><small>总分</small></span>
+              </div>
+            </div>
+            <div class="table">
+              <div class="table-head"><b>共享牌桌</b><span>桌面牌公开 · 弃牌只看顶牌</span></div>
+              <div class="table-center">
+                <div class="pile deck">
+                  <div class="back"><span>海盐折纸</span><i class="count">38</i></div>
+                  <div class="cap"><b>牌库</b><span>抽 2 选 1</span></div>
+                </div>
+                <div class="pile discard">
+                  <div class="pcard" style="--w:68px;--h:94px;--band:var(--gc-orange)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/shark-origami.png" alt="" /><span class="pname">鲨鱼</span><span class="prule">对子 +1</span></div>
+                  <div class="cap"><b>弃牌堆 · 壹</b><span>鲨鱼 · 橙</span></div>
+                </div>
+                <div class="pile discard">
+                  <div class="pcard" style="--w:68px;--h:94px;--band:var(--gc-deepBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/swimmer-origami.png" alt="" /><span class="pname">游泳者</span><span class="prule">对子 +1</span></div>
+                  <div class="cap"><b>弃牌堆 · 贰</b><span>游泳者 · 深蓝</span></div>
+                </div>
+              </div>
+              <div class="table-note">牌库 38 · 弃牌堆 2 堆</div>
+            </div>
+            <div class="myzone">
+              <div class="myhead">
+                <span class="mytitle"><b>我的牌</b><span>桌面 1 组 · 手牌 4 张</span></span>
+                <span class="myscore"><span class="label">本轮</span><b>6</b><span class="total">总分 0/40</span><span class="detail">明细 ›</span></span>
+              </div>
+              <div class="mytable">
+                <div class="mytable-head"><b>桌面 · 公开</b><span>打出的牌仍计分</span><span class="pub">1 组 · 船 ×2</span></div>
+                <div class="slots">
+                  <span class="slot">
+                    <span class="pcard" style="--w:40px;--h:56px;--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span></span>
+                    <span class="pcard" style="--w:40px;--h:56px;--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span></span>
+                  </span>
+                  <span class="slot empty">空</span><span class="slot empty">空</span><span class="slot empty">空</span>
+                </div>
+              </div>
+              <div class="stats">
+                <div class="colors">
+                  <span class="color"><i style="--c:var(--gc-deepBlue)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-lightBlue)"></i><b>5</b></span>
+                  <span class="color"><i style="--c:var(--gc-black)"></i><b>1</b></span>
+                  <span class="color"><i style="--c:var(--gc-yellow)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-green)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-white)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-purple)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-gray)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-lightOrange)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-pink)"></i><b>0</b></span>
+                  <span class="color"><i style="--c:var(--gc-orange)"></i><b>0</b></span>
+                </div>
+                <div class="declare"><span>宣言</span><b>6</b><span>/7</span><i class="bar"><em style="width:86%"></em></i></div>
+              </div>
+              <div class="hand">
+                <div class="hand-head"><b>手牌 4</b><span class="private">仅你可见</span></div>
+                <div class="hand-row">
+                  <span class="pcard" style="--band:var(--gc-black)"><span class="band"></span><span class="badge">集</span><img src="../public/cards/shell-origami.png" alt="" /><span class="pname">贝壳</span><span class="prule">收集</span></span>
+                  <span class="pcard is-selected" style="--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span><span class="prule">对子 +1</span></span>
+                  <span class="pcard is-selected" style="--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">对</span><img src="../public/cards/boat-origami.png" alt="" /><span class="pname">船</span><span class="prule">对子 +1</span></span>
+                  <span class="pcard" style="--band:var(--gc-lightBlue)"><span class="band"></span><span class="badge">倍</span><img src="../public/cards/lighthouse-origami.png" alt="" /><span class="pname">灯塔</span><span class="prule">每船 +1</span></span>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn ghost">结束回合</button>
+                <button class="btn primary">打对子 · 船 ×2</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="shot-cap" style="text-align:center;margin-top:10px">示意牌面：4 张手牌（贝壳 / 船 / 船 / 灯塔）+ 桌面 1 组船；分数 6 = 对子 2 + 灯塔 × 船 4。实际内容随对局变化。</p>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>高度预算</h2><p>375×667 是硬约束；390×844 是舒展档</p></div>
+    <table class="budget">
+      <thead><tr><th>区块</th><th>375×667</th><th>390×844</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>顶栏</td><td>48</td><td>54</td><td>返回 / 房间 / 3 个工具</td></tr>
+        <tr><td>状态条</td><td>40</td><td>44</td><td>回合 + 事件一行；空态不再单独占带</td></tr>
+        <tr><td>对手 row</td><td>44</td><td>50</td><td>2 人 1 个 chip；4 人 3 个横排</td></tr>
+        <tr><td>共享牌桌</td><td>flex ≥ 170</td><td>flex ≥ 210</td><td>牌库 + 两堆弃牌 + 安全标签</td></tr>
+        <tr><td>我的牌 · 标题</td><td>30</td><td>36</td><td>我的牌 / 本轮 / 总分 / 明细</td></tr>
+        <tr><td>桌面 · 公开</td><td>54</td><td>74</td><td>4 槽；1 组时 3 个空槽</td></tr>
+        <tr><td>颜色 / 宣言</td><td>20</td><td>24</td><td>11 色细点 + 宣言进度</td></tr>
+        <tr><td>手牌</td><td>84</td><td>112</td><td>4 张完整；第 5 张横滑</td></tr>
+        <tr><td>操作条</td><td>44</td><td>46</td><td>固定底部，不参与滚动</td></tr>
+        <tr><td><b>合计</b></td><td><b>≈ 596</b></td><td><b>≈ 738</b></td><td>667 / 844 均有余量，无纵向滚动</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><h2>交互与实现注意</h2><p>只改视图层，不动规则引擎和联机协议</p></div>
+    <div class="notes">
+      <ul>
+        <li><b>DOM 顺序</b>：状态 → 对手 chips → 共享牌桌 → 我的区域（标题 → 桌面 → 颜色/宣言 → 手牌 → 操作）。</li>
+        <li><b>桌面公开</b>：我的桌面行明确标「公开 · 仍计分」；对手点座位 chip 打开其桌面，公共信息不丢。</li>
+        <li><b>手牌私密</b>：手牌行标「仅你可见」；与桌面行用细分割线和标签区分，不做同一张牌面。</li>
+        <li><b>明细入口</b>：标题右侧「明细 ›」与分数都可打开原 MyCards 抽屉；不再保留独立大按钮。</li>
+        <li><b>操作条</b>：等待态显示「等待 X 行动… 下一个：你」；轮到自己显示「结束回合 / 打对子」等合法动作。</li>
+        <li><b>短屏策略</b>：375×667 手牌 60×82、桌面牌 52×72；第 5 张手牌横滑并保留右侧渐隐。</li>
+        <li><b>4 人</b>：对手 chips 横排 3 个，名字省略、分数右对齐；当前玩家用左边框和圆点标记。</li>
+        <li><b>验收</b>：375×667 / 390×844 / 安全区 / 4 人 / 5+ 手牌，均无页面纵向滚动；牌库与弃牌标签完整在桌台内；操作条 44px 始终可见。</li>
+      </ul>
+      <ul>
+        <li><b>CSS 变量</b>：`--status-h`、`--seat-h`、`--my-head-h`、`--hand-h`、`--actions-h`；桌面牌/手牌沿用 `--tcw`/`--hcw` 的 svh 自适应。</li>
+        <li><b>零跳动</b>：状态条、我的标题、桌面槽、操作条固定高度；事件文案、日志条数、分数变化不改区块高度。</li>
+        <li><b>已有能力复用</b>：卡牌点击、长按预览、选牌抬升、对子提示、宣言进度、颜色计数都保留，只换容器与层级。</li>
+        <li><b>不做的</b>：不改房主权威、消息协议、结算逻辑；不把公共桌面藏进只有自己能看的抽屉。</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="footer">设计稿：design/mobile-zone-v3.html · 375×667 / 390×844 1:1 · 仅设计，未改产品代码<br/>下一步：确认方案 A 后，再落到 tokens.css + GameTable。</p>
+</div>
+</body>
+</html>
