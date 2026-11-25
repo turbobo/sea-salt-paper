@@ -1,0 +1,110 @@
+{
+  "version": "v2",
+  "sizes": {
+    "mini": 64,
+    "sm": 256,
+    "lg": 512
+  },
+  "types": {
+    "boat": {
+      "mini": "cards/v2/mini/boat.webp",
+      "sm": "cards/v2/sm/boat.webp",
+      "lg": "cards/v2/lg/boat.webp"
+    },
+    "captain": {
+      "mini": "cards/v2/mini/captain.webp",
+      "sm": "cards/v2/sm/captain.webp",
+      "lg": "cards/v2/lg/captain.webp"
+    },
+    "colony": {
+      "mini": "cards/v2/mini/colony.webp",
+      "sm": "cards/v2/sm/colony.webp",
+      "lg": "cards/v2/lg/colony.webp"
+    },
+    "crab": {
+      "mini": "cards/v2/mini/crab.webp",
+      "sm": "cards/v2/sm/crab.webp",
+      "lg": "cards/v2/lg/crab.webp"
+    },
+    "fish": {
+      "mini": "cards/v2/mini/fish.webp",
+      "sm": "cards/v2/sm/fish.webp",
+      "lg": "cards/v2/lg/fish.webp"
+    },
+    "lighthouse": {
+      "mini": "cards/v2/mini/lighthouse.webp",
+      "sm": "cards/v2/sm/lighthouse.webp",
+      "lg": "cards/v2/lg/lighthouse.webp"
+    },
+    "mermaid": {
+      "mini": "cards/v2/mini/mermaid.webp",
+      "sm": "cards/v2/sm/mermaid.webp",
+      "lg": "cards/v2/lg/mermaid.webp"
+    },
+    "octopus": {
+      "mini": "cards/v2/mini/octopus.webp",
+      "sm": "cards/v2/sm/octopus.webp",
+      "lg": "cards/v2/lg/octopus.webp"
+    },
+    "penguin": {
+      "mini": "cards/v2/mini/penguin.webp",
+      "sm": "cards/v2/sm/penguin.webp",
+      "lg": "cards/v2/lg/penguin.webp"
+    },
+    "sailor": {
+      "mini": "cards/v2/mini/sailor.webp",
+      "sm": "cards/v2/sm/sailor.webp",
+      "lg": "cards/v2/lg/sailor.webp"
+    },
+    "shark": {
+      "mini": "cards/v2/mini/shark.webp",
+      "sm": "cards/v2/sm/shark.webp",
+      "lg": "cards/v2/lg/shark.webp"
+    },
+    "shell": {
+      "mini": "cards/v2/mini/shell.webp",
+      "sm": "cards/v2/sm/shell.webp",
+      "lg": "cards/v2/lg/shell.webp"
+    },
+    "shoal": {
+      "mini": "cards/v2/mini/shoal.webp",
+      "sm": "cards/v2/sm/shoal.webp",
+      "lg": "cards/v2/lg/shoal.webp"
+    },
+    "swimmer": {
+      "mini": "cards/v2/mini/swimmer.webp",
+      "sm": "cards/v2/sm/swimmer.webp",
+      "lg": "cards/v2/lg/swimmer.webp"
+    }
+  },
+  "precache": [
+    "cards/v2/mini/boat.webp",
+    "cards/v2/sm/boat.webp",
+    "cards/v2/mini/captain.webp",
+    "cards/v2/sm/captain.webp",
+    "cards/v2/mini/colony.webp",
+    "cards/v2/sm/colony.webp",
+    "cards/v2/mini/crab.webp",
+    "cards/v2/sm/crab.webp",
+    "cards/v2/mini/fish.webp",
+    "cards/v2/sm/fish.webp",
+    "cards/v2/mini/lighthouse.webp",
+    "cards/v2/sm/lighthouse.webp",
+    "cards/v2/mini/mermaid.webp",
+    "cards/v2/sm/mermaid.webp",
+    "cards/v2/mini/octopus.webp",
+    "cards/v2/sm/octopus.webp",
+    "cards/v2/mini/penguin.webp",
+    "cards/v2/sm/penguin.webp",
+    "cards/v2/mini/sailor.webp",
+    "cards/v2/sm/sailor.webp",
+    "cards/v2/mini/shark.webp",
+    "cards/v2/sm/shark.webp",
+    "cards/v2/mini/shell.webp",
+    "cards/v2/sm/shell.webp",
+    "cards/v2/mini/shoal.webp",
+    "cards/v2/sm/shoal.webp",
+    "cards/v2/mini/swimmer.webp",
+    "cards/v2/sm/swimmer.webp"
+  ]
+}

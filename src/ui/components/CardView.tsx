@@ -1,26 +1,15 @@
 import type { CSSProperties } from 'react';
 import { COLOR_META, TYPE_META, type CardColor, type CardType } from '../../core/cards';
 import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, COLOR_NAMES, UI } from '../i18n/strings.zh';
-import { CardIcon, ColorGlyphIcon } from '../icons/CardIcon';
+import { ColorGlyphIcon } from '../icons/CardIcon';
+import { CardArtImage } from './CardArtImage';
 import { CARD_RULES } from '../card-rules';
 
-// 位图卡面素材（折纸摄影风）：type → public 下的相对路径
-const CARD_ART: Record<CardType, string> = {
-  crab: 'cards/crab-origami.png',
-  boat: 'cards/boat-origami.png',
-  fish: 'cards/fish-origami.png',
-  shark: 'cards/shark-origami.png',
-  swimmer: 'cards/swimmer-origami.png',
-  shell: 'cards/shell-origami.png',
-  octopus: 'cards/octopus-origami.png',
-  penguin: 'cards/penguin-origami.png',
-  sailor: 'cards/sailor-origami.png',
-  mermaid: 'cards/mermaid-origami.png',
-  lighthouse: 'cards/lighthouse-origami.png',
-  shoal: 'cards/shoal-origami.png',
-  colony: 'cards/colony-origami.png',
-  captain: 'cards/captain-origami.png',
-};
+const CARD_ART_ROOT = 'cards/v2';
+
+function cardArtSrc(type: CardType, tier: 'mini' | 'sm' | 'lg'): string {
+  return `${import.meta.env.BASE_URL}${CARD_ART_ROOT}/${tier}/${type}.webp`;
+}
 
 export type CardSize = 'lg' | 'hand' | 'mini';
 
@@ -140,8 +129,8 @@ export function CardView({
     .filter(Boolean)
     .join('，');
 
-  // 完整艺术卡版式：有摄影素材且非小尺寸/紧凑模式时启用（示范：鱼）
-  if (CARD_ART[type] && size !== 'mini' && !compact) {
+  // 完整艺术卡版式：非小尺寸/紧凑模式时启用；WebP 失败时由 CardIcon 兜底。
+  if (size !== 'mini' && !compact) {
     const [numMain, numTotal] = cardNum.split('/');
     return (
       <div
@@ -191,12 +180,7 @@ export function CardView({
           <path d="M-12 82 Q8 64 28 76 T68 70 T108 60 T132 66" opacity="0.32" />
         </svg>
         <div className="card__art-figure">
-          <img
-            className="card__art-img"
-            src={`${import.meta.env.BASE_URL}${CARD_ART[type]}`}
-            alt=""
-            draggable={false}
-          />
+          <CardArtImage type={type} src={cardArtSrc(type, 'lg')} iconStrokeWidth={3} />
         </div>
         <div className="card__art-foot">
           <span className="card__art-name">{CARD_NAMES[type]}</span>
@@ -235,16 +219,12 @@ export function CardView({
         </div>
       )}
       <div className="card__art">
-        {CARD_ART[type] ? (
-          <img
-            className="card__art-img"
-            src={`${import.meta.env.BASE_URL}${CARD_ART[type]}`}
-            alt=""
-            draggable={false}
-          />
-        ) : (
-          <CardIcon type={type} strokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3} />
-        )}
+        <CardArtImage
+          type={type}
+          src={cardArtSrc(type, size === 'mini' ? 'mini' : 'sm')}
+          iconStrokeWidth={size === 'mini' ? 5 : size === 'hand' ? 4 : 3}
+          loading={size === 'mini' ? 'lazy' : 'eager'}
+        />
       </div>
       {!compact && (
         <>

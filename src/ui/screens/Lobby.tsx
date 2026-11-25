@@ -5,8 +5,10 @@ import { CompassMark } from '../components/CompassMark';
 import { readPlayerName, savePlayerName } from '../player-name';
 import { canCreateRoom, canJoinRoom } from '../lobby-validation';
 import { UI } from '../i18n/strings.zh';
+import { usePreloadCardArt } from '../preload-card-art';
 
 export function Lobby() {
+  usePreloadCardArt();
   const [nickname, setNickname] = useState(readPlayerName);
   const [roomCode, setRoomCode] = useState('');
 

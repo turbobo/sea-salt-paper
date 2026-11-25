@@ -12,7 +12,8 @@
     "validate:cards": "tsx scripts/validate-cards.ts",
     "lan": "npm run build && node server/lan-server.mjs",
     "lan:server": "node server/lan-server.mjs",
-    "qr": "node scripts/print-qr.mjs"
+    "qr": "node scripts/print-qr.mjs",
+    "cards:art": "python3 scripts/build-card-art.py"
   },
   "dependencies": {
     "goeasy": "^2.14.9",

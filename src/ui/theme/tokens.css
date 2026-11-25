@@ -230,13 +230,54 @@
 }
 
 /* 位图卡面（折纸摄影风）：透明底 PNG，靠 drop-shadow 模拟纸片浮起 */
+.card__art-media {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.card__art-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--card-accent);
+  opacity: 1;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+.card__art-fallback svg {
+  width: 76%;
+  height: 76%;
+}
+
 .card__art-img {
+  position: absolute;
+  inset: 0;
   width: 88%;
   height: 88%;
+  margin: auto;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
   filter: drop-shadow(0 calc(var(--w) * 0.012) calc(var(--w) * 0.022) rgba(32, 52, 74, 0.22));
+}
+
+.card__art-media.is-loaded .card__art-img {
+  opacity: 1;
+}
+
+.card__art-media.is-loaded .card__art-fallback {
+  opacity: 0;
 }
 
 /* ---------- 完整艺术卡版式（折纸摄影风示范：鱼） ---------- */
@@ -394,7 +435,7 @@
   z-index: 1;
 }
 
-.card__art-figure .card__art-img {
+.card__art-figure .card__art-media .card__art-img {
   width: 100%;
   height: 100%;
 }
