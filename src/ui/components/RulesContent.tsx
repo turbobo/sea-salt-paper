@@ -385,7 +385,10 @@ export function RulesContent() {
           </div>
           <div>
             <b>LAST CHANCE（最后机会）</b>
-            <p>先摊牌，其他玩家各补一个回合，然后比较卡牌分。</p>
+            <p>
+              先摊牌，其他玩家各补一个回合，然后比较卡牌分。补的这一回合里船对不再给额外回合，
+              其余卡牌效果照常执行。
+            </p>
           </div>
         </div>
         <table className="rule-table">
@@ -409,6 +412,11 @@ export function RulesContent() {
             </tr>
           </tbody>
         </table>
+        <p className="rule-loop__note">
+          LAST CHANCE 期间的效果：船对只计对子分、<b>不触发额外回合</b>；鱼对抽 1 张、螃蟹对翻堆取牌、
+          鲨鱼/游泳者偷 1 张照常执行；收集、倍率与美人鱼正常计分。每位其他玩家只补一个回合，
+          回合结束即进入结算（宣言者本人不再行动）。
+        </p>
       </section>
 
       <section className="rules-section">
@@ -472,7 +480,7 @@ export function RulesContent() {
           <li>弃牌堆只能看顶牌；只有螃蟹对子可以翻看整堆，取到顶牌时牌面仍公开。</li>
           <li>牌库只剩 1 张时直接入手，不触发“抽二弃一”。</li>
           <li>牌库抽牌、鱼抽、偷牌、螃蟹深处牌的牌面不公开；弃牌堆顶、弃牌、打出对子和轮末亮牌公开。</li>
-          <li>一回合可打多组对子；船对可叠加额外回合，LAST CHANCE 阶段除外。</li>
+          <li>一回合可打多组对子；船对可叠加额外回合，但 LAST CHANCE 阶段的船对不给额外回合，其他效果（鱼抽、螃蟹取牌、偷牌）仍照常生效。</li>
           <li>每轮结束所有牌洗回；上一轮结束者的左手玩家先手。</li>
           <li>开局没有手牌，首回合直接拿牌。</li>
           <li>美人鱼算白色；任何时刻集齐 4 张美人鱼立即获胜。</li>
