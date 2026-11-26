@@ -31,6 +31,8 @@ import {
 import {
   clearPlayerName,
   readPlayerName,
+  makeGuestName,
+  normalizePlayerName,
   savePlayerName,
 } from '../player-name';
 import {
@@ -740,8 +742,13 @@ export function LanLobby() {
     if (!query.autoJoin || !query.code) {
       return;
     }
-    // 新设备可能还没有昵称：先保留邀请参数，等昵称可用后再自动加入。
     if (!canJoinRoom(name, query.code)) {
+      if (!query.code || normalizePlayerName(name)) {
+        return;
+      }
+      const guestName = savePlayerName(makeGuestName());
+      setName(guestName);
+      setSavedName(guestName);
       return;
     }
     autoJoinHandledRef.current = true;

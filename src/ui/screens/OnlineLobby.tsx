@@ -66,6 +66,7 @@ import {
 import { PRESENCE_PING_MS, isPresenceOnline } from '../../net/presence';
 import {
   clearPlayerName,
+  makeGuestName,
   normalizePlayerName,
   readPlayerName,
   savePlayerName,
@@ -1391,9 +1392,19 @@ export function OnlineLobby() {
     }
     if (action === 'create') {
       if (!canCreateRoom(name)) {
+        if (!normalizePlayerName(name)) {
+          const guestName = savePlayerName(makeGuestName());
+          setName(guestName);
+          setSavedName(guestName);
+        }
         return;
       }
     } else if (!canJoinRoom(name, joinCode)) {
+      if (!normalizePlayerName(name)) {
+        const guestName = savePlayerName(makeGuestName());
+        setName(guestName);
+        setSavedName(guestName);
+      }
       return;
     }
     autoHandledRef.current = true;

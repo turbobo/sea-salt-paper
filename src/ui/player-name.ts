@@ -5,6 +5,11 @@ export function normalizePlayerName(value: string): string {
   return value.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX_LENGTH);
 }
 
+/** 邀请链接没有本机昵称时使用的临时访客名，保存后可跨刷新沿用。 */
+export function makeGuestName(): string {
+  return `游客${Math.floor(1000 + Math.random() * 9000)}`;
+}
+
 export function readPlayerName(): string {
   try {
     return normalizePlayerName(localStorage.getItem(STORAGE_KEY) ?? '');

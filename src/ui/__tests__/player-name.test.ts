@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearPlayerName,
+  makeGuestName,
   normalizePlayerName,
   readPlayerName,
   savePlayerName,
@@ -25,6 +26,12 @@ afterEach(() => {
 });
 
 describe('player name memory', () => {
+  it('creates a short guest name for invite links', () => {
+    const name = makeGuestName();
+    expect(name).toMatch(/^游客\d{4}$/);
+    expect(normalizePlayerName(name)).toBe(name);
+  });
+
   it('normalizes spaces and truncates to 12 characters', () => {
     expect(normalizePlayerName('  阿   福  ')).toBe('阿 福');
     expect(normalizePlayerName('一二三四五六七八九十甲乙丙')).toHaveLength(12);
