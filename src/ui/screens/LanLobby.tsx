@@ -740,6 +740,10 @@ export function LanLobby() {
     if (!query.autoJoin || !query.code) {
       return;
     }
+    // 新设备可能还没有昵称：先保留邀请参数，等昵称可用后再自动加入。
+    if (!canJoinRoom(name, query.code)) {
+      return;
+    }
     autoJoinHandledRef.current = true;
     try {
       const url = new URL(window.location.href);
@@ -749,9 +753,7 @@ export function LanLobby() {
     } catch (error) {
       // 地址栏不可写时忽略
     }
-    if (canJoinRoom(name, query.code)) {
-      joinRoomByCode(query.code);
-    }
+    joinRoomByCode(query.code);
   }, [status, name]);
 
   useEffect(() => {
@@ -868,7 +870,7 @@ export function LanLobby() {
           <div className="lan-error lan-unavailable">
             <p className="lan-error-text">在线域名不能创建局域网房间</p>
             <p className="lan-note">
-              局域网服务只运行在电脑本机。请先在电脑运行 <code>npm run lan</code>，然后电脑和手机用终端打印的局域网地址（如 <code>http://192.168.x.x:8787</code>）打开。
+              局域网服务只运行在电脑本机。请先在电脑运行 <code>npm run lan</code>，然后电脑和手机用终端打印的局域网地址（如 <code>http://30.x.x.x:8787</code> 或 <code>http://192.168.x.x:8787</code>）打开。
             </p>
             <div className="lan-actions">
               <a className="paper-btn" href="#/online">

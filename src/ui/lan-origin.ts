@@ -1,6 +1,7 @@
 export interface LanOriginLocation {
   protocol: string;
   hostname: string;
+  port?: string;
 }
 
 function isPrivateIpv4(hostname: string): boolean {
@@ -35,5 +36,10 @@ export function isLanOrigin(
   ) {
     return true;
   }
-  return isPrivateIpv4(hostname);
+  if (isPrivateIpv4(hostname)) {
+    return true;
+  }
+  // 本机 en0 可能拿到 30.x 等非 RFC1918 地址；局域网服务固定用 8787 端口，
+  // 仅凭 HTTP + 8787 放行，避免把在线 HTTPS 域名误判为局域网。
+  return locationLike.port === '8787';
 }

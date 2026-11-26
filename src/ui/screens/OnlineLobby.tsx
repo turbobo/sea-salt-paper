@@ -1389,6 +1389,13 @@ export function OnlineLobby() {
     if (!action) {
       return;
     }
+    if (action === 'create') {
+      if (!canCreateRoom(name)) {
+        return;
+      }
+    } else if (!canJoinRoom(name, joinCode)) {
+      return;
+    }
     autoHandledRef.current = true;
     try {
       const url = new URL(window.location.href);
@@ -1400,13 +1407,11 @@ export function OnlineLobby() {
       // 地址栏不可写时忽略
     }
     if (action === 'create') {
-      if (canCreateRoom(name)) {
-        createRoom();
-      }
-    } else if (canJoinRoom(name, joinCode)) {
+      createRoom();
+    } else {
       void connectRoom(joinCode, false);
     }
-  }, [status, joinCode]);
+  }, [status, joinCode, name]);
 
   const startGame = () => {
     const client = clientRef.current;
