@@ -24,7 +24,7 @@ type GoEasySdk = {
     onSuccess?: () => void;
     onFailed?: (error: unknown) => void;
   }) => void;
-  disconnect: (options?: {
+  disconnect: (options: {
     onSuccess?: () => void;
     onFailed?: (error: unknown) => void;
   }) => void;
@@ -73,6 +73,53 @@ function ensureSdk(sdk: GoEasySdk): void {
   if (!sdkInitialized) {
     sdk.init({ host: HOST, appkey: APP_KEY, modules: ['pubsub'] });
     sdkInitialized = true;
+  }
+}
+
+const noop = () => {};
+
+function errorDetail(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object') {
+    const candidate = error as {
+      message?: unknown;
+      code?: unknown;
+      error?: unknown;
+      content?: unknown;
+    };
+    if (typeof candidate.message === 'string' && candidate.message) return candidate.message;
+    if (typeof candidate.content === 'string' && candidate.content) {
+      if (candidate.content === 'No remain messages') {
+        return '在线服务本月免费消息额度已用完，请改用局域网联机或下月再试';
+      }
+      return candidate.content;
+    }
+    if (typeof candidate.code === 'string' && candidate.code) return candidate.code;
+    if (typeof candidate.code === 'number') return `错误码 ${candidate.code}`;
+    if (typeof candidate.error === 'string' && candidate.error) return candidate.error;
+  }
+  return '发送失败';
+}
+
+function disconnectSdk(sdk: GoEasySdk, done: () => void = noop): void {
+  // GoEasy 2.14.9 的 disconnect 必须带回调对象，否则会在 SDK 内部抛 onSuccess 异常。
+  try {
+    sdk.disconnect({ onSuccess: done, onFailed: done });
+  } catch (error) {
+    done();
+  }
+}
+
+function unsubscribeSdk(sdk: GoEasySdk, channel: string, done: () => void = noop): void {
+  try {
+    sdk.pubsub.unsubscribe({
+      channel,
+      onSuccess: done,
+      onFailed: done,
+    });
+  } catch (error) {
+    done();
   }
 }
 
@@ -167,8 +214,8 @@ export async function createOnlineClient(options: {
     });
   } catch (error) {
     // 连接/订阅失败时释放全局 SDK，避免下一次重连撞上残留连接。
-    sdk.pubsub.unsubscribe({ channel });
-    sdk.disconnect();
+    unsubscribeSdk(sdk, channel);
+    disconnectSdk(sdk);
     throw error;
   }
 
@@ -187,13 +234,13 @@ export async function createOnlineClient(options: {
         channel,
         message: JSON.stringify(envelope),
         qos: sendOptions?.qos ?? 0,
-        onFailed: () => {
-          options.onStatus?.('failed', '消息发送失败');
+        onFailed: (error) => {
+          options.onStatus?.('failed', `消息发送失败：${errorDetail(error)}`);
         },
       });
     } catch (error) {
       // 单条消息发送异常不应中断同一轮其它座位/分片发送。
-      options.onStatus?.('failed', '消息发送失败');
+      options.onStatus?.('failed', `消息发送失败：${errorDetail(error)}`);
     }
   };
 
@@ -207,8 +254,8 @@ export async function createOnlineClient(options: {
         channel: LOBBY_CHANNEL,
         message: JSON.stringify(message),
         qos: 0,
-        onFailed: () => {
-          options.onStatus?.('failed', '房间列表广播失败');
+        onFailed: (error) => {
+          options.onStatus?.('failed', `房间列表广播失败：${errorDetail(error)}`);
         },
       });
     },
@@ -217,8 +264,8 @@ export async function createOnlineClient(options: {
       send('leave', {}, undefined, { qos: 1 });
       closed = true;
       setTimeout(() => {
-        sdk.pubsub.unsubscribe({ channel });
-        sdk.disconnect();
+        unsubscribeSdk(sdk, channel);
+        disconnectSdk(sdk);
       }, 350);
     },
   };
@@ -300,7 +347,8 @@ export async function createOnlineDirectory(options: {
       });
     });
   } catch (error) {
-    sdk.disconnect();
+    unsubscribeSdk(sdk, LOBBY_CHANNEL);
+    disconnectSdk(sdk);
     throw error;
   }
 
@@ -316,24 +364,13 @@ export async function createOnlineDirectory(options: {
         settled = true;
         resolve();
       };
-      const timer = setTimeout(finish, 800);
+      // 无论退订回调是否返回，都必须在超时后真正断开，避免残留大厅连接。
+      const timer = setTimeout(() => disconnectSdk(sdk, finish), 800);
       const disconnect = () => {
-        sdk.disconnect({
-          onSuccess: () => {
-            clearTimeout(timer);
-            finish();
-          },
-          onFailed: () => {
-            clearTimeout(timer);
-            finish();
-          },
-        });
+        clearTimeout(timer);
+        disconnectSdk(sdk, finish);
       };
-      sdk.pubsub.unsubscribe({
-        channel: LOBBY_CHANNEL,
-        onSuccess: disconnect,
-        onFailed: disconnect,
-      });
+      unsubscribeSdk(sdk, LOBBY_CHANNEL, disconnect);
     });
     return closePromise;
   };
