@@ -199,6 +199,20 @@ export function makeRoomCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+/** 座位私信频道：只有该玩家订阅，座位视图/ACK 不再广播给全房。 */
+export function onlineGuestChannel(roomChannel: string, clientId: string): string {
+  return `${roomChannel}-g-${clientId}`;
+}
+
+/** 新客户端走私信；旧客户端未声明 direct 时回退房间频道，保证混版本联机。 */
+export function onlineGuestDeliveryChannel(
+  roomChannel: string,
+  clientId: string,
+  direct: boolean,
+): string {
+  return direct ? onlineGuestChannel(roomChannel, clientId) : roomChannel;
+}
+
 export function nextSeat(players: OnlinePlayer[]): number {
   for (let seat = 0; seat < 4; seat += 1) {
     if (!players.some((player) => player.seat === seat)) {

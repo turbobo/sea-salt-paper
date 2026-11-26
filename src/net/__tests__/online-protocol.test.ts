@@ -4,6 +4,8 @@ import {
   isOnlineEnvelope,
   makeRoomCode,
   nextSeat,
+  onlineGuestChannel,
+  onlineGuestDeliveryChannel,
   shouldHandle,
   type OnlinePlayer,
 } from '../online-protocol';
@@ -26,6 +28,18 @@ describe('online protocol', () => {
     expect(
       nextSeat([player('a', 0), player('b', 1), player('c', 2), player('d', 3)]),
     ).toBe(-1);
+  });
+
+  it('derives a private guest channel only for direct clients', () => {
+    expect(onlineGuestChannel('seasp-room-123456', 'p1')).toBe(
+      'seasp-room-123456-g-p1',
+    );
+    expect(onlineGuestDeliveryChannel('seasp-room-123456', 'p1', true)).toBe(
+      'seasp-room-123456-g-p1',
+    );
+    expect(onlineGuestDeliveryChannel('seasp-room-123456', 'p1', false)).toBe(
+      'seasp-room-123456',
+    );
   });
 
   it('filters own and targeted messages', () => {

@@ -55,7 +55,15 @@ let sdkInitialized = false;
 export interface OnlineClient {
   readonly clientId: string;
   readonly roomId: string;
+  readonly channel: string;
   send(
+    type: OnlineType,
+    payload: unknown,
+    to?: string,
+    options?: { qos?: 0 | 1 },
+  ): void;
+  sendOn(
+    channel: string,
     type: OnlineType,
     payload: unknown,
     to?: string,
@@ -129,6 +137,7 @@ export async function createOnlineClient(options: {
   channelKey?: string;
   clientId?: string;
   timeoutMs?: number;
+  extraChannel?: (clientId: string) => string;
   onMessage: (message: OnlineEnvelope) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'failed', detail?: string) => void;
 }): Promise<OnlineClient> {
@@ -144,8 +153,26 @@ export async function createOnlineClient(options: {
   const roomId = options.roomId;
   const channel = roomChannelName(roomId, options.channelKey);
   const timeoutMs = options.timeoutMs ?? 15_000;
+  const extraChannel = options.extraChannel?.(clientId);
+  const channels = extraChannel && extraChannel !== channel
+    ? [channel, extraChannel]
+    : [channel];
   options.onStatus?.('connecting');
 
+  const handleMessage = (message: { content: string }) => {
+    let envelope: unknown;
+    try {
+      envelope = JSON.parse(message.content);
+    } catch (error) {
+      return;
+    }
+    if (!isOnlineEnvelope(envelope) || !shouldHandle(envelope, clientId)) {
+      return;
+    }
+    options.onMessage(envelope);
+  };
+
+  const subscribed: string[] = [];
   try {
     await new Promise<void>((resolve, reject) => {
       let settled = false;
@@ -175,53 +202,53 @@ export async function createOnlineClient(options: {
       });
     });
 
-    await new Promise<void>((resolve, reject) => {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          reject(new Error('订阅房间超时'));
-        }
-      }, timeoutMs);
-      sdk.pubsub.subscribe({
-        channel,
-        onMessage: (message) => {
-          let envelope: unknown;
-          try {
-            envelope = JSON.parse(message.content);
-          } catch (error) {
-            return;
+    for (const targetChannel of channels) {
+      await new Promise<void>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            reject(new Error('订阅房间超时'));
           }
-          if (!isOnlineEnvelope(envelope) || !shouldHandle(envelope, clientId)) {
-            return;
-          }
-          options.onMessage(envelope);
-        },
-        onSuccess: () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          resolve();
-        },
-        onFailed: (error) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          options.onStatus?.('failed', String(error));
-          reject(new Error('订阅房间失败'));
-        },
+        }, timeoutMs);
+        sdk.pubsub.subscribe({
+          channel: targetChannel,
+          onMessage: handleMessage,
+          onSuccess: () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            subscribed.push(targetChannel);
+            resolve();
+          },
+          onFailed: (error) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            options.onStatus?.('failed', String(error));
+            reject(new Error('订阅房间失败'));
+          },
+        });
       });
-    });
+    }
   } catch (error) {
     // 连接/订阅失败时释放全局 SDK，避免下一次重连撞上残留连接。
-    unsubscribeSdk(sdk, channel);
+    for (const targetChannel of subscribed) {
+      unsubscribeSdk(sdk, targetChannel);
+    }
+    for (const targetChannel of channels) {
+      if (!subscribed.includes(targetChannel)) {
+        unsubscribeSdk(sdk, targetChannel);
+      }
+    }
     disconnectSdk(sdk);
     throw error;
   }
 
   let closed = false;
 
-  const send = (
+  const sendOn = (
+    targetChannel: string,
     type: OnlineType,
     payload: unknown,
     to?: string,
@@ -231,7 +258,7 @@ export async function createOnlineClient(options: {
     const envelope = createEnvelope(roomId, clientId, type, payload, to);
     try {
       sdk.pubsub.publish({
-        channel,
+        channel: targetChannel,
         message: JSON.stringify(envelope),
         qos: sendOptions?.qos ?? 0,
         onFailed: (error) => {
@@ -244,10 +271,21 @@ export async function createOnlineClient(options: {
     }
   };
 
+  const send = (
+    type: OnlineType,
+    payload: unknown,
+    to?: string,
+    sendOptions?: { qos?: 0 | 1 },
+  ) => {
+    sendOn(channel, type, payload, to, sendOptions);
+  };
+
   return {
     clientId,
     roomId,
+    channel,
     send,
+    sendOn,
     publishLobby(message) {
       if (closed) return;
       sdk.pubsub.publish({
@@ -264,7 +302,9 @@ export async function createOnlineClient(options: {
       send('leave', {}, undefined, { qos: 1 });
       closed = true;
       setTimeout(() => {
-        unsubscribeSdk(sdk, channel);
+        for (const targetChannel of channels) {
+          unsubscribeSdk(sdk, targetChannel);
+        }
         disconnectSdk(sdk);
       }, 350);
     },

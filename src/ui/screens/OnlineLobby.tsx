@@ -14,12 +14,15 @@ import {
   makeOnlineViewPayload,
   makeRoomCode,
   nextSeat,
+  onlineGuestChannel,
+  onlineGuestDeliveryChannel,
   splitOnlineView,
   type OnlineAckPayload,
   type OnlineEnvelope,
   type OnlineLobbyMessage,
   type OnlinePlayer,
   type OnlineRelay,
+  type OnlineType,
   type OnlineViewChunkPayload,
   type OnlineViewPayload,
 } from '../../net/online-protocol';
@@ -33,6 +36,7 @@ import {
   channelKeyForAccess,
   isRoomAccess,
   isValidRoomPassword,
+  roomChannelName,
   sanitizeRoomPassword,
   type RoomAccess,
 } from '../../net/room-access';
@@ -167,6 +171,7 @@ export function OnlineLobby() {
   const startedRef = useRef(false);
   const welcomeRef = useRef(false);
   const hostIdRef = useRef('');
+  const directGuestsRef = useRef(new Set<string>());
   const hostUnsubRef = useRef<(() => void) | null>(null);
   const directoryRef = useRef<OnlineDirectory | null>(null);
   const directoryConnectRef = useRef<Promise<OnlineDirectory> | null>(null);
@@ -348,24 +353,44 @@ export function OnlineLobby() {
     hostUnsubRef.current = host.subscribe(persist);
   };
 
+  const guestChannelFor = (client: OnlineClient, clientId: string) =>
+    onlineGuestDeliveryChannel(
+      client.channel,
+      clientId,
+      directGuestsRef.current.has(clientId),
+    );
+
+  const sendToGuest = (
+    client: OnlineClient,
+    clientId: string,
+    type: OnlineType,
+    payload: unknown,
+    qos: 0 | 1 = 1,
+  ) => {
+    client.sendOn(guestChannelFor(client, clientId), type, payload, clientId, {
+      qos,
+    });
+  };
+
   const sendViewPayload = (
     client: OnlineClient,
     clientId: string,
     payload: OnlineViewPayload,
     qos: 0 | 1 = 1,
   ) => {
+    const targetChannel = guestChannelFor(client, clientId);
     const chunks = splitOnlineView(payload);
     if (!chunks) {
-      client.send('view', payload, clientId, { qos });
+      client.sendOn(targetChannel, 'view', payload, clientId, { qos });
       return;
     }
     for (const [index, chunk] of chunks.entries()) {
       if (index === 0) {
-        client.send('view-chunk', chunk, clientId, { qos });
+        client.sendOn(targetChannel, 'view-chunk', chunk, clientId, { qos });
       } else {
         // 避免一次同步爆发十几条 QoS1 消息；分片顺序由 viewId/index 重组。
         window.setTimeout(() => {
-          client.send('view-chunk', chunk, clientId, { qos });
+          client.sendOn(targetChannel, 'view-chunk', chunk, clientId, { qos });
         }, index * 35);
       }
     }
@@ -565,13 +590,21 @@ export function OnlineLobby() {
         if (!isHostRef.current) {
           return;
         }
+        const payload = msg.payload as { name?: string; direct?: boolean };
+        if (payload.direct) {
+          directGuestsRef.current.add(msg.from);
+        } else {
+          directGuestsRef.current.delete(msg.from);
+        }
         const existing = playersRef.current.find(
           (player) => player.clientId === msg.from,
         );
         if (startedRef.current) {
           if (existing) {
             markPresence(msg.from);
-            client.send(
+            sendToGuest(
+              client,
+              msg.from,
               'welcome',
               {
                 seat: existing.seat,
@@ -580,17 +613,18 @@ export function OnlineLobby() {
                 hostId: client.clientId,
                 access: accessRef.current,
               },
-              msg.from,
-              { qos: 1 },
+              1,
             );
             sendSeatView(client, msg.from, existing.seat);
             return;
           }
-          client.send('reject', { message: '房间已开局' }, msg.from);
+          sendToGuest(client, msg.from, 'reject', { message: '房间已开局' }, 1);
           return;
         }
         if (existing) {
-          client.send(
+          sendToGuest(
+            client,
+            msg.from,
             'welcome',
             {
               seat: existing.seat,
@@ -599,18 +633,16 @@ export function OnlineLobby() {
               hostId: client.clientId,
               access: accessRef.current,
             },
-            msg.from,
-            { qos: 1 },
+            1,
           );
           client.send('room', { players: playersRef.current, started: false });
           return;
         }
         const seat = nextSeat(playersRef.current);
         if (seat < 0) {
-          client.send('reject', { message: '房间已满' }, msg.from);
+          sendToGuest(client, msg.from, 'reject', { message: '房间已满' }, 1);
           return;
         }
-        const payload = msg.payload as { name?: string };
         const next = [
           ...playersRef.current,
           { clientId: msg.from, name: payload.name || '玩家', seat },
@@ -618,7 +650,9 @@ export function OnlineLobby() {
         playersRef.current = next;
         setPlayers(next);
         announceLobby();
-        client.send(
+        sendToGuest(
+          client,
+          msg.from,
           'welcome',
           {
             seat,
@@ -627,8 +661,7 @@ export function OnlineLobby() {
             hostId: client.clientId,
             access: accessRef.current,
           },
-          msg.from,
-          { qos: 1 },
+          1,
         );
         client.send('room', { players: next, started: false });
         return;
@@ -799,7 +832,9 @@ export function OnlineLobby() {
           const processed = processedActionsRef.current.get(msg.from) ?? [];
           if (processed.includes(actionId)) {
             const seatView = hostRef.current?.getSeatView(sender.seat);
-            client.send(
+            sendToGuest(
+              client,
+              msg.from,
               'ack',
               {
                 kind: 'ack',
@@ -808,8 +843,7 @@ export function OnlineLobby() {
                 rev: seatView?.rev,
                 epoch: seatView?.epoch,
               },
-              msg.from,
-              { qos: 1 },
+              1,
             );
             // 重试说明上一次视图可能丢了，补发该座位当前视图。
             sendSeatView(client, msg.from, sender.seat, 1);
@@ -824,7 +858,9 @@ export function OnlineLobby() {
         const result = hostRef.current.receiveAction(sender.seat, payload.action);
         if (actionId) {
           const seatView = hostRef.current.getSeatView(sender.seat);
-          client.send(
+          sendToGuest(
+            client,
+            msg.from,
             'ack',
             {
               kind: 'ack',
@@ -834,8 +870,7 @@ export function OnlineLobby() {
               rev: seatView?.rev,
               epoch: seatView?.epoch,
             },
-            msg.from,
-            { qos: 1 },
+            1,
           );
         }
         if (result?.error) {
@@ -971,8 +1006,10 @@ export function OnlineLobby() {
             presenceRef.current.delete(msg.from);
             hostRef.current?.setConnected(existing.seat, false);
           }
+          directGuestsRef.current.delete(msg.from);
           return;
         }
+        directGuestsRef.current.delete(msg.from);
         const next = playersRef.current.filter(
           (player) => player.clientId !== msg.from,
         );
@@ -1001,6 +1038,7 @@ export function OnlineLobby() {
         startedRef.current = false;
         guestRef.current = null;
         hostRef.current = null;
+        directGuestsRef.current.clear();
         setSession(null);
         playersRef.current = [];
         hostPlayersRef.current = [];
@@ -1060,6 +1098,7 @@ export function OnlineLobby() {
     await new Promise((resolve) => window.setTimeout(resolve, 400));
     accessRef.current = nextAccess;
     channelKeyRef.current = channelKey;
+    directGuestsRef.current.clear();
     setCurrentAccess(nextAccess);
     setCreatedPassword(host && nextAccess === 'password' ? password : '');
     const nextName = normalizePlayerName(options?.name ?? name);
@@ -1068,6 +1107,7 @@ export function OnlineLobby() {
       setSavedName(nextName);
       setName(nextName);
     }
+    const controlChannel = roomChannelName(roomCode, channelKey);
     try {
       const reconnectAttempts =
         options?.reconnect || options?.restoreHost ? 3 : 1;
@@ -1081,6 +1121,9 @@ export function OnlineLobby() {
             channelKey,
             clientId: options?.clientId,
             timeoutMs: attempt === 1 ? undefined : 8_000,
+            extraChannel: host
+              ? undefined
+              : (id) => onlineGuestChannel(controlChannel, id),
             onMessage: handleMessage,
             onStatus: (state, detail) => {
               if (state === 'failed') {
@@ -1154,7 +1197,9 @@ export function OnlineLobby() {
             channelKey,
           });
           for (const guest of ordered.filter((player) => player.seat > 0)) {
-            client.send(
+            sendToGuest(
+              client,
+              guest.clientId,
               'welcome',
               {
                 seat: guest.seat,
@@ -1163,8 +1208,7 @@ export function OnlineLobby() {
                 hostId: client.clientId,
                 access: accessRef.current,
               },
-              guest.clientId,
-              { qos: 1 },
+              1,
             );
             sendSeatView(client, guest.clientId, guest.seat);
           }
@@ -1192,6 +1236,7 @@ export function OnlineLobby() {
           {
             name: nextName || '玩家',
             reconnect: Boolean(options?.reconnect),
+            direct: true,
           },
           undefined,
           { qos: 1 },
@@ -1437,6 +1482,7 @@ export function OnlineLobby() {
     closeJoinPrompt();
     accessRef.current = 'public';
     channelKeyRef.current = undefined;
+    directGuestsRef.current.clear();
     setCurrentAccess('public');
     setCreatedPassword('');
     setSavedRoom(null);
@@ -1566,7 +1612,7 @@ export function OnlineLobby() {
       }
       clientRef.current?.send(
         'hello',
-        { name: name.trim() || '玩家', reconnect: true },
+        { name: name.trim() || '玩家', reconnect: true, direct: true },
         undefined,
         { qos: 1 },
       );
