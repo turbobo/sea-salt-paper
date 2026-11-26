@@ -196,7 +196,10 @@ export function OnlineLobby() {
   );
   const processedActionsRef = useRef(new Map<string, string[]>());
   const viewChunksRef = useRef(
-    new Map<string, { chunks: OnlineViewChunkPayload[]; updatedAt: number }>(),
+    new Map<
+      string,
+      { chunks: OnlineViewChunkPayload[]; updatedAt: number; repairTimer?: number }
+    >(),
   );
   const ackSyncTimerRef = useRef<number | null>(null);
 
@@ -356,8 +359,15 @@ export function OnlineLobby() {
       client.send('view', payload, clientId, { qos });
       return;
     }
-    for (const chunk of chunks) {
-      client.send('view-chunk', chunk, clientId, { qos });
+    for (const [index, chunk] of chunks.entries()) {
+      if (index === 0) {
+        client.send('view-chunk', chunk, clientId, { qos });
+      } else {
+        // 避免一次同步爆发十几条 QoS1 消息；分片顺序由 viewId/index 重组。
+        window.setTimeout(() => {
+          client.send('view-chunk', chunk, clientId, { qos });
+        }, index * 35);
+      }
     }
   };
 
@@ -382,7 +392,7 @@ export function OnlineLobby() {
     );
   };
 
-  const requestSync = () => {
+  const requestSync = (force = false) => {
     if (!startedRef.current || isHostRef.current) {
       return;
     }
@@ -392,7 +402,7 @@ export function OnlineLobby() {
       return;
     }
     const now = Date.now();
-    if (now - lastSyncAtRef.current < SYNC_COOLDOWN_MS) {
+    if (!force && now - lastSyncAtRef.current < SYNC_COOLDOWN_MS) {
       return;
     }
     lastSyncAtRef.current = now;
@@ -727,13 +737,36 @@ export function OnlineLobby() {
         }
         let buffer = viewChunksRef.current.get(payload.viewId);
         if (!buffer || buffer.chunks.length !== payload.total) {
+          if (buffer?.repairTimer !== undefined) {
+            window.clearTimeout(buffer.repairTimer);
+          }
           buffer = { chunks: new Array(payload.total), updatedAt: now };
           viewChunksRef.current.set(payload.viewId, buffer);
         }
         buffer.chunks[payload.index] = payload;
         buffer.updatedAt = now;
         if (buffer.chunks.filter(Boolean).length !== payload.total) {
+          if (buffer.repairTimer === undefined) {
+            buffer.repairTimer = window.setTimeout(() => {
+              const current = viewChunksRef.current.get(payload.viewId);
+              if (
+                !current ||
+                current.chunks.filter(Boolean).length === current.chunks.length
+              ) {
+                return;
+              }
+              if (current.repairTimer !== undefined) {
+                current.repairTimer = undefined;
+              }
+              viewChunksRef.current.delete(payload.viewId);
+              requestSync(true);
+            }, 1500);
+          }
           return;
+        }
+        if (buffer.repairTimer !== undefined) {
+          window.clearTimeout(buffer.repairTimer);
+          buffer.repairTimer = undefined;
         }
         viewChunksRef.current.delete(payload.viewId);
         const assembled = joinOnlineViewChunks(buffer.chunks);

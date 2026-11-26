@@ -248,3 +248,69 @@ describe('online view versioning', () => {
     expect(payload.epoch).toBe('e');
   });
 });
+
+describe('online stop settlement chunks', () => {
+  it('chunks and reassembles a STOP round-end view for a guest', () => {
+    const base = createGame({ names: ['房主', '客人', '第三'], seed: 33 });
+    const octopus = [1, 2, 3, 4].map((index) => ({
+      cardId: `stop-octopus-${index}`,
+      type: 'octopus' as const,
+      color: 'purple' as const,
+    }));
+    const state = {
+      ...base,
+      phase: 'turn-action' as const,
+      currentSeat: 1,
+      starterReveal: null,
+      players: base.players.map((player) => ({
+        ...player,
+        hand: player.seat === 1 ? octopus : base.deck.slice(player.seat, player.seat + 5),
+        table: base.deck.slice(10 + player.seat, 12 + player.seat),
+      })),
+    };
+    let guest: ReturnType<typeof createGuestSession> | null = null;
+    const host = createHostSession({
+      names: state.players.map((player) => player.name),
+      initialState: state,
+      sendToSeat: () => undefined,
+    });
+    const initial = host.getSeatView(1);
+    if (!initial) {
+      throw new Error('missing seat view');
+    }
+    guest = createGuestSession({
+      initialView: initial,
+      sendAction: (action) => host.receiveAction(1, action),
+    });
+    guest.dispatch({ kind: 'declare', mode: 'stop' });
+
+    const view = host.getSeatView(1);
+    if (!view) {
+      throw new Error('missing stop view');
+    }
+    const payload = makeOnlineViewPayload(view.publicState, view.privateState, {
+      rev: view.rev,
+      epoch: view.epoch,
+    });
+    const chunks = splitOnlineView(payload);
+    if (chunks) {
+      expect(chunks.length).toBeLessThanOrEqual(20);
+      const assembled = joinOnlineViewChunks([...chunks].reverse());
+      expect(assembled?.publicState.phase).toBe('round-end');
+      if (assembled) {
+        guest.applyView(assembled.publicState, assembled.privateState, {
+          rev: assembled.rev,
+          epoch: assembled.epoch,
+        });
+      }
+    } else {
+      guest.applyView(payload.publicState, payload.privateState, {
+        rev: payload.rev,
+        epoch: payload.epoch,
+      });
+    }
+    expect(guest.getView().publicState.phase).toBe('round-end');
+    expect(guest.getView().publicState.roundResult?.reason).toBe('stop');
+    expect(guest.getView().privateState.legalActions).toEqual(['ready']);
+  });
+});

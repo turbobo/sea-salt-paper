@@ -182,14 +182,19 @@ export async function createOnlineClient(options: {
   ) => {
     if (closed) return;
     const envelope = createEnvelope(roomId, clientId, type, payload, to);
-    sdk.pubsub.publish({
-      channel,
-      message: JSON.stringify(envelope),
-      qos: sendOptions?.qos ?? 0,
-      onFailed: () => {
-        options.onStatus?.('failed', '消息发送失败');
-      },
-    });
+    try {
+      sdk.pubsub.publish({
+        channel,
+        message: JSON.stringify(envelope),
+        qos: sendOptions?.qos ?? 0,
+        onFailed: () => {
+          options.onStatus?.('failed', '消息发送失败');
+        },
+      });
+    } catch (error) {
+      // 单条消息发送异常不应中断同一轮其它座位/分片发送。
+      options.onStatus?.('failed', '消息发送失败');
+    }
   };
 
   return {
