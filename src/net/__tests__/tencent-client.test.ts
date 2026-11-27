@@ -19,9 +19,18 @@ const fake = vi.hoisted(() => {
   const state: {
     loginError: unknown;
     sendError: unknown;
+    loginEvent: {
+      data?: Array<{
+        from?: unknown;
+        to?: unknown;
+        conversationType?: unknown;
+        payload?: { text?: unknown };
+      }>;
+    } | null;
   } = {
     loginError: null,
     sendError: null,
+    loginEvent: null,
   };
   class FakeChat {
     listeners = new Map<string, Listener[]>();
@@ -51,6 +60,9 @@ const fake = vi.hoisted(() => {
       }
       this.ready = true;
       this.emit(EVENT.SDK_READY, {});
+      if (state.loginEvent) {
+        this.emit(EVENT.MESSAGE_RECEIVED, state.loginEvent);
+      }
       return {};
     }
 
@@ -134,6 +146,7 @@ describe('Tencent IM online client', () => {
     fake.chats.length = 0;
     fake.state.loginError = null;
     fake.state.sendError = null;
+    fake.state.loginEvent = null;
     vi.stubEnv('VITE_TENCENT_IM_SDKAPPID', '1600175749');
     vi.stubEnv('VITE_TENCENT_USERSIG_URL', 'https://example.test/tencent-usersig');
   });
@@ -220,6 +233,65 @@ describe('Tencent IM online client', () => {
     expect(action.to).toBe(host.clientId);
   });
 
+  it('delivers messages that arrive while login is completing', async () => {
+    const hostEvents: OnlineEnvelope[] = [];
+    fake.state.loginEvent = {
+      data: [
+        {
+          from: 'seasp-p-early',
+          to: 'seasp-h-123456',
+          conversationType: 'C2C',
+          payload: {
+            text: JSON.stringify(
+              createEnvelope(
+                '123456',
+                'seasp-p-early',
+                'hello',
+                {},
+                'seasp-h-123456',
+              ),
+            ),
+          },
+        },
+      ],
+    };
+    const { createTencentClient } = await import('../tencent-client');
+    await createTencentClient({
+      name: '房主',
+      roomId: '123456',
+      role: 'host',
+      onMessage: (message) => hostEvents.push(message),
+    });
+
+    expect(hostEvents).toHaveLength(1);
+    expect(hostEvents[0]?.from).toBe('seasp-p-early');
+  });
+
+  it('does not enroll unknown senders with malformed payloads', async () => {
+    const { createTencentClient } = await import('../tencent-client');
+    const host = await createTencentClient({
+      name: '房主',
+      roomId: '123456',
+      role: 'host',
+      onMessage: () => undefined,
+    });
+    const hostChat = lastChat();
+    hostChat.emit(fake.EVENT.MESSAGE_RECEIVED, {
+      data: [
+        {
+          from: 'seasp-p-spam',
+          to: host.clientId,
+          conversationType: 'C2C',
+          payload: { text: 'not-json' },
+        },
+      ],
+    });
+
+    host.send('room', { players: [] });
+    await flush();
+    expect(hostChat.sent).toHaveLength(0);
+  });
+
   it('broadcasts host messages to known guests', async () => {
     const { createTencentClient } = await import('../tencent-client');
     const host = await createTencentClient({
@@ -248,6 +320,53 @@ describe('Tencent IM online client', () => {
     await flush();
     expect(hostChat.sent).toHaveLength(1);
     expect(hostChat.sent[0]?.to).toBe('seasp-p-guest');
+  });
+
+  it('stops broadcasting to guests after a valid leave', async () => {
+    const { createTencentClient } = await import('../tencent-client');
+    const host = await createTencentClient({
+      name: '房主',
+      roomId: '123456',
+      role: 'host',
+      onMessage: () => undefined,
+    });
+    const hostChat = lastChat();
+    hostChat.emit(fake.EVENT.MESSAGE_RECEIVED, {
+      data: [
+        {
+          from: 'seasp-p-guest',
+          to: host.clientId,
+          conversationType: 'C2C',
+          payload: {
+            text: JSON.stringify(
+              createEnvelope('123456', 'seasp-p-guest', 'hello', {}, host.clientId),
+            ),
+          },
+        },
+      ],
+    });
+    host.send('room', { players: [] });
+    await flush();
+    const sentBeforeLeave = hostChat.sent.length;
+
+    hostChat.emit(fake.EVENT.MESSAGE_RECEIVED, {
+      data: [
+        {
+          from: 'seasp-p-guest',
+          to: host.clientId,
+          conversationType: 'C2C',
+          payload: {
+            text: JSON.stringify(
+              createEnvelope('123456', 'seasp-p-guest', 'leave', {}, host.clientId),
+            ),
+          },
+        },
+      ],
+    });
+    host.send('room', { players: [] });
+    await flush();
+
+    expect(hostChat.sent).toHaveLength(sentBeforeLeave);
   });
 
   it('ignores stale rooms and non-host senders for guests', async () => {

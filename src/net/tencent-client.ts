@@ -215,6 +215,7 @@ interface OpenTencentOptions {
   roomId: string;
   timeoutMs: number;
   onMessage?: (event: TencentEventLike) => void;
+  onConnection?: (connection: OpenTencentConnection) => void;
   onReady?: () => void;
   onNotReady?: () => void;
   onKickedOut?: () => void;
@@ -239,6 +240,8 @@ async function openTencentChat(
   const sdk = await loadTencentSdk();
   const chat = sdk.create({ SDKAppID: TENCENT_IM_SDK_APP_ID });
   chat.setLogLevel(1);
+  // 连接对象必须在 login 前交给调用方，否则 SDK_READY 后立刻到达的首批消息会被丢弃。
+  options.onConnection?.({ chat, sdk });
 
   let ready = false;
   let readyResolve: (() => void) | null = null;
@@ -369,9 +372,6 @@ export async function createTencentClient(
       if (role === 'guest' && message.from !== hostClientId) {
         continue;
       }
-      if (role === 'host') {
-        peers.add(message.from);
-      }
       const text = message.payload?.text;
       if (typeof text !== 'string') {
         continue;
@@ -388,6 +388,13 @@ export async function createTencentClient(
         !shouldHandle(envelope, clientId)
       ) {
         continue;
+      }
+      if (role === 'host') {
+        if (envelope.type === 'leave') {
+          peers.delete(message.from);
+        } else {
+          peers.add(message.from);
+        }
       }
       options.onMessage(envelope);
     }
@@ -469,6 +476,10 @@ export async function createTencentClient(
       roomId: options.roomId,
       timeoutMs,
       onMessage: handleMessage,
+      onConnection: (connection) => {
+        chat = connection.chat;
+        sdk = connection.sdk;
+      },
       onReady: () => {
         if (!closed) {
           options.onStatus?.('connected');
