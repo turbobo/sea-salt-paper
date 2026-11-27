@@ -4,10 +4,16 @@ import { GameTable } from './GameTable';
 import {
   createOnlineClient,
   createOnlineDirectory,
+  isGoEasyConfigured,
   isOnlineConfigured,
+  leanCloudHostClientId,
+  selectGuestOnlineProvider,
+  selectHostOnlineProvider,
   type OnlineClient,
   type OnlineDirectory,
+  type OnlineProvider,
 } from '../../net/online-client';
+import { onlineProviderLabel } from '../../net/online-config';
 import {
   LOBBY_HEARTBEAT_MS,
   joinOnlineViewChunks,
@@ -77,7 +83,7 @@ import {
   ROOM_CODE_LENGTH,
 } from '../lobby-validation';
 import { UI } from '../i18n/strings.zh';
-import { readOnlineEntryAction, type OnlineEntryAction } from '../online-entry';
+import { readOnlineEntryAction, readOnlineProviderHint, type OnlineEntryAction } from '../online-entry';
 import { rulesForMode } from '../game-mode';
 import type { StealMode } from '../../core/cards';
 
@@ -114,6 +120,9 @@ export function OnlineLobby() {
   const autoActionRef = useRef<OnlineEntryAction>(
     readOnlineEntryAction(window.location.search, window.location.hash),
   );
+  const autoProviderRef = useRef<OnlineProvider | null>(
+    readOnlineProviderHint(window.location.search, window.location.hash),
+  );
   const autoHandledRef = useRef(false);
   const [joinCode, setJoinCode] = useState(() => {
     try {
@@ -143,6 +152,8 @@ export function OnlineLobby() {
   const [session, setSession] = useState<GameSession | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [connectingNotice, setConnectingNotice] = useState('正在连接在线服务…');
+  const [provider, setProvider] = useState<OnlineProvider | null>(null);
   const [gameNotice, setGameNotice] = useState<{ id: number; text: string } | null>(
     null,
   );
@@ -150,6 +161,7 @@ export function OnlineLobby() {
     roomId: string;
     clientId: string;
     name: string;
+    provider?: OnlineProvider;
     access?: RoomAccess;
     channelKey?: string;
   } | null>(null);
@@ -179,6 +191,7 @@ export function OnlineLobby() {
   const isHostRef = useRef(false);
   const startedRef = useRef(false);
   const welcomeRef = useRef(false);
+  const providerRef = useRef<OnlineProvider | null>(null);
   const hostIdRef = useRef('');
   const directGuestsRef = useRef(new Set<string>());
   const hostUnsubRef = useRef<(() => void) | null>(null);
@@ -312,7 +325,9 @@ export function OnlineLobby() {
       }
     };
     ping();
-    hostPingTimerRef.current = window.setInterval(ping, PRESENCE_PING_MS);
+    const pingInterval =
+      clientRef.current?.provider === 'leancloud' ? 15_000 : PRESENCE_PING_MS;
+    hostPingTimerRef.current = window.setInterval(ping, pingInterval);
     presenceTimerRef.current = window.setInterval(() => {
       if (!isHostRef.current || !startedRef.current) {
         return;
@@ -335,6 +350,7 @@ export function OnlineLobby() {
       roomId: string;
       hostName: string;
       hostClientId: string;
+      provider: OnlineProvider;
       access: RoomAccess;
       channelKey?: string;
     },
@@ -347,6 +363,7 @@ export function OnlineLobby() {
         roomId: meta.roomId,
         hostName: meta.hostName,
         hostClientId: meta.hostClientId,
+        provider: meta.provider,
         access: meta.access,
         channelKey: meta.channelKey,
         players: players.map((player) => ({
@@ -547,7 +564,13 @@ export function OnlineLobby() {
 
   const announceLobby = () => {
     const client = clientRef.current;
-    if (!client || !isHostRef.current || accessRef.current === 'private' || startedRef.current) {
+    if (
+      !client ||
+      providerRef.current === 'leancloud' ||
+      !isHostRef.current ||
+      accessRef.current === 'private' ||
+      startedRef.current
+    ) {
       return;
     }
     const host = playersRef.current.find((player) => player.seat === 0) ?? playersRef.current[0];
@@ -570,7 +593,12 @@ export function OnlineLobby() {
     }
     if (closeRoom) {
       const client = clientRef.current;
-      if (client && isHostRef.current && accessRef.current !== 'private') {
+      if (
+        client &&
+        providerRef.current !== 'leancloud' &&
+        isHostRef.current &&
+        accessRef.current !== 'private'
+      ) {
         client.publishLobby({ kind: 'closed', roomId: client.roomId, ts: Date.now() });
       }
     }
@@ -578,6 +606,12 @@ export function OnlineLobby() {
 
   const startLobbyAnnounce = () => {
     stopLobbyAnnounce(false);
+    if (providerRef.current === 'leancloud') {
+      setMessage(
+        '当前使用 LeanCloud 备用通道；备用房不会出现在公共房间列表，请用邀请链接或房间码邀请。',
+      );
+      return;
+    }
     if (accessRef.current === 'private') {
       return;
     }
@@ -599,7 +633,25 @@ export function OnlineLobby() {
         if (!isHostRef.current) {
           return;
         }
-        const payload = msg.payload as { name?: string; direct?: boolean };
+        const payload = msg.payload as {
+          name?: string;
+          direct?: boolean;
+          channelKey?: string;
+        };
+        if (
+          client.provider === 'leancloud' &&
+          channelKeyRef.current &&
+          payload.channelKey !== channelKeyRef.current
+        ) {
+          sendToGuest(
+            client,
+            msg.from,
+            'reject',
+            { message: '房间密码不正确' },
+            1,
+          );
+          return;
+        }
         if (payload.direct) {
           directGuestsRef.current.add(msg.from);
         } else {
@@ -707,6 +759,7 @@ export function OnlineLobby() {
               roomId: msg.roomId,
               clientId: client.clientId,
               name: self?.name ?? (name.trim() || '玩家'),
+              provider: client.provider,
               access: accessRef.current,
               channelKey: channelKeyRef.current,
             }),
@@ -1078,8 +1131,13 @@ export function OnlineLobby() {
       access?: RoomAccess;
       password?: string;
       channelKey?: string;
+      provider?: OnlineProvider;
+      notice?: string;
     },
   ) => {
+    const selectedProvider =
+      options?.provider ?? (isGoEasyConfigured ? 'goeasy' : 'leancloud');
+    const matchHostClientId = leanCloudHostClientId(roomCode);
     const password = sanitizeRoomPassword(options?.password ?? '');
     const nextAccess =
       options?.access ?? options?.restoreHost?.access ?? (host ? roomAccess : 'public');
@@ -1100,8 +1158,9 @@ export function OnlineLobby() {
       return;
     }
     setStatus('connecting');
+    setConnectingNotice('正在连接在线服务…');
     setError('');
-    setMessage('');
+    setMessage(options?.notice ?? '');
     await closeDirectory();
     // GoEasy 断开后立即 reconnect 会丢首批 view，给目录连接一个缓冲
     await new Promise((resolve) => window.setTimeout(resolve, 400));
@@ -1128,8 +1187,15 @@ export function OnlineLobby() {
             name: nextName || (host ? '房主' : '玩家'),
             roomId: roomCode,
             channelKey,
-            clientId: options?.clientId,
+            clientId:
+              options?.clientId ??
+              (selectedProvider === 'leancloud' && host
+                ? leanCloudHostClientId(roomCode)
+                : undefined),
             timeoutMs: attempt === 1 ? undefined : 8_000,
+            provider: selectedProvider,
+            role: host ? 'host' : 'guest',
+            hostClientId: host ? undefined : matchHostClientId,
             extraChannel: host
               ? undefined
               : (id) => onlineGuestChannel(controlChannel, id),
@@ -1155,6 +1221,8 @@ export function OnlineLobby() {
       }
       setError('');
       clientRef.current = client;
+      providerRef.current = client.provider;
+      setProvider(client.provider);
       isHostRef.current = host;
       setIsHost(host);
       setCode(roomCode);
@@ -1202,6 +1270,7 @@ export function OnlineLobby() {
             roomId: roomCode,
             hostName: snapshot.hostName || nextName || '房主',
             hostClientId: client.clientId,
+            provider: client.provider,
             access: nextAccess,
             channelKey,
           });
@@ -1246,6 +1315,7 @@ export function OnlineLobby() {
             name: nextName || '玩家',
             reconnect: Boolean(options?.reconnect),
             direct: true,
+            channelKey,
           },
           undefined,
           { qos: 1 },
@@ -1257,6 +1327,7 @@ export function OnlineLobby() {
               roomId: roomCode,
               clientId: client.clientId,
               name: nextName || '玩家',
+              provider: client.provider,
               access: nextAccess,
               channelKey,
             }),
@@ -1304,7 +1375,7 @@ export function OnlineLobby() {
     }
   };
 
-  const createRoom = () => {
+  const createRoom = async () => {
     if (!canCreateRoom(name)) {
       setError('请先填写昵称');
       return;
@@ -1313,13 +1384,44 @@ export function OnlineLobby() {
       setError('密码房需要 4-6 位数字密码');
       return;
     }
-    void connectRoom(makeRoomCode(), true, {
-      access: roomAccess,
-      password: roomAccess === 'password' ? sanitizeRoomPassword(roomPassword) : '',
-    });
+    const roomCode = makeRoomCode();
+    setStatus('connecting');
+    setError('');
+    setMessage('');
+    setConnectingNotice('正在检测主通道 GoEasy…');
+    try {
+      // GoEasy SDK 是全局单例，探测前必须释放大厅目录连接。
+      await closeDirectory();
+      const selection = await selectHostOnlineProvider({
+        leanCloudClientId: leanCloudHostClientId(roomCode),
+        onProgress: setConnectingNotice,
+      });
+      await connectRoom(roomCode, true, {
+        access: roomAccess,
+        password:
+          roomAccess === 'password' ? sanitizeRoomPassword(roomPassword) : '',
+        provider: selection.provider,
+        clientId:
+          selection.provider === 'leancloud'
+            ? leanCloudHostClientId(roomCode)
+            : undefined,
+        notice: selection.notice,
+      });
+    } catch (selectionError) {
+      setStatus('lobby');
+      setError(
+        selectionError instanceof Error
+          ? selectionError.message
+          : String(selectionError),
+      );
+    }
   };
 
-  const joinRoomByCode = (targetValue: string, passwordValue = '') => {
+  const joinRoomByCode = async (
+    targetValue: string,
+    passwordValue = '',
+    providerHint: OnlineProvider | null = null,
+  ) => {
     const target = targetValue.trim();
     if (!canJoinRoom(name, target)) {
       setError(
@@ -1341,10 +1443,29 @@ export function OnlineLobby() {
     if (password) {
       setJoinPassword(password);
     }
-    void connectRoom(target, false, {
-      access: password ? 'password' : 'public',
-      password,
-    });
+    setStatus('connecting');
+    setError('');
+    setMessage('');
+    setConnectingNotice('正在检测在线通道…');
+    try {
+      await closeDirectory();
+      const selection = providerHint
+        ? { provider: providerHint }
+        : await selectGuestOnlineProvider({ onProgress: setConnectingNotice });
+      await connectRoom(target, false, {
+        access: password ? 'password' : 'public',
+        password,
+        provider: selection.provider,
+        notice: selection.notice,
+      });
+    } catch (selectionError) {
+      setStatus('lobby');
+      setError(
+        selectionError instanceof Error
+          ? selectionError.message
+          : String(selectionError),
+      );
+    }
   };
 
   const requestJoinRoom = (room: RoomSummary) => {
@@ -1356,7 +1477,7 @@ export function OnlineLobby() {
       openJoinPrompt(room);
       return;
     }
-    joinRoomByCode(room.roomId);
+    void joinRoomByCode(room.roomId, '', 'goeasy');
   };
 
   const confirmJoinPrompt = () => {
@@ -1374,10 +1495,11 @@ export function OnlineLobby() {
       return;
     }
     setJoinPromptError('');
-    void connectRoom(room.roomId, false, {
-      access: 'password',
-      password: sanitizeRoomPassword(joinPromptPassword),
-    });
+    void joinRoomByCode(
+      room.roomId,
+      sanitizeRoomPassword(joinPromptPassword),
+      'goeasy',
+    );
   };
 
   const chooseRoomAccess = (access: RoomAccess) => {
@@ -1420,15 +1542,16 @@ export function OnlineLobby() {
       const url = new URL(window.location.href);
       url.searchParams.delete('create');
       url.searchParams.delete('join');
+      url.searchParams.delete('provider');
       url.hash = '#/online';
       window.history.replaceState(null, '', url.href);
     } catch (error) {
       // 地址栏不可写时忽略
     }
     if (action === 'create') {
-      createRoom();
+      void createRoom();
     } else {
-      void connectRoom(joinCode, false);
+      void joinRoomByCode(joinCode, '', autoProviderRef.current);
     }
   }, [status, joinCode, name]);
 
@@ -1474,6 +1597,7 @@ export function OnlineLobby() {
       roomId: client.roomId,
       hostName: ordered[0]?.name ?? '房主',
       hostClientId: client.clientId,
+      provider: client.provider,
       access: accessRef.current,
       channelKey: channelKeyRef.current,
     });
@@ -1507,6 +1631,9 @@ export function OnlineLobby() {
     closeJoinPrompt();
     accessRef.current = 'public';
     channelKeyRef.current = undefined;
+    providerRef.current = null;
+    setProvider(null);
+    setMessage('');
     directGuestsRef.current.clear();
     setCurrentAccess('public');
     setCreatedPassword('');
@@ -1538,6 +1665,7 @@ export function OnlineLobby() {
           roomId?: string;
           clientId?: string;
           name?: string;
+          provider?: OnlineProvider;
           access?: RoomAccess;
           channelKey?: string;
         };
@@ -1546,6 +1674,12 @@ export function OnlineLobby() {
             roomId: parsed.roomId,
             clientId: parsed.clientId,
             name: parsed.name ?? '',
+            provider:
+              parsed.provider === 'leancloud'
+                ? 'leancloud'
+                : parsed.provider === 'goeasy'
+                  ? 'goeasy'
+                  : undefined,
             access: isRoomAccess(parsed.access) ? parsed.access : undefined,
             channelKey:
               typeof parsed.channelKey === 'string' ? parsed.channelKey : undefined,
@@ -1603,6 +1737,7 @@ export function OnlineLobby() {
         clientId: snapshot.hostClientId,
         name: snapshot.hostName,
         restoreHost: snapshot,
+        provider: snapshot.provider,
       });
     }, 500);
     return () => window.clearTimeout(timer);
@@ -1705,6 +1840,13 @@ export function OnlineLobby() {
     if (status !== 'lobby' || !isOnlineConfigured) {
       return undefined;
     }
+    if (!isGoEasyConfigured) {
+      setOnlineRoomsLoading(false);
+      setOnlineRoomsError(
+        '备用通道模式暂不展示公共房间列表，请使用邀请链接或房间码加入。',
+      );
+      return undefined;
+    }
     let cancelled = false;
     let attempts = 0;
     let retryTimer: number | null = null;
@@ -1782,7 +1924,7 @@ export function OnlineLobby() {
     return (
       <GameTable
         session={session}
-        title={`在线 · 房间 ${code}`}
+        title={`在线 · 房间 ${code}${provider === 'leancloud' ? ' · 备用通道' : ''}`}
         onExit={leave}
         connectionNotice={!hostOnline ? '房主连接中断，正在等待恢复…' : ''}
         remoteNotice={gameNotice ?? undefined}
@@ -1794,6 +1936,7 @@ export function OnlineLobby() {
     ? buildRoomInviteUrl(window.location.href, 'online', code, {
         access: currentAccess === 'password' ? 'password' : undefined,
         autoJoin: currentAccess !== 'password',
+        provider: provider ?? undefined,
       })
     : '';
 
@@ -1818,10 +1961,12 @@ export function OnlineLobby() {
 
         {status === 'unconfigured' && (
           <div className="lan-error">
-            <p className="lan-error-text">未配置 GoEasy AppKey，在线联机不可用。</p>
+            <p className="lan-error-text">未配置在线联机通道，在线联机不可用。</p>
             <p className="lan-note">
               在项目根目录的 <code>.env.local</code> 中设置{' '}
-              <code>VITE_GOEASY_APPKEY</code>，然后重新构建。
+              <code>VITE_GOEASY_APPKEY</code>，或配置 LeanCloud 的{' '}
+              <code>VITE_LEANCLOUD_APP_ID</code> 与{' '}
+              <code>VITE_LEANCLOUD_APP_KEY</code>，然后重新构建。
             </p>
             <a className="paper-btn" href="#/">
               返回大厅
@@ -1829,7 +1974,9 @@ export function OnlineLobby() {
           </div>
         )}
 
-        {status === 'connecting' && <p className="lan-note">正在连接在线服务…</p>}
+        {status === 'connecting' && (
+          <p className="lan-note">{connectingNotice}</p>
+        )}
 
         {status === 'error' && (
           <div className="lan-error">
@@ -1926,6 +2073,7 @@ export function OnlineLobby() {
                       clientId: savedHost.hostClientId,
                       name: savedHost.hostName,
                       restoreHost: savedHost,
+                      provider: savedHost.provider,
                     });
                   }}
                 >
@@ -1957,6 +2105,7 @@ export function OnlineLobby() {
                       clientId: savedRoom.clientId,
                       reconnect: true,
                       name: savedRoom.name,
+                      provider: savedRoom.provider,
                       access: savedRoom.access,
                       channelKey: savedRoom.channelKey,
                     });
@@ -2084,7 +2233,10 @@ export function OnlineLobby() {
                 {ACCESS_COPY[currentAccess].label}
               </span>
               <small>
-                {currentAccess === 'public' && '已显示在房间列表，任何人可加入'}
+                {currentAccess === 'public' &&
+                  (provider === 'leancloud'
+                    ? '备用通道房间暂不进入公共列表，请用邀请链接或房间码邀请'
+                    : '已显示在房间列表，任何人可加入')}
                 {currentAccess === 'password' &&
                   (isHost
                     ? createdPassword
@@ -2155,6 +2307,11 @@ export function OnlineLobby() {
             </button>
             {message && <p className="lan-note">{message}</p>}
             {error && <p className="lan-error-text">{error}</p>}
+            {provider && (
+              <p className="lan-channel-note">
+                当前通道：<b>{onlineProviderLabel(provider)}</b>
+              </p>
+            )}
           </div>
         )}
 
@@ -2162,6 +2319,11 @@ export function OnlineLobby() {
           <div className="lan-waiting">
             <p className="lan-note">房主正在发牌…</p>
             <p className="lan-note">若长时间未进入，请让房主重新开始。</p>
+            {provider && (
+              <p className="lan-channel-note">
+                当前通道：<b>{onlineProviderLabel(provider)}</b>
+              </p>
+            )}
           </div>
         )}
       </main>

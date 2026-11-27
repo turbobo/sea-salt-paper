@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readOnlineEntryAction } from '../online-entry';
+import { readOnlineEntryAction, readOnlineProviderHint } from '../online-entry';
 
 describe('online entry action', () => {
   it('detects create from search or hash query', () => {
@@ -20,5 +20,19 @@ describe('online entry action', () => {
   it('returns null for empty or malformed input', () => {
     expect(readOnlineEntryAction('', '#/online')).toBeNull();
     expect(readOnlineEntryAction('?create=0', '#/online')).toBeNull();
+  });
+});
+
+describe('online provider hint', () => {
+  it('reads provider from search or hash query', () => {
+    expect(readOnlineProviderHint('?provider=leancloud', '#/online')).toBe(
+      'leancloud',
+    );
+    expect(readOnlineProviderHint('', '#/online?provider=goeasy')).toBe('goeasy');
+  });
+
+  it('ignores unknown providers', () => {
+    expect(readOnlineProviderHint('?provider=other', '#/online')).toBeNull();
+    expect(readOnlineProviderHint('', '')).toBeNull();
   });
 });

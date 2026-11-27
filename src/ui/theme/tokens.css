@@ -6376,6 +6376,20 @@
   margin: 8px 0 0;
 }
 
+.lan-channel-note {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(38, 51, 58, 0.18);
+  font-size: 11px;
+  color: #6f6553;
+  line-height: 1.6;
+}
+
+.lan-channel-note b {
+  color: #1f2c33;
+  font-weight: 600;
+}
+
 .lan-error {
   margin-top: 18px;
   display: flex;

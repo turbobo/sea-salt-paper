@@ -1,5 +1,6 @@
 import type { GameState } from '../core/types';
 import type { RoomAccess } from './room-access';
+import type { OnlineProvider } from './online-transport';
 
 export type HostRoomKind = 'online' | 'lan';
 
@@ -16,6 +17,7 @@ export interface HostSnapshot {
   hostName: string;
   hostClientId?: string;
   hostToken?: string;
+  provider?: OnlineProvider;
   access?: RoomAccess;
   channelKey?: string;
   players: HostSnapshotPlayer[];
@@ -64,6 +66,9 @@ function isSnapshot(value: unknown): value is HostSnapshot {
     typeof snapshot.hostName === 'string' &&
     Array.isArray(snapshot.players) &&
     snapshot.players.every(isPlayer) &&
+    (snapshot.provider === undefined ||
+      snapshot.provider === 'goeasy' ||
+      snapshot.provider === 'leancloud') &&
     (snapshot.access === undefined ||
       snapshot.access === 'public' ||
       snapshot.access === 'password' ||

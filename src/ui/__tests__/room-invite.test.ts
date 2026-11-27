@@ -39,4 +39,15 @@ describe('room invite url', () => {
       }),
     ).toBe('https://example.com/sub/?code=482598&join=1#/lan');
   });
+
+  it('keeps the selected online provider in the invite', () => {
+    expect(
+      buildRoomInviteUrl('https://example.com/', 'online', '482598', {
+        autoJoin: true,
+        provider: 'leancloud',
+      }),
+    ).toBe(
+      'https://example.com/?code=482598&join=1&provider=leancloud#/online',
+    );
+  });
 });

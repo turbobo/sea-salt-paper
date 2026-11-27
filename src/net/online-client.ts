@@ -1,6 +1,13 @@
 // @ts-expect-error GoEasy SDK 没有完整的类型定义
 import GoEasySDK from 'goeasy';
-import type { OnlineEnvelope, OnlineType } from './online-protocol';
+import {
+  GOEASY_APP_KEY,
+  GOEASY_HOST,
+  isGoEasyConfigured,
+  isLeanCloudConfigured,
+} from './online-config';
+import { createLeanCloudClient, probeLeanCloud } from './leancloud-client';
+import type { OnlineType } from './online-protocol';
 import {
   LOBBY_CHANNEL,
   createEnvelope,
@@ -10,11 +17,23 @@ import {
   type OnlineLobbyMessage,
 } from './online-protocol';
 import { roomChannelName } from './room-access';
+import type {
+  OnlineClient,
+  OnlineClientOptions,
+  OnlineDirectory,
+  OnlineProbeCode,
+  OnlineProbeResult,
+  OnlineProvider,
+  OnlineProviderSelection,
+} from './online-transport';
 
-const APP_KEY = String(import.meta.env.VITE_GOEASY_APPKEY ?? '').trim();
-const HOST = String(import.meta.env.VITE_GOEASY_HOST ?? 'hangzhou.goeasy.io').trim();
-
-export const isOnlineConfigured = APP_KEY.length > 0;
+export {
+  isGoEasyConfigured,
+  isLeanCloudConfigured,
+  leanCloudHostClientId,
+} from './online-config';
+export { isOnlineConfigured } from './online-config';
+export type { OnlineClient, OnlineDirectory, OnlineProvider } from './online-transport';
 
 type GoEasySdk = {
   init: (options: { host: string; appkey: string; modules: string[] }) => void;
@@ -52,34 +71,9 @@ type GoEasySdk = {
 
 let sdkInitialized = false;
 
-export interface OnlineClient {
-  readonly clientId: string;
-  readonly roomId: string;
-  readonly channel: string;
-  send(
-    type: OnlineType,
-    payload: unknown,
-    to?: string,
-    options?: { qos?: 0 | 1 },
-  ): void;
-  sendOn(
-    channel: string,
-    type: OnlineType,
-    payload: unknown,
-    to?: string,
-    options?: { qos?: 0 | 1 },
-  ): void;
-  publishLobby(message: OnlineLobbyMessage): void;
-  leave(): void;
-}
-
-export interface OnlineDirectory {
-  close: () => Promise<void>;
-}
-
 function ensureSdk(sdk: GoEasySdk): void {
   if (!sdkInitialized) {
-    sdk.init({ host: HOST, appkey: APP_KEY, modules: ['pubsub'] });
+    sdk.init({ host: GOEASY_HOST, appkey: GOEASY_APP_KEY, modules: ['pubsub'] });
     sdkInitialized = true;
   }
 }
@@ -131,17 +125,237 @@ function unsubscribeSdk(sdk: GoEasySdk, channel: string, done: () => void = noop
   }
 }
 
-export async function createOnlineClient(options: {
-  name: string;
-  roomId: string;
-  channelKey?: string;
-  clientId?: string;
+function rawErrorText(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object') {
+    const candidate = error as {
+      message?: unknown;
+      code?: unknown;
+      error?: unknown;
+      content?: unknown;
+    };
+    if (typeof candidate.message === 'string' && candidate.message) return candidate.message;
+    if (typeof candidate.content === 'string' && candidate.content) return candidate.content;
+    if (typeof candidate.code === 'string' && candidate.code) return candidate.code;
+    if (typeof candidate.code === 'number') return `错误码 ${candidate.code}`;
+    if (typeof candidate.error === 'string' && candidate.error) return candidate.error;
+  }
+  return '连接失败';
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage: string,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(timeoutMessage));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+function goEasyProbeFailure(
+  error: unknown,
+  stage: OnlineProbeCode,
+): OnlineProbeResult {
+  const raw = rawErrorText(error);
+  if (/no remain messages|quota/i.test(raw)) {
+    return {
+      ok: false,
+      provider: 'goeasy',
+      code: 'quota',
+      message: '在线服务本月免费消息额度已用完',
+    };
+  }
+  return {
+    ok: false,
+    provider: 'goeasy',
+    code: raw.includes('超时') ? 'timeout' : stage,
+    message: raw,
+  };
+}
+
+/** 建房前探测：连接、订阅、真实发布一条极小消息，确认额度与通道都可用。 */
+export async function probeGoEasy(options: {
   timeoutMs?: number;
-  extraChannel?: (clientId: string) => string;
-  onMessage: (message: OnlineEnvelope) => void;
-  onStatus?: (status: 'connecting' | 'connected' | 'failed', detail?: string) => void;
-}): Promise<OnlineClient> {
-  if (!isOnlineConfigured) {
+} = {}): Promise<OnlineProbeResult> {
+  if (!isGoEasyConfigured) {
+    return {
+      ok: false,
+      provider: 'goeasy',
+      code: 'unconfigured',
+      message: '未配置 VITE_GOEASY_APPKEY',
+    };
+  }
+  const sdk = GoEasySDK as unknown as GoEasySdk;
+  ensureSdk(sdk);
+  const timeoutMs = options.timeoutMs ?? 5000;
+  const probeId = `probe-${Math.random().toString(36).slice(2, 10)}`;
+  const channel = `seasp-probe-${probeId}`;
+  let stage: OnlineProbeCode = 'connect';
+  try {
+    await withTimeout(
+      new Promise<void>((resolve, reject) => {
+        sdk.connect({
+          id: probeId,
+          data: { name: '通道探测' },
+          onSuccess: resolve,
+          onFailed: reject,
+        });
+      }),
+      timeoutMs,
+      '连接 GoEasy 超时',
+    );
+    stage = 'subscribe';
+    await withTimeout(
+      new Promise<void>((resolve, reject) => {
+        sdk.pubsub.subscribe({
+          channel,
+          onMessage: () => undefined,
+          onSuccess: resolve,
+          onFailed: reject,
+        });
+      }),
+      timeoutMs,
+      '订阅 GoEasy 探测频道超时',
+    );
+    stage = 'publish';
+    await withTimeout(
+      new Promise<void>((resolve, reject) => {
+        sdk.pubsub.publish({
+          channel,
+          message: JSON.stringify({ kind: 'probe', ts: Date.now() }),
+          qos: 0,
+          onSuccess: resolve,
+          onFailed: reject,
+        });
+      }),
+      timeoutMs,
+      'GoEasy 探测消息发送超时',
+    );
+    return { ok: true, provider: 'goeasy' };
+  } catch (error) {
+    return goEasyProbeFailure(error, stage);
+  } finally {
+    unsubscribeSdk(sdk, channel);
+    disconnectSdk(sdk);
+  }
+}
+
+export async function selectHostOnlineProvider(options: {
+  leanCloudClientId: string;
+  timeoutMs?: number;
+  onProgress?: (message: string) => void;
+}): Promise<OnlineProviderSelection> {
+  let goEasyFailure: OnlineProbeResult | null = null;
+  if (isGoEasyConfigured) {
+    options.onProgress?.('正在检测主通道 GoEasy…');
+    const result = await probeGoEasy({ timeoutMs: options.timeoutMs });
+    if (result.ok) {
+      return { provider: 'goeasy' };
+    }
+    goEasyFailure = result;
+  }
+
+  if (isLeanCloudConfigured) {
+    options.onProgress?.(
+      isGoEasyConfigured
+        ? '主通道不可用，正在检测备用通道 LeanCloud…'
+        : '正在检测备用通道 LeanCloud…',
+    );
+    const result = await probeLeanCloud({
+      clientId: options.leanCloudClientId,
+      timeoutMs: options.timeoutMs,
+    });
+    if (result.ok) {
+      return {
+        provider: 'leancloud',
+        notice: isGoEasyConfigured
+          ? '主通道不可用，已自动使用备用通道 LeanCloud。'
+          : '未配置 GoEasy，已使用备用通道 LeanCloud。',
+      };
+    }
+    throw new Error(
+      `主通道和备用通道都不可用：${goEasyFailure?.message ?? 'GoEasy 未配置'}；${result.message ?? 'LeanCloud 连接失败'}`,
+    );
+  }
+
+  throw new Error(
+    goEasyFailure?.message
+      ? `在线主通道不可用：${goEasyFailure.message}`
+      : '未配置在线联机通道',
+  );
+}
+
+export async function selectGuestOnlineProvider(options: {
+  preferred?: OnlineProvider | null;
+  timeoutMs?: number;
+  onProgress?: (message: string) => void;
+} = {}): Promise<OnlineProviderSelection> {
+  if (options.preferred) {
+    return { provider: options.preferred };
+  }
+  if (isGoEasyConfigured) {
+    options.onProgress?.('正在检测主通道 GoEasy…');
+    const result = await probeGoEasy({ timeoutMs: options.timeoutMs });
+    if (result.ok) {
+      return { provider: 'goeasy' };
+    }
+    if (isLeanCloudConfigured) {
+      return {
+        provider: 'leancloud',
+        notice: '主通道不可用，正在尝试备用通道 LeanCloud。',
+      };
+    }
+    throw new Error(`在线主通道不可用：${result.message ?? '连接失败'}`);
+  }
+  if (isLeanCloudConfigured) {
+    return {
+      provider: 'leancloud',
+      notice: '未配置 GoEasy，正在使用备用通道 LeanCloud。',
+    };
+  }
+  throw new Error('未配置在线联机通道');
+}
+
+export async function createOnlineClient(
+  options: OnlineClientOptions,
+): Promise<OnlineClient> {
+  const provider =
+    options.provider ??
+    (isGoEasyConfigured ? 'goeasy' : isLeanCloudConfigured ? 'leancloud' : null);
+  if (!provider) {
+    throw new Error('未配置在线联机通道');
+  }
+  if (provider === 'leancloud') {
+    return createLeanCloudClient(options);
+  }
+  return createGoEasyClient(options);
+}
+
+async function createGoEasyClient(
+  options: OnlineClientOptions,
+): Promise<OnlineClient> {
+  if (!isGoEasyConfigured) {
     throw new Error('未配置 VITE_GOEASY_APPKEY');
   }
 
@@ -281,6 +495,7 @@ export async function createOnlineClient(options: {
   };
 
   return {
+    provider: 'goeasy',
     clientId,
     roomId,
     channel,
@@ -315,7 +530,7 @@ export async function createOnlineDirectory(options: {
   onMessage: (message: OnlineLobbyMessage) => void;
   onStatus?: (status: 'connecting' | 'connected' | 'failed', detail?: string) => void;
 }): Promise<OnlineDirectory> {
-  if (!isOnlineConfigured) {
+  if (!isGoEasyConfigured) {
     throw new Error('未配置 VITE_GOEASY_APPKEY');
   }
   const sdk = GoEasySDK as unknown as GoEasySdk;
