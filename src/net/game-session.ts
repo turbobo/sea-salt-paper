@@ -1,5 +1,6 @@
 import { createGame, reduce } from '../core/engine';
 import { rollStarterSeat } from '../core/starter';
+import type { GameRules } from '../core/cards';
 import type { Action, GameState, PrivateState, PublicState } from '../core/types';
 import { toPrivateState, toPublicState } from './protocol';
 
@@ -25,12 +26,16 @@ export interface GameSession {
   restart?(): void;
 }
 
-export function createHotseatSession(names: string[]): GameSession {
+export function createHotseatSession(
+  names: string[],
+  options: { rules?: GameRules } = {},
+): GameSession {
   const seed = Date.now();
   let state = createGame({
     names,
     seed,
     starterSeat: rollStarterSeat(names.length, seed),
+    rules: options.rules,
   });
   let view = buildView(state);
 
@@ -75,6 +80,7 @@ export function createHotseatSession(names: string[]): GameSession {
         names,
         seed,
         starterSeat: rollStarterSeat(names.length, seed),
+        rules: options.rules,
       });
       publish();
     },

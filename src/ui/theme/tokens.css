@@ -13624,3 +13624,243 @@ html[data-safe-area='1'] .gt-pairs {
     padding-right: 12px;
   }
 }
+
+/* ===== Extra Salt / Extra Pepper 扩展 ===== */
+
+.gt-stamp--locked {
+  color: var(--seal-ink);
+  border-style: dashed;
+}
+
+.gt-stamp--coral {
+  color: var(--accent);
+}
+
+.gt-act--coral {
+  order: 1;
+}
+
+.gt-score__coral {
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+}
+
+.gt-pepper {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper-sheet) 72%, transparent);
+  box-shadow: 0 2px 8px rgba(40, 34, 22, 0.08);
+}
+
+.gt-pepper.is-active {
+  border-color: color-mix(in srgb, var(--seal) 55%, var(--line));
+}
+
+.gt-pepper.is-settled {
+  opacity: 0.78;
+}
+
+.gt-pepper__sign {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.gt-pepper__sign.is-plus {
+  color: var(--seal-ink);
+  background: color-mix(in srgb, var(--seal) 12%, transparent);
+}
+
+.gt-pepper__sign.is-minus {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.gt-pepper__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gt-pepper__body b {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+.gt-pepper__body span {
+  font-size: 9px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.gt-pepper__owners {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.gt-pepper__owner {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  font-size: 8px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.gt-pepper__owner.is-muted {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.settle__pepper {
+  margin: 14px 0;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--seal) 42%, var(--line));
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper-sheet) 62%, transparent);
+}
+
+.settle__pepper-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.settle__pepper-trophy {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--seal);
+  color: var(--seal-ink);
+  font-weight: 700;
+}
+
+.settle__pepper-head b {
+  display: block;
+  font-size: 13px;
+}
+
+.settle__pepper-head span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.settle__pepper-note {
+  margin: 6px 0 0;
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+
+.settle__pepper-owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.settle__pepper-owner {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 9px;
+}
+
+.settle__pepper-choice {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.settle__pepper-choice > b {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.public-table__pair[type='button'],
+button.public-table__pair {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.public-table__pair:hover,
+button.public-table__pair:focus-visible {
+  border-color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 8%, transparent);
+  outline: none;
+}
+
+@media (max-width: 720px) {
+  .gt-pepper {
+    margin: 6px 8px 0;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .gt-pepper__body span {
+    display: none;
+  }
+
+  .gt-pepper__owners {
+    max-width: 45%;
+  }
+
+  .gt-pepper__owner {
+    font-size: 7px;
+    padding: 1px 4px;
+  }
+}
+
+.lan-extra {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--paper-sheet) 55%, transparent);
+}
+
+.lan-extra input {
+  margin-top: 3px;
+  accent-color: var(--seal);
+}
+
+.lan-extra span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+
+.lan-extra small {
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}

@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
-import type { PublicPlayer, RoundResult } from '../../core/types';
+import type {
+  PepperEventId,
+  PepperState,
+  PublicPlayer,
+  RoundResult,
+} from '../../core/types';
+import { PEPPER_EVENTS } from '../../core/pepper';
 import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { getStarterColor } from '../../core/starter';
 import { getDrawChoiceHint } from '../draw-choice-hints';
@@ -214,7 +220,9 @@ export function DrawChoiceSheet({
                 </small>
               </span>
               <span className="sheet-card__tags">
-                {hint.winNow && <span className="sheet-tag is-win">第 4 张 · 立即获胜</span>}
+                {hint.winNow && (
+                  <span className="sheet-tag is-win">第 {hint.mermaidWinAt} 张 · 立即获胜</span>
+                )}
                 {hint.canPair && <span className="sheet-tag is-pair">可成对</span>}
                 {hint.showProgress && <span className="sheet-tag">{hint.detail.short}</span>}
                 {hint.scoreDelta > 0 && (
@@ -272,14 +280,18 @@ export function DrawChoiceSheet({
 export function CrabSheet({
   options,
   pilesEmpty,
+  crab,
   onOpen,
   onPick,
 }: {
   options: CardRef[] | null;
   pilesEmpty: [boolean, boolean];
+  crab?: { bothPiles?: boolean; pickedFirst?: boolean; firstPile?: 0 | 1 } | null;
   onOpen: (pile: 0 | 1) => void;
   onPick: (cardId: string) => void;
 }) {
+  const hermit = Boolean(crab?.bothPiles);
+  const secondPick = hermit && Boolean(crab?.pickedFirst);
   if (options === null) {
     if (pilesEmpty[0] && pilesEmpty[1]) {
       return (
@@ -296,15 +308,30 @@ export function CrabSheet({
     }
     return (
       <Sheet>
-        <h3>螃蟹对子 · 选一个弃牌堆翻看</h3>
-        <p className="sheet-hint">挑 1 张加入手牌，不展示给对手。</p>
+        <h3>
+          {secondPick
+            ? '寄居蟹 · 再从另一堆取 1 张'
+            : hermit
+              ? '寄居蟹 · 两个弃牌堆各取 1 张'
+              : '螃蟹对子 · 选一个弃牌堆翻看'}
+        </h3>
+        <p className="sheet-hint">
+          {hermit
+            ? secondPick
+              ? '第一张已入手；现在只能翻另一个弃牌堆。'
+              : '先从一堆挑 1 张，再从另一堆挑 1 张；不展示给对手。'
+            : '挑 1 张加入手牌，不展示给对手。'}
+        </p>
         <div className="sheet-actions">
           {[0, 1].map((pile) => (
             <button
               key={pile}
               type="button"
               className="paper-btn"
-              disabled={pilesEmpty[pile]}
+              disabled={
+                pilesEmpty[pile] ||
+                (secondPick && crab?.firstPile === pile)
+              }
               onClick={() => onOpen(pile as 0 | 1)}
             >
               弃牌堆{['①', '②'][pile]}
@@ -317,7 +344,7 @@ export function CrabSheet({
 
   return (
     <Sheet>
-      <h3>挑一张加入手牌</h3>
+      <h3>{hermit ? `寄居蟹 · 挑第 ${secondPick ? 2 : 1} 张加入手牌` : '挑一张加入手牌'}</h3>
       <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
         {options.map((card, index) => (
           <button
@@ -340,21 +367,262 @@ export function CrabSheet({
   );
 }
 
-export function SharkTargetSheet({
-  targets,
+export function LobsterSheet({
+  options,
   onPick,
+}: {
+  options: readonly CardRef[];
+  onPick: (cardId: string) => void;
+}) {
+  return (
+    <Sheet>
+      <h3>龙虾对子 · 牌库顶 5 选 1</h3>
+      <p className="sheet-hint">选 1 张加入手牌，其余放回牌库。</p>
+      <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
+        {options.map((card, index) => (
+          <button
+            key={card.cardId}
+            type="button"
+            className="sheet-card sheet-card--crab"
+            style={{ animationDelay: `${Math.min(index * 45, 180)}ms` }}
+            aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），加入手牌`}
+            onClick={() => onPick(card.cardId)}
+          >
+            <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+            <span className="sheet-card__meta">
+              <b>{CARD_NAMES[card.type]}</b>
+              <small>{COLOR_NAMES[card.color]}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+export function RodeoSwapSheet({
+  targetName,
+  targetHand,
+  hand,
+  onSwap,
+}: {
+  targetName: string;
+  targetHand: readonly CardRef[];
+  hand: readonly CardRef[];
+  onSwap: (cardId: string, targetCardId: string) => void;
+}) {
+  const [ownId, setOwnId] = useState('');
+  const [targetId, setTargetId] = useState('');
+  const ownCard = hand.find((card) => card.cardId === ownId) ?? null;
+  const targetCard = targetHand.find((card) => card.cardId === targetId) ?? null;
+  return (
+    <Sheet wide>
+      <h3>水上竞技 · 交换手牌</h3>
+      <p className="sheet-hint">
+        已查看「{targetName}」的手牌。选自己 1 张，再选对方 1 张，交换后双方各得对方那张。
+      </p>
+      <div className="sheet-divider">
+        <span>你的手牌 · 选 1 张交给对方</span>
+      </div>
+      <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
+        {hand.map((card) => (
+          <button
+            key={card.cardId}
+            type="button"
+            className={`sheet-card sheet-card--pick${card.cardId === ownId ? ' is-keep' : ''}`}
+            aria-pressed={card.cardId === ownId}
+            onClick={() => setOwnId(card.cardId)}
+          >
+            <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+            <span className="sheet-card__meta">
+              <b>{CARD_NAMES[card.type]}</b>
+              <small>{COLOR_NAMES[card.color]}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="sheet-divider">
+        <span>「{targetName}」的手牌 · 选 1 张拿走</span>
+      </div>
+      <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
+        {targetHand.map((card) => (
+          <button
+            key={card.cardId}
+            type="button"
+            className={`sheet-card sheet-card--pick${card.cardId === targetId ? ' is-keep' : ''}`}
+            aria-pressed={card.cardId === targetId}
+            onClick={() => setTargetId(card.cardId)}
+          >
+            <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+            <span className="sheet-card__meta">
+              <b>{CARD_NAMES[card.type]}</b>
+              <small>{COLOR_NAMES[card.color]}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="sheet-actions">
+        <button
+          type="button"
+          className="paper-btn"
+          disabled={!ownCard || !targetCard}
+          onClick={() => {
+            if (ownCard && targetCard) {
+              onSwap(ownCard.cardId, targetCard.cardId);
+            }
+          }}
+        >
+          {ownCard && targetCard
+            ? `用${CARD_NAMES[ownCard.type]}换${CARD_NAMES[targetCard.type]}`
+            : '各选 1 张后交换'}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+export function RodeoStealSheet({
+  targetName,
+  groups,
+  onSteal,
+}: {
+  targetName: string;
+  groups: readonly CardRef[][];
+  onSteal: (groupIndex: number) => void;
+}) {
+  return (
+    <Sheet wide>
+      <h3>水上竞技 · 夺取对子</h3>
+      <p className="sheet-hint">
+        选「{targetName}」桌面上一组两张对子，直接放到你的桌面；不触发这对牌的效果。
+      </p>
+      {groups.length === 0 ? (
+        <p className="sheet-hint sheet-hint--muted">对方桌面没有可夺取的两张组。</p>
+      ) : (
+        <div className="public-table">
+          {groups.map((group, index) => (
+            <button
+              key={group.map((card) => card.cardId).join('|')}
+              type="button"
+              className="public-table__pair"
+              onClick={() => onSteal(index)}
+            >
+              {group.map((card) => (
+                <span className="public-table__card" key={card.cardId}>
+                  <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+                  <span>
+                    {CARD_NAMES[card.type]} · {COLOR_NAMES[card.color]}
+                  </span>
+                </span>
+              ))}
+            </button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+export function AngelfishSheet({
+  tops,
+  onPick,
+}: {
+  tops: readonly [CardRef | null, CardRef | null];
+  onPick: (pile: 0 | 1) => void;
+}) {
+  return (
+    <Sheet>
+      <h3>神仙鱼 · 两堆顶同色</h3>
+      <p className="sheet-hint">回合结束时两堆顶牌同色，必须拿走其中一张加入手牌。</p>
+      <div className="sheet-actions">
+        {[0, 1].map((pile) => {
+          const card = tops[pile];
+          return (
+            <button
+              key={pile}
+              type="button"
+              className="paper-btn paper-btn--ghost"
+              disabled={!card}
+              onClick={() => onPick(pile as 0 | 1)}
+            >
+              弃牌堆{['壹', '贰'][pile]}
+              {card ? ` · ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）` : ' · 空'}
+            </button>
+          );
+        })}
+      </div>
+    </Sheet>
+  );
+}
+
+export function CoralShellSheet({
+  shells,
+  onPlace,
   onCancel,
 }: {
-  targets: readonly PublicPlayer[];
-  onPick: (seat: number) => void;
+  shells: readonly CardRef[];
+  onPlace: (cardId: string) => void;
   onCancel: () => void;
 }) {
   return (
     <Sheet onEscape={onCancel}>
-      <h3>偷谁的手牌？</h3>
+      <h3>珊瑚礁 · 放置护盾</h3>
       <p className="sheet-hint">
-        随机偷 1 张；手牌为空或已摊牌受保护的对手不可选。
+        选一张贝壳面朝下放在面前：它不计分，但让你免疫鲨鱼/水母/水上竞技的攻击。
       </p>
+      <div className="sheet-cards sheet-cards--wrap sheet-cards--crab">
+        {shells.map((card) => (
+          <button
+            key={card.cardId}
+            type="button"
+            className="sheet-card sheet-card--crab"
+            onClick={() => onPlace(card.cardId)}
+          >
+            <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+            <span className="sheet-card__meta">
+              <b>{CARD_NAMES[card.type]}</b>
+              <small>{COLOR_NAMES[card.color]}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="paper-btn paper-btn--ghost" onClick={onCancel}>
+        取消
+      </button>
+    </Sheet>
+  );
+}
+
+export function SharkTargetSheet({
+  targets,
+  mode = 'steal',
+  onPick,
+  onCancel,
+}: {
+  targets: readonly PublicPlayer[];
+  mode?: 'steal' | 'swap' | 'pair';
+  onPick: (seat: number) => void;
+  onCancel: () => void;
+}) {
+  const copy =
+    mode === 'swap'
+      ? {
+          title: '和谁交换手牌？',
+          hint: '先看对方手牌，再各选 1 张交换；有珊瑚护盾的对手不可选。',
+        }
+      : mode === 'pair'
+        ? {
+            title: '夺取谁的对子？',
+            hint: '把对方桌面上一组两张对子拿到自己桌面，不触发效果；有珊瑚护盾的对手不可选。',
+          }
+        : {
+            title: '偷谁的手牌？',
+            hint: '随机偷 1 张；手牌为空或已摊牌受保护的对手不可选。',
+          };
+  return (
+    <Sheet onEscape={onCancel}>
+      <h3>{copy.title}</h3>
+      <p className="sheet-hint">{copy.hint}</p>
       <div className="sheet-options">
         {targets.map((target) => (
           <button
@@ -365,7 +633,8 @@ export function SharkTargetSheet({
           >
             <b>{target.name}</b>
             <span>
-              手牌 {target.handCount} 张{target.connected ? '' : ' · 离线'}
+              {mode === 'pair' ? '桌面可夺取' : `手牌 ${target.handCount} 张`}
+              {target.connected ? '' : ' · 离线'}
             </span>
           </button>
         ))}
@@ -429,10 +698,12 @@ export function PublicTableSheet({
 
 export function DeclareSheet({
   score,
+  stopAllowed = true,
   onDeclare,
   onCancel,
 }: {
   score: number;
+  stopAllowed?: boolean;
   onDeclare: (mode: 'stop' | 'last-chance') => void;
   onCancel: () => void;
 }) {
@@ -441,9 +712,18 @@ export function DeclareSheet({
       <h3>结束本轮</h3>
       <p className="sheet-hint">你的卡牌分 {score}。选择结束方式：</p>
       <div className="sheet-options">
-        <button type="button" className="sheet-option" onClick={() => onDeclare('stop')}>
+        <button
+          type="button"
+          className="sheet-option"
+          disabled={!stopAllowed}
+          onClick={() => onDeclare('stop')}
+        >
           <b>STOP · 安全停手</b>
-          <span>立即结算，只计卡牌分，没有颜色奖励。</span>
+          <span>
+            {stopAllowed
+              ? '立即结算，只计卡牌分，没有颜色奖励。'
+              : '河豚事件生效：本轮不能用 STOP，只能用 LAST CHANCE。'}
+          </span>
         </button>
         <button
           type="button"
@@ -478,6 +758,8 @@ export function RoundResultSheet({
   readySeats,
   isHost,
   requiresHandoff,
+  pepper,
+  onPepperKeep,
   onReady,
   onReadyAll,
   onForceNext,
@@ -492,6 +774,8 @@ export function RoundResultSheet({
   readySeats: readonly number[];
   isHost: boolean;
   requiresHandoff: boolean;
+  pepper?: PepperState | null;
+  onPepperKeep?: (eventId: PepperEventId) => void;
   onReady: () => void;
   onReadyAll: () => void;
   onForceNext: () => void;
@@ -505,6 +789,19 @@ export function RoundResultSheet({
     .filter((entry) => entry.seat !== declarerSeat)
     .reduce((best, entry) => Math.max(best, entry.cardPoints), 0);
   const lastChanceWon = declarer ? declarer.cardPoints >= maxOther : true;
+  const award = pepper?.lastAward ?? null;
+  const awardEvent = award ? PEPPER_EVENTS[award.eventId] : null;
+  const awardSeatName =
+    award?.seat === null || award?.seat === undefined
+      ? null
+      : (players.find((player) => player.seat === award.seat)?.name ?? '玩家');
+  const pepperChoice = pepper?.pendingChoice ?? null;
+  const heldEvents: Array<{ eventId: PepperEventId; seat: number }> = [];
+  (pepper?.owners ?? []).forEach((eventId, seat) => {
+    if (eventId) {
+      heldEvents.push({ eventId, seat });
+    }
+  });
   const readySet = new Set(readySeats);
   const allReady = players.length > 0 && players.every((player) => readySet.has(player.seat));
   const myReady = readySet.has(viewSeat);
@@ -699,6 +996,71 @@ export function RoundResultSheet({
             );
           })}
         </div>
+        {pepper && awardEvent && (
+          <section className="settle__pepper">
+            <div className="settle__pepper-head">
+              <span className="settle__pepper-trophy" aria-hidden="true">
+                {awardEvent.sign === '+' ? '＋' : '－'}
+              </span>
+              <div>
+                <b>事件卡 · {awardEvent.name}</b>
+                <span>
+                  {awardSeatName
+                    ? `${awardSeatName} 获得「${awardEvent.name}」`
+                    : '最高/最低分并列 · 事件卡弃掉'}
+                </span>
+              </div>
+            </div>
+            <p className="settle__pepper-note">
+              {awardSeatName
+                ? `${awardEvent.sign === '+' ? '最高分' : '最低分'}获得；持有者下轮独享效果，未保住排名则弃掉。`
+                : '最高分或最低分并列，事件卡本轮弃掉。'}
+            </p>
+            {heldEvents.length > 0 && (
+              <div className="settle__pepper-owners">
+                {heldEvents.map((item) => (
+                  <span key={item.seat} className="settle__pepper-owner">
+                    {players.find((player) => player.seat === item.seat)?.name ?? '玩家'} ·{' '}
+                    {PEPPER_EVENTS[item.eventId].name}
+                  </span>
+                ))}
+              </div>
+            )}
+            {pepperChoice && (
+              <div className="settle__pepper-choice">
+                {pepperChoice.seat === viewSeat ? (
+                  <>
+                    <b>你同时获得两张事件卡，只能保留 1 张：</b>
+                    <div className="sheet-options">
+                      {pepperChoice.options.map((eventId) => {
+                        const meta = PEPPER_EVENTS[eventId];
+                        return (
+                          <button
+                            key={eventId}
+                            type="button"
+                            className="sheet-option"
+                            onClick={() => onPepperKeep?.(eventId)}
+                          >
+                            <b>
+                              {meta.sign} {meta.name}
+                            </b>
+                            <span>{meta.description}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <b>
+                    等待{' '}
+                    {players.find((player) => player.seat === pepperChoice.seat)?.name ?? '玩家'}{' '}
+                    选择保留的事件卡…
+                  </b>
+                )}
+              </div>
+            )}
+          </section>
+        )}
         <div className="sheet-round-goal">
           <div className="sheet-round-goal__head">
             <b>目标 {target} 分</b>
@@ -712,7 +1074,7 @@ export function RoundResultSheet({
             下一轮先手：{nextStarterName || '—'}（上一轮结束者左手）
           </div>
           <div className="sheet-round-goal__note">
-            4 张美人鱼立即获胜；平局比较最后一轮得分。
+            美人鱼达标立即获胜；平局比较最后一轮得分。
           </div>
         </div>
       </div>
@@ -742,17 +1104,23 @@ export function GameOverSheet({
     ? [winner, ...ranked.filter((player) => player.seat !== winner.seat)]
     : ranked;
   const rankOf = (seat: number) => ranked.findIndex((player) => player.seat === seat) + 1;
+  const mermaidCount = winner
+    ? [...(winner.revealedHand ?? []), ...winner.table].filter(
+        (card) => card.type === 'mermaid',
+      ).length
+    : 4;
+  const mermaidWinAt = mermaidCount > 0 && mermaidCount < 4 ? mermaidCount : 4;
   return (
     <Sheet wide initialFocus=".settle__stamp">
       <div className="settle">
         {result === null && (
           <div className="settle__mermaid-fan" aria-hidden="true">
-            {[0, 1, 2, 3].map((index) => (
+            {Array.from({ length: mermaidWinAt }, (_, index) => (
               <span key={index} className="settle__mermaid-card">
                 <CardView type="mermaid" color="white" size="mini" compact rule="tag" num="" />
               </span>
             ))}
-            <span className="settle__mermaid-stamp">4 / 4</span>
+            <span className="settle__mermaid-stamp">{mermaidWinAt} / {mermaidWinAt}</span>
           </div>
         )}
         <div className="settle__stamp is-game-over" tabIndex={-1}>
@@ -764,7 +1132,7 @@ export function GameOverSheet({
         </p>
         {result === null && (
           <p className="sheet-hint sheet-hint--muted">
-            集齐 4 张美人鱼 · 立即获胜，本轮未计分。
+            集齐 {mermaidWinAt} 张美人鱼 · 立即获胜，本轮未计分。
           </p>
         )}
         <div className="settle__blocks">
@@ -839,7 +1207,7 @@ export function GameOverSheet({
           })}
         </div>
         <p className="sheet-end-note">
-          终局条件：达到目标分，或集齐 4 张美人鱼；平局比较最后一轮得分。
+          终局条件：达到目标分，或美人鱼达标；平局比较最后一轮得分。
         </p>
         {onRestart ? (
           <button type="button" className="paper-btn" onClick={onRestart}>

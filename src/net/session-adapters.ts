@@ -1,4 +1,5 @@
 import { isValidAction } from '../core/action-validation';
+import type { GameRules } from '../core/cards';
 import { createGame, getLegalActions, reduce } from '../core/engine';
 import { rollStarterSeat } from '../core/starter';
 import type {
@@ -13,6 +14,7 @@ import {
   AUTO_PILOT_STEP_DELAY_MS,
   AUTO_PILOT_TIMEOUT_MS,
   getAutoAction,
+  getAutoPilotSeat,
   needsAutoPilot,
 } from './auto-pilot';
 import { toPrivateState, toPublicState } from './protocol';
@@ -38,6 +40,7 @@ export function createHostSession(options: {
   names: string[];
   sendToSeat: (seat: number, data: GameRelay) => void;
   initialState?: GameState;
+  rules?: GameRules;
 }): HostSession {
   let state = options.initialState
     ? cloneState(options.initialState)
@@ -47,6 +50,7 @@ export function createHostSession(options: {
           names: options.names,
           seed,
           starterSeat: rollStarterSeat(options.names.length, seed),
+          rules: options.rules,
         });
       })();
   const epoch = String(Date.now() * 1000 + (hostSessionSeq++ % 1000));
@@ -146,7 +150,11 @@ export function createHostSession(options: {
       ].slice(-200),
     };
     let steps = 0;
-    while (steps < AUTO_PILOT_MAX_STEPS && state.currentSeat === seat && needsAutoPilot(state)) {
+    while (
+      steps < AUTO_PILOT_MAX_STEPS &&
+      getAutoPilotSeat(state) === seat &&
+      needsAutoPilot(state)
+    ) {
       steps += 1;
       const action = getAutoAction(state);
       if (!action) {
@@ -159,7 +167,7 @@ export function createHostSession(options: {
       state = result.state;
       publish();
     }
-    if (state.currentSeat === seat && needsAutoPilot(state)) {
+    if (getAutoPilotSeat(state) === seat && needsAutoPilot(state)) {
       autoSeat = seat;
       autoTimer = setTimeout(() => runAutoPilot(seat), AUTO_PILOT_STEP_DELAY_MS);
       return;
@@ -174,7 +182,7 @@ export function createHostSession(options: {
       autoSeat = null;
       return;
     }
-    const seat = state.currentSeat;
+    const seat = getAutoPilotSeat(state);
     if (autoSeat === seat && autoTimer !== null) {
       return;
     }
@@ -230,6 +238,7 @@ export function createHostSession(options: {
         names: options.names,
         seed,
         starterSeat: rollStarterSeat(options.names.length, seed),
+        rules: options.rules,
       });
       state = {
         ...state,

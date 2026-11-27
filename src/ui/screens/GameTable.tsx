@@ -25,9 +25,14 @@ import { readEmojiMuted, writeEmojiMuted } from '../emoji';
 import { addHistoryEntry, readHistory, writeHistory, type HistoryEntry } from '../history';
 import { formatActionNotice, type ActionNoticeCopy } from '../action-copy';
 import {
+  AngelfishSheet,
+  CoralShellSheet,
   CrabSheet,
   DeclareSheet,
+  LobsterSheet,
   GameOverSheet,
+  RodeoStealSheet,
+  RodeoSwapSheet,
   RoundResultSheet,
   SharkTargetSheet,
   PublicTableSheet,
@@ -36,10 +41,12 @@ import { DrawChoiceDock } from '../components/DrawChoiceDock';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
+import { readExtraMode, rulesForMode } from '../game-mode';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
-import { getStealTargets } from '../shark-targets';
+import { getStealTargets, getPairStealTargets } from '../shark-targets';
+import { PEPPER_EVENTS } from '../../core/pepper';
 import { toUserError } from '../error-copy';
 import { formatPrivateEffect } from '../effect-copy';
 import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
@@ -53,6 +60,7 @@ import type {
   AutoPlayNotice,
   DuoKind,
   EmojiEvent,
+  PepperEventId,
   Phase,
   PublicPickNotice,
   PublicPlayEvent,
@@ -67,6 +75,11 @@ const DUO_LABELS: Record<DuoKind, string> = {
   boat: '额外回合',
   fish: '抽 1 张',
   'shark-swimmer': '偷一张',
+  'jellyfish-swimmer': '水母锁对手',
+  'lobster-crab': '顶 5 选 1',
+  'swimmer-pair': 'Water Rodeo',
+  'shark-pair': 'Water Rodeo',
+  'starfish-trio': '海星三人组',
 };
 
 function readPlayerCount(): number {
@@ -118,6 +131,7 @@ export function GameTable({
   const [drawKeepId, setDrawKeepId] = useState('');
   const [drawStep, setDrawStep] = useState<1 | 2>(1);
   const [declareOpen, setDeclareOpen] = useState(false);
+  const [coralOpen, setCoralOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
   const endTurnArmedAtRef = useRef(0);
@@ -489,11 +503,38 @@ export function GameTable({
 
   const myCards = privateState.hand;
   const myTable = me?.table ?? [];
-  const myScore = scoreCards([...myCards, ...myTable]);
-  const tablePairs = chunk(myTable, 2);
+  const pepper = publicState.pepper;
+  const pepperHas = (eventId: NonNullable<typeof pepper>['active']) =>
+    pepper?.active === eventId || pepper?.owners[viewSeat] === eventId;
+  const waterRodeo = pepperHas('water-rodeo');
+  const activePepper = pepper?.active ? PEPPER_EVENTS[pepper.active] : null;
+  const awardedPepper = pepper?.lastAward
+    ? PEPPER_EVENTS[pepper.lastAward.eventId]
+    : null;
+  const pepperOwners: Array<{ seat: number; eventId: PepperEventId }> = [];
+  (pepper?.owners ?? []).forEach((eventId, seat) => {
+    if (eventId) {
+      pepperOwners.push({ seat, eventId });
+    }
+  });
+  const scoreOptions = {
+    seahorse: Boolean(publicState.rules?.extraSalt),
+    starfishTrioBonus: me?.starfishTrios ?? 0,
+    shellDouble: pepperHas('dance-shells'),
+    octopusOne: pepperHas('kraken'),
+    mermaidsScore: !pepperHas('tornado'),
+    waterRodeo,
+  };
+  const myScore = scoreCards([...myCards, ...myTable], scoreOptions);
+  const myTableGroups =
+    me?.tableGroups?.map((group) =>
+      group
+        .map((cardId) => myTable.find((card) => card.cardId === cardId))
+        .filter((card): card is CardRef => Boolean(card)),
+    ).filter((group) => group.length > 0) ?? chunk(myTable, 2);
   const pairSlots: Array<CardRef[] | null> = Array.from(
     { length: 4 },
-    (_, index) => tablePairs[index] ?? null,
+    (_, index) => myTableGroups[index] ?? null,
   );
   const pairsScroll = useScrollAffordance<HTMLDivElement>({
     itemSelector: '.gt-pair--chip',
@@ -505,11 +546,17 @@ export function GameTable({
     ...CARD_COLORS.map((color) => myScore.colorCounts[color]),
     0,
   );
-  const declareProgress = Math.min(100, Math.round((myScore.cardPoints / 7) * 100));
+  const declareThreshold = pepperHas('treasure-chest') ? 10 : 7;
+  const declareProgress = Math.min(
+    100,
+    Math.round((myScore.cardPoints / declareThreshold) * 100),
+  );
   const selectedCards = selected
     .map((id) => myCards.find((card) => card.cardId === id))
     .filter((card): card is NonNullable<typeof card> => Boolean(card));
-  const duo = selectedCards.length === 2 ? getDuoKind(selectedCards) : null;
+  const duo = selectedCards.length === 2
+    ? getDuoKind(selectedCards, publicState.rules, waterRodeo)
+    : null;
   const ownCards = [...myCards, ...myTable];
   const drawnChoices = privateState.drawnChoices ?? [];
   const previewCard = previewCardId
@@ -528,26 +575,54 @@ export function GameTable({
       ? getCardDetail(selectedCards[0], ownCards)
       : null;
   const firstSelected = selectedCards[0] ?? null;
-  const availableDuo = isMyTurn && phase === 'turn-action' ? findDuo(myCards) : null;
+  const lockedByJellyfish = Boolean(me?.jellyfishLocked);
+  const availableDuo =
+    isMyTurn && phase === 'turn-action' && !lockedByJellyfish
+      ? findDuo(myCards, publicState.rules, { waterRodeo })
+      : null;
   const canDeclare = privateState.legalActions.includes('declare');
   const availableDuoName =
     availableDuo?.kind === 'shark-swimmer'
       ? '鲨鱼 + 游泳者'
-      : availableDuo
-        ? CARD_NAMES[availableDuo.cards[0].type]
-        : '';
+      : availableDuo?.kind === 'jellyfish-swimmer'
+        ? '水母 + 游泳者'
+        : availableDuo?.kind === 'lobster-crab'
+          ? '龙虾 + 螃蟹'
+          : availableDuo?.kind === 'swimmer-pair'
+            ? '游泳者 ×2'
+            : availableDuo?.kind === 'shark-pair'
+              ? '鲨鱼 ×2'
+              : availableDuo
+                ? CARD_NAMES[availableDuo.cards[0].type]
+                : '';
   const selectedDuoName =
     duo === 'shark-swimmer'
       ? '鲨+泳者'
-      : duo && selectedCards[0]
-        ? `${CARD_NAMES[selectedCards[0].type]} ×2`
-        : '';
+      : duo === 'jellyfish-swimmer'
+        ? '水母+泳者'
+        : duo === 'lobster-crab'
+          ? '龙虾+螃蟹'
+          : duo === 'swimmer-pair'
+            ? '泳者 ×2'
+            : duo === 'shark-pair'
+              ? '鲨鱼 ×2'
+              : duo && selectedCards[0]
+                ? `${CARD_NAMES[selectedCards[0].type]} ×2`
+                : '';
   const selectedDuoAria =
     duo === 'shark-swimmer'
       ? '打出对子：鲨鱼 + 游泳者'
-      : duo && selectedCards[0]
-        ? `打出对子：${CARD_NAMES[selectedCards[0].type]} ×2`
-        : '打出对子';
+      : duo === 'jellyfish-swimmer'
+        ? '打出对子：水母 + 游泳者'
+        : duo === 'lobster-crab'
+          ? '打出对子：龙虾 + 螃蟹'
+          : duo === 'swimmer-pair'
+            ? '打出对子：游泳者 ×2（水上竞技）'
+            : duo === 'shark-pair'
+              ? '打出对子：鲨鱼 ×2（水上竞技）'
+              : duo && selectedCards[0]
+                ? `打出对子：${CARD_NAMES[selectedCards[0].type]} ×2`
+                : '打出对子';
   const endTurnReason = availableDuo
     ? `还有可打对子「${availableDuoName}」`
     : canDeclare
@@ -555,7 +630,9 @@ export function GameTable({
       : '没有其他操作';
   const suggestedIds =
     isMyTurn && selectedCards.length === 1 && firstSelected
-      ? duoPartners(firstSelected, myCards).map((card) => card.cardId)
+      ? duoPartners(firstSelected, myCards, publicState.rules, { waterRodeo }).map(
+          (card) => card.cardId,
+        )
       : [];
   useEffect(() => {
     setEndTurnArmed(false);
@@ -567,6 +644,7 @@ export function GameTable({
     logOpen,
     myCardsOpen,
     declareOpen,
+    coralOpen,
     emojiOpen,
     sharkTargetOpen,
     opponentTableSeat,
@@ -660,6 +738,7 @@ export function GameTable({
   );
   const sheetOpen = Boolean(
     declareOpen ||
+      coralOpen ||
       myCardsOpen ||
       logOpen ||
       rulesOpen ||
@@ -667,9 +746,11 @@ export function GameTable({
       opponentTableSeat !== null ||
       previewCardId !== null ||
       sharkTargetOpen ||
+      Boolean(privateState.rodeoOptions) ||
       starterDrawVisible ||
       (requiresHandoff && handoffSeat !== null) ||
-      (isMyTurn && phase === 'pending-crab'),
+      (isMyTurn && phase === 'pending-crab') ||
+      (isMyTurn && phase === 'pending-angelfish'),
   );
   // 与回合提示实际渲染条件保持一致，提示未显示时不做下移
   const turnNoticeVisible = Boolean(
@@ -911,7 +992,10 @@ export function GameTable({
     }
     const fromEl = document.querySelector(`.gt-seat[data-seat="${event.targetSeat}"]`);
     const toEl = document.querySelector(`.gt-seat[data-seat="${event.seat}"]`);
-    launchFlight(event.cards[0], fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+    const card = event.cards[0];
+    if (card) {
+      launchFlight(card, fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePublicPlay?.id]);
 
@@ -929,7 +1013,10 @@ export function GameTable({
     const toEl =
       document.querySelector(`.gt-seat[data-seat="${event.seat}"]`) ??
       document.querySelector('.gt-status');
-    launchFlight(event.cards[0], fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+    const card = event.cards[0];
+    if (card) {
+      launchFlight(card, fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePublicPlay?.id]);
 
@@ -940,7 +1027,17 @@ export function GameTable({
       return;
     }
     publicPairSoundRef.current = event.id;
-    playSound(event.duo === 'shark-swimmer' ? 'shark' : event.duo);
+    const sound =
+      event.duo === 'shark-swimmer' || event.duo === 'shark-pair'
+        ? 'shark'
+        : event.duo === 'boat' || event.duo === 'swimmer-pair'
+          ? 'boat'
+          : event.duo === 'fish' || event.duo === 'jellyfish-swimmer'
+            ? 'fish'
+            : event.duo === 'starfish-trio'
+              ? 'mermaid'
+              : 'crab';
+    playSound(sound);
   }, [activePublicPlay?.id]);
 
   // 美人鱼集齐 4 张导致终局时，所有人听一次终局泛音。
@@ -1108,8 +1205,14 @@ export function GameTable({
     const effect = privateState.lastEffect;
     const matched = effect && effect.card.cardId === obtained.cardId ? effect : null;
     let sourceEl: Element | null = null;
-    if (matched?.type === 'fish-draw') {
+    if (
+      matched?.type === 'fish-draw' ||
+      matched?.type === 'lobster-take' ||
+      matched?.type === 'dolphin-draw'
+    ) {
       sourceEl = document.querySelector('.gt-deck');
+    } else if (matched?.type === 'rodeo-swap' && matched.fromSeat !== undefined) {
+      sourceEl = document.querySelector(`.gt-seat[data-seat="${matched.fromSeat}"]`);
     } else if (matched?.type === 'steal' && matched.fromSeat !== undefined) {
       sourceEl = document.querySelector(`.gt-seat[data-seat="${matched.fromSeat}"]`);
     } else if (matched?.type === 'crab-take') {
@@ -1337,6 +1440,7 @@ export function GameTable({
     setSharkTargetOpen(false);
     setPendingSharkDuo(null);
     setOpponentTableSeat(null);
+    setCoralOpen(false);
     if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
       playSound('draw');
     } else if (action.kind === 'declare') {
@@ -1359,7 +1463,7 @@ export function GameTable({
     }, 600);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allRoundReady, phase, publicState.round]);
+  }, [allRoundReady, phase, publicState.round, publicState.pepper?.pendingChoice]);
 
   const toggleCard = (cardId: string) => {
     if (!isMyTurn || phase !== 'turn-action') {
@@ -1384,10 +1488,19 @@ export function GameTable({
     if (!first || !second || !duo) {
       return;
     }
-    if (duo === 'shark-swimmer') {
-      const targets = getStealTargets(publicState.players, viewSeat);
+    const needsTarget =
+      duo === 'shark-swimmer' || duo === 'swimmer-pair' || duo === 'shark-pair';
+    if (needsTarget) {
+      const targets =
+        duo === 'shark-pair'
+          ? getPairStealTargets(publicState.players, viewSeat)
+          : getStealTargets(publicState.players, viewSeat);
       if (targets.length === 0) {
-        setError('没有可偷的对手（手牌为空、已受保护或已摊牌）');
+        setError(
+          duo === 'shark-pair'
+            ? '没有可夺取对子的对手（对方桌面无两组或已有珊瑚护盾）'
+            : '没有可选的对手（手牌为空、已受保护或已有珊瑚护盾）',
+        );
         return;
       }
       if (targets.length > 1) {
@@ -1527,9 +1640,15 @@ export function GameTable({
             : '行动'
           : phase === 'pending-crab'
             ? '翻堆'
-            : phase === 'round-end'
-              ? '结算'
-              : '终局';
+            : phase === 'pending-lobster'
+              ? '顶 5 选 1'
+              : phase === 'pending-rodeo'
+                ? '水上竞技'
+                : phase === 'pending-angelfish'
+                  ? '神仙鱼'
+                  : phase === 'round-end'
+                    ? '结算'
+                    : '终局';
 
   const nextSeat = (publicState.currentSeat + 1) % playerCount;
   const iAmNext = isNextSeat(playerCount, publicState.currentSeat, viewSeat) && !isMyTurn;
@@ -1540,6 +1659,9 @@ export function GameTable({
     }
     if (phase === 'turn-action' && endTurnArmed) {
       return `确认结束？${endTurnReason} · 3.5 秒内再点一次确认`;
+    }
+    if (lockedByJellyfish) {
+      return '水母效果：本回合只能从牌库抽 1 张，不能打对子或宣言';
     }
     if (phase === 'turn-draw') {
       if (publicState.deckCount === 0 && (!pilesEmpty[0] || !pilesEmpty[1])) {
@@ -1564,30 +1686,44 @@ export function GameTable({
         return duo ? '可打对子，或结束回合' : '这两张不能配对';
       }
       if (selected.length === 1 && firstSelected) {
-        const partners = duoPartners(firstSelected, myCards);
+        const partners = duoPartners(firstSelected, myCards, publicState.rules, {
+          waterRodeo,
+        });
         if (partners[0]) {
           return `再选一张「${CARD_NAMES[partners[0].type]}」即可打对子`;
         }
         return '这张牌暂时凑不成对子，换一张试试';
       }
       if (availableDuo) {
-        const name =
-          availableDuo.kind === 'shark-swimmer'
-            ? '鲨鱼 + 游泳者'
-            : CARD_NAMES[availableDuo.cards[0].type];
+        const name = availableDuoName;
         return `你有可打的对子「${name}」· 点两张同名牌即可打出`;
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';
       }
-      const declareGap = 7 - myScore.cardPoints;
+      const declareGap = declareThreshold - myScore.cardPoints;
       if (!myLastChance && declareGap > 0 && declareGap <= 6) {
-        return `没有可打的对子，直接结束回合（宣言需 7 分 · 还差 ${declareGap} 分）`;
+        return `没有可打的对子，直接结束回合（宣言需 ${declareThreshold} 分 · 还差 ${declareGap} 分）`;
       }
       return '没有可打的对子，直接结束回合';
     }
     if (phase === 'pending-crab') {
-      return '螃蟹对子：翻看一个弃牌堆并挑一张';
+      return privateState.crab?.bothPiles
+        ? privateState.crab.pickedFirst
+          ? '寄居蟹：再从另一堆取 1 张'
+          : '寄居蟹：两个弃牌堆各取 1 张'
+        : '螃蟹对子：翻看一个弃牌堆并挑一张';
+    }
+    if (phase === 'pending-lobster') {
+      return '龙虾对子：从牌库顶 5 张中选 1 张';
+    }
+    if (phase === 'pending-rodeo') {
+      return privateState.rodeoOptions?.kind === 'steal-pair'
+        ? '水上竞技：从对手桌面上夺取一组对子'
+        : '水上竞技：查看对手手牌并交换 1 张';
+    }
+    if (phase === 'pending-angelfish') {
+      return '神仙鱼：两堆顶同色，拿走其中一张';
     }
     if (phase === 'turn-choice') {
       if (drawChoiceStep === 1) {
@@ -1725,6 +1861,52 @@ export function GameTable({
           <ThemeSwitch />
         </div>
       </header>
+
+      {pepper && (
+        <div
+          className={`gt-pepper${activePepper ? ' is-active' : ' is-settled'}`}
+          role="status"
+          aria-label={
+            activePepper
+              ? `本轮事件 ${activePepper.name}：${activePepper.description}`
+              : awardedPepper
+                ? `事件 ${awardedPepper.name} 已结算`
+                : '事件卡'
+          }
+        >
+          <span
+            className={`gt-pepper__sign is-${(activePepper ?? awardedPepper)?.sign === '+' ? 'plus' : 'minus'}`}
+            aria-hidden="true"
+          >
+            {(activePepper ?? awardedPepper)?.sign === '+' ? '＋' : '－'}
+          </span>
+          <div className="gt-pepper__body">
+            <b>
+              {activePepper
+                ? `事件 · ${activePepper.name}`
+                : awardedPepper
+                  ? `事件结算 · ${awardedPepper.name}`
+                  : '事件卡'}
+            </b>
+            <span>
+              {activePepper?.description ??
+                (awardedPepper ? '本轮已结算，结算页可查看归属。' : '')}
+            </span>
+          </div>
+          <div className="gt-pepper__owners">
+            {pepperOwners.length === 0 ? (
+              <span className="gt-pepper__owner is-muted">暂无持有者</span>
+            ) : (
+              pepperOwners.map((item) => (
+                <span key={item.seat} className="gt-pepper__owner">
+                  {publicState.players[item.seat]?.name ?? '玩家'} ·{' '}
+                  {PEPPER_EVENTS[item.eventId].name}
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
       {phase !== 'round-end' && phase !== 'game-over' && (
       <div className="gt-status-stack">
@@ -1973,6 +2155,7 @@ export function GameTable({
                 }
                 boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
                 pairLanding={publicPairSeat === player.seat}
+                jellyfishLocked={player.jellyfishLocked}
                 emoji={activeEmojis[player.seat]?.emoji}
                 onOpenTable={
                   player.table.length > 0
@@ -2018,7 +2201,7 @@ export function GameTable({
                           key={card.cardId}
                           data-card-id={card.cardId}
                           type="button"
-                          className={`gt-pair__card${cardIndex === 1 ? ' gt-pair__card--second' : ''}`}
+                          className={`gt-pair__card${cardIndex === 1 ? ' gt-pair__card--second' : cardIndex === 2 ? ' gt-pair__card--third' : ''}`}
                           aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），查看详情`}
                           onClick={() => setPreviewCardId(card.cardId)}
                         >
@@ -2221,6 +2404,11 @@ export function GameTable({
                 {lastChanceActive && (
                   <span className="gt-score__color">颜色奖励 +{myScore.colorBonus}</span>
                 )}
+                {(me?.coralShells ?? 0) > 0 && (
+                  <span className="gt-score__coral">
+                    珊瑚护盾 ×{me?.coralShells}
+                  </span>
+                )}
               </button>
             </div>
             <HandFan
@@ -2318,7 +2506,7 @@ export function GameTable({
                     >
                       {endTurnArmed ? '确认结束' : '结束回合'}
                     </button>
-                    {duo && (
+                    {duo && !lockedByJellyfish && (
                       <button
                         type="button"
                         className="paper-btn gt-act gt-act--duo"
@@ -2327,6 +2515,32 @@ export function GameTable({
                       >
                         <span className="gt-act__main">打对子</span>
                         {selectedDuoName && <span className="gt-act__sub">{selectedDuoName}</span>}
+                      </button>
+                    )}
+                    {duo && publicState.rules?.extraSalt && !lockedByJellyfish && myCards.some((card) => card.type === 'starfish') && (
+                      <button
+                        type="button"
+                        className="paper-btn paper-btn--ghost gt-act gt-act--trio"
+                        aria-label="加一张海星组成三人组，+2 分并取消对子效果"
+                        onClick={() => {
+                          const starfish = myCards.find((card) => card.type === 'starfish');
+                          const [first, second] = selected;
+                          if (starfish && first && second) {
+                            dispatch({ kind: 'play-trio', cardIds: [first, second, starfish.cardId] });
+                          }
+                        }}
+                      >
+                        海星三人组
+                      </button>
+                    )}
+                    {privateState.legalActions.includes('coral-shell') && (
+                      <button
+                        type="button"
+                        className="paper-btn paper-btn--ghost gt-act gt-act--coral"
+                        aria-label="珊瑚礁：把一张贝壳面朝下放作护盾，免疫攻击且不计分"
+                        onClick={() => setCoralOpen(true)}
+                      >
+                        珊瑚护盾
                       </button>
                     )}
                     {privateState.legalActions.includes('declare') && (
@@ -2428,6 +2642,54 @@ export function GameTable({
         />
       )}
 
+      {privateState.lobsterOptions && (
+        <LobsterSheet
+          options={privateState.lobsterOptions}
+          onPick={(cardId) => dispatch({ kind: 'lobster-pick', cardId })}
+        />
+      )}
+
+      {privateState.rodeoOptions?.kind === 'swap' &&
+        privateState.rodeoOptions.targetSeat !== undefined &&
+        privateState.rodeoOptions.targetHand && (
+          <RodeoSwapSheet
+            targetName={
+              publicState.players[privateState.rodeoOptions.targetSeat]?.name ?? '对手'
+            }
+            targetHand={privateState.rodeoOptions.targetHand}
+            hand={myCards}
+            onSwap={(cardId, targetCardId) =>
+              dispatch({ kind: 'rodeo-swap', cardId, targetCardId })
+            }
+          />
+        )}
+
+      {privateState.rodeoOptions?.kind === 'steal-pair' &&
+        privateState.rodeoOptions.targetSeat !== undefined && (
+          <RodeoStealSheet
+            targetName={
+              publicState.players[privateState.rodeoOptions.targetSeat]?.name ?? '对手'
+            }
+            groups={privateState.rodeoOptions.groups ?? []}
+            onSteal={(groupIndex) => dispatch({ kind: 'rodeo-steal', groupIndex })}
+          />
+        )}
+
+      {isMyTurn && phase === 'pending-angelfish' && (
+        <AngelfishSheet
+          tops={publicState.discards}
+          onPick={(pile) => dispatch({ kind: 'angelfish-take', pile })}
+        />
+      )}
+
+      {coralOpen && (
+        <CoralShellSheet
+          shells={myCards.filter((card) => card.type === 'shell')}
+          onPlace={(cardId) => dispatch({ kind: 'coral-shell', cardId })}
+          onCancel={() => setCoralOpen(false)}
+        />
+      )}
+
       {choosing && drawnChoices.length > 0 && (
         <DrawChoiceDock
           choices={drawnChoices}
@@ -2438,6 +2700,11 @@ export function GameTable({
           ownCards={ownCards}
           totalScore={me?.score ?? 0}
           targetScore={targetScore}
+          rules={publicState.rules}
+          waterRodeo={waterRodeo}
+          scoreOptions={scoreOptions}
+          declareThreshold={declareThreshold}
+          mermaidWinAt={pepperHas('dance-mermaids') ? 3 : 4}
           piles={publicState.discards}
           pileCounts={publicState.discardCounts}
           onSelect={(cardId) => {
@@ -2490,13 +2757,19 @@ export function GameTable({
         <CrabSheet
           options={privateState.crabOptions}
           pilesEmpty={pilesEmpty}
+          crab={privateState.crab}
           onOpen={(pile) => dispatch({ kind: 'crab-open', pile })}
           onPick={(cardId) => dispatch({ kind: 'crab-pick', cardId })}
         />
       )}
       {sharkTargetOpen && (
         <SharkTargetSheet
-          targets={getStealTargets(publicState.players, viewSeat)}
+          mode={duo === 'swimmer-pair' ? 'swap' : duo === 'shark-pair' ? 'pair' : 'steal'}
+          targets={
+            duo === 'shark-pair'
+              ? getPairStealTargets(publicState.players, viewSeat)
+              : getStealTargets(publicState.players, viewSeat)
+          }
           onPick={chooseSharkTarget}
           onCancel={() => {
             setSharkTargetOpen(false);
@@ -2513,6 +2786,7 @@ export function GameTable({
       {declareOpen && (
         <DeclareSheet
           score={myScore.cardPoints}
+          stopAllowed={!pepperHas('diodon-fish')}
           onDeclare={(mode) => {
             setDeclareOpen(false);
             dispatch({ kind: 'declare', mode });
@@ -2532,6 +2806,8 @@ export function GameTable({
           readySeats={roundReadySeats}
           isHost={session.isHost}
           requiresHandoff={requiresHandoff}
+          pepper={publicState.pepper}
+          onPepperKeep={(eventId) => dispatch({ kind: 'pepper-keep', eventId })}
           onReady={() => dispatch({ kind: 'ready', seat: viewSeat })}
           onReadyAll={() => {
             for (const player of publicState.players) {
@@ -2576,7 +2852,12 @@ export function GameTable({
           onClose={() => setPreviewCardId(null)}
         />
       )}
-      {rulesOpen && <RulesSheet onClose={() => setRulesOpen(false)} />}
+      {rulesOpen && (
+        <RulesSheet
+          rules={publicState.rules}
+          onClose={() => setRulesOpen(false)}
+        />
+      )}
 
       {logOpen && (
         <GameLogSheet
@@ -2613,8 +2894,11 @@ export function GameTable({
 
 export function HotseatGame() {
   const playerCount = readPlayerCount();
+  const extra = readExtraMode(window.location.search, window.location.hash);
   const [session] = useState(() =>
-    createHotseatSession(PLAYER_NAMES.slice(0, playerCount)),
+    createHotseatSession(PLAYER_NAMES.slice(0, playerCount), {
+      rules: rulesForMode(extra),
+    }),
   );
-  return <GameTable session={session} title="本地试玩" />;
+  return <GameTable session={session} title={extra ? 'Extra 版试玩' : '本地试玩'} />;
 }

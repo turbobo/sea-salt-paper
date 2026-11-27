@@ -7,6 +7,11 @@ const DUO_LABELS: Record<PublicPlayEvent['duo'], string> = {
   boat: '船 ×2',
   fish: '鱼 ×2',
   'shark-swimmer': '鲨鱼 + 游泳者',
+  'jellyfish-swimmer': '水母 + 游泳者',
+  'lobster-crab': '龙虾 + 螃蟹',
+  'swimmer-pair': '游泳者 ×2',
+  'shark-pair': '鲨鱼 ×2',
+  'starfish-trio': '对子 + 海星三人组',
 };
 
 const DUO_ICONS: Record<PublicPlayEvent['duo'], string> = {
@@ -14,6 +19,11 @@ const DUO_ICONS: Record<PublicPlayEvent['duo'], string> = {
   boat: '⛵',
   fish: '🐟',
   'shark-swimmer': '🦈',
+  'jellyfish-swimmer': '🪼',
+  'lobster-crab': '🦞',
+  'swimmer-pair': '🏊',
+  'shark-pair': '🦈',
+  'starfish-trio': '⭐',
 };
 
 export function PublicPlayNotice({
@@ -31,26 +41,37 @@ export function PublicPlayNotice({
       ? null
       : (players.find((player) => player.seat === event.targetSeat) ?? null);
   const effect =
-    event.effect === 'crab'
-      ? '翻看弃牌堆 · 取 1 张'
-      : event.effect === 'crab-empty'
-        ? '弃牌堆为空 · 效果跳过'
-        : event.effect === 'boat'
-          ? '获得一个额外回合'
-          : event.effect === 'boat-no-extra'
-            ? 'LAST CHANCE · 不触发额外回合'
-            : event.effect === 'fish'
-              ? '从牌库顶抽 1 张（牌面不公开）'
-              : event.effect === 'fish-empty'
-                ? '牌库已空 · 未抽牌'
-                : event.effect === 'steal'
-                  ? `从${target?.name ?? '对手'}手中偷 1 张（牌面不公开）`
-                  : '没有可偷的对手';
-  const cardColors = event.cards.map((card) => COLOR_NAMES[card.color]);
-  const colorText =
-    cardColors[0] === cardColors[1]
-      ? cardColors[0]
-      : `${cardColors[0]} / ${cardColors[1]}`;
+    event.effect === 'jellyfish'
+      ? '其他玩家下回合只能从牌库抽 1 张，不能打对子或宣言'
+      : event.effect === 'lobster'
+        ? '从牌库顶 5 张中选 1 张'
+        : event.effect === 'starfish'
+          ? '三人组 +2，对子效果已取消'
+          : event.effect === 'water-rodeo'
+            ? event.duo === 'swimmer-pair'
+              ? '查看并交换 1 张手牌'
+              : '夺取对手桌面的一组对子'
+            : event.effect === 'crab-hermit'
+              ? '两个弃牌堆各取 1 张'
+              : event.effect === 'crab'
+                ? '翻看弃牌堆 · 取 1 张'
+                : event.effect === 'crab-empty'
+                  ? '弃牌堆为空 · 效果跳过'
+                  : event.effect === 'boat'
+                    ? '获得一个额外回合'
+                    : event.effect === 'boat-no-extra'
+                      ? 'LAST CHANCE · 不触发额外回合'
+                      : event.effect === 'fish-sunfish'
+                        ? '牌库顶 2 张加入手牌（牌面不公开）'
+                        : event.effect === 'fish'
+                          ? '从牌库顶抽 1 张（牌面不公开）'
+                          : event.effect === 'fish-empty'
+                            ? '牌库已空 · 未抽牌'
+                            : event.effect === 'steal'
+                              ? `从${target?.name ?? '对手'}手中偷 1 张（牌面不公开）`
+                              : '没有可偷的对手';
+  const cardColors = [...new Set(event.cards.map((card) => COLOR_NAMES[card.color]))];
+  const colorText = cardColors.join(' / ');
   const cardLabel = event.cards
     .map((card) => `${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）`)
     .join('、');

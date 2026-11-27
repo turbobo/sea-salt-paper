@@ -25,7 +25,7 @@ function entry(overrides: Partial<GameLogEntry>): GameLogEntry {
 describe('game log copy', () => {
   it('describes draw and discard entries', () => {
     expect(formatLogEntry(entry({ kind: 'draw-deck' }), players).title).toContain('从牌库抽 2 选 1');
-    expect(formatLogEntry(entry({ kind: 'draw-deck', count: 1 }), players).title).toContain('最后 1 张');
+    expect(formatLogEntry(entry({ kind: 'draw-deck', count: 1 }), players).title).toContain('从牌库抽 1 张');
     expect(formatLogEntry(entry({ kind: 'draw-deck', count: 1 }), players).sub).not.toContain('弃 1 张');
     expect(
       formatLogEntry(

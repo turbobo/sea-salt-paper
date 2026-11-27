@@ -1,8 +1,15 @@
-import { CARDS, type CardRef, type CardType } from './cards';
+import {
+  BASE_RULES,
+  deckForRules,
+  type CardRef,
+  type CardType,
+  type GameRules,
+} from './cards';
 import { isValidAction } from './action-validation';
 import { createRng, pickIndex, shuffle, type RngBox } from './rng';
 import { scoreCards } from './scoring';
 import { getStarterColor } from './starter';
+import { PEPPER_EVENT_IDS, pepperEventSign } from './pepper';
 import type {
   Action,
   ActionKind,
@@ -17,6 +24,13 @@ import type {
 
 const MAX_LOG_ENTRIES = 200;
 const MAX_PRIVATE_EVENTS = 60;
+const COLLECTION_CARD_TYPES = new Set<CardType>([
+  'shell',
+  'octopus',
+  'penguin',
+  'sailor',
+  'seahorse',
+]);
 
 const TARGET_SCORES: Record<number, number> = { 2: 40, 3: 35, 4: 30 };
 const DECLARE_THRESHOLD = 7;
@@ -25,6 +39,7 @@ export interface CreateGameOptions {
   names: string[];
   seed: number;
   starterSeat?: number;
+  rules?: GameRules;
 }
 
 export function getTargetScore(playerCount: number): number {
@@ -52,9 +67,52 @@ function cloneState(state: GameState): GameState {
     ...state,
     deck: [...state.deck],
     discards: [[...state.discards[0]], [...state.discards[1]]],
-    players: clonePlayers(state.players),
+    players: clonePlayers(state.players).map((player) => ({
+      ...player,
+      tableGroups: player.tableGroups ? player.tableGroups.map((group) => [...group]) : undefined,
+    })),
+    rules: state.rules ? { ...state.rules } : undefined,
+    pepper: state.pepper
+      ? {
+          ...state.pepper,
+          deck: [...state.pepper.deck],
+          discard: [...state.pepper.discard],
+          owners: [...state.pepper.owners],
+          pendingChoice: state.pepper.pendingChoice
+            ? {
+                ...state.pepper.pendingChoice,
+                options: [...state.pepper.pendingChoice.options],
+              }
+            : null,
+        }
+      : null,
     drawnChoices: state.drawnChoices ? [...state.drawnChoices] : null,
-    pendingCrab: state.pendingCrab ? { ...state.pendingCrab } : null,
+    pendingCrab: state.pendingCrab
+      ? {
+          ...state.pendingCrab,
+          ...(state.pendingCrab.pickedFirst ? { pickedFirst: true } : {}),
+        }
+      : null,
+    pendingLobster: state.pendingLobster
+      ? { ...state.pendingLobster, options: [...state.pendingLobster.options] }
+      : null,
+    pendingRodeo: state.pendingRodeo
+      ? {
+          ...state.pendingRodeo,
+          targetHand: state.pendingRodeo.targetHand
+            ? [...state.pendingRodeo.targetHand]
+            : undefined,
+          groups: state.pendingRodeo.groups
+            ? state.pendingRodeo.groups.map((group) => [...group])
+            : undefined,
+          options: state.pendingRodeo.options
+            ? [...state.pendingRodeo.options]
+            : undefined,
+          targetTableGroup: state.pendingRodeo.targetTableGroup
+            ? [...state.pendingRodeo.targetTableGroup]
+            : undefined,
+        }
+      : null,
     declared: state.declared ? { ...state.declared } : null,
     lastChance: state.lastChance
       ? {
@@ -63,7 +121,7 @@ function cloneState(state: GameState): GameState {
         }
       : null,
     playEvent: state.playEvent
-      ? { ...state.playEvent, cards: [...state.playEvent.cards] as [CardRef, CardRef] }
+      ? { ...state.playEvent, cards: [...state.playEvent.cards] }
       : null,
     playEventSeq: state.playEventSeq ?? 0,
   };
@@ -73,11 +131,40 @@ function topOf(pile: CardRef[]): CardRef | null {
   return pile.length > 0 ? (pile[pile.length - 1] as CardRef) : null;
 }
 
-function cardPointsOf(player: PlayerState): number {
-  return scoreCards([...player.hand, ...player.table]).cardPoints;
+function scoreOptionsFor(
+  state: GameState,
+  seat: number,
+): Parameters<typeof scoreCards>[1] {
+  const rules = state.rules ?? BASE_RULES;
+  const pepper = state.pepper;
+  const owned = pepper?.owners[seat] ?? null;
+  const active = pepper?.active ?? null;
+  const has = (id: NonNullable<typeof owned>) => active === id || owned === id;
+  return {
+    seahorse: rules.extraSalt,
+    starfishTrioBonus: state.players[seat]?.starfishTrios ?? 0,
+    shellDouble: has('dance-shells'),
+    octopusOne: has('kraken'),
+    mermaidsScore: !has('tornado'),
+    waterRodeo: has('water-rodeo'),
+  };
 }
 
-function getDuoKind(cards: readonly CardRef[]): DuoKind | null {
+function cardPointsOf(player: PlayerState, state?: GameState): number {
+  if (!state) {
+    return scoreCards([...player.hand, ...player.table]).cardPoints;
+  }
+  return scoreCards(
+    [...player.hand, ...player.table],
+    scoreOptionsFor(state, player.seat),
+  ).cardPoints;
+}
+
+function getDuoKind(
+  cards: readonly CardRef[],
+  rules: GameRules | undefined = BASE_RULES,
+  waterRodeo = false,
+): DuoKind | null {
   const first = cards[0];
   const second = cards[1];
   if (!first || !second) {
@@ -96,10 +183,26 @@ function getDuoKind(cards: readonly CardRef[]): DuoKind | null {
   if (types === 'shark+swimmer') {
     return 'shark-swimmer';
   }
+  if (waterRodeo) {
+    if (types === 'shark+shark') {
+      return 'shark-pair';
+    }
+    if (types === 'swimmer+swimmer') {
+      return 'swimmer-pair';
+    }
+  }
+  if (rules?.extraSalt) {
+    if (types === 'crab+lobster') {
+      return 'lobster-crab';
+    }
+    if (types === 'jellyfish+swimmer') {
+      return 'jellyfish-swimmer';
+    }
+  }
   return null;
 }
 
-function hasAnyDuo(player: PlayerState): boolean {
+function hasAnyDuo(player: PlayerState, rules?: GameRules, waterRodeo = false): boolean {
   const counts: Partial<Record<CardType, number>> = {};
   for (const card of player.hand) {
     counts[card.type] = (counts[card.type] ?? 0) + 1;
@@ -108,20 +211,47 @@ function hasAnyDuo(player: PlayerState): boolean {
     (counts.crab ?? 0) >= 2 ||
     (counts.boat ?? 0) >= 2 ||
     (counts.fish ?? 0) >= 2 ||
-    ((counts.shark ?? 0) >= 1 && (counts.swimmer ?? 0) >= 1)
+    ((counts.shark ?? 0) >= 1 && (counts.swimmer ?? 0) >= 1) ||
+    Boolean(
+      waterRodeo &&
+        ((counts.shark ?? 0) >= 2 || (counts.swimmer ?? 0) >= 2),
+    ) ||
+    Boolean(
+      rules?.extraSalt &&
+        ((counts.jellyfish ?? 0) >= 1 && (counts.swimmer ?? 0) >= 1 ||
+          (counts.lobster ?? 0) >= 1 && (counts.crab ?? 0) >= 1),
+    )
   );
+}
+
+function hasPepperEffect(
+  state: GameState,
+  seat: number,
+  eventId: NonNullable<GameState['pepper']>['active'],
+): boolean {
+  if (!state.pepper) {
+    return false;
+  }
+  return state.pepper.active === eventId || state.pepper.owners[seat] === eventId;
+}
+
+function declareThreshold(state: GameState, seat: number): number {
+  const pepper = state.pepper;
+  const eventIds = new Set([pepper?.active, pepper?.owners[seat] ?? null].filter(Boolean));
+  return eventIds.has('treasure-chest') ? 10 : DECLARE_THRESHOLD;
 }
 
 function isLastChanceSeat(state: GameState, seat: number): boolean {
   return Boolean(state.lastChance?.pendingSeats.includes(seat));
 }
 
-function checkFourMermaids(draft: GameState, seat: number): boolean {
+function checkMermaidWin(draft: GameState, seat: number): boolean {
   const player = requirePlayer(draft, seat);
   const count = [...player.hand, ...player.table].filter(
     (card) => card.type === 'mermaid',
   ).length;
-  if (count >= 4) {
+  const threshold = hasPepperEffect(draft, seat, 'dance-mermaids') ? 3 : 4;
+  if (count >= threshold) {
     // 美人鱼即时终局跳过轮末结算，先亮出所有手牌，终局页才能展示每人成绩与牌。
     for (const item of draft.players) {
       item.revealed = true;
@@ -133,6 +263,70 @@ function checkFourMermaids(draft: GameState, seat: number): boolean {
   return false;
 }
 
+function settlePepperAward(draft: GameState): void {
+  const pepper = draft.pepper;
+  if (!pepper?.active) {
+    return;
+  }
+  const eventId = pepper.active;
+  const sign = pepperEventSign(eventId);
+  const scores = draft.players.map((player) => player.score);
+  const targetScore = sign === '+' ? Math.max(...scores) : Math.min(...scores);
+  const targets = draft.players.filter((player) => player.score === targetScore);
+  const discard = [...pepper.discard];
+  const owners = [...pepper.owners];
+
+  // 旧持有者只有继续保持对应的最高/最低分，才保留事件卡。
+  owners.forEach((held, seat) => {
+    if (!held) {
+      return;
+    }
+    const heldSign = pepperEventSign(held);
+    const qualifies =
+      heldSign === '+'
+        ? draft.players[seat]?.score === Math.max(...scores)
+        : draft.players[seat]?.score === Math.min(...scores);
+    if (!qualifies) {
+      discard.push(held);
+      owners[seat] = null;
+    }
+  });
+
+  if (targets.length !== 1) {
+    discard.push(eventId);
+    draft.pepper = {
+      ...pepper,
+      active: null,
+      discard,
+      owners,
+      lastAward: { eventId, seat: null },
+    };
+    return;
+  }
+
+  const seat = targets[0]?.seat ?? 0;
+  const existing = owners[seat] ?? null;
+  if (existing) {
+    draft.pepper = {
+      ...pepper,
+      active: null,
+      discard,
+      owners,
+      pendingChoice: { seat, options: [existing, eventId] },
+      lastAward: { eventId, seat },
+    };
+    return;
+  }
+  owners[seat] = eventId;
+  draft.pepper = {
+    ...pepper,
+    active: null,
+    discard,
+    owners,
+    lastAward: { eventId, seat },
+  };
+}
+
 function finishRound(
   draft: GameState,
   reason: RoundEndReason,
@@ -140,7 +334,10 @@ function finishRound(
 ): void {
   const sorted = draft.players.map((player) => ({
     player,
-    breakdown: scoreCards([...player.hand, ...player.table]),
+    breakdown: scoreCards(
+      [...player.hand, ...player.table],
+      scoreOptionsFor(draft, player.seat),
+    ),
   }));
 
   const entries: RoundEntry[] = [];
@@ -190,6 +387,7 @@ function finishRound(
     enderSeat,
     entries,
   };
+  settlePepperAward(draft);
   draft.phase = 'round-end';
   draft.readySeats = [];
   draft.drawnChoices = null;
@@ -202,7 +400,7 @@ function finishRound(
 }
 
 function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
-  const deck = shuffle(CARDS, box.rng);
+  const deck = shuffle(deckForRules(draft.rules), box.rng);
   const discardA = deck.pop();
   const discardB = deck.pop();
   if (!discardA || !discardB) {
@@ -216,6 +414,8 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.extraTurns = 0;
   draft.drawnChoices = null;
   draft.pendingCrab = null;
+  draft.pendingLobster = null;
+  draft.pendingRodeo = null;
   draft.declared = null;
   draft.lastChance = null;
   draft.roundResult = null;
@@ -225,29 +425,67 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.publicPick = null;
   draft.starterReveal = null;
   draft.emojiEvent = null;
+  if (draft.pepper) {
+    let deck = [...draft.pepper.deck];
+    let discard = [...draft.pepper.discard];
+    if (deck.length === 0 && discard.length > 0) {
+      deck = shuffle(discard, box.rng);
+      discard = [];
+    }
+    const active = deck.pop() ?? null;
+    draft.pepper = {
+      ...draft.pepper,
+      active,
+      deck,
+      discard,
+      pendingChoice: null,
+    };
+  }
   draft.players = draft.players.map((player) => ({
     ...player,
     hand: [],
     table: [],
+    tableGroups: [],
     revealed: false,
     protected: false,
+    jellyfishLocked: false,
+    starfishTrios: 0,
+    coralShells: 0,
   }));
 }
 
-export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions): GameState {
+export function createGame({
+  names,
+  seed,
+  starterSeat = 0,
+  rules = BASE_RULES,
+}: CreateGameOptions): GameState {
   if (names.length < 2 || names.length > 4) {
     throw new Error('game requires 2-4 players');
   }
   const box = createRng(seed);
-  const deck = shuffle(CARDS, box.rng);
+  const deck = shuffle(deckForRules(rules), box.rng);
   const discardA = deck.pop();
   const discardB = deck.pop();
   if (!discardA || !discardB) {
     throw new Error('not enough cards for discard piles');
   }
+  const pepperDeck = rules.extraPepper ? shuffle(PEPPER_EVENT_IDS, box.rng) : [];
+  const activePepper = pepperDeck.pop() ?? null;
 
   return {
     round: 1,
+    rules,
+    pepper: rules.extraPepper
+      ? {
+          active: activePepper,
+          deck: pepperDeck,
+          discard: [],
+          owners: names.map(() => null),
+          pendingChoice: null,
+          lastAward: null,
+        }
+      : null,
     phase: 'turn-draw',
     deck,
     discards: [[discardA], [discardB]],
@@ -256,16 +494,22 @@ export function createGame({ names, seed, starterSeat = 0 }: CreateGameOptions):
       name,
       hand: [],
       table: [],
+      tableGroups: [],
       score: 0,
       connected: true,
       revealed: false,
       protected: false,
+      jellyfishLocked: false,
+      starfishTrios: 0,
+      coralShells: 0,
     })),
     currentSeat: starterSeat % names.length,
     extraTurns: 0,
     rngState: box.getState(),
     drawnChoices: null,
     pendingCrab: null,
+    pendingLobster: null,
+    pendingRodeo: null,
     declared: null,
     lastChance: null,
     roundResult: null,
@@ -327,7 +571,7 @@ function applyAction(
         draft.drawnChoices = null;
         draft.lastEffect = null;
       }
-      const count = Math.min(2, draft.deck.length);
+      const count = Math.min(current.jellyfishLocked ? 1 : 2, draft.deck.length);
       const drawn = draft.deck.splice(draft.deck.length - count, count);
       pushLog(draft, { kind: 'draw-deck', seat: current.seat, count });
       if (count === 1) {
@@ -337,7 +581,7 @@ function applyAction(
         }
         current.hand.push(card);
         draft.phase = 'turn-action';
-        checkFourMermaids(draft, current.seat);
+        checkMermaidWin(draft, current.seat);
         return {};
       }
       draft.drawnChoices = drawn;
@@ -346,6 +590,9 @@ function applyAction(
     }
 
     case 'take-discard': {
+      if (current.jellyfishLocked) {
+        return { error: '水母效果：本回合只能从牌库抽 1 张' };
+      }
       const startExtraTurn = draft.phase === 'turn-action' && draft.extraTurns > 0;
       if (draft.phase !== 'turn-draw' && !startExtraTurn) {
         return { error: 'not in draw phase' };
@@ -364,7 +611,7 @@ function applyAction(
       current.hand.push(card);
       draft.phase = 'turn-action';
       pushLog(draft, { kind: 'take-discard', seat: current.seat, card, pile: action.pile });
-      checkFourMermaids(draft, current.seat);
+      checkMermaidWin(draft, current.seat);
       return {};
     }
 
@@ -391,7 +638,20 @@ function applyAction(
       draft.phase = 'turn-action';
       // 保留的那张来自牌库、保持私密；弃掉的那张进弃牌堆顶、公开记录。
       pushLog(draft, { kind: 'discard', seat: current.seat, card: discard, pile });
-      checkFourMermaids(draft, current.seat);
+      // Extra Pepper: Dolphins —— 弃掉收集卡时从牌库顶补 1 张。
+      if (
+        hasPepperEffect(draft, current.seat, 'dolphins') &&
+        COLLECTION_CARD_TYPES.has(discard.type) &&
+        draft.deck.length > 0
+      ) {
+        const bonus = draft.deck.pop();
+        if (bonus) {
+          current.hand.push(bonus);
+          draft.lastEffect = { type: 'dolphin-draw', seat: current.seat, card: bonus };
+          pushLog(draft, { kind: 'dolphin-draw', seat: current.seat, count: 1 });
+        }
+      }
+      checkMermaidWin(draft, current.seat);
       return {};
     }
 
@@ -408,7 +668,8 @@ function applyAction(
       if (!first || !second) {
         return { error: 'cards not in hand' };
       }
-      const duo = getDuoKind([first, second]);
+      const waterRodeo = hasPepperEffect(draft, current.seat, 'water-rodeo');
+      const duo = getDuoKind([first, second], draft.rules, waterRodeo);
       if (!duo) {
         return { error: 'cards do not form a duo' };
       }
@@ -417,6 +678,7 @@ function applyAction(
         (card) => card.cardId !== firstId && card.cardId !== secondId,
       );
       current.table.push(first, second);
+      current.tableGroups = [...(current.tableGroups ?? []), [firstId, secondId]];
       draft.lastEffect = null;
 
       const playEventSeq = (draft.playEventSeq ?? 0) + 1;
@@ -424,10 +686,108 @@ function applyAction(
       const playEventBase = {
         id: playEventSeq,
         seat: current.seat,
-        cards: [first, second] as [CardRef, CardRef],
+        cards: [first, second] as CardRef[],
         duo,
       };
 
+      if (duo === 'jellyfish-swimmer') {
+        for (const player of draft.players) {
+          // 珊瑚礁护盾免疫攻击（偷牌与水母封锁）。
+          if (player.seat !== current.seat && (player.coralShells ?? 0) === 0) {
+            player.jellyfishLocked = true;
+          }
+        }
+        draft.playEvent = { ...playEventBase, effect: 'jellyfish' };
+        pushLog(draft, { kind: 'play-duo', seat: current.seat, duo, effect: 'jellyfish' });
+        return {};
+      }
+      if (duo === 'swimmer-pair') {
+        const targetSeat = findStealTarget(draft, current.seat, action.targetSeat);
+        draft.playEvent = {
+          ...playEventBase,
+          effect: 'water-rodeo',
+          ...(targetSeat === null ? {} : { targetSeat }),
+        };
+        pushLog(draft, {
+          kind: 'play-duo',
+          seat: current.seat,
+          duo,
+          effect: 'water-rodeo',
+          ...(targetSeat === null ? {} : { targetSeat }),
+        });
+        if (targetSeat === null) {
+          return {};
+        }
+        const target = requirePlayer(draft, targetSeat);
+        draft.pendingRodeo = {
+          seat: current.seat,
+          kind: 'swap',
+          targetSeat,
+          targetHand: [...target.hand],
+        };
+        draft.phase = 'pending-rodeo';
+        return {};
+      }
+      if (duo === 'shark-pair') {
+        const targetSeat = findSharkPairTarget(draft, current.seat, action.targetSeat);
+        draft.playEvent = {
+          ...playEventBase,
+          effect: 'water-rodeo',
+          ...(targetSeat === null ? {} : { targetSeat }),
+        };
+        pushLog(draft, {
+          kind: 'play-duo',
+          seat: current.seat,
+          duo,
+          effect: 'water-rodeo',
+          ...(targetSeat === null ? {} : { targetSeat }),
+        });
+        if (targetSeat === null) {
+          return {};
+        }
+        const target = requirePlayer(draft, targetSeat);
+        draft.pendingRodeo = {
+          seat: current.seat,
+          kind: 'steal-pair',
+          targetSeat,
+          groups: tablePairGroups(target).map((group) => [...group]),
+        };
+        draft.phase = 'pending-rodeo';
+        return {};
+      }
+      if (duo === 'lobster-crab') {
+        const options = draft.deck.splice(Math.max(0, draft.deck.length - 5));
+        options.reverse();
+        if (options.length === 0) {
+          draft.playEvent = { ...playEventBase, effect: 'lobster' };
+          pushLog(draft, { kind: 'play-duo', seat: current.seat, duo, effect: 'lobster' });
+          return {};
+        }
+        draft.pendingLobster = { seat: current.seat, options };
+        draft.playEvent = { ...playEventBase, effect: 'lobster' };
+        draft.phase = 'pending-lobster';
+        pushLog(draft, { kind: 'play-duo', seat: current.seat, duo, effect: 'lobster' });
+        return {};
+      }
+      if (duo === 'crab' && hasPepperEffect(draft, current.seat, 'hermit-crab')) {
+        const noDiscards = draft.discards[0].length === 0 && draft.discards[1].length === 0;
+        draft.playEvent = {
+          ...playEventBase,
+          effect: noDiscards ? 'crab-empty' : 'crab-hermit',
+        };
+        pushLog(draft, {
+          kind: 'play-duo',
+          seat: current.seat,
+          duo,
+          effect: draft.playEvent.effect,
+        });
+        if (noDiscards) {
+          return {};
+        }
+        draft.phase = 'pending-crab';
+        draft.pendingCrab = { seat: current.seat, pileIndex: null, bothPiles: true };
+        return {};
+      }
       if (duo === 'crab') {
         const noDiscards = draft.discards[0].length === 0 && draft.discards[1].length === 0;
         draft.playEvent = {
@@ -465,10 +825,14 @@ function applyAction(
         return {};
       }
       if (duo === 'fish') {
-        const card = draft.deck.pop();
+        const sunfish = hasPepperEffect(draft, current.seat, 'sunfish');
+        const drawn = sunfish
+          ? draft.deck.splice(Math.max(0, draft.deck.length - 2), Math.min(2, draft.deck.length))
+          : [draft.deck.pop()].filter((card): card is CardRef => Boolean(card));
+        const card = drawn[0];
         draft.playEvent = {
           ...playEventBase,
-          effect: card ? 'fish' : 'fish-empty',
+          effect: card ? (sunfish ? 'fish-sunfish' : 'fish') : 'fish-empty',
         };
         // 抽到的牌面私密，日志只记动作与效果。
         pushLog(draft, {
@@ -478,9 +842,9 @@ function applyAction(
           effect: draft.playEvent.effect,
         });
         if (card) {
-          current.hand.push(card);
+          current.hand.push(...drawn);
           draft.lastEffect = { type: 'fish-draw', seat: current.seat, card };
-          checkFourMermaids(draft, current.seat);
+          checkMermaidWin(draft, current.seat);
         }
         return {};
       }
@@ -523,8 +887,48 @@ function applyAction(
             card: stolen,
           },
         ].slice(-MAX_PRIVATE_EVENTS);
-        checkFourMermaids(draft, current.seat);
+        checkMermaidWin(draft, current.seat);
       }
+      return {};
+    }
+
+    case 'play-trio': {
+      if (draft.phase !== 'turn-action') {
+        return { error: 'not in action phase' };
+      }
+      const cards = action.cardIds
+        .map((id) => current.hand.find((card) => card.cardId === id))
+        .filter((card): card is CardRef => Boolean(card));
+      if (cards.length !== 3 || new Set(action.cardIds).size !== 3) {
+        return { error: 'trio requires three cards' };
+      }
+      const starfish = cards.find((card) => card.type === 'starfish');
+      const duoCards = cards.filter((card) => card.type !== 'starfish');
+      if (
+        !starfish ||
+        duoCards.length !== 2 ||
+        !getDuoKind(
+          duoCards,
+          draft.rules,
+          hasPepperEffect(draft, current.seat, 'water-rodeo'),
+        )
+      ) {
+        return { error: 'trio needs a duo plus one starfish' };
+      }
+      current.hand = current.hand.filter((card) => !action.cardIds.includes(card.cardId));
+      current.table.push(...cards);
+      current.tableGroups = [...(current.tableGroups ?? []), [...action.cardIds]];
+      current.starfishTrios = (current.starfishTrios ?? 0) + 1;
+      const playEventSeq = (draft.playEventSeq ?? 0) + 1;
+      draft.playEventSeq = playEventSeq;
+      draft.playEvent = {
+        id: playEventSeq,
+        seat: current.seat,
+        cards,
+        duo: 'starfish-trio',
+        effect: 'starfish',
+      };
+      pushLog(draft, { kind: 'play-trio', seat: current.seat, duo: 'starfish-trio', effect: 'starfish' });
       return {};
     }
 
@@ -532,14 +936,22 @@ function applyAction(
       if (draft.phase !== 'pending-crab' || !draft.pendingCrab) {
         return { error: 'not resolving a crab duo' };
       }
-      if (draft.pendingCrab.pileIndex !== null) {
+      const pending = draft.pendingCrab;
+      if (pending.pileIndex !== null) {
         return { error: 'pile already opened' };
       }
-      draft.pendingCrab.pileIndex = action.pile;
+      if (pending.bothPiles && pending.firstPile !== undefined && action.pile === pending.firstPile) {
+        return { error: 'hermit crab: choose the other pile' };
+      }
       if (draft.discards[action.pile].length === 0) {
+        if (pending.bothPiles) {
+          return { error: 'pile is empty' };
+        }
         draft.pendingCrab = null;
         draft.phase = 'turn-action';
+        return {};
       }
+      pending.pileIndex = action.pile;
       return {};
     }
 
@@ -547,12 +959,13 @@ function applyAction(
       if (!draft.pendingCrab || draft.pendingCrab.pileIndex === null) {
         return { error: 'no opened discard pile' };
       }
-      const pile = draft.discards[draft.pendingCrab.pileIndex];
+      const pending = draft.pendingCrab;
+      const pileIndex: 0 | 1 = draft.pendingCrab.pileIndex;
+      const pile = draft.discards[pileIndex];
       const index = pile.findIndex((card) => card.cardId === action.cardId);
       if (index < 0) {
         return { error: 'card not in opened pile' };
       }
-      const pileIndex = draft.pendingCrab.pileIndex;
       // 取牌前该堆顶牌是公开信息；取到顶牌（或该堆唯一一张）时不得把公开牌面藏回去。
       const wasPublicTop = pile[pile.length - 1]?.cardId === action.cardId;
       const [card] = pile.splice(index, 1);
@@ -560,8 +973,6 @@ function applyAction(
         return { error: 'failed to take card' };
       }
       current.hand.push(card);
-      draft.pendingCrab = null;
-      draft.phase = 'turn-action';
       draft.lastEffect = { type: 'crab-take', seat: current.seat, card };
       draft.publicPick = {
         id: (draft.publicPick?.id ?? 0) + 1,
@@ -575,7 +986,186 @@ function applyAction(
         pile: pileIndex,
         ...(wasPublicTop ? { card } : {}),
       });
-      checkFourMermaids(draft, current.seat);
+      if (pending.bothPiles && !pending.pickedFirst) {
+        const otherPile: 0 | 1 = pileIndex === 0 ? 1 : 0;
+        if (draft.discards[otherPile].length > 0) {
+          pending.pickedFirst = true;
+          pending.firstPile = pileIndex;
+          pending.pileIndex = null;
+        } else {
+          draft.pendingCrab = null;
+          draft.phase = 'turn-action';
+        }
+      } else {
+        draft.pendingCrab = null;
+        draft.phase = 'turn-action';
+      }
+      checkMermaidWin(draft, current.seat);
+      return {};
+    }
+
+    case 'lobster-pick': {
+      if (draft.phase !== 'pending-lobster' || !draft.pendingLobster) {
+        return { error: 'not resolving a lobster duo' };
+      }
+      const options = draft.pendingLobster.options;
+      const index = options.findIndex((card) => card.cardId === action.cardId);
+      if (index < 0) {
+        return { error: 'card not in lobster options' };
+      }
+      const [card] = options.splice(index, 1);
+      if (!card) {
+        return { error: 'failed to take lobster card' };
+      }
+      draft.deck.push(...options);
+      current.hand.push(card);
+      draft.pendingLobster = null;
+      draft.phase = 'turn-action';
+      draft.lastEffect = { type: 'lobster-take', seat: current.seat, card };
+      pushLog(draft, { kind: 'lobster-pick', seat: current.seat });
+      checkMermaidWin(draft, current.seat);
+      return {};
+    }
+
+    case 'coral-shell': {
+      if (draft.phase !== 'turn-action') {
+        return { error: 'not in action phase' };
+      }
+      if (!hasPepperEffect(draft, current.seat, 'coral-reef')) {
+        return { error: 'coral reef event is not active for you' };
+      }
+      const shell = current.hand.find(
+        (card) => card.cardId === action.cardId && card.type === 'shell',
+      );
+      if (!shell) {
+        return { error: 'shell not in hand' };
+      }
+      current.hand = current.hand.filter((card) => card.cardId !== shell.cardId);
+      current.coralShells = (current.coralShells ?? 0) + 1;
+      pushLog(draft, { kind: 'coral-shell', seat: current.seat });
+      return {};
+    }
+
+    case 'rodeo-swap': {
+      if (draft.phase !== 'pending-rodeo' || !draft.pendingRodeo) {
+        return { error: 'not resolving water rodeo' };
+      }
+      const rodeo = draft.pendingRodeo;
+      if (rodeo.kind !== 'swap' || rodeo.targetSeat === undefined) {
+        return { error: 'water rodeo is not a swap' };
+      }
+      const target = requirePlayer(draft, rodeo.targetSeat);
+      const ownIndex = current.hand.findIndex((card) => card.cardId === action.cardId);
+      const targetIndex = target.hand.findIndex(
+        (card) => card.cardId === action.targetCardId,
+      );
+      if (ownIndex < 0 || targetIndex < 0) {
+        return { error: 'swap cards are not available' };
+      }
+      const ownCard = current.hand.splice(ownIndex, 1)[0];
+      const targetCard = target.hand.splice(targetIndex, 1)[0];
+      if (!ownCard || !targetCard) {
+        return { error: 'failed to swap cards' };
+      }
+      current.hand.push(targetCard);
+      target.hand.push(ownCard);
+      draft.pendingRodeo = null;
+      draft.phase = 'turn-action';
+      draft.lastEffect = {
+        type: 'rodeo-swap',
+        seat: current.seat,
+        card: targetCard,
+        fromSeat: rodeo.targetSeat,
+      };
+      pushLog(draft, {
+        kind: 'rodeo-swap',
+        seat: current.seat,
+        targetSeat: rodeo.targetSeat,
+      });
+      checkMermaidWin(draft, current.seat);
+      return {};
+    }
+
+    case 'rodeo-steal': {
+      if (draft.phase !== 'pending-rodeo' || !draft.pendingRodeo) {
+        return { error: 'not resolving water rodeo' };
+      }
+      const rodeo = draft.pendingRodeo;
+      if (rodeo.kind !== 'steal-pair' || rodeo.targetSeat === undefined) {
+        return { error: 'water rodeo is not a pair steal' };
+      }
+      const group = rodeo.groups?.[action.groupIndex];
+      if (!group) {
+        return { error: 'pair is not available' };
+      }
+      const target = requirePlayer(draft, rodeo.targetSeat);
+      const ids = group.map((card) => card.cardId);
+      if (!group.every((card) => target.table.some((item) => item.cardId === card.cardId))) {
+        return { error: 'pair is no longer on the table' };
+      }
+      target.table = target.table.filter((card) => !ids.includes(card.cardId));
+      if (target.tableGroups) {
+        target.tableGroups = target.tableGroups.filter(
+          (candidate) =>
+            !(candidate.length === ids.length && candidate.every((id) => ids.includes(id))),
+        );
+      }
+      current.table.push(...group);
+      current.tableGroups = [...(current.tableGroups ?? []), ids];
+      draft.pendingRodeo = null;
+      draft.phase = 'turn-action';
+      pushLog(draft, {
+        kind: 'rodeo-steal',
+        seat: current.seat,
+        targetSeat: rodeo.targetSeat,
+      });
+      return {};
+    }
+
+    case 'angelfish-take': {
+      if (draft.phase !== 'pending-angelfish') {
+        return { error: 'angelfish is not pending' };
+      }
+      const pile = draft.discards[action.pile];
+      const otherPile = draft.discards[action.pile === 0 ? 1 : 0];
+      const card = topOf(pile);
+      const other = topOf(otherPile);
+      if (!card || !other || card.color !== other.color) {
+        return { error: 'discard piles do not show the same color' };
+      }
+      pile.pop();
+      current.hand.push(card);
+      pushLog(draft, { kind: 'angelfish-take', seat: current.seat, pile: action.pile, card });
+      draft.phase = 'turn-action';
+      if (!checkMermaidWin(draft, current.seat)) {
+        finishTurn(draft);
+      }
+      return {};
+    }
+
+    case 'pepper-keep': {
+      if (draft.phase !== 'round-end' || !draft.pepper?.pendingChoice) {
+        return { error: 'no pepper event choice is pending' };
+      }
+      const choice = draft.pepper.pendingChoice;
+      if (!choice.options.includes(action.eventId)) {
+        return { error: 'event is not available' };
+      }
+      const owners = [...draft.pepper.owners];
+      const discard = [...draft.pepper.discard];
+      for (const eventId of choice.options) {
+        if (eventId !== action.eventId) {
+          discard.push(eventId);
+        }
+      }
+      owners[choice.seat] = action.eventId;
+      draft.pepper = {
+        ...draft.pepper,
+        owners,
+        discard,
+        pendingChoice: null,
+      };
+      pushLog(draft, { kind: 'pepper-keep', seat: current.seat });
       return {};
     }
 
@@ -601,11 +1191,14 @@ function applyAction(
       if (isLastChanceSeat(draft, current.seat)) {
         return { error: 'cannot declare during last chance' };
       }
-      if (cardPointsOf(current) < DECLARE_THRESHOLD) {
-        return { error: 'need at least 7 card points' };
+      if (cardPointsOf(current, draft) < declareThreshold(draft, current.seat)) {
+        return { error: 'need enough card points to declare' };
       }
 
       if (action.mode === 'stop') {
+        if (hasPepperEffect(draft, current.seat, 'diodon-fish')) {
+          return { error: '河豚事件：本轮只能用 LAST CHANCE 结束' };
+        }
         draft.declared = { seat: current.seat, mode: 'stop' };
         pushLog(draft, { kind: 'declare', seat: current.seat, mode: 'stop' });
         finishRound(draft, 'stop', current.seat);
@@ -653,34 +1246,16 @@ function applyAction(
         return {};
       }
 
-      if (isLastChanceSeat(draft, draft.currentSeat) && draft.lastChance) {
-        current.revealed = true;
-        current.protected = true;
-        draft.lastChance.pendingSeats = draft.lastChance.pendingSeats.filter(
-          (seat) => seat !== draft.currentSeat,
-        );
-        const nextSeat = draft.lastChance.pendingSeats[0];
-        if (nextSeat !== undefined) {
-          draft.currentSeat = nextSeat;
-          draft.phase = 'turn-draw';
-          return {};
-        }
-        finishRound(draft, 'last-chance', draft.lastChance.declarerSeat);
+      // Extra Pepper: Angelfish —— 回合结束时两堆顶同色，必须拿走其中一张。
+      if (
+        hasPepperEffect(draft, draft.currentSeat, 'angelfish') &&
+        topColorsMatch(draft.discards)
+      ) {
+        draft.phase = 'pending-angelfish';
         return {};
       }
 
-      if (draft.extraTurns > 0) {
-        draft.extraTurns -= 1;
-        draft.phase = 'turn-draw';
-        draft.drawnChoices = null;
-        draft.lastEffect = null;
-        return {};
-      }
-
-      draft.currentSeat = (draft.currentSeat + 1) % draft.players.length;
-      draft.phase = 'turn-draw';
-      draft.drawnChoices = null;
-      draft.lastEffect = null;
+      finishTurn(draft);
       return {};
     }
 
@@ -701,6 +1276,9 @@ function applyAction(
     case 'next-round': {
       if (draft.phase !== 'round-end') {
         return { error: 'round is not over' };
+      }
+      if (draft.pepper?.pendingChoice) {
+        return { error: 'pepper event choice is pending' };
       }
       const readySeats = draft.readySeats ?? [];
       const allReady = draft.players.every((player) => readySeats.includes(player.seat));
@@ -750,8 +1328,14 @@ function findStealTarget(
       return null;
     }
     const target = state.players[requested];
-    // 已摊牌的玩家（如 LAST CHANCE 宣言者）不能再被偷
-    if (!target || target.hand.length === 0 || target.protected || target.revealed) {
+    // 已摊牌的玩家（如 LAST CHANCE 宣言者）不能再被偷；珊瑚礁护盾免疫攻击。
+    if (
+      !target ||
+      target.hand.length === 0 ||
+      target.protected ||
+      target.revealed ||
+      (target.coralShells ?? 0) > 0
+    ) {
       return null;
     }
     return requested;
@@ -762,12 +1346,96 @@ function findStealTarget(
       candidate &&
       candidate.hand.length > 0 &&
       !candidate.protected &&
-      !candidate.revealed
+      !candidate.revealed &&
+      (candidate.coralShells ?? 0) === 0
     ) {
       return candidate.seat;
     }
   }
   return null;
+}
+
+function tablePairGroups(player: PlayerState): CardRef[][] {
+  const groups: CardRef[][] = [];
+  if (player.tableGroups && player.tableGroups.length > 0) {
+    for (const group of player.tableGroups) {
+      const cards = group
+        .map((cardId) => player.table.find((card) => card.cardId === cardId))
+        .filter((card): card is CardRef => Boolean(card));
+      if (cards.length === 2) {
+        groups.push(cards);
+      }
+    }
+    return groups;
+  }
+  for (let index = 0; index + 1 < player.table.length; index += 2) {
+    groups.push(player.table.slice(index, index + 2));
+  }
+  return groups;
+}
+
+function findSharkPairTarget(
+  state: GameState,
+  seat: number,
+  requested: number | undefined,
+): number | null {
+  const eligible = (candidate: PlayerState | undefined): candidate is PlayerState =>
+    Boolean(
+      candidate &&
+        candidate.seat !== seat &&
+        (candidate.coralShells ?? 0) === 0 &&
+        tablePairGroups(candidate).length > 0,
+    );
+  if (requested !== undefined) {
+    const target = state.players[requested];
+    return eligible(target) ? requested : null;
+  }
+  for (let offset = 1; offset < state.players.length; offset += 1) {
+    const candidate = state.players[(seat + offset) % state.players.length];
+    if (eligible(candidate)) {
+      return candidate.seat;
+    }
+  }
+  return null;
+}
+
+function topColorsMatch(discards: [CardRef[], CardRef[]]): boolean {
+  const first = topOf(discards[0]);
+  const second = topOf(discards[1]);
+  return Boolean(first && second && first.color === second.color);
+}
+
+function finishTurn(draft: GameState): void {
+  const current = requirePlayer(draft, draft.currentSeat);
+  if (isLastChanceSeat(draft, draft.currentSeat) && draft.lastChance) {
+    current.revealed = true;
+    current.protected = true;
+    draft.lastChance.pendingSeats = draft.lastChance.pendingSeats.filter(
+      (seat) => seat !== draft.currentSeat,
+    );
+    const nextSeat = draft.lastChance.pendingSeats[0];
+    if (nextSeat !== undefined) {
+      draft.currentSeat = nextSeat;
+      draft.phase = 'turn-draw';
+      return;
+    }
+    finishRound(draft, 'last-chance', draft.lastChance.declarerSeat);
+    return;
+  }
+
+  if (draft.extraTurns > 0) {
+    draft.extraTurns -= 1;
+    draft.phase = 'turn-draw';
+    draft.drawnChoices = null;
+    draft.lastEffect = null;
+    return;
+  }
+
+  current.jellyfishLocked = false;
+  draft.currentSeat = (draft.currentSeat + 1) % draft.players.length;
+  draft.phase = 'turn-draw';
+  draft.drawnChoices = null;
+  draft.lastEffect = null;
 }
 
 export function reduce(state: GameState, action: Action): ReduceResult {
@@ -792,7 +1460,11 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
     return [];
   }
   if (state.phase === 'round-end') {
-    return ['ready'];
+    const actions: ActionKind[] = ['ready'];
+    if (state.pepper?.pendingChoice?.seat === seat) {
+      actions.push('pepper-keep');
+    }
+    return actions;
   }
   if (seat !== state.currentSeat) {
     return [];
@@ -802,11 +1474,12 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
   }
   switch (state.phase) {
     case 'turn-draw': {
+      const player = requirePlayer(state, seat);
       const actions: ActionKind[] = [];
       if (state.deck.length > 0) {
         actions.push('draw-deck');
       }
-      if (state.discards[0].length > 0 || state.discards[1].length > 0) {
+      if (!player.jellyfishLocked && (state.discards[0].length > 0 || state.discards[1].length > 0)) {
         actions.push('take-discard');
       }
       if (
@@ -822,6 +1495,7 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
       return ['choose-keep'];
     case 'turn-action': {
       const player = requirePlayer(state, seat);
+      const waterRodeo = hasPepperEffect(state, seat, 'water-rodeo');
       const actions: ActionKind[] = ['end-turn'];
       if (state.extraTurns > 0) {
         if (state.deck.length > 0) {
@@ -831,14 +1505,34 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
           actions.push('take-discard');
         }
       }
-      if (hasAnyDuo(player)) {
+      if (!player.jellyfishLocked && hasAnyDuo(player, state.rules, waterRodeo)) {
         actions.push('play-duo');
+        if (player.hand.some((card) => card.type === 'starfish')) {
+          actions.push('play-trio');
+        }
       }
-      if (!isLastChanceSeat(state, seat) && cardPointsOf(player) >= DECLARE_THRESHOLD) {
+      if (
+        !player.jellyfishLocked &&
+        hasPepperEffect(state, seat, 'coral-reef') &&
+        player.hand.some((card) => card.type === 'shell')
+      ) {
+        actions.push('coral-shell');
+      }
+      if (
+        !player.jellyfishLocked &&
+        !isLastChanceSeat(state, seat) &&
+        cardPointsOf(player, state) >= declareThreshold(state, seat)
+      ) {
         actions.push('declare');
       }
       return actions;
     }
+    case 'pending-lobster':
+      return ['lobster-pick'];
+    case 'pending-rodeo':
+      return state.pendingRodeo?.kind === 'steal-pair' ? ['rodeo-steal'] : ['rodeo-swap'];
+    case 'pending-angelfish':
+      return ['angelfish-take'];
     case 'pending-crab':
       return state.pendingCrab?.pileIndex === null ? ['crab-open'] : ['crab-pick'];
     default:

@@ -1,5 +1,5 @@
 import { CardView } from './CardView';
-import type { CardColor, CardType } from '../../core/cards';
+import type { CardColor, CardType, GameRules } from '../../core/cards';
 
 function Mini({ type, color }: { type: CardType; color: CardColor }) {
   return <CardView type={type} color={color} size="mini" compact num="" />;
@@ -21,7 +21,11 @@ function MermaidExample() {
   );
 }
 
-export function RulesContent() {
+export function RulesContent({ rules }: { rules?: GameRules } = {}) {
+  const cardCount = rules?.extraSalt ? 66 : 58;
+  const mermaidWin = rules?.extraPepper
+    ? '常规 4 张；「美人鱼之舞」生效时 3 张即胜'
+    : '4 张';
   return (
     <div className="rules-content">
       <section className="rules-section">
@@ -48,7 +52,7 @@ export function RulesContent() {
             <span>先到 30 分</span>
           </div>
           <div className="rules-goal__special">
-            <b>4 张美人鱼</b>
+            <b>{rules?.extraPepper ? '3 / 4 张美人鱼' : '4 张美人鱼'}</b>
             <span>立即获胜</span>
           </div>
         </div>
@@ -369,7 +373,7 @@ export function RulesContent() {
               <b> 4 + 3 = 7 分</b>。
             </p>
             <p>
-              美人鱼本身算白色。集齐 4 张美人鱼立即获胜。
+              美人鱼本身算白色。获胜所需美人鱼：{mermaidWin}。
               颜色奖励 = 你最多那种颜色的张数，只在 LAST CHANCE 结算时发放。
             </p>
           </div>
@@ -440,7 +444,7 @@ export function RulesContent() {
           <div className="rule-loop__step is-end">
             <span>4</span>
             <b>终局</b>
-            <p>本轮结束后有人达到目标分，或任何时刻集齐 4 张美人鱼。</p>
+            <p>本轮结束后有人达到目标分，或美人鱼达标立即获胜（{mermaidWin}）。</p>
           </div>
         </div>
         <p className="rule-loop__note">
@@ -456,13 +460,13 @@ export function RulesContent() {
           <div className="rule-reset__item">
             <b>牌库耗尽</b>
             <p>
-              本轮所有人不计分，但下一轮仍会把全部 58 张牌收回洗混，不是只洗牌库。
+              本轮所有人不计分，但下一轮仍会把全部 {cardCount} 张牌收回洗混，不是只洗牌库。
             </p>
           </div>
           <div className="rule-reset__item is-end">
             <b>整局结束</b>
             <p>
-              累计分达到目标，或任何时刻集齐 4 张美人鱼；房主在终局面板点「再来一局」才会重置分数、轮次和整副牌。
+              累计分达到目标，或美人鱼达标立即获胜（{mermaidWin}）；房主在终局面板点「再来一局」才会重置分数、轮次和整副牌。
             </p>
           </div>
         </div>
@@ -484,11 +488,37 @@ export function RulesContent() {
           <li>一回合可打多组对子；船对可叠加额外回合，但 LAST CHANCE 阶段的船对不给额外回合，其他效果（鱼抽、螃蟹取牌、偷牌）仍照常生效。</li>
           <li>每轮结束所有牌洗回；上一轮结束者的左手玩家先手。</li>
           <li>开局没有手牌，首回合直接拿牌。</li>
-          <li>美人鱼算白色；任何时刻集齐 4 张美人鱼立即获胜。</li>
+          <li>美人鱼算白色；获胜所需美人鱼：{mermaidWin}。</li>
           <li>最高分相同，比较最后一轮得分，高者胜。</li>
-          <li>每轮结束都洗全部 58 张牌；牌库耗尽只作废本轮，下一轮照样重洗；整局结束由房主点「再来一局」才重置。</li>
+          <li>每轮结束都洗全部 {cardCount} 张牌；牌库耗尽只作废本轮，下一轮照样重洗；整局结束由房主点「再来一局」才重置。</li>
         </ul>
       </section>
+
+      {rules?.extraSalt && (
+        <section className="rules-section">
+          <h2>Extra Salt · 新增卡牌</h2>
+          <ul className="rules-tips">
+            <li>水母 + 游泳者：其他玩家下回合只能从牌库抽 1 张，不能打对子或宣言。</li>
+            <li>龙虾 + 螃蟹：从牌库顶 5 张中选 1 张，其余放回牌库。</li>
+            <li>螃蟹群：每张螃蟹额外 +1 分，但自身不计作螃蟹。</li>
+            <li>海星：可与任意对子组成三人组，+2 分并取消该对子效果。</li>
+            <li>海马：作为一张现有收集卡（贝壳/章鱼/企鹅/水手）计分，需已有至少 1 张真实收集卡。</li>
+          </ul>
+        </section>
+      )}
+
+      {rules?.extraPepper && (
+        <section className="rules-section">
+          <h2>Extra Pepper · 事件卡</h2>
+          <ul className="rules-tips">
+            <li>每轮翻开 1 张事件，本轮对所有人生效；轮末按总分最高（＋）或最低（－）归属。</li>
+            <li>并列时事件卡弃掉；持有者下轮独享效果，未保住排名则弃掉；每人最多持有 1 张。</li>
+            <li>事件会修改对子效果、计分、宣言门槛或回合结束方式；顶部事件条与本页说明可随时核对。</li>
+            <li>美人鱼之舞：3 张美人鱼即胜；龙卷风：美人鱼不计分但 4 张仍胜；河豚：本轮不能 STOP。</li>
+            <li>珊瑚礁：可把一张贝壳面朝下放作护盾，免疫偷牌/水母封锁/水上竞技；该贝壳不计分。</li>
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

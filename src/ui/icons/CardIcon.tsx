@@ -122,6 +122,48 @@ const ICON_PATHS: Record<CardType, ReactNode> = {
       <path d="M33 78 Q50 68 67 78" />
     </>
   ),
+  jellyfish: (
+    <>
+      <path d="M25 49 Q25 24 50 24 Q75 24 75 49 Q62 44 50 49 Q38 44 25 49 Z" />
+      <path d="M32 50 Q28 63 34 78 M43 51 Q38 66 46 82 M57 51 Q62 66 54 82 M68 50 Q72 63 66 78" />
+      <circle cx="43" cy="37" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="57" cy="37" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  lobster: (
+    <>
+      <path d="M50 28 Q63 35 61 52 L55 78 Q50 85 45 78 L39 52 Q37 35 50 28 Z" />
+      <path d="M38 42 Q24 31 20 43 Q18 54 31 55 Q38 53 42 47" />
+      <path d="M62 42 Q76 31 80 43 Q82 54 69 55 Q62 53 58 47" />
+      <path d="M44 34 Q50 24 56 34 M43 58 L57 58 M44 69 L56 69" />
+      <circle cx="46" cy="40" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="54" cy="40" r="1.2" fill="currentColor" stroke="none" />
+    </>
+  ),
+  castOfCrabs: (
+    <>
+      <ellipse cx="52" cy="57" rx="17" ry="13" />
+      <path d="M36 50 C26 46 20 37 23 29 C27 23 34 27 34 34 C34 39 30 42 26 40" />
+      <path d="M68 50 C78 46 84 37 81 29 C77 23 70 27 70 34 C70 39 74 42 78 40" />
+      <path d="M40 69 L36 80 M48 72 L45 84 M56 72 L59 84 M64 69 L68 80" />
+      <path d="M18 82 Q26 76 34 82 M66 86 Q74 80 82 86" />
+    </>
+  ),
+  starfish: (
+    <>
+      <path d="M50 16 L58 38 L81 38 L63 52 L70 76 L50 61 L30 76 L37 52 L19 38 L42 38 Z" />
+      <circle cx="50" cy="46" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  seahorse: (
+    <>
+      <path d="M48 22 Q60 22 62 34 Q65 44 57 51 L53 59 Q50 66 56 72 L61 81" />
+      <path d="M58 27 Q68 25 74 32 Q78 38 72 41 Q64 43 58 37" />
+      <path d="M48 42 Q38 48 40 58 Q42 68 50 72" />
+      <path d="M44 28 Q36 33 38 41" />
+      <circle cx="55" cy="32" r="1.2" fill="currentColor" stroke="none" />
+    </>
+  ),
 };
 
 const GLYPH_PATHS: Record<ColorGlyph, ReactNode> = {

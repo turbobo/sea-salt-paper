@@ -62,7 +62,7 @@ describe('getCardDetail', () => {
     const mermaid = card('mermaid');
     const detail = getCardDetail(mermaid, [mermaid, ...many('mermaid', 1)]);
     expect(detail.short).toBe('按颜色计分 · 2 张');
-    expect(detail.badge).toContain('4 张即胜');
+    expect(detail.badge).toContain('集齐即胜');
     expect(detail.badge).toContain('不同颜色');
     expect(detail.rule).toContain('不同颜色');
     expect(detail.rule).toContain('从多到少');

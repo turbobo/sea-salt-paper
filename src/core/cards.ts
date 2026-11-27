@@ -1,4 +1,4 @@
-export const CARD_TYPES = [
+export const BASE_CARD_TYPES = [
   'crab',
   'boat',
   'fish',
@@ -15,6 +15,18 @@ export const CARD_TYPES = [
   'captain',
 ] as const;
 
+export const EXTRA_SALT_CARD_TYPES = [
+  'jellyfish',
+  'lobster',
+  'castOfCrabs',
+  'starfish',
+  'seahorse',
+] as const;
+
+export const CARD_TYPES = [...BASE_CARD_TYPES, ...EXTRA_SALT_CARD_TYPES] as const;
+
+export type BaseCardType = (typeof BASE_CARD_TYPES)[number];
+export type ExtraSaltCardType = (typeof EXTRA_SALT_CARD_TYPES)[number];
 export type CardType = (typeof CARD_TYPES)[number];
 
 export const CARD_COLORS = [
@@ -89,6 +101,11 @@ export const TYPE_META: Record<CardType, CardTypeMeta> = {
   shoal: { id: 'shoal', total: 1, category: 'multiplier' },
   colony: { id: 'colony', total: 1, category: 'multiplier' },
   captain: { id: 'captain', total: 1, category: 'multiplier' },
+  jellyfish: { id: 'jellyfish', total: 2, category: 'special' },
+  lobster: { id: 'lobster', total: 1, category: 'special' },
+  castOfCrabs: { id: 'castOfCrabs', total: 1, category: 'multiplier' },
+  starfish: { id: 'starfish', total: 3, category: 'special' },
+  seahorse: { id: 'seahorse', total: 1, category: 'collector' },
 };
 
 export interface CardRef {
@@ -140,7 +157,7 @@ function buildCards(): CardRef[] {
   const cards: CardRef[] = [];
   let poolIndex = 0;
 
-  for (const type of CARD_TYPES) {
+  for (const type of BASE_CARD_TYPES) {
     const total = TYPE_META[type].total;
     for (let index = 1; index <= total; index += 1) {
       const color: CardColor | undefined =
@@ -163,3 +180,30 @@ function buildCards(): CardRef[] {
 }
 
 export const CARDS: CardRef[] = buildCards();
+
+/** Extra Salt 8 张；颜色为电子版临时配色，正式卡面待实体卡/官方素材核对。 */
+export const EXTRA_SALT_CARDS: CardRef[] = [
+  { cardId: 'jellyfish_01', type: 'jellyfish', color: 'lightBlue' },
+  { cardId: 'jellyfish_02', type: 'jellyfish', color: 'pink' },
+  { cardId: 'lobster_01', type: 'lobster', color: 'orange' },
+  { cardId: 'castOfCrabs_01', type: 'castOfCrabs', color: 'deepBlue' },
+  { cardId: 'starfish_01', type: 'starfish', color: 'yellow' },
+  { cardId: 'starfish_02', type: 'starfish', color: 'lightOrange' },
+  { cardId: 'starfish_03', type: 'starfish', color: 'purple' },
+  { cardId: 'seahorse_01', type: 'seahorse', color: 'green' },
+];
+
+export interface GameRules {
+  extraSalt: boolean;
+  extraPepper: boolean;
+}
+
+export const BASE_RULES: GameRules = { extraSalt: false, extraPepper: false };
+
+export function hasExtraSalt(rules: GameRules | undefined): boolean {
+  return Boolean(rules?.extraSalt);
+}
+
+export function deckForRules(rules: GameRules | undefined): CardRef[] {
+  return hasExtraSalt(rules) ? [...CARDS, ...EXTRA_SALT_CARDS] : CARDS;
+}

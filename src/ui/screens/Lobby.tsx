@@ -175,6 +175,9 @@ export function Lobby() {
             <a className="lobby__rules" href="#/history">
               战绩回顾 →
             </a>
+            <a className="lobby__rules" href="#/table?extra=1">
+              Extra 版试玩 →
+            </a>
           </div>
         </section>
 

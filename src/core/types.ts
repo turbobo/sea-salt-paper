@@ -1,4 +1,4 @@
-import type { CardColor, CardRef, CardType } from './cards';
+import type { CardColor, CardRef, CardType, GameRules } from './cards';
 import type { ScoreBreakdown } from './scoring';
 
 export type Phase =
@@ -6,6 +6,9 @@ export type Phase =
   | 'turn-choice'
   | 'turn-action'
   | 'pending-crab'
+  | 'pending-lobster'
+  | 'pending-rodeo'
+  | 'pending-angelfish'
   | 'round-end'
   | 'game-over';
 
@@ -16,15 +19,67 @@ export interface PlayerState {
   name: string;
   hand: CardRef[];
   table: CardRef[];
+  /** 扩展版桌面展示分组；基础版可不填，按两张一组推导。 */
+  tableGroups?: string[][];
   score: number;
   connected: boolean;
   revealed: boolean;
   protected: boolean;
+  jellyfishLocked?: boolean;
+  starfishTrios?: number;
+  coralShells?: number;
+}
+
+export type PepperEventId =
+  | 'hermit-crab'
+  | 'sunfish'
+  | 'water-rodeo'
+  | 'dance-shells'
+  | 'kraken'
+  | 'tornado'
+  | 'dance-mermaids'
+  | 'treasure-chest'
+  | 'diodon-fish'
+  | 'angelfish'
+  | 'dolphins'
+  | 'coral-reef';
+
+export interface PepperState {
+  active: PepperEventId | null;
+  deck: PepperEventId[];
+  discard: PepperEventId[];
+  /** 按座位保存的事件卡，最多一张。 */
+  owners: Array<PepperEventId | null>;
+  pendingChoice: { seat: number; options: PepperEventId[] } | null;
+  lastAward?: { eventId: PepperEventId; seat: number | null } | null;
 }
 
 export interface PendingCrab {
   seat: number;
   pileIndex: 0 | 1 | null;
+  /** Hermit Crab: 需要从两个弃牌堆各取一张。 */
+  bothPiles?: boolean;
+  pickedFirst?: boolean;
+  /** Hermit Crab: 第一张来自哪一堆，第二张只能选另一堆。 */
+  firstPile?: 0 | 1;
+}
+
+export interface PendingLobster {
+  seat: number;
+  options: CardRef[];
+}
+
+export interface PendingRodeo {
+  seat: number;
+  kind: 'swap' | 'steal-pair';
+  targetSeat?: number;
+  /** Water Rodeo 交换：对手手牌（仅对发起者可见）。 */
+  targetHand?: CardRef[];
+  /** Water Rodeo 鲨鱼对：对手桌面上可夺取的两张组。 */
+  groups?: CardRef[][];
+  /** 兼容旧字段。 */
+  options?: CardRef[];
+  targetTableGroup?: CardRef[];
 }
 
 export interface LastChanceState {
@@ -53,7 +108,7 @@ export interface RoundResult {
 }
 
 export interface LastEffect {
-  type: 'fish-draw' | 'steal' | 'crab-take';
+  type: 'fish-draw' | 'steal' | 'crab-take' | 'lobster-take' | 'dolphin-draw' | 'rodeo-swap';
   seat: number;
   card: CardRef;
   fromSeat?: number;
@@ -69,6 +124,8 @@ export interface PrivateStealEvent {
 
 export interface GameState {
   round: number;
+  rules?: GameRules;
+  pepper?: PepperState | null;
   phase: Phase;
   deck: CardRef[];
   discards: [CardRef[], CardRef[]];
@@ -78,6 +135,8 @@ export interface GameState {
   rngState: number;
   drawnChoices: CardRef[] | null;
   pendingCrab: PendingCrab | null;
+  pendingLobster?: PendingLobster | null;
+  pendingRodeo?: PendingRodeo | null;
   declared: { seat: number; mode: DeclareMode } | null;
   lastChance: LastChanceState | null;
   roundResult: RoundResult | null;
@@ -95,22 +154,37 @@ export interface GameState {
   emojiEvent: EmojiEvent | null;
 }
 
-export type DuoKind = 'crab' | 'boat' | 'fish' | 'shark-swimmer';
+export type DuoKind =
+  | 'crab'
+  | 'boat'
+  | 'fish'
+  | 'shark-swimmer'
+  | 'jellyfish-swimmer'
+  | 'lobster-crab'
+  | 'swimmer-pair'
+  | 'shark-pair'
+  | 'starfish-trio';
 
 export type PublicPlayEffect =
   | 'crab'
   | 'crab-empty'
+  | 'crab-hermit'
   | 'boat'
   | 'boat-no-extra'
   | 'fish'
   | 'fish-empty'
+  | 'fish-sunfish'
   | 'steal'
-  | 'steal-none';
+  | 'steal-none'
+  | 'jellyfish'
+  | 'lobster'
+  | 'starfish'
+  | 'water-rodeo';
 
 export interface PublicPlayEvent {
   id: number;
   seat: number;
-  cards: [CardRef, CardRef];
+  cards: CardRef[];
   duo: DuoKind;
   effect: PublicPlayEffect;
   targetSeat?: number;
@@ -146,6 +220,14 @@ export type GameLogKind =
   | 'discard'
   | 'crab-pick'
   | 'play-duo'
+  | 'play-trio'
+  | 'lobster-pick'
+  | 'pepper-keep'
+  | 'coral-shell'
+  | 'angelfish-take'
+  | 'rodeo-swap'
+  | 'rodeo-steal'
+  | 'dolphin-draw'
   | 'declare'
   | 'auto-play';
 
@@ -170,6 +252,13 @@ export type Action =
   | { kind: 'play-duo'; cardIds: [string, string]; targetSeat?: number }
   | { kind: 'crab-open'; pile: 0 | 1 }
   | { kind: 'crab-pick'; cardId: string }
+  | { kind: 'play-trio'; cardIds: [string, string, string] }
+  | { kind: 'lobster-pick'; cardId: string }
+  | { kind: 'pepper-keep'; eventId: PepperEventId }
+  | { kind: 'coral-shell'; cardId: string }
+  | { kind: 'rodeo-swap'; cardId: string; targetCardId: string }
+  | { kind: 'rodeo-steal'; groupIndex: number }
+  | { kind: 'angelfish-take'; pile: 0 | 1 }
   | { kind: 'declare'; mode: DeclareMode }
   | { kind: 'send-emoji'; emoji: string }
   | { kind: 'ready'; seat: number }
@@ -187,10 +276,14 @@ export interface PublicPlayer {
   name: string;
   handCount: number;
   table: CardRef[];
+  tableGroups?: string[][];
   revealedHand: CardRef[] | null;
   score: number;
   connected: boolean;
   protected: boolean;
+  jellyfishLocked?: boolean;
+  starfishTrios?: number;
+  coralShells?: number;
 }
 
 export interface PublicState {
@@ -204,6 +297,8 @@ export interface PublicState {
   declared: { seat: number; mode: DeclareMode } | null;
   lastChancePendingSeats: number[];
   pendingCrabSeat: number | null;
+  pendingLobsterSeat?: number | null;
+  pendingRodeoSeat?: number | null;
   roundResult: RoundResult | null;
   readySeats: number[];
   winnerSeat: number | null;
@@ -213,6 +308,8 @@ export interface PublicState {
   eventLog: GameLogEntry[];
   starterReveal: StarterReveal | null;
   emojiEvent: EmojiEvent | null;
+  rules?: GameRules;
+  pepper?: PepperState | null;
 }
 
 export type ActionKind =
@@ -222,6 +319,13 @@ export type ActionKind =
   | 'play-duo'
   | 'crab-open'
   | 'crab-pick'
+  | 'play-trio'
+  | 'lobster-pick'
+  | 'pepper-keep'
+  | 'coral-shell'
+  | 'rodeo-swap'
+  | 'rodeo-steal'
+  | 'angelfish-take'
   | 'declare'
   | 'end-turn'
   | 'send-emoji'
@@ -235,6 +339,10 @@ export interface PrivateState {
   legalActions: ActionKind[];
   drawnChoices: CardRef[] | null;
   crabOptions: CardRef[] | null;
+  crab?: PendingCrab | null;
+  lobsterOptions?: CardRef[] | null;
+  rodeoOptions?: PendingRodeo | null;
+  pepperChoice?: { seat: number; options: PepperEventId[] } | null;
   lastEffect: LastEffect | null;
   privateEvents: PrivateStealEvent[];
 }

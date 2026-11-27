@@ -18,10 +18,14 @@ export function toPublicState(state: GameState): PublicState {
     name: player.name,
     handCount: player.hand.length,
     table: [...player.table],
+    tableGroups: player.tableGroups?.map((group) => [...group]),
     revealedHand: player.revealed ? [...player.hand] : null,
     score: player.score,
     connected: player.connected,
     protected: player.protected,
+    jellyfishLocked: player.jellyfishLocked,
+    starfishTrios: player.starfishTrios ?? 0,
+    coralShells: player.coralShells ?? 0,
   }));
 
   return {
@@ -37,6 +41,8 @@ export function toPublicState(state: GameState): PublicState {
       ? [...state.lastChance.pendingSeats]
       : [],
     pendingCrabSeat: state.pendingCrab ? state.pendingCrab.seat : null,
+    pendingLobsterSeat: state.pendingLobster ? state.pendingLobster.seat : null,
+    pendingRodeoSeat: state.pendingRodeo ? state.pendingRodeo.seat : null,
     roundResult: state.roundResult
       ? {
           ...state.roundResult,
@@ -48,7 +54,7 @@ export function toPublicState(state: GameState): PublicState {
     playEvent: state.playEvent
       ? {
           ...state.playEvent,
-          cards: [...state.playEvent.cards] as [CardRef, CardRef],
+          cards: [...state.playEvent.cards],
         }
       : null,
     autoPlay: state.autoPlay ? { ...state.autoPlay } : null,
@@ -64,6 +70,22 @@ export function toPublicState(state: GameState): PublicState {
     })),
     starterReveal: state.starterReveal ? { ...state.starterReveal } : null,
     emojiEvent: state.emojiEvent ? { ...state.emojiEvent } : null,
+    rules: state.rules ? { ...state.rules } : undefined,
+    pepper: state.pepper
+      ? {
+          ...state.pepper,
+          // 未翻开的 Pepper 事件牌堆对客户端保密。
+          deck: [],
+          discard: [...state.pepper.discard],
+          owners: [...state.pepper.owners],
+          pendingChoice: state.pepper.pendingChoice
+            ? {
+                ...state.pepper.pendingChoice,
+                options: [...state.pepper.pendingChoice.options],
+              }
+            : null,
+        }
+      : null,
   };
 }
 
@@ -98,6 +120,38 @@ export function toPrivateState(state: GameState, seat: number): PrivateState {
         ? [...state.drawnChoices]
         : null,
     crabOptions,
+    crab:
+      state.pendingCrab?.seat === seat
+        ? {
+            ...state.pendingCrab,
+            ...(state.pendingCrab.firstPile !== undefined
+              ? { firstPile: state.pendingCrab.firstPile }
+              : {}),
+          }
+        : null,
+    lobsterOptions:
+      state.pendingLobster?.seat === seat ? [...state.pendingLobster.options] : null,
+    rodeoOptions:
+      state.pendingRodeo?.seat === seat
+        ? {
+            ...state.pendingRodeo,
+            options: state.pendingRodeo.options ? [...state.pendingRodeo.options] : undefined,
+            targetHand: state.pendingRodeo.targetHand ? [...state.pendingRodeo.targetHand] : undefined,
+            groups: state.pendingRodeo.groups
+              ? state.pendingRodeo.groups.map((group) => [...group])
+              : undefined,
+            targetTableGroup: state.pendingRodeo.targetTableGroup
+              ? [...state.pendingRodeo.targetTableGroup]
+              : undefined,
+          }
+        : null,
+    pepperChoice:
+      state.pepper?.pendingChoice?.seat === seat
+        ? {
+            ...state.pepper.pendingChoice,
+            options: [...state.pepper.pendingChoice.options],
+          }
+        : null,
     lastEffect,
     privateEvents,
   };

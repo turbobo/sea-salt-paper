@@ -36,10 +36,10 @@ describe('theme mode guards', () => {
 });
 
 describe('card registry', () => {
-  it('has 14 types and 58 cards in total', () => {
-    expect(CARD_TYPES).toHaveLength(14);
+  it('has 19 types and 66 cards in total', () => {
+    expect(CARD_TYPES).toHaveLength(19);
     const total = CARD_TYPES.reduce((sum, type) => sum + TYPE_META[type].total, 0);
-    expect(total).toBe(58);
+    expect(total).toBe(66);
   });
 
   it('has 11 colors with valid glyph and ink', () => {

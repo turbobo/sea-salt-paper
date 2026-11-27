@@ -5,8 +5,15 @@ const ACTION_KINDS = new Set([
   'take-discard',
   'choose-keep',
   'play-duo',
+  'play-trio',
   'crab-open',
   'crab-pick',
+  'lobster-pick',
+  'pepper-keep',
+  'coral-shell',
+  'rodeo-swap',
+  'rodeo-steal',
+  'angelfish-take',
   'declare',
   'end-turn',
   'next-round',
@@ -37,7 +44,23 @@ export function isValidAction(value: unknown): value is Action {
     case 'choose-keep':
       return typeof action.cardId === 'string' && isPile(action.pile);
     case 'crab-pick':
+    case 'lobster-pick':
+    case 'coral-shell':
       return typeof action.cardId === 'string';
+    case 'rodeo-swap':
+      return typeof action.cardId === 'string' && typeof action.targetCardId === 'string';
+    case 'rodeo-steal':
+      return Number.isInteger(action.groupIndex) && (action.groupIndex as number) >= 0;
+    case 'angelfish-take':
+      return isPile(action.pile);
+    case 'play-trio':
+      return (
+        Array.isArray(action.cardIds) &&
+        action.cardIds.length === 3 &&
+        action.cardIds.every((cardId) => typeof cardId === 'string')
+      );
+    case 'pepper-keep':
+      return typeof action.eventId === 'string';
     case 'play-duo':
       return (
         Array.isArray(action.cardIds) &&

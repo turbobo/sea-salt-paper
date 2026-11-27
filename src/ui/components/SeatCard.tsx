@@ -9,6 +9,7 @@ export function SeatCard({
   alert = false,
   boatWake = false,
   pairLanding = false,
+  jellyfishLocked = false,
   bot = false,
   thinking = false,
   emoji,
@@ -20,6 +21,7 @@ export function SeatCard({
   alert?: boolean;
   boatWake?: boolean;
   pairLanding?: boolean;
+  jellyfishLocked?: boolean;
   bot?: boolean;
   thinking?: boolean;
   emoji?: string;
@@ -92,6 +94,10 @@ export function SeatCard({
           )}
           {isNext && <span className="gt-stamp gt-stamp--next">下一个</span>}
           {alert && <span className="gt-stamp gt-stamp--stolen">被偷</span>}
+          {jellyfishLocked && <span className="gt-stamp gt-stamp--locked">锁 1 抽</span>}
+          {(player.coralShells ?? 0) > 0 && (
+            <span className="gt-stamp gt-stamp--coral">珊瑚 ×{player.coralShells}</span>
+          )}
           {!player.connected && <span className="gt-stamp gt-stamp--offline">离线</span>}
           {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
         </div>

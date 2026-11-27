@@ -10,10 +10,20 @@ export const AUTO_PILOT_STEP_DELAY_MS = 1_500;
 /** 单次代打循环的动作数上限，防止异常状态导致死循环。 */
 export const AUTO_PILOT_MAX_STEPS = 12;
 
+export function getAutoPilotSeat(state: GameState): number {
+  return state.phase === 'round-end' && state.pepper?.pendingChoice
+    ? state.pepper.pendingChoice.seat
+    : state.currentSeat;
+}
+
 export function getAutoAction(state: GameState): Action | null {
-  const legal = getLegalActions(state, state.currentSeat);
+  const autopilotSeat = getAutoPilotSeat(state);
+  const legal = getLegalActions(state, autopilotSeat);
   if (legal.includes('confirm-starter')) {
     return { kind: 'confirm-starter' };
+  }
+  if (legal.includes('pepper-keep') && state.pepper?.pendingChoice?.options[0]) {
+    return { kind: 'pepper-keep', eventId: state.pepper.pendingChoice.options[0] };
   }
   if (legal.includes('take-discard')) {
     if (state.discards[0].length > 0) {
@@ -41,7 +51,18 @@ export function getAutoAction(state: GameState): Action | null {
   }
   if (legal.includes('crab-open')) {
     // 两堆皆空时引擎会把翻堆解析回行动阶段，选 0 也能推进回合。
-    return { kind: 'crab-open', pile: state.discards[0].length > 0 ? 0 : 1 };
+    const pending = state.pendingCrab;
+    const emptyZero = state.discards[0].length === 0;
+    const emptyOne = state.discards[1].length === 0;
+    const pile: 0 | 1 =
+      pending?.bothPiles && pending.firstPile === 0
+        ? 1
+        : pending?.bothPiles && pending.firstPile === 1
+          ? 0
+          : emptyZero && !emptyOne
+            ? 1
+            : 0;
+    return { kind: 'crab-open', pile };
   }
   if (legal.includes('crab-pick')) {
     const pileIndex = state.pendingCrab?.pileIndex;
@@ -52,17 +73,49 @@ export function getAutoAction(state: GameState): Action | null {
       }
     }
   }
+  if (legal.includes('lobster-pick') && state.pendingLobster?.options[0]) {
+    return { kind: 'lobster-pick', cardId: state.pendingLobster.options[0].cardId };
+  }
+  if (legal.includes('rodeo-swap')) {
+    const rodeo = state.pendingRodeo;
+    const ownCard = state.players[autopilotSeat]?.hand[0];
+    const targetCard = rodeo?.targetHand?.[0];
+    if (ownCard && targetCard) {
+      return {
+        kind: 'rodeo-swap',
+        cardId: ownCard.cardId,
+        targetCardId: targetCard.cardId,
+      };
+    }
+  }
+  if (legal.includes('rodeo-steal')) {
+    return { kind: 'rodeo-steal', groupIndex: 0 };
+  }
+  if (legal.includes('angelfish-take')) {
+    return {
+      kind: 'angelfish-take',
+      pile: state.discards[0].length > 0 ? 0 : 1,
+    };
+  }
   return null;
 }
 
 /** 回合是否需要等待玩家操作（无合法动作即视为已结束）。 */
 export function needsAutoPilot(state: GameState): boolean {
-  const player = state.players[state.currentSeat];
+  const autopilotSeat = getAutoPilotSeat(state);
+  const player = state.players[autopilotSeat];
   if (!player || player.connected) {
     return false;
   }
-  if (state.phase === 'game-over' || state.phase === 'round-end' || state.roundResult) {
+  if (state.phase === 'game-over') {
     return false;
   }
-  return getLegalActions(state, state.currentSeat).length > 0;
+  if (state.phase === 'round-end') {
+    if (!state.pepper?.pendingChoice) {
+      return false;
+    }
+  } else if (state.roundResult) {
+    return false;
+  }
+  return getLegalActions(state, autopilotSeat).length > 0;
 }

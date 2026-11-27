@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASE_CARD_TYPES,
   CARDS,
   CARD_COLORS,
-  CARD_TYPES,
+  EXTRA_SALT_CARDS,
+  EXTRA_SALT_CARD_TYPES,
   COLOR_META,
   COLOR_QUOTA,
   TYPE_META,
@@ -15,9 +17,17 @@ describe('card table', () => {
     expect(ids.size).toBe(58);
   });
 
-  it('matches type counts', () => {
-    for (const type of CARD_TYPES) {
+  it('matches base type counts', () => {
+    for (const type of BASE_CARD_TYPES) {
       const count = CARDS.filter((card) => card.type === type).length;
+      expect(count).toBe(TYPE_META[type].total);
+    }
+  });
+
+  it('adds the Extra Salt cards without changing the base deck', () => {
+    expect(EXTRA_SALT_CARDS).toHaveLength(8);
+    for (const type of EXTRA_SALT_CARD_TYPES) {
+      const count = EXTRA_SALT_CARDS.filter((card) => card.type === type).length;
       expect(count).toBe(TYPE_META[type].total);
     }
   });

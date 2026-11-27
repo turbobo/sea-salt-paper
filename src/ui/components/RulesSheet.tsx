@@ -2,8 +2,15 @@ import { useRef } from 'react';
 import { RulesContent } from './RulesContent';
 import { UI } from '../i18n/strings.zh';
 import { useModalFocus } from '../hooks/useModalFocus';
+import type { GameRules } from '../../core/cards';
 
-export function RulesSheet({ onClose }: { onClose: () => void }) {
+export function RulesSheet({
+  rules,
+  onClose,
+}: {
+  rules?: GameRules;
+  onClose: () => void;
+}) {
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(panelRef, onClose, '.rules-sheet__close');
 
@@ -29,7 +36,7 @@ export function RulesSheet({ onClose }: { onClose: () => void }) {
           ✕
         </button>
         <h2 className="rules-sheet__title">{UI.rules}</h2>
-        <RulesContent />
+        <RulesContent rules={rules} />
       </div>
     </div>
   );

@@ -78,6 +78,7 @@ import {
 } from '../lobby-validation';
 import { UI } from '../i18n/strings.zh';
 import { readOnlineEntryAction, type OnlineEntryAction } from '../online-entry';
+import { rulesForMode } from '../game-mode';
 
 type Status =
   | 'unconfigured'
@@ -130,6 +131,9 @@ export function OnlineLobby() {
     }
   });
   const [code, setCode] = useState('');
+  const [extraMode, setExtraMode] = useState(false);
+  const extraModeRef = useRef(extraMode);
+  extraModeRef.current = extraMode;
   const [players, setPlayers] = useState<OnlinePlayer[]>([]);
   const [isHost, setIsHost] = useState(false);
   const [session, setSession] = useState<GameSession | null>(null);
@@ -1438,6 +1442,7 @@ export function OnlineLobby() {
     client.send('start', { players: ordered });
     const host = createHostSession({
       names: ordered.map((player) => player.name),
+      rules: rulesForMode(extraModeRef.current),
       sendToSeat: (seat, data) => {
         if (data.kind !== 'view') {
           return;
@@ -2102,14 +2107,27 @@ export function OnlineLobby() {
             </div>
 
             {isHost ? (
-              <button
-                type="button"
-                className="paper-btn"
-                disabled={players.length < 2}
-                onClick={startGame}
-              >
-                {players.length < 2 ? '等待至少 2 人' : '开始游戏'}
-              </button>
+              <>
+                <label className="lan-extra">
+                  <input
+                    type="checkbox"
+                    checked={extraMode}
+                    onChange={(event) => setExtraMode(event.target.checked)}
+                  />
+                  <span>
+                    Extra 扩展
+                    <small>追加 Extra Salt 卡牌 + Extra Pepper 事件（仅本局）</small>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="paper-btn"
+                  disabled={players.length < 2}
+                  onClick={startGame}
+                >
+                  {players.length < 2 ? '等待至少 2 人' : '开始游戏'}
+                </button>
+              </>
             ) : (
               <p className="lan-note">等待房主开始…</p>
             )}

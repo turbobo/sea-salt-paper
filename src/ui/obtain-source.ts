@@ -19,13 +19,19 @@ export function resolveObtainedTag(
   players: readonly PublicPlayer[],
 ): string {
   if (lastEffect && lastEffect.card.cardId === card.cardId) {
-    if (lastEffect.type === 'fish-draw') {
+    if (lastEffect.type === 'fish-draw' || lastEffect.type === 'dolphin-draw') {
       return '入手 · 从牌库抽到';
     }
     if (lastEffect.type === 'crab-take') {
       return '入手 · 翻堆取到';
     }
+    if (lastEffect.type === 'lobster-take') {
+      return '入手 · 牌库顶 5 选 1';
+    }
     const from = players.find((player) => player.seat === lastEffect.fromSeat)?.name ?? '对手';
+    if (lastEffect.type === 'rodeo-swap') {
+      return `交换 · 从${from}手中`;
+    }
     return `偷到 · 从${from}手中`;
   }
   if (previousPhase === 'turn-choice') {

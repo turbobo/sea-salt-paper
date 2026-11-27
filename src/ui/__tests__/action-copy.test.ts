@@ -37,9 +37,9 @@ describe('action notice copy', () => {
     expect(copy?.sub).toContain('不公开');
   });
 
-  it('describes taking the last deck card when only one remains', () => {
+  it('describes drawing a single card without revealing it', () => {
     const copy = formatActionNotice(entry({ kind: 'draw-deck', count: 1 }), players);
-    expect(copy?.title).toBe('阿福 抽走牌库最后 1 张');
+    expect(copy?.title).toBe('阿福 从牌库抽了 1 张');
     expect(copy?.sub).toContain('直接加入手牌');
   });
 

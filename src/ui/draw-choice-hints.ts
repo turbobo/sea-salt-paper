@@ -1,5 +1,5 @@
-import type { CardRef, CardType } from '../core/cards';
-import { scoreCards } from '../core/scoring';
+import type { CardRef, CardType, GameRules } from '../core/cards';
+import { scoreCards, type ScoreOptions } from '../core/scoring';
 import { getCardDetail, type CardDetail } from './card-details';
 import { duoPartners } from './duo-hints';
 
@@ -73,6 +73,13 @@ export interface DrawScoreBreakdown {
   mermaids: number;
 }
 
+export interface DrawChoiceHintOptions {
+  rules?: GameRules;
+  waterRodeo?: boolean;
+  scoreOptions?: ScoreOptions;
+  mermaidWinAt?: number;
+}
+
 export interface DrawChoiceHint {
   detail: CardDetail;
   canPair: boolean;
@@ -84,24 +91,29 @@ export interface DrawChoiceHint {
   mermaidColorsAfter: number;
   showProgress: boolean;
   winNow: boolean;
+  mermaidWinAt: number;
 }
 
 export function getDrawChoiceHint(
   card: CardRef,
   hand: readonly CardRef[],
   ownCards: readonly CardRef[],
+  options: DrawChoiceHintOptions = {},
 ): DrawChoiceHint {
   const withCard = [...ownCards, card];
-  const before = scoreCards(ownCards);
-  const after = scoreCards(withCard);
+  const before = scoreCards(ownCards, options.scoreOptions);
+  const after = scoreCards(withCard, options.scoreOptions);
   const mermaidCount = withCard.filter((item) => item.type === 'mermaid').length;
+  const mermaidWinAt = options.mermaidWinAt ?? 4;
   const multiplier = MULTIPLIER_TARGETS[card.type];
   const multiplierTargetCount = multiplier
     ? ownCards.filter((item) => item.type === multiplier.targetOf).length
     : undefined;
   return {
     detail: getCardDetail(card, withCard),
-    canPair: duoPartners(card, hand).length > 0,
+    canPair:
+      duoPartners(card, hand, options.rules, { waterRodeo: options.waterRodeo }).length >
+      0,
     scoreDelta: Math.max(0, after.cardPoints - before.cardPoints),
     breakdown: {
       pairs: Math.max(0, after.pairs - before.pairs),
@@ -114,6 +126,7 @@ export function getDrawChoiceHint(
     mermaidColorsBefore: before.mermaidColors.length,
     mermaidColorsAfter: after.mermaidColors.length,
     showProgress: PROGRESS_TYPES.has(card.type),
-    winNow: card.type === 'mermaid' && mermaidCount >= 4,
+    winNow: card.type === 'mermaid' && mermaidCount >= mermaidWinAt,
+    mermaidWinAt,
   };
 }

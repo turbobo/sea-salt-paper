@@ -73,6 +73,11 @@ export const CARD_NAMES: Record<CardType, string> = {
   shoal: '鱼群',
   colony: '企鹅群落',
   captain: '船长',
+  jellyfish: '水母',
+  lobster: '龙虾',
+  castOfCrabs: '蟹群',
+  starfish: '海星',
+  seahorse: '海马',
 };
 
 export const CARD_EN_NAMES: Record<CardType, string> = {
@@ -90,6 +95,11 @@ export const CARD_EN_NAMES: Record<CardType, string> = {
   shoal: 'SHOAL',
   colony: 'COLONY',
   captain: 'CAPTAIN',
+  jellyfish: 'JELLYFISH',
+  lobster: 'LOBSTER',
+  castOfCrabs: 'CAST OF CRABS',
+  starfish: 'STARFISH',
+  seahorse: 'SEAHORSE',
 };
 
 export const CARD_BADGES: Record<CardType, string> = {
@@ -102,11 +112,16 @@ export const CARD_BADGES: Record<CardType, string> = {
   octopus: '收集 0·3·6·9·12',
   penguin: '收集 1·3·5',
   sailor: '收集 0·5',
-  mermaid: '多张取不同颜色 · 4 张即胜',
+  mermaid: '多张取不同颜色 · 集齐即胜',
   lighthouse: '每张船 +1',
   shoal: '每张鱼 +1',
   colony: '每张企鹅 +2',
   captain: '每张水手 +3',
+  jellyfish: '与游泳者成对 · 对手下回合只抽 1 张',
+  lobster: '与螃蟹成对 · 牌库顶 5 选 1',
+  castOfCrabs: '每张螃蟹 +1',
+  starfish: '与任一对子组成三人组 · +2 并取消效果',
+  seahorse: '可替代一张收集卡',
 };
 
 export const COLOR_NAMES: Record<CardColor, string> = {

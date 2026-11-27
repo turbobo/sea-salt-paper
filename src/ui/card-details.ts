@@ -104,7 +104,7 @@ export function getCardDetail(card: CardRef, ownCards: readonly CardRef[]): Card
   if (card.type === 'mermaid') {
     return {
       ...base,
-      rule: `每张美人鱼按一种颜色的张数计分；多张美人鱼取不同颜色、从多到少。集齐 4 张美人鱼直接获胜。你已有 ${count} 张。`,
+      rule: `每张美人鱼按一种颜色的张数计分；多张美人鱼取不同颜色、从多到少。常规集齐 4 张直接获胜；「美人鱼之舞」生效时 3 张即胜。你已有 ${count} 张。`,
       short: `按颜色计分 · ${count} 张`,
     };
   }

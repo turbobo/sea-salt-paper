@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CardColor, CardRef, CardType } from '../../core/cards';
 import type { GameState, PlayerState } from '../../core/types';
-import { getAutoAction, needsAutoPilot } from '../auto-pilot';
+import { getAutoAction, getAutoPilotSeat, needsAutoPilot } from '../auto-pilot';
 
 let seq = 0;
 
@@ -116,5 +116,24 @@ describe('auto pilot action choice', () => {
     expect(
       needsAutoPilot(makeState({ phase: 'game-over', players: [player(0, [], false), player(1)] })),
     ).toBe(false);
+  });
+
+  it('resolves an offline pepper keep choice at round end', () => {
+    const state = makeState({
+      phase: 'round-end',
+      currentSeat: 1,
+      players: [player(0, [], false), player(1, [], true)],
+      pepper: {
+        active: null,
+        deck: [],
+        discard: [],
+        owners: [null, null],
+        pendingChoice: { seat: 0, options: ['kraken', 'tornado'] },
+        lastAward: null,
+      },
+    });
+    expect(getAutoPilotSeat(state)).toBe(0);
+    expect(needsAutoPilot(state)).toBe(true);
+    expect(getAutoAction(state)).toEqual({ kind: 'pepper-keep', eventId: 'kraken' });
   });
 });

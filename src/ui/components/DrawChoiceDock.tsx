@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import type { CardRef } from '../../core/cards';
+import type { CardRef, GameRules } from '../../core/cards';
 import { CARD_COLORS } from '../../core/cards';
 import { DECLARE_THRESHOLD } from '../../core/engine';
-import { scoreCards } from '../../core/scoring';
+import { scoreCards, type ScoreOptions } from '../../core/scoring';
 import { getDrawChoiceHint, getDrawPileUi } from '../draw-choice-hints';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { CardView } from './CardView';
@@ -21,6 +21,11 @@ interface DrawChoiceDockProps {
   ownCards: CardRef[];
   totalScore: number;
   targetScore: number;
+  rules?: GameRules;
+  waterRodeo?: boolean;
+  scoreOptions?: ScoreOptions;
+  declareThreshold?: number;
+  mermaidWinAt?: number;
   piles: readonly [CardRef | null, CardRef | null];
   pileCounts: readonly [number, number];
   onSelect: (cardId: string) => void;
@@ -38,6 +43,11 @@ export function DrawChoiceDock({
   ownCards,
   totalScore,
   targetScore,
+  rules,
+  waterRodeo,
+  scoreOptions,
+  declareThreshold,
+  mermaidWinAt,
   piles,
   pileCounts,
   onSelect,
@@ -50,11 +60,11 @@ export function DrawChoiceDock({
     ? (choices.find((card) => card.cardId !== keepCard.cardId) ?? null)
     : null;
   const effectiveStep = step === 2 && keepCard && discardCard ? 2 : 1;
-  const currentPoints = scoreCards(ownCards).cardPoints;
+  const currentPoints = scoreCards(ownCards, scoreOptions).cardPoints;
   const afterCards = keepCard ? [...ownCards, keepCard] : ownCards;
-  const afterPoints = scoreCards(afterCards).cardPoints;
-  const colorCounts = scoreCards(afterCards).colorCounts;
-  const beforeColorCounts = scoreCards(ownCards).colorCounts;
+  const afterPoints = scoreCards(afterCards, scoreOptions).cardPoints;
+  const colorCounts = scoreCards(afterCards, scoreOptions).colorCounts;
+  const beforeColorCounts = scoreCards(ownCards, scoreOptions).colorCounts;
   const candidateColors = new Set(choices.map((card) => card.color));
   const maxColorCount = Math.max(
     ...CARD_COLORS.map((color) => beforeColorCounts[color]),
@@ -65,7 +75,7 @@ export function DrawChoiceDock({
   const selectedBefore = selectedColor ? beforeColorCounts[selectedColor] : 0;
   const selectedAfter = selectedColor ? colorCounts[selectedColor] : 0;
   const displayPoints = effectiveStep === 2 ? afterPoints : currentPoints;
-  const declareGap = DECLARE_THRESHOLD - displayPoints;
+  const declareGap = (declareThreshold ?? DECLARE_THRESHOLD) - displayPoints;
   const rootRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const timerRef = useRef<number | null>(null);
@@ -164,7 +174,12 @@ export function DrawChoiceDock({
   });
 
   const renderCard = (card: CardRef, mode: 'choose' | 'pending') => {
-    const hint = getDrawChoiceHint(card, hand, ownCards);
+    const hint = getDrawChoiceHint(card, hand, ownCards, {
+      rules,
+      waterRodeo,
+      scoreOptions,
+      mermaidWinAt,
+    });
     const selected = card.cardId === keepCard?.cardId;
     const className =
       mode === 'pending'
@@ -214,7 +229,9 @@ export function DrawChoiceDock({
           <small>{COLOR_NAMES[card.color]}</small>
         </span>
         <span className="gt-drawmodal__tags">
-          {hint.winNow && <span className="sheet-tag is-win">第 4 张即胜</span>}
+          {hint.winNow && (
+            <span className="sheet-tag is-win">第 {hint.mermaidWinAt} 张即胜</span>
+          )}
           {hint.canPair && <span className="sheet-tag is-pair">可成对</span>}
           {hint.showProgress && card.type !== 'mermaid' && (
             <span className="sheet-tag">{hint.detail.short}</span>
