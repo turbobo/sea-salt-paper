@@ -14,6 +14,10 @@ const EMOTE_OPTIONS = [
   { emoji: '🫠', label: '别拿那张' },
 ];
 
+function shortenName(name: string, limit = 6): string {
+  return name.length > limit ? `${name.slice(0, limit)}…` : name;
+}
+
 export function StealRitual({
   publicState,
   privateState,
@@ -161,9 +165,22 @@ export function StealRitual({
     const mobile = viewportWidth <= 760;
     const panelWidth = mobile ? viewportWidth : Math.min(960, viewportWidth - 40);
     const rowWidth = mobile ? panelWidth - 32 : panelWidth - 60;
-    const gap = mobile ? 6 : 10;
+    const gap = mobile ? 3 : 10;
     const max = mobile ? 52 : 72;
-    return Math.max(24, Math.min(max, Math.floor((rowWidth - gap * (count - 1)) / count)));
+    const min = mobile ? 20 : 24;
+    return Math.max(min, Math.min(max, Math.floor((rowWidth - gap * (count - 1)) / count)));
+  }, [pending?.order.length, viewportWidth]);
+
+  const stageCardWidth = useMemo(() => {
+    const count = pending?.order.length ?? 0;
+    if (count === 0 || viewportWidth > 760) {
+      return null;
+    }
+    const rowWidth = viewportWidth - 32;
+    const gap = 6;
+    const padding = 6;
+    const fit = Math.floor((rowWidth - padding - gap * (count - 1)) / count);
+    return Math.max(50, Math.min(68, fit));
   }, [pending?.order.length, viewportWidth]);
 
   useLayoutEffect(() => {
@@ -226,13 +243,17 @@ export function StealRitual({
   const thief = publicState.players[pending.thiefSeat];
   const victimName = victim?.name ?? '对手';
   const thiefName = thief?.name ?? '偷牌者';
+  const thiefShortName = shortenName(thiefName, viewportWidth <= 360 ? 4 : 6);
+  const mobileLayout = viewportWidth <= 960;
   const stageCopy = (() => {
     if (isVictim && isArrange) {
       return {
         eyebrow: 'STEP 01 · 整理 / THE VICTIM ARRANGES',
         lede: `${thiefName} 打出了 鲨鱼 + 游泳者。排好你的手牌；${thiefName} 会实时看到你的排列。`,
         caption: '你的手牌',
-        hint: '点两张交换位置；也可以用 Alt + 左右键移动。封牌后不能再改。',
+        hint: mobileLayout
+          ? '点两张交换位置，或拖动牌顶的把手；牌多时左右滑动。封牌后不能再改。'
+          : '点两张交换位置；也可以用 Alt + 左右键移动。封牌后不能再改。',
       };
     }
     if (isThief && isArrange) {
@@ -481,7 +502,7 @@ export function StealRitual({
     return createPortal(
       <div className="sr-watch" role="status" aria-live="polite">
         <span className="sr-watch__dot" aria-hidden="true" />
-        <span>
+        <span className="sr-watch__text">
           {thief?.name ?? '偷牌者'} 正向 {victim?.name ?? '对手'} 借一张 ·{' '}
           {pending.stage === 'arrange' ? `整理 · 换牌 ${pending.orderVersion} 次` : '悬牌'} ·{' '}
           {pending.reveal === 'veil' ? '牌背' : '明牌'}
@@ -520,8 +541,8 @@ export function StealRitual({
             <span className="sr-actor__pin sr-actor__pin--thief">
               {thief?.name?.charAt(0) ?? '偷'}
             </span>
-            <span>
-              <b>{thief?.name ?? '偷牌者'}</b>
+            <span className="sr-actor__text">
+              <b title={thief?.name}>{thief?.name ?? '偷牌者'}</b>
               <small>
                 {isArrange
                   ? '等待封牌'
@@ -543,8 +564,8 @@ export function StealRitual({
             <span className="sr-actor__pin sr-actor__pin--victim">
               {victim?.name?.charAt(0) ?? '你'}
             </span>
-            <span>
-              <b>{victim?.name ?? '对手'}</b>
+            <span className="sr-actor__text">
+              <b title={victim?.name}>{victim?.name ?? '对手'}</b>
               <small>{isArrange ? '整理手牌' : '可以发表情'}</small>
             </span>
             {bubble?.seat === pending.victimSeat && (
@@ -570,7 +591,13 @@ export function StealRitual({
           </div>
           <div
             className={`sr-cards${isArrange ? ' is-arrange' : ''}${isWatch ? ' sr-cards--watch' : ''}`}
-            style={isWatch ? ({ '--sr-watch-w': `${watchWidth}px` } as CSSProperties) : undefined}
+            style={
+              isWatch
+                ? ({ '--sr-watch-w': `${watchWidth}px` } as CSSProperties)
+                : stageCardWidth !== null
+                  ? ({ '--sr-hand-w': `${stageCardWidth}px` } as CSSProperties)
+                  : undefined
+            }
           >
             {cards}
           </div>
@@ -611,8 +638,13 @@ export function StealRitual({
                 <button type="button" className="sr-btn sr-btn--ghost" onClick={resetOrder}>
                   恢复原序
                 </button>
-                <button type="button" className="sr-btn sr-btn--primary sr-primary" onClick={seal}>
-                  封牌 · 交给 {thiefName}
+                <button
+                  type="button"
+                  className="sr-btn sr-btn--primary sr-primary"
+                  aria-label={`封牌 · 交给 ${thiefName}`}
+                  onClick={seal}
+                >
+                  封牌 · 交给 {thiefShortName}
                 </button>
               </>
             )}
@@ -629,7 +661,7 @@ export function StealRitual({
             {isVictim && !isArrange && (
               <span className="sr-waiting">
                 <i />
-                {thiefName} 正在选…
+                {thiefShortName} 正在选…
               </span>
             )}
             {isThief && isArrange && (
