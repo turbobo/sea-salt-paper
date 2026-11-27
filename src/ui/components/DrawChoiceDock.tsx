@@ -365,7 +365,7 @@ export function DrawChoiceDock({
           )
         )}
 
-        <div className={`gt-drawmodal__body ${direction}`.trim()}>
+        <div className={`gt-drawmodal__body ${direction}`.trim()} data-step={effectiveStep}>
           {effectiveStep === 1 ? (
             <div className="gt-drawmodal__cands">
               {choices.map((card) => renderCard(card, 'choose'))}
