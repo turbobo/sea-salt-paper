@@ -11,9 +11,32 @@ export const AUTO_PILOT_STEP_DELAY_MS = 1_500;
 export const AUTO_PILOT_MAX_STEPS = 12;
 
 export function getAutoPilotSeat(state: GameState): number {
+  if (state.phase === 'pending-steal' && state.pendingSteal) {
+    return state.pendingSteal.stage === 'arrange'
+      ? state.pendingSteal.victimSeat
+      : state.pendingSteal.thiefSeat;
+  }
   return state.phase === 'round-end' && state.pepper?.pendingChoice
     ? state.pepper.pendingChoice.seat
     : state.currentSeat;
+}
+
+export function getStealTimeoutAction(state: GameState): Action | null {
+  const pending = state.pendingSteal;
+  if (!pending) {
+    return null;
+  }
+  if (pending.stage === 'arrange') {
+    return {
+      kind: 'steal-ready',
+      seat: pending.victimSeat,
+      order: [...pending.order],
+    };
+  }
+  const slot =
+    pending.selectedSlot ??
+    Math.floor(Math.random() * Math.max(1, pending.order.length));
+  return { kind: 'steal-confirm', seat: pending.thiefSeat, slot };
 }
 
 export function getAutoAction(state: GameState): Action | null {
@@ -21,6 +44,18 @@ export function getAutoAction(state: GameState): Action | null {
   const legal = getLegalActions(state, autopilotSeat);
   if (legal.includes('confirm-starter')) {
     return { kind: 'confirm-starter' };
+  }
+  if (state.pendingSteal) {
+    const pending = state.pendingSteal;
+    if (pending.stage === 'arrange' && legal.includes('steal-ready')) {
+      return { kind: 'steal-ready', seat: pending.victimSeat, order: [...pending.order] };
+    }
+    if (pending.stage === 'choose') {
+      const slot =
+        pending.selectedSlot ??
+        Math.floor(Math.random() * Math.max(1, pending.order.length));
+      return { kind: 'steal-confirm', seat: pending.thiefSeat, slot };
+    }
   }
   if (legal.includes('pepper-keep') && state.pepper?.pendingChoice?.options[0]) {
     return { kind: 'pepper-keep', eventId: state.pepper.pendingChoice.options[0] };

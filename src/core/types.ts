@@ -9,6 +9,7 @@ export type Phase =
   | 'pending-lobster'
   | 'pending-rodeo'
   | 'pending-angelfish'
+  | 'pending-steal'
   | 'round-end'
   | 'game-over';
 
@@ -67,6 +68,17 @@ export interface PendingCrab {
 export interface PendingLobster {
   seat: number;
   options: CardRef[];
+}
+
+export interface PendingSteal {
+  thiefSeat: number;
+  victimSeat: number;
+  stage: 'arrange' | 'choose';
+  /** 原手牌索引的排列；只传索引，不传 cardId/牌面。 */
+  order: number[];
+  selectedSlot: number | null;
+  deadlineAt: number;
+  reveal: 'veil' | 'open';
 }
 
 export interface PendingRodeo {
@@ -137,6 +149,7 @@ export interface GameState {
   pendingCrab: PendingCrab | null;
   pendingLobster?: PendingLobster | null;
   pendingRodeo?: PendingRodeo | null;
+  pendingSteal?: PendingSteal | null;
   declared: { seat: number; mode: DeclareMode } | null;
   lastChance: LastChanceState | null;
   roundResult: RoundResult | null;
@@ -174,6 +187,7 @@ export type PublicPlayEffect =
   | 'fish'
   | 'fish-empty'
   | 'fish-sunfish'
+  | 'steal-ritual'
   | 'steal'
   | 'steal-none'
   | 'jellyfish'
@@ -228,6 +242,7 @@ export type GameLogKind =
   | 'rodeo-swap'
   | 'rodeo-steal'
   | 'dolphin-draw'
+  | 'steal-result'
   | 'declare'
   | 'auto-play';
 
@@ -259,6 +274,11 @@ export type Action =
   | { kind: 'rodeo-swap'; cardId: string; targetCardId: string }
   | { kind: 'rodeo-steal'; groupIndex: number }
   | { kind: 'angelfish-take'; pile: 0 | 1 }
+  | { kind: 'steal-preview'; seat: number; order: number[] }
+  | { kind: 'steal-ready'; seat: number; order: number[] }
+  | { kind: 'steal-pick'; seat: number; slot: number }
+  | { kind: 'steal-confirm'; seat: number; slot: number }
+  | { kind: 'steal-emote'; seat: number; emoji: string }
   | { kind: 'declare'; mode: DeclareMode }
   | { kind: 'send-emoji'; emoji: string }
   | { kind: 'ready'; seat: number }
@@ -299,6 +319,15 @@ export interface PublicState {
   pendingCrabSeat: number | null;
   pendingLobsterSeat?: number | null;
   pendingRodeoSeat?: number | null;
+  pendingSteal?: {
+    thiefSeat: number;
+    victimSeat: number;
+    stage: 'arrange' | 'choose';
+    order: number[];
+    selectedSlot: number | null;
+    deadlineAt: number;
+    reveal: 'veil' | 'open';
+  } | null;
   roundResult: RoundResult | null;
   readySeats: number[];
   winnerSeat: number | null;
@@ -326,6 +355,12 @@ export type ActionKind =
   | 'rodeo-swap'
   | 'rodeo-steal'
   | 'angelfish-take'
+  | 'steal-preview'
+  | 'steal-ready'
+  | 'steal-pick'
+  | 'steal-confirm'
+  | 'steal-emote'
+  | 'steal-result'
   | 'declare'
   | 'end-turn'
   | 'send-emoji'
@@ -342,6 +377,7 @@ export interface PrivateState {
   crab?: PendingCrab | null;
   lobsterOptions?: CardRef[] | null;
   rodeoOptions?: PendingRodeo | null;
+  stealHand?: CardRef[] | null;
   pepperChoice?: { seat: number; options: PepperEventId[] } | null;
   lastEffect: LastEffect | null;
   privateEvents: PrivateStealEvent[];

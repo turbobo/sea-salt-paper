@@ -34,6 +34,9 @@ const COLLECTION_CARD_TYPES = new Set<CardType>([
 
 const TARGET_SCORES: Record<number, number> = { 2: 40, 3: 35, 4: 30 };
 const DECLARE_THRESHOLD = 7;
+export const STEAL_ARRANGE_MS = 18_000;
+export const STEAL_CHOOSE_MS = 18_000;
+export const STEAL_CONFIRM_MS = 10_000;
 
 export interface CreateGameOptions {
   names: string[];
@@ -95,6 +98,9 @@ function cloneState(state: GameState): GameState {
       : null,
     pendingLobster: state.pendingLobster
       ? { ...state.pendingLobster, options: [...state.pendingLobster.options] }
+      : null,
+    pendingSteal: state.pendingSteal
+      ? { ...state.pendingSteal, order: [...state.pendingSteal.order] }
       : null,
     pendingRodeo: state.pendingRodeo
       ? {
@@ -392,6 +398,7 @@ function finishRound(
   draft.readySeats = [];
   draft.drawnChoices = null;
   draft.pendingCrab = null;
+  draft.pendingSteal = null;
   draft.lastEffect = null;
   draft.lastChance = null;
   draft.playEvent = null;
@@ -416,6 +423,7 @@ function resetRound(draft: GameState, starterSeat: number, box: RngBox): void {
   draft.pendingCrab = null;
   draft.pendingLobster = null;
   draft.pendingRodeo = null;
+  draft.pendingSteal = null;
   draft.declared = null;
   draft.lastChance = null;
   draft.roundResult = null;
@@ -510,6 +518,7 @@ export function createGame({
     pendingCrab: null,
     pendingLobster: null,
     pendingRodeo: null,
+    pendingSteal: null,
     declared: null,
     lastChance: null,
     roundResult: null,
@@ -537,6 +546,67 @@ function pushLog(
   const log = draft.eventLog ?? [];
   const id = log.length > 0 ? (log[log.length - 1]?.id ?? 0) + 1 : 1;
   draft.eventLog = [...log, { id, round: draft.round, ...entry }].slice(-MAX_LOG_ENTRIES);
+}
+
+function isValidStealOrder(order: readonly number[], count: number): boolean {
+  if (order.length !== count) {
+    return false;
+  }
+  const seen = new Set<number>();
+  for (const value of order) {
+    if (!Number.isInteger(value) || value < 0 || value >= count || seen.has(value)) {
+      return false;
+    }
+    seen.add(value);
+  }
+  return true;
+}
+
+function resolveRitualSteal(draft: GameState, slot: number): { error?: string } {
+  const pending = draft.pendingSteal;
+  if (!pending || pending.stage !== 'choose') {
+    return { error: 'steal ritual is not choosing' };
+  }
+  if (!Number.isInteger(slot) || slot < 0 || slot >= pending.order.length) {
+    return { error: 'invalid steal slot' };
+  }
+  const index = pending.order[slot];
+  if (index === undefined) {
+    return { error: 'invalid steal slot' };
+  }
+  const victim = requirePlayer(draft, pending.victimSeat);
+  const thief = requirePlayer(draft, pending.thiefSeat);
+  const stolen = victim.hand[index];
+  if (!stolen) {
+    return { error: 'stolen card not found' };
+  }
+  victim.hand.splice(index, 1);
+  thief.hand.push(stolen);
+  draft.lastEffect = {
+    type: 'steal',
+    seat: thief.seat,
+    card: stolen,
+    fromSeat: victim.seat,
+  };
+  draft.privateEvents = [
+    ...(draft.privateEvents ?? []),
+    {
+      id: draft.playEventSeq,
+      round: draft.round,
+      actorSeat: thief.seat,
+      victimSeat: victim.seat,
+      card: stolen,
+    },
+  ].slice(-MAX_PRIVATE_EVENTS);
+  draft.pendingSteal = null;
+  draft.phase = 'turn-action';
+  pushLog(draft, {
+    kind: 'steal-result',
+    seat: thief.seat,
+    targetSeat: victim.seat,
+  });
+  checkMermaidWin(draft, thief.seat);
+  return {};
 }
 
 function applyAction(
@@ -850,9 +920,16 @@ function applyAction(
       }
 
       const targetSeat = findStealTarget(draft, current.seat, action.targetSeat);
+      const stealMode = draft.rules?.stealMode ?? 'random';
+      const ritual = stealMode !== 'random' && targetSeat !== null;
       draft.playEvent = {
         ...playEventBase,
-        effect: targetSeat === null ? 'steal-none' : 'steal',
+        effect:
+          targetSeat === null
+            ? 'steal-none'
+            : ritual
+              ? 'steal-ritual'
+              : 'steal',
         ...(targetSeat === null ? {} : { targetSeat }),
       };
       // 偷到的牌面私密，日志只记动作、效果与目标。
@@ -864,6 +941,20 @@ function applyAction(
         ...(targetSeat === null ? {} : { targetSeat }),
       });
       if (targetSeat === null) {
+        return {};
+      }
+      if (ritual) {
+        const target = requirePlayer(draft, targetSeat);
+        draft.pendingSteal = {
+          thiefSeat: current.seat,
+          victimSeat: targetSeat,
+          stage: 'arrange',
+          order: target.hand.map((_, index) => index),
+          selectedSlot: null,
+          deadlineAt: Date.now() + STEAL_ARRANGE_MS,
+          reveal: stealMode === 'open' ? 'open' : 'veil',
+        };
+        draft.phase = 'pending-steal';
         return {};
       }
       const target = requirePlayer(draft, targetSeat);
@@ -1140,6 +1231,91 @@ function applyAction(
       if (!checkMermaidWin(draft, current.seat)) {
         finishTurn(draft);
       }
+      return {};
+    }
+
+    case 'steal-preview': {
+      const pending = draft.pendingSteal;
+      if (!pending || pending.stage !== 'arrange') {
+        return { error: 'not arranging a steal' };
+      }
+      if (pending.victimSeat !== action.seat) {
+        return { error: 'not your steal arrangement' };
+      }
+      if (!isValidStealOrder(action.order, pending.order.length)) {
+        return { error: 'invalid steal order' };
+      }
+      draft.pendingSteal = { ...pending, order: [...action.order] };
+      return {};
+    }
+
+    case 'steal-ready': {
+      const pending = draft.pendingSteal;
+      if (!pending || pending.stage !== 'arrange') {
+        return { error: 'not arranging a steal' };
+      }
+      if (pending.victimSeat !== action.seat) {
+        return { error: 'not your steal arrangement' };
+      }
+      if (!isValidStealOrder(action.order, pending.order.length)) {
+        return { error: 'invalid steal order' };
+      }
+      draft.pendingSteal = {
+        ...pending,
+        order: [...action.order],
+        stage: 'choose',
+        selectedSlot: null,
+        deadlineAt: Date.now() + STEAL_CHOOSE_MS,
+      };
+      return {};
+    }
+
+    case 'steal-pick': {
+      const pending = draft.pendingSteal;
+      if (!pending || pending.stage !== 'choose') {
+        return { error: 'steal ritual is not choosing' };
+      }
+      if (pending.thiefSeat !== action.seat) {
+        return { error: 'not your steal choice' };
+      }
+      if (!Number.isInteger(action.slot) || action.slot < 0 || action.slot >= pending.order.length) {
+        return { error: 'invalid steal slot' };
+      }
+      draft.pendingSteal = {
+        ...pending,
+        selectedSlot: action.slot,
+        deadlineAt: Date.now() + STEAL_CONFIRM_MS,
+      };
+      return {};
+    }
+
+    case 'steal-confirm': {
+      const pending = draft.pendingSteal;
+      if (!pending || pending.stage !== 'choose') {
+        return { error: 'steal ritual is not choosing' };
+      }
+      if (pending.thiefSeat !== action.seat) {
+        return { error: 'not your steal choice' };
+      }
+      return resolveRitualSteal(draft, action.slot);
+    }
+
+    case 'steal-emote': {
+      const pending = draft.pendingSteal;
+      if (!pending) {
+        return { error: 'no steal ritual is active' };
+      }
+      if (action.seat !== pending.thiefSeat && action.seat !== pending.victimSeat) {
+        return { error: 'not a steal participant' };
+      }
+      if (!action.emoji || action.emoji.length > 8) {
+        return { error: 'invalid emoji' };
+      }
+      draft.emojiEvent = {
+        id: (draft.emojiEvent?.id ?? 0) + 1,
+        seat: action.seat,
+        emoji: action.emoji,
+      };
       return {};
     }
 
@@ -1463,6 +1639,23 @@ export function getLegalActions(state: GameState, seat: number): ActionKind[] {
     const actions: ActionKind[] = ['ready'];
     if (state.pepper?.pendingChoice?.seat === seat) {
       actions.push('pepper-keep');
+    }
+    return actions;
+  }
+  if (state.phase === 'pending-steal' && state.pendingSteal) {
+    const pending = state.pendingSteal;
+    const actions: ActionKind[] = [];
+    if (seat === pending.victimSeat) {
+      if (pending.stage === 'arrange') {
+        actions.push('steal-preview', 'steal-ready');
+      }
+      actions.push('steal-emote');
+    }
+    if (seat === pending.thiefSeat) {
+      if (pending.stage === 'choose') {
+        actions.push('steal-pick', 'steal-confirm');
+      }
+      actions.push('steal-emote');
     }
     return actions;
   }

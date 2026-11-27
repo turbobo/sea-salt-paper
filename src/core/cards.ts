@@ -193,12 +193,20 @@ export const EXTRA_SALT_CARDS: CardRef[] = [
   { cardId: 'seahorse_01', type: 'seahorse', color: 'green' },
 ];
 
+export type StealMode = 'random' | 'veil' | 'open';
+
 export interface GameRules {
   extraSalt: boolean;
   extraPepper: boolean;
+  /** 偷牌交互：random 保持立即随机；veil/open 进入偷牌仪式。 */
+  stealMode?: StealMode;
 }
 
-export const BASE_RULES: GameRules = { extraSalt: false, extraPepper: false };
+export const BASE_RULES: GameRules = {
+  extraSalt: false,
+  extraPepper: false,
+  stealMode: 'random',
+};
 
 export function hasExtraSalt(rules: GameRules | undefined): boolean {
   return Boolean(rules?.extraSalt);

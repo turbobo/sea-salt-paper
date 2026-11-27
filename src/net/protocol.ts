@@ -43,6 +43,17 @@ export function toPublicState(state: GameState): PublicState {
     pendingCrabSeat: state.pendingCrab ? state.pendingCrab.seat : null,
     pendingLobsterSeat: state.pendingLobster ? state.pendingLobster.seat : null,
     pendingRodeoSeat: state.pendingRodeo ? state.pendingRodeo.seat : null,
+    pendingSteal: state.pendingSteal
+      ? {
+          thiefSeat: state.pendingSteal.thiefSeat,
+          victimSeat: state.pendingSteal.victimSeat,
+          stage: state.pendingSteal.stage,
+          order: [...state.pendingSteal.order],
+          selectedSlot: state.pendingSteal.selectedSlot,
+          deadlineAt: state.pendingSteal.deadlineAt,
+          reveal: state.pendingSteal.reveal,
+        }
+      : null,
     roundResult: state.roundResult
       ? {
           ...state.roundResult,
@@ -102,6 +113,10 @@ export function toPrivateState(state: GameState, seat: number): PrivateState {
       ? [...state.discards[state.pendingCrab.pileIndex]]
       : null;
 
+  const stealHand =
+    state.pendingSteal?.reveal === 'open' && state.pendingSteal.thiefSeat === seat
+      ? [...(state.players[state.pendingSteal.victimSeat]?.hand ?? [])]
+      : null;
   const lastEffect =
     state.lastEffect &&
     (state.lastEffect.seat === seat || state.lastEffect.fromSeat === seat)
@@ -131,6 +146,7 @@ export function toPrivateState(state: GameState, seat: number): PrivateState {
         : null,
     lobsterOptions:
       state.pendingLobster?.seat === seat ? [...state.pendingLobster.options] : null,
+    stealHand,
     rodeoOptions:
       state.pendingRodeo?.seat === seat
         ? {

@@ -26,6 +26,7 @@ const EFFECT_COPY: Record<string, string> = {
   lobster: '从牌库顶 5 张中选 1 张',
   starfish: '三人组 +2 · 对子效果取消',
   'water-rodeo': 'Water Rodeo 效果',
+  'steal-ritual': '进入偷牌仪式',
   'crab-hermit': '两个弃牌堆各取 1 张',
   'fish-sunfish': '牌库顶 2 张加入手牌',
 };
@@ -91,6 +92,11 @@ export function formatLogEntry(
       return {
         title: `${name} 触发水上竞技`,
         sub: `夺取 ${entry.targetSeat !== undefined ? players[entry.targetSeat]?.name ?? '?' : '对手'} 桌面的一组对子`,
+      };
+    case 'steal-result':
+      return {
+        title: `${name} 完成了偷牌仪式`,
+        sub: `从 ${entry.targetSeat !== undefined ? players[entry.targetSeat]?.name ?? '?' : '对手'} 手牌借走 1 张 · 牌面不公开`,
       };
     case 'auto-play':
       return { title: `${name} 离线超时`, sub: '系统自动代打最简操作' };

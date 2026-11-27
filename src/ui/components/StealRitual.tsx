@@ -1,0 +1,546 @@
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { CardView } from './CardView';
+import { useModalFocus } from '../hooks/useModalFocus';
+import type { Action, PrivateState, PublicState } from '../../core/types';
+import { CARD_NAMES } from '../i18n/strings.zh';
+
+const EMOTE_OPTIONS = [
+  { emoji: '😅', label: '看这边' },
+  { emoji: '🫣', label: '求你了' },
+  { emoji: '😏', label: '随你挑' },
+  { emoji: '🫠', label: '别拿那张' },
+];
+
+export function StealRitual({
+  publicState,
+  privateState,
+  viewSeat,
+  onAction,
+}: {
+  publicState: PublicState;
+  privateState: PrivateState;
+  viewSeat: number;
+  onAction: (action: Action) => void;
+}) {
+  const pending = publicState.pendingSteal;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const dragRef = useRef<{
+    index: number;
+    startX: number;
+    pointerId: number;
+    rects: DOMRect[];
+    target: number;
+    move: (event: PointerEvent) => void;
+    end: () => void;
+  } | null>(null);
+  const dropTargetRef = useRef<number | null>(null);
+  const [order, setOrder] = useState<number[]>(pending?.order ?? []);
+  const [selectedSlot, setSelectedSlot] = useState<number | null>(
+    pending?.selectedSlot ?? null,
+  );
+  const [swapIndex, setSwapIndex] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragDx, setDragDx] = useState(0);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState(() =>
+    pending ? Math.max(0, pending.deadlineAt - Date.now()) : 0,
+  );
+  const [bubble, setBubble] = useState<{ id: number; seat: number; emoji: string } | null>(
+    null,
+  );
+  const emojiSeenRef = useRef<number | null>(publicState.emojiEvent?.id ?? null);
+
+  const isThief = Boolean(pending && pending.thiefSeat === viewSeat);
+  const isVictim = Boolean(pending && pending.victimSeat === viewSeat);
+  const isParticipant = isThief || isVictim;
+  const isArrange = pending?.stage === 'arrange';
+
+  useModalFocus(panelRef, undefined, '.sr-primary', isParticipant);
+
+  useEffect(() => {
+    if (!isParticipant) {
+      return undefined;
+    }
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isParticipant]);
+
+  const orderKey = pending?.order.join(',') ?? '';
+  useEffect(() => {
+    if (!pending || dragRef.current) {
+      return;
+    }
+    setOrder([...pending.order]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderKey]);
+
+  useEffect(() => {
+    setSelectedSlot(pending?.selectedSlot ?? null);
+    setSwapIndex(null);
+  }, [pending?.stage, pending?.selectedSlot]);
+
+  useEffect(() => {
+    if (!pending) {
+      return undefined;
+    }
+    const tick = () => {
+      setRemaining(Math.max(0, pending.deadlineAt - Date.now()));
+    };
+    tick();
+    const timer = window.setInterval(tick, 120);
+    return () => window.clearInterval(timer);
+  }, [pending?.deadlineAt, pending]);
+
+  const emojiId = publicState.emojiEvent?.id ?? null;
+  useEffect(() => {
+    const event = publicState.emojiEvent;
+    if (!event || !pending) {
+      return undefined;
+    }
+    if (event.seat !== pending.victimSeat && event.seat !== pending.thiefSeat) {
+      return undefined;
+    }
+    if (event.id === emojiSeenRef.current) {
+      return undefined;
+    }
+    emojiSeenRef.current = event.id;
+    setBubble(event);
+    const timer = window.setTimeout(() => {
+      setBubble((current) => (current?.id === event.id ? null : current));
+    }, 1800);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emojiId]);
+
+  useEffect(
+    () => () => {
+      const drag = dragRef.current;
+      if (drag) {
+        window.removeEventListener('pointermove', drag.move);
+        window.removeEventListener('pointerup', drag.end);
+      }
+    },
+    [],
+  );
+
+  if (!pending) {
+    return null;
+  }
+
+  const seconds = Math.ceil(remaining / 1000);
+  const victim = publicState.players[pending.victimSeat];
+  const thief = publicState.players[pending.thiefSeat];
+  const victimName = victim?.name ?? '对手';
+  const thiefName = thief?.name ?? '偷牌者';
+  const stageCopy = (() => {
+    if (isVictim && isArrange) {
+      return {
+        eyebrow: 'STEP 01 · 整理 / THE VICTIM ARRANGES',
+        lede: `${thiefName} 打出了 鲨鱼 + 游泳者。排好你的手牌；${thiefName} 会实时看到你的排列。`,
+        caption: '你的手牌',
+        hint: '点两张交换位置；也可以用 Alt + 左右键移动。封牌后不能再改。',
+      };
+    }
+    if (isThief && isArrange) {
+      return {
+        eyebrow: 'STEP 01 · 等待 / THE VICTIM ARRANGES',
+        lede: `${victimName} 正在整理手牌。潮水停住之前，你只能等。`,
+        caption: pending.reveal === 'open' ? '对方的明牌' : '对方的牌背',
+        hint: '对方封牌后，你才能悬起一张。',
+      };
+    }
+    if (isVictim) {
+      return {
+        eyebrow: 'STEP 02 · 被借 / THE THIEF CHOOSES',
+        lede: `${thiefName} 已经封牌。对方正在悬起一张；你可以发表情。`,
+        caption: '你的手牌',
+        hint: pending.selectedSlot === null
+          ? `${thiefName} 还没落下手指。`
+          : `${thiefName} 悬起了第 ${pending.selectedSlot + 1} 张。`,
+      };
+    }
+    return {
+      eyebrow: 'STEP 02 · 悬牌 / THE THIEF CHOOSES',
+      lede:
+        pending.reveal === 'open'
+          ? '牌面已经摊在潮线上。点一张悬起，再确认偷走。'
+          : '你只看到牌背。点一张悬起，再确认偷走；对方可以发表情。',
+      caption: pending.reveal === 'open' ? '对方的明牌' : '牌背',
+      hint: selectedSlot === null
+        ? '点一张牌，它会浮起来；再确认才会真的拿走。'
+        : `第 ${selectedSlot + 1} 张已悬起。你还可以换一张，或确认。`,
+    };
+  })();
+
+  const faceHand = isVictim
+    ? privateState.hand
+    : isThief && pending.reveal === 'open'
+      ? privateState.stealHand
+      : null;
+  const cardCount = pending.order.length;
+  const canSeeFaces = Boolean(faceHand);
+  const activeSlot = selectedSlot;
+  const tideTotal = activeSlot !== null ? 10_000 : 18_000;
+
+  const moveCard = (from: number, to: number) => {
+    if (from === to || !isVictim || !isArrange) {
+      return;
+    }
+    const next = [...order];
+    const [item] = next.splice(from, 1);
+    if (item === undefined) {
+      return;
+    }
+    next.splice(Math.max(0, Math.min(to, next.length)), 0, item);
+    setOrder(next);
+    onAction({ kind: 'steal-preview', seat: pending.victimSeat, order: next });
+  };
+
+  const resetOrder = () => {
+    const next = Array.from({ length: cardCount }, (_, index) => index);
+    setOrder(next);
+    setSwapIndex(null);
+    onAction({ kind: 'steal-preview', seat: pending.victimSeat, order: next });
+  };
+
+  const seal = () => {
+    onAction({ kind: 'steal-ready', seat: pending.victimSeat, order });
+  };
+
+  const pick = (slot: number) => {
+    if (!isThief || isArrange) {
+      return;
+    }
+    setSelectedSlot(slot);
+    onAction({ kind: 'steal-pick', seat: pending.thiefSeat, slot });
+  };
+
+  const confirm = () => {
+    if (!isThief || activeSlot === null) {
+      return;
+    }
+    onAction({ kind: 'steal-confirm', seat: pending.thiefSeat, slot: activeSlot });
+  };
+
+  const sendEmote = (emoji: string) => {
+    onAction({ kind: 'steal-emote', seat: pending.victimSeat, emoji });
+  };
+
+  const onCardClick = (index: number) => {
+    if (isVictim && isArrange) {
+      if (swapIndex === null) {
+        setSwapIndex(index);
+        return;
+      }
+      if (swapIndex === index) {
+        setSwapIndex(null);
+        return;
+      }
+      moveCard(swapIndex, index);
+      setSwapIndex(null);
+      return;
+    }
+    if (isThief && !isArrange) {
+      pick(index);
+    }
+  };
+
+  const onCardKey = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (isVictim && isArrange && event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      moveCard(index, index + (event.key === 'ArrowLeft' ? -1 : 1));
+    }
+  };
+
+  const startDrag = (event: ReactPointerEvent<HTMLElement>, index: number) => {
+    if (!isVictim || !isArrange || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const rects = cardRefs.current.map((element) => element?.getBoundingClientRect());
+    if (rects.some((rect) => !rect)) {
+      return;
+    }
+    const startX = event.clientX;
+    const pointerId = event.pointerId;
+    const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== pointerId) {
+        return;
+      }
+      setDragDx(moveEvent.clientX - startX);
+      const others = rects
+        .map((rect, cardIndex) => ({ rect, cardIndex }))
+        .filter((item) => item.cardIndex !== index);
+      let target = others.length;
+      others.forEach((item, otherIndex) => {
+        if (item.rect && moveEvent.clientX < item.rect.left + item.rect.width / 2) {
+          target = Math.min(target, otherIndex);
+        }
+      });
+      dropTargetRef.current = target;
+      setDropIndex(target);
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      const target = dropTargetRef.current;
+      dragRef.current = null;
+      dropTargetRef.current = null;
+      setDragIndex(null);
+      setDragDx(0);
+      setDropIndex(null);
+      if (target !== null && target !== index) {
+        moveCard(index, target);
+      }
+    };
+    dropTargetRef.current = index;
+    dragRef.current = {
+      index,
+      startX,
+      pointerId,
+      rects: rects as DOMRect[],
+      target: index,
+      move,
+      end,
+    };
+    setDragIndex(index);
+    setDragDx(0);
+    setDropIndex(index);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+  };
+
+  const cards = Array.from({ length: cardCount }, (_, slot) => {
+    const handIndex = order[slot];
+    const card = canSeeFaces && handIndex !== undefined ? faceHand?.[handIndex] : undefined;
+    const selected = !isArrange && activeSlot === slot;
+    const swapping = isVictim && isArrange && swapIndex === slot;
+    const dragging = dragIndex === slot;
+    const drop = dropIndex === slot;
+    return (
+      <button
+        key={card ? card.cardId : `${pending.stage}-${slot}-back`}
+        ref={(element) => {
+          cardRefs.current[slot] = element;
+        }}
+        type="button"
+        className={`sr-card${selected ? ' is-selected' : ''}${swapping ? ' is-swapping' : ''}${dragging ? ' is-dragging' : ''}${drop ? ' is-drop' : ''}`}
+        style={
+          dragging
+            ? { transform: `translate(${dragDx}px, -14px) rotate(1.2deg) scale(1.035)`, zIndex: 9 }
+            : undefined
+        }
+        aria-pressed={isVictim && isArrange ? swapping : selected}
+        tabIndex={isThief && isArrange ? -1 : 0}
+        aria-label={
+          isVictim && isArrange
+            ? `第 ${slot + 1} 张，${card ? CARD_NAMES[card.type] : '手牌'}；点按选择交换，Alt 加左右键移动`
+            : isThief && !isArrange
+              ? `第 ${slot + 1} 张，${canSeeFaces && card ? CARD_NAMES[card.type] : '牌背'}；点按悬起`
+              : `第 ${slot + 1} 张`
+        }
+        onClick={() => onCardClick(slot)}
+        onKeyDown={(event) => onCardKey(event, slot)}
+      >
+        {isVictim && isArrange && (
+          <span
+            className="sr-card__grip"
+            aria-hidden="true"
+            onPointerDown={(event) => startDrag(event, slot)}
+            onClick={(event) => event.stopPropagation()}
+            title="拖动调整顺序"
+          >
+            <i />
+            <i />
+          </span>
+        )}
+        <span className="sr-card__slot">{String(slot + 1).padStart(2, '0')}</span>
+        <span className="sr-card__art">
+          {card ? (
+            <CardView
+              type={card.type}
+              color={card.color}
+              size="hand"
+              rule="short"
+              num=""
+            />
+          ) : (
+            <CardView type="crab" color="deepBlue" size="hand" back />
+          )}
+        </span>
+        {selected && <span className="sr-card__seal">悬</span>}
+        {swapping && <span className="sr-card__swap">移</span>}
+      </button>
+    );
+  });
+
+  if (!isParticipant) {
+    return createPortal(
+      <div className="sr-watch" role="status" aria-live="polite">
+        <span className="sr-watch__dot" aria-hidden="true" />
+        <span>
+          {thief?.name ?? '偷牌者'} 正向 {victim?.name ?? '对手'} 借一张 ·{' '}
+          {pending.stage === 'arrange' ? '整理' : '悬牌'} ·{' '}
+          {pending.reveal === 'veil' ? '牌背' : '明牌'}
+        </span>
+        <b>{seconds}s</b>
+      </div>,
+      document.body,
+    );
+  }
+
+  return createPortal(
+    <div className="sr-overlay">
+      <div
+        className="sr-panel"
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`偷牌仪式：${thief?.name ?? '偷牌者'} 向 ${victim?.name ?? '对手'} 借一张`}
+      >
+        <header className="sr-head">
+          <div className="sr-eyebrow">{stageCopy.eyebrow}</div>
+          <div className="sr-title-row">
+            <h2>借一张</h2>
+            <div>
+              <p className="sr-lede">{stageCopy.lede}</p>
+              <span className="sr-privacy">
+                <i />
+                {pending.reveal === 'veil' ? '牌背 · 只有被偷者看牌面' : '明牌 · 双方可见'}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <div className="sr-cast">
+          <div className={`sr-actor${isThief ? ' is-live' : ''}`}>
+            <span className="sr-actor__pin sr-actor__pin--thief">
+              {thief?.name?.charAt(0) ?? '偷'}
+            </span>
+            <span>
+              <b>{thief?.name ?? '偷牌者'}</b>
+              <small>
+                {isArrange
+                  ? '等待封牌'
+                  : activeSlot === null
+                    ? '正在挑'
+                    : `悬起第 ${activeSlot + 1} 张`}
+              </small>
+            </span>
+            {bubble?.seat === pending.thiefSeat && (
+              <span className="sr-bubble" aria-live="polite">
+                {bubble.emoji}
+              </span>
+            )}
+          </div>
+          <span className={`sr-cast__thread${activeSlot !== null ? ' is-taut' : ''}`} aria-hidden="true">
+            <i />
+          </span>
+          <div className={`sr-actor${isVictim ? ' is-live' : ''}`}>
+            <span className="sr-actor__pin sr-actor__pin--victim">
+              {victim?.name?.charAt(0) ?? '你'}
+            </span>
+            <span>
+              <b>{victim?.name ?? '对手'}</b>
+              <small>{isArrange ? '整理手牌' : '可以发表情'}</small>
+            </span>
+            {bubble?.seat === pending.victimSeat && (
+              <span className="sr-bubble" aria-live="polite">
+                {bubble.emoji}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="sr-stage">
+          <div className="sr-caption">
+            <span>
+              <b>{stageCopy.caption}</b> · {cardCount} 张
+            </span>
+            <span>{isArrange ? '潮线 / LIVE' : '悬牌 / CHOOSE'}</span>
+          </div>
+          <div className={`sr-cards${isArrange ? ' is-arrange' : ''}`}>{cards}</div>
+        </div>
+
+        {isVictim && !isArrange && (
+          <div className="sr-emotes" aria-label="发表情">
+            <span>发表情 · {thiefName} 会看到</span>
+            {EMOTE_OPTIONS.map((item) => (
+              <button
+                key={item.emoji}
+                type="button"
+                onClick={() => sendEmote(item.emoji)}
+                aria-label={`发送表情 ${item.label}`}
+              >
+                <em>{item.emoji}</em>
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="sr-actions">
+          <div className="sr-hint">
+            {isThief && isArrange && (
+              <span className="sr-wait">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+            {stageCopy.hint}
+          </div>
+          <div className="sr-buttons">
+            {isVictim && isArrange && (
+              <>
+                <button type="button" className="sr-btn sr-btn--ghost" onClick={resetOrder}>
+                  恢复原序
+                </button>
+                <button type="button" className="sr-btn sr-btn--primary sr-primary" onClick={seal}>
+                  封牌 · 交给 {thiefName}
+                </button>
+              </>
+            )}
+            {isThief && !isArrange && (
+              <button
+                type="button"
+                className="sr-btn sr-btn--gold sr-primary"
+                disabled={activeSlot === null}
+                onClick={confirm}
+              >
+                {activeSlot === null ? '先悬起一张' : `确认偷走 · 第 ${activeSlot + 1} 张`}
+              </button>
+            )}
+            {isVictim && !isArrange && (
+              <span className="sr-waiting">
+                <i />
+                {thiefName} 正在选…
+              </span>
+            )}
+            {isThief && isArrange && (
+              <span className="sr-waiting">等待对方封牌…</span>
+            )}
+          </div>
+        </div>
+
+        <div className={`sr-tide${seconds <= 5 ? ' is-low' : ''}`} role="timer">
+          <div className="sr-tide__track">
+            <div
+              className="sr-tide__fill"
+              style={{ width: `${Math.min(100, Math.max(0, (remaining / tideTotal) * 100))}%` }}
+            />
+          </div>
+          <span>{seconds <= 5 ? `潮水 ${seconds}s` : `${Math.ceil(remaining / 1000)}s`}</span>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

@@ -178,6 +178,9 @@ export function Lobby() {
             <a className="lobby__rules" href="#/table?extra=1">
               Extra 版试玩 →
             </a>
+            <a className="lobby__rules" href="#/table?steal=veil">
+              偷牌仪式试玩 →
+            </a>
           </div>
         </section>
 

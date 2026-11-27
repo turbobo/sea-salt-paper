@@ -494,6 +494,18 @@ export function RulesContent({ rules }: { rules?: GameRules } = {}) {
         </ul>
       </section>
 
+      {rules?.stealMode && rules.stealMode !== 'random' && (
+        <section className="rules-section">
+          <h2>偷牌仪式 · 可选规则</h2>
+          <ul className="rules-tips">
+            <li>鲨鱼 + 游泳者不再立即随机抽牌，先由被偷者整理手牌，再由偷牌者悬起并确认。</li>
+            <li>牌背模式：被偷者看牌面，偷牌者只看牌背；不改变随机分布，只增加仪式与表情互动。</li>
+            <li>明牌模式：双方看牌面，偷牌者可以选最优；适合熟人社交，不建议竞技。</li>
+            <li>被偷者可以发表情；超时会自动封牌/自动确认；本地热座需要交接设备。</li>
+          </ul>
+        </section>
+      )}
+
       {rules?.extraSalt && (
         <section className="rules-section">
           <h2>Extra Salt · 新增卡牌</h2>

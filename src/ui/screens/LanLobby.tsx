@@ -44,6 +44,7 @@ import { toUserError } from '../error-copy';
 import { UI } from '../i18n/strings.zh';
 import { isLanOrigin } from '../lan-origin';
 import { rulesForMode } from '../game-mode';
+import type { StealMode } from '../../core/cards';
 
 type Status = 'connecting' | 'lobby' | 'room' | 'waiting' | 'game' | 'error' | 'unsupported';
 
@@ -102,8 +103,11 @@ export function LanLobby() {
   const autoJoinHandledRef = useRef(false);
   const [code, setCode] = useState('');
   const [extraMode, setExtraMode] = useState(false);
+  const [stealMode, setStealMode] = useState<StealMode>('veil');
   const extraModeRef = useRef(extraMode);
   extraModeRef.current = extraMode;
+  const stealModeRef = useRef(stealMode);
+  stealModeRef.current = stealMode;
   const [players, setPlayers] = useState<LanPlayer[]>([]);
   const [isHost, setIsHost] = useState(false);
   const [session, setSession] = useState<GameSession | null>(null);
@@ -232,7 +236,7 @@ export function LanLobby() {
       roomPlayersRef.current = ordered;
       const host = createHostSession({
         names: ordered.map((player) => player.name),
-        rules: rulesForMode(extraModeRef.current),
+        rules: { ...rulesForMode(extraModeRef.current), stealMode: stealModeRef.current },
         sendToSeat: (seat, data) => {
           const target = roomPlayersRef.current.find(
             (player) => player.seat === seat && player.connected !== false,
@@ -1095,6 +1099,20 @@ export function LanLobby() {
                     Extra 扩展
                     <small>追加 Extra Salt 卡牌 + Extra Pepper 事件（仅本局）</small>
                   </span>
+                </label>
+                <label className="lan-extra lan-extra--select">
+                  <span>
+                    偷牌仪式
+                    <small>牌背保留随机；明牌会公开整手给偷牌者</small>
+                  </span>
+                  <select
+                    value={stealMode}
+                    onChange={(event) => setStealMode(event.target.value as StealMode)}
+                  >
+                    <option value="random">关闭 · 快速随机</option>
+                    <option value="veil">牌背 · 竞技推荐</option>
+                    <option value="open">明牌 · 社交玩法</option>
+                  </select>
                 </label>
                 <button
                   type="button"

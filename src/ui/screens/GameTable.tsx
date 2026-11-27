@@ -21,6 +21,7 @@ import { findNewPair, formatScoreDelta, planFlight, prefersReducedMotion } from 
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
+import { StealRitual } from '../components/StealRitual';
 import { readEmojiMuted, writeEmojiMuted } from '../emoji';
 import { addHistoryEntry, readHistory, writeHistory, type HistoryEntry } from '../history';
 import { formatActionNotice, type ActionNoticeCopy } from '../action-copy';
@@ -41,7 +42,7 @@ import { DrawChoiceDock } from '../components/DrawChoiceDock';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
-import { readExtraMode, rulesForMode } from '../game-mode';
+import { readExtraMode, readStealMode, rulesForMode } from '../game-mode';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
@@ -746,6 +747,7 @@ export function GameTable({
       opponentTableSeat !== null ||
       previewCardId !== null ||
       sharkTargetOpen ||
+      Boolean(publicState.pendingSteal && handoffSeat === null) ||
       Boolean(privateState.rodeoOptions) ||
       starterDrawVisible ||
       (requiresHandoff && handoffSeat !== null) ||
@@ -1646,9 +1648,13 @@ export function GameTable({
                 ? '水上竞技'
                 : phase === 'pending-angelfish'
                   ? '神仙鱼'
-                  : phase === 'round-end'
-                    ? '结算'
-                    : '终局';
+                  : phase === 'pending-steal'
+                    ? publicState.pendingSteal?.stage === 'arrange'
+                      ? '整理手牌'
+                      : '悬牌'
+                    : phase === 'round-end'
+                      ? '结算'
+                      : '终局';
 
   const nextSeat = (publicState.currentSeat + 1) % playerCount;
   const iAmNext = isNextSeat(playerCount, publicState.currentSeat, viewSeat) && !isMyTurn;
@@ -2642,6 +2648,17 @@ export function GameTable({
         />
       )}
 
+      {publicState.pendingSteal && handoffSeat === null && (
+        <StealRitual
+          publicState={publicState}
+          privateState={privateState}
+          viewSeat={viewSeat}
+          onAction={(action) => {
+            dispatch(action);
+          }}
+        />
+      )}
+
       {privateState.lobsterOptions && (
         <LobsterSheet
           options={privateState.lobsterOptions}
@@ -2740,11 +2757,15 @@ export function GameTable({
         <HandoffOverlay
           name={publicState.players[handoffSeat]?.name ?? '下一位玩家'}
           step={
-            phase === 'turn-draw'
-              ? '下一步：先拿牌'
-              : extraTurnDraw
-                ? '下一步：拿牌，或继续打对子'
-                : '下一步：继续行动'
+            phase === 'pending-steal'
+              ? publicState.pendingSteal?.stage === 'arrange'
+                ? '下一步：整理手牌'
+                : '下一步：悬起一张'
+              : phase === 'turn-draw'
+                ? '下一步：先拿牌'
+                : extraTurnDraw
+                  ? '下一步：拿牌，或继续打对子'
+                  : '下一步：继续行动'
           }
           onReady={() => {
             setHandoffSeat(null);
@@ -2895,9 +2916,13 @@ export function GameTable({
 export function HotseatGame() {
   const playerCount = readPlayerCount();
   const extra = readExtraMode(window.location.search, window.location.hash);
+  const stealOverride = readStealMode(window.location.search, window.location.hash);
+  const rules = stealOverride
+    ? { ...rulesForMode(extra), stealMode: stealOverride }
+    : rulesForMode(extra);
   const [session] = useState(() =>
     createHotseatSession(PLAYER_NAMES.slice(0, playerCount), {
-      rules: rulesForMode(extra),
+      rules,
     }),
   );
   return <GameTable session={session} title={extra ? 'Extra 版试玩' : '本地试玩'} />;

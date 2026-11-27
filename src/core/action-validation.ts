@@ -14,6 +14,11 @@ const ACTION_KINDS = new Set([
   'rodeo-swap',
   'rodeo-steal',
   'angelfish-take',
+  'steal-preview',
+  'steal-ready',
+  'steal-pick',
+  'steal-confirm',
+  'steal-emote',
   'declare',
   'end-turn',
   'next-round',
@@ -53,6 +58,23 @@ export function isValidAction(value: unknown): value is Action {
       return Number.isInteger(action.groupIndex) && (action.groupIndex as number) >= 0;
     case 'angelfish-take':
       return isPile(action.pile);
+    case 'steal-preview':
+    case 'steal-ready':
+      return (
+        Number.isInteger(action.seat) &&
+        Array.isArray(action.order) &&
+        action.order.every((value) => Number.isInteger(value))
+      );
+    case 'steal-pick':
+    case 'steal-confirm':
+      return Number.isInteger(action.seat) && Number.isInteger(action.slot) && (action.slot as number) >= 0;
+    case 'steal-emote':
+      return (
+        Number.isInteger(action.seat) &&
+        typeof action.emoji === 'string' &&
+        action.emoji.length > 0 &&
+        action.emoji.length <= 8
+      );
     case 'play-trio':
       return (
         Array.isArray(action.cardIds) &&

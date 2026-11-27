@@ -15,6 +15,7 @@ import {
   AUTO_PILOT_TIMEOUT_MS,
   getAutoAction,
   getAutoPilotSeat,
+  getStealTimeoutAction,
   needsAutoPilot,
 } from './auto-pilot';
 import { toPrivateState, toPublicState } from './protocol';
@@ -53,6 +54,7 @@ export function createHostSession(options: {
           rules: options.rules,
         });
       })();
+  const configuredRules = options.initialState?.rules ?? options.rules;
   const epoch = String(Date.now() * 1000 + (hostSessionSeq++ % 1000));
   let rev = 0;
   let view = buildView(state, 0);
@@ -60,6 +62,7 @@ export function createHostSession(options: {
   let autoTimer: ReturnType<typeof setTimeout> | null = null;
   let autoSeat: number | null = null;
   let readyTimer: ReturnType<typeof setTimeout> | null = null;
+  let stealTimer: ReturnType<typeof setTimeout> | null = null;
 
   function clearAutoTimer(): void {
     if (autoTimer !== null) {
@@ -73,6 +76,55 @@ export function createHostSession(options: {
       clearTimeout(readyTimer);
       readyTimer = null;
     }
+  }
+
+  function clearStealTimer(): void {
+    if (stealTimer !== null) {
+      clearTimeout(stealTimer);
+      stealTimer = null;
+    }
+  }
+
+  function syncStealTimer(): void {
+    clearStealTimer();
+    const pending = state.pendingSteal;
+    if (state.phase !== 'pending-steal' || !pending) {
+      return;
+    }
+    const deadline = pending.deadlineAt;
+    const schedule = () => {
+      const delay = Math.max(0, deadline - Date.now());
+      stealTimer = setTimeout(() => {
+        stealTimer = null;
+        const current = state.pendingSteal;
+        if (
+          state.phase !== 'pending-steal' ||
+          !current ||
+          current.deadlineAt !== deadline
+        ) {
+          syncStealTimer();
+          return;
+        }
+        const action = getStealTimeoutAction(state);
+        if (!action) {
+          return;
+        }
+        const result = reduce(state, action);
+        if (result.error) {
+          stealTimer = setTimeout(() => {
+            stealTimer = null;
+            syncStealTimer();
+          }, 1000);
+          return;
+        }
+        state = result.state;
+        publish();
+        syncAutoTimer();
+        syncReadyTimer();
+        syncStealTimer();
+      }, delay + 20);
+    };
+    schedule();
   }
 
   function syncReadyTimer(): void {
@@ -174,6 +226,7 @@ export function createHostSession(options: {
     }
     syncAutoTimer();
     syncReadyTimer();
+    syncStealTimer();
   }
 
   function syncAutoTimer(): void {
@@ -194,6 +247,7 @@ export function createHostSession(options: {
   publish();
   syncAutoTimer();
   syncReadyTimer();
+  syncStealTimer();
 
   return {
     isHost: true,
@@ -220,7 +274,12 @@ export function createHostSession(options: {
         publish();
         return {};
       }
-      const normalized = action.kind === 'ready' ? { ...action, seat: 0 } : action;
+      const normalized =
+        action.kind === 'ready'
+          ? { ...action, seat: 0 }
+          : action.kind.startsWith('steal-')
+            ? { ...action, seat: 0 }
+            : action;
       const result = reduce(state, normalized);
       if (result.error) {
         return { error: result.error };
@@ -229,6 +288,7 @@ export function createHostSession(options: {
       publish();
       syncAutoTimer();
       syncReadyTimer();
+      syncStealTimer();
       return {};
     },
     restart() {
@@ -238,7 +298,7 @@ export function createHostSession(options: {
         names: options.names,
         seed,
         starterSeat: rollStarterSeat(options.names.length, seed),
-        rules: options.rules,
+        rules: configuredRules,
       });
       state = {
         ...state,
@@ -250,9 +310,13 @@ export function createHostSession(options: {
       publish();
       syncAutoTimer();
       syncReadyTimer();
+      syncStealTimer();
     },
     receiveAction(seat: number, action: Action) {
-      const normalized = action.kind === 'ready' ? { ...action, seat } : action;
+      const normalized =
+        action.kind === 'ready' || action.kind.startsWith('steal-')
+          ? { ...action, seat }
+          : action;
       if (!state.players[seat] || !isValidAction(normalized)) {
         return { error: 'invalid action' };
       }
@@ -288,6 +352,7 @@ export function createHostSession(options: {
       publish();
       syncAutoTimer();
       syncReadyTimer();
+      syncStealTimer();
       return {};
     },
     getSeatView(seat: number): GameView | null {
@@ -313,6 +378,7 @@ export function createHostSession(options: {
       publish();
       syncAutoTimer();
       syncReadyTimer();
+      syncStealTimer();
     },
   };
 }
