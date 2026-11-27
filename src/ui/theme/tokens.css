@@ -3460,6 +3460,78 @@
   }
 }
 
+/* 抽牌/对子落桌/偷牌 A+B 纸感动效 */
+@keyframes ssp-deal-source {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-3px) rotate(-1.2deg); }
+  68% { transform: translateY(1px) rotate(0.4deg); }
+}
+
+.gt-deck.is-dealing,
+.gt-pile.is-dealing,
+.gt-piles__discards.is-dealing {
+  animation: ssp-deal-source 240ms var(--ease-spring);
+}
+
+@keyframes gt-pair-land {
+  0% { transform: scale(0.92) rotate(-1.5deg); }
+  58% { transform: scale(1.045) rotate(0.6deg); }
+  100% { transform: none; }
+}
+
+.gt-pair--landed {
+  animation: gt-pair-land 320ms var(--ease-spring);
+}
+
+.gt-pair__seal {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+  padding: 1px 3px;
+  border: 1px solid color-mix(in srgb, var(--gold, #c9973f) 62%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface, #f6f0e4) 88%, var(--gold, #c9973f));
+  color: color-mix(in srgb, var(--ink, #26343a) 82%, var(--gold, #c9973f));
+  font-size: 7px;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+  animation: gt-pair-seal 760ms var(--ease-out) both;
+}
+
+@keyframes gt-pair-seal {
+  0% { opacity: 0; transform: translateY(3px) scale(0.82) rotate(-6deg); }
+  22% { opacity: 1; transform: translateY(0) scale(1) rotate(-2deg); }
+  72% { opacity: 1; transform: translateY(-2px) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.96) rotate(-2deg); }
+}
+
+.gt-seat.is-stealing-source {
+  animation: ssp-steal-source 420ms var(--ease-out);
+}
+
+@keyframes ssp-steal-source {
+  0%, 100% { transform: none; }
+  30% { transform: translateX(-2px) rotate(-0.5deg); }
+  62% { transform: translateX(1px) rotate(0.3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-deck.is-dealing,
+  .gt-pile.is-dealing,
+  .gt-piles__discards.is-dealing,
+  .gt-pair--landed,
+  .gt-seat.is-stealing-source {
+    animation: none;
+  }
+
+  .gt-pair__seal {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 .gt-selected {
   display: flex;
   align-items: center;

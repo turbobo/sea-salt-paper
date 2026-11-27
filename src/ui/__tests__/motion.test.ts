@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { LastEffect } from '../../core/types';
-import { buildFlightFrames, flightArc, flightDurationMs, formatScoreDelta, planFlight, shouldAnimateObserverSteal } from '../motion';
+import {
+  buildFlightFrames,
+  findNewPair,
+  flightArc,
+  flightDurationMs,
+  formatScoreDelta,
+  planFlight,
+  shouldAnimateObserverSteal,
+} from '../motion';
 
 const stealEffect: LastEffect = {
   type: 'steal',
@@ -40,6 +48,19 @@ describe('motion helpers', () => {
     expect(flightArc(60)).toBe(12);
     expect(flightArc(200)).toBe(36);
     expect(flightArc(500)).toBe(46);
+  });
+
+  it('finds exactly one newly landed pair', () => {
+    const cards = [
+      { cardId: 'crab-1', type: 'crab' as const, color: 'deepBlue' as const },
+      { cardId: 'crab-2', type: 'crab' as const, color: 'pink' as const },
+      { cardId: 'boat-1', type: 'boat' as const, color: 'green' as const },
+      { cardId: 'boat-2', type: 'boat' as const, color: 'yellow' as const },
+    ];
+    expect(findNewPair(cards.slice(0, 2), new Set())).toEqual(cards.slice(0, 2));
+    expect(findNewPair(cards, new Set(['crab-1', 'crab-2']))).toEqual(cards.slice(2));
+    expect(findNewPair(cards.slice(0, 3), new Set())).toBeNull();
+    expect(findNewPair(cards, new Set())).toBeNull();
   });
 
   it('plans a flight with distance-aware duration and arc', () => {

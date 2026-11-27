@@ -17,7 +17,7 @@ import { GameLogTicker } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
 import { StealFx, type StealFxSpec } from '../components/StealFx';
 import { ScrollAffordance, useScrollAffordance } from '../components/ScrollAffordance';
-import { formatScoreDelta, planFlight, prefersReducedMotion } from '../motion';
+import { findNewPair, formatScoreDelta, planFlight, prefersReducedMotion } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -615,6 +615,7 @@ export function GameTable({
   } | null>(null);
   const [handFlashId, setHandFlashId] = useState<string | null>(null);
   const [flights, setFlights] = useState<(CardFlightSpec & { id: number })[]>([]);
+  const [pairLanding, setPairLanding] = useState<{ key: string; id: number } | null>(null);
   const [stealFx, setStealFx] = useState<(StealFxSpec & { id: number }) | null>(null);
   const [stealResult, setStealResult] = useState<{
     id: number;
@@ -632,6 +633,12 @@ export function GameTable({
   const [scoreBump, setScoreBump] = useState<{ delta: number; id: number } | null>(null);
   const obtainSeqRef = useRef(0);
   const flightSeqRef = useRef(0);
+  const pairLandingSeqRef = useRef(0);
+  const pairOriginsRef = useRef(new Map<string, DOMRect>());
+  const pairSeenRef = useRef(new Set<string>());
+  const tableSnapshotRef = useRef<string | null>(null);
+  const tableRoundRef = useRef<string | null>(null);
+  const pulseTimersRef = useRef(new WeakMap<Element, number>());
   const stealFxSeqRef = useRef(0);
   const stealResultSeqRef = useRef(0);
   const stealResultSeenRef = useRef(new Set<string>());
@@ -707,18 +714,38 @@ export function GameTable({
     setObtainedReveal(pending);
   }, [sheetOpen, publicStackActive]);
 
+  const pulseElement = (element: Element | null, className: string) => {
+    if (!element || prefersReducedMotion()) {
+      return;
+    }
+    const previous = pulseTimersRef.current.get(element);
+    if (previous !== undefined) {
+      window.clearTimeout(previous);
+    }
+    element.classList.add(className);
+    const timer = window.setTimeout(() => {
+      element.classList.remove(className);
+      pulseTimersRef.current.delete(element);
+    }, 520);
+    pulseTimersRef.current.set(element, timer);
+  };
+
   const launchFlight = (
     card: CardRef,
     fromEl: Element | null,
     toEl: Element | null,
-    options: { back?: boolean; size?: { width: number; height: number } } = {},
+    options: {
+      back?: boolean;
+      size?: { width: number; height: number };
+      fromRect?: DOMRect;
+    } = {},
   ): number | null => {
-    if (!fromEl || !toEl || prefersReducedMotion()) {
+    if ((!fromEl && !options.fromRect) || !toEl || prefersReducedMotion()) {
       return null;
     }
-    const fromRect = fromEl.getBoundingClientRect();
+    const fromRect = options.fromRect ?? fromEl?.getBoundingClientRect();
     const toRect = toEl.getBoundingClientRect();
-    if (toRect.width === 0 || toRect.height === 0) {
+    if (!fromRect || toRect.width === 0 || toRect.height === 0) {
       return null;
     }
     flightSeqRef.current += 1;
@@ -749,8 +776,19 @@ export function GameTable({
   const publicStealFxRef = useRef<number | null>(null);
   const publicFishFxRef = useRef<number | null>(null);
   const stealEffect = privateState.lastEffect?.type === 'steal' ? privateState.lastEffect : null;
+  const latestStealEvent = stealEffect
+    ? [...(privateState.privateEvents ?? [])]
+        .reverse()
+        .find(
+          (event) =>
+            event.round === publicState.round &&
+            event.actorSeat === stealEffect.seat &&
+            event.victimSeat === stealEffect.fromSeat &&
+            event.card.cardId === stealEffect.card.cardId,
+        )
+    : undefined;
   const stealKey = stealEffect
-    ? `${stealEffect.seat}:${stealEffect.fromSeat ?? ''}:${stealEffect.card.cardId}`
+    ? `${stealEffect.seat}:${stealEffect.fromSeat ?? ''}:${stealEffect.card.cardId}:${latestStealEvent?.id ?? 'legacy'}`
     : null;
 
   useEffect(() => {
@@ -791,6 +829,7 @@ export function GameTable({
     if (toRect.width === 0 || toRect.height === 0) {
       return;
     }
+    pulseElement(fromEl, 'is-stealing-source');
     stealFxSeqRef.current += 1;
     setStealFx({
       id: stealFxSeqRef.current,
@@ -1046,6 +1085,7 @@ export function GameTable({
     const targetEl =
       document.querySelector(`.gt-hand__item[data-card-id="${obtained.cardId}"]`) ??
       document.querySelector('.gt-hand');
+    pulseElement(sourceEl, 'is-dealing');
     const flightMs = launchFlight(obtained, sourceEl, targetEl);
 
     obtainSeqRef.current += 1;
@@ -1070,6 +1110,74 @@ export function GameTable({
     setHandFlashId(obtained.cardId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myCards, viewSeat, publicState.round, phase]);
+
+  // 对子落桌：只在当前座位的桌面新增一组对子时触发一次，重连/补发不重播。
+  useEffect(() => {
+    const tableKey = myTable.map((card) => card.cardId).join('|');
+    const roundKey = `${publicState.round}:${viewSeat}`;
+    if (tableRoundRef.current !== roundKey) {
+      tableRoundRef.current = roundKey;
+      tableSnapshotRef.current = tableKey;
+      pairSeenRef.current.clear();
+      pairOriginsRef.current.clear();
+      setPairLanding(null);
+      return;
+    }
+    const previous = tableSnapshotRef.current;
+    if (previous === null) {
+      tableSnapshotRef.current = tableKey;
+      return;
+    }
+    if (previous === tableKey) {
+      return;
+    }
+    const previousIds = new Set(previous.split('|').filter(Boolean));
+    tableSnapshotRef.current = tableKey;
+    const newPair = findNewPair(myTable, previousIds);
+    if (!newPair) {
+      pairOriginsRef.current.clear();
+      return;
+    }
+    const pairKey = newPair.map((card) => card.cardId).join('|');
+    if (pairSeenRef.current.has(pairKey)) {
+      pairOriginsRef.current.clear();
+      return;
+    }
+    pairSeenRef.current.add(pairKey);
+    const origins = pairOriginsRef.current;
+    pairOriginsRef.current = new Map();
+    pairLandingSeqRef.current += 1;
+    setPairLanding({ key: pairKey, id: pairLandingSeqRef.current });
+    if (prefersReducedMotion()) {
+      return;
+    }
+    for (const card of newPair) {
+      const targetEl = document.querySelector(
+        `.gt-pair__card[data-card-id="${card.cardId}"]`,
+      );
+      if (!targetEl) {
+        continue;
+      }
+      const fromRect = origins.get(card.cardId);
+      const fromEl =
+        fromRect === undefined
+          ? document.querySelector('.gt-hand') ?? document.querySelector('.gt-center')
+          : null;
+      launchFlight(card, fromEl, targetEl, {
+        size: { width: 48, height: 67 },
+        fromRect,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTable, publicState.round, viewSeat]);
+
+  useEffect(() => {
+    if (!pairLanding) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setPairLanding(null), 760);
+    return () => window.clearTimeout(timer);
+  }, [pairLanding]);
 
   useEffect(() => {
     const entry = [...publicState.eventLog]
@@ -1151,7 +1259,9 @@ export function GameTable({
       setObtainedReveal(null);
       setHandFlashId(null);
       setFlights([]);
+      setPairLanding(null);
       setScoreBump(null);
+      pairOriginsRef.current.clear();
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
         revealTimerRef.current = null;
@@ -1160,8 +1270,19 @@ export function GameTable({
   }, [phase]);
 
   const dispatch = (action: Action) => {
+    if (action.kind === 'play-duo') {
+      const origins = new Map<string, DOMRect>();
+      for (const cardId of action.cardIds) {
+        const el = document.querySelector(`.gt-hand__item[data-card-id="${cardId}"]`);
+        if (el) {
+          origins.set(cardId, el.getBoundingClientRect());
+        }
+      }
+      pairOriginsRef.current = origins;
+    }
     const result = session.dispatch(action);
     if (result.error) {
+      pairOriginsRef.current.clear();
       setError(toUserError(result.error));
       return;
     }
@@ -1840,10 +1961,18 @@ export function GameTable({
               >
                 {pairSlots.map((pair, index) =>
                   pair ? (
-                    <span className="gt-pair gt-pair--chip" key={pair[0]?.cardId ?? index}>
+                    (() => {
+                      const pairKey = pair.map((card) => card.cardId).join('|');
+                      const landing = pairLanding?.key === pairKey;
+                      return (
+                    <span
+                      className={`gt-pair gt-pair--chip${landing ? ' gt-pair--landed' : ''}`}
+                      key={pair[0]?.cardId ?? index}
+                    >
                       {pair.map((card, cardIndex) => (
                         <button
                           key={card.cardId}
+                          data-card-id={card.cardId}
                           type="button"
                           className={`gt-pair__card${cardIndex === 1 ? ' gt-pair__card--second' : ''}`}
                           aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），查看详情`}
@@ -1859,7 +1988,14 @@ export function GameTable({
                           />
                         </button>
                       ))}
+                      {landing && (
+                        <span className="gt-pair__seal" aria-hidden="true">
+                          对子 +1
+                        </span>
+                      )}
                     </span>
+                      );
+                    })()
                   ) : (
                     <span
                       className="gt-pair gt-pair--chip is-empty"

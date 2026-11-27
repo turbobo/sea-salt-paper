@@ -1,3 +1,4 @@
+import type { CardRef } from '../core/cards';
 import type { LastEffect } from '../core/types';
 
 export interface Point {
@@ -27,6 +28,14 @@ export function flightDurationMs(distance: number, scale = 1): number {
 
 export function flightArc(distance: number): number {
   return Math.round(Math.min(FLIGHT_ARC_MAX, Math.max(FLIGHT_ARC_MIN, distance * 0.18)));
+}
+
+export function findNewPair(
+  table: readonly CardRef[],
+  previousIds: ReadonlySet<string>,
+): [CardRef, CardRef] | null {
+  const added = table.filter((card) => !previousIds.has(card.cardId));
+  return added.length === 2 ? [added[0] as CardRef, added[1] as CardRef] : null;
 }
 
 export function flightPlatformScale(): number {
