@@ -1,0 +1,2271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232d5e6b'/%3E%3Cpath d='M9 38c8-12 14-12 22 0s14 12 24 0' fill='none' stroke='%23e4c98d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<title>海盐折纸 · 偷牌仪式 UI Study</title>
+<style>
+  :root {
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --sea-0: #07151b;
+    --sea-1: #0d222b;
+    --sea-2: #16323b;
+    --sea-3: #204a53;
+    --paper: #f8f1e1;
+    --paper-2: #efe3cb;
+    --paper-3: #e4d5b9;
+    --ink: #1d2a30;
+    --ink-soft: #46514f;
+    --muted: #786b55;
+    --line: rgba(39, 48, 46, 0.16);
+    --line-strong: rgba(39, 48, 46, 0.28);
+    --seal: #b9573b;
+    --seal-deep: #8e3d28;
+    --gold: #b08a3e;
+    --gold-soft: #e4c98d;
+    --teal: #2d5e6b;
+    --teal-deep: #1c424d;
+    --thread: #c4553b;
+    --shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+    --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-arc: cubic-bezier(0.25, 0.7, 0.3, 1);
+    --card-w: clamp(80px, 8.4vw, 110px);
+    --card-gap: clamp(7px, 0.9vw, 10px);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    color: var(--paper);
+    background:
+      radial-gradient(70% 52% at 50% -10%, rgba(116, 170, 161, 0.22), transparent 62%),
+      radial-gradient(48% 38% at 82% 72%, rgba(185, 87, 59, 0.1), transparent 64%),
+      linear-gradient(158deg, #07151b 0%, #0c2028 48%, #08181f 100%);
+    font-family: var(--sans);
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.25;
+    background-image:
+      repeating-linear-gradient(102deg, rgba(195, 225, 217, 0.07) 0 1px, transparent 1px 46px),
+      repeating-linear-gradient(12deg, rgba(195, 225, 217, 0.035) 0 1px, transparent 1px 68px);
+    mask-image: linear-gradient(180deg, #000 0 55%, transparent 92%);
+  }
+  button { font: inherit; }
+  button:focus-visible, [role="button"]:focus-visible {
+    outline: 2px solid var(--gold-soft);
+    outline-offset: 3px;
+  }
+
+  .page {
+    width: min(1120px, calc(100vw - 48px));
+    margin: 0 auto;
+    padding: 24px 0 54px;
+    position: relative;
+    z-index: 2;
+  }
+  .page__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    min-width: 0;
+    color: rgba(244, 237, 220, 0.7);
+    letter-spacing: 0.8px;
+    font-size: 9px;
+    text-transform: uppercase;
+  }
+  .brand b {
+    color: var(--paper);
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2.5px;
+    white-space: nowrap;
+  }
+  .brand i { color: var(--seal); font-style: normal; }
+  .brand em {
+    font-style: normal;
+    white-space: nowrap;
+    opacity: 0.66;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid rgba(236, 229, 211, 0.2);
+    border-radius: 999px;
+    background: rgba(8, 22, 27, 0.54);
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: rgba(244, 237, 220, 0.58);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+  }
+  .seg button span {
+    display: inline-block;
+    margin-left: 4px;
+    color: var(--gold);
+    font-size: 7px;
+    letter-spacing: 0;
+    vertical-align: 1px;
+  }
+  .ghost-btn {
+    border: 1px solid rgba(236, 229, 211, 0.22);
+    background: transparent;
+    color: rgba(244, 237, 220, 0.8);
+    border-radius: 999px;
+    padding: 8px 13px;
+    font-size: 10px;
+    letter-spacing: 0.7px;
+    cursor: pointer;
+  }
+  .ghost-btn:hover { border-color: var(--gold); color: var(--paper); }
+
+  /* ---------- 仪式纸幕 ---------- */
+  .ritual {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-height: 650px;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    perspective: 1400px;
+  }
+  .ritual::before,
+  .ritual::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .ritual::before {
+    z-index: -2;
+    background: #d6c5a5;
+    transform: rotate(-0.35deg) translateY(5px);
+    opacity: 0.5;
+  }
+  .ritual::after {
+    z-index: -1;
+    background: #e8dbc2;
+    transform: rotate(0.22deg) translateY(2px);
+    opacity: 0.7;
+  }
+  .paper {
+    position: relative;
+    min-height: 650px;
+    overflow: hidden;
+    border-radius: 8px;
+    color: var(--ink);
+    background:
+      radial-gradient(100% 80% at 15% 0%, rgba(255, 253, 244, 0.95), transparent 60%),
+      radial-gradient(50% 70% at 92% 85%, rgba(233, 214, 182, 0.55), transparent 72%),
+      linear-gradient(148deg, #fbf5e7 0%, #f3e9d6 54%, #eaddc8 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.48);
+  }
+  .paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.32;
+    background-image:
+      repeating-linear-gradient(87deg, rgba(112, 87, 52, 0.08) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(3deg, rgba(112, 87, 52, 0.045) 0 1px, transparent 1px 22px);
+    mix-blend-mode: multiply;
+  }
+  .paper::after {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border: 1px solid rgba(79, 71, 53, 0.14);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.28;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.23'/%3E%3C/svg%3E");
+  }
+
+  .paper__seal {
+    position: absolute;
+    right: 30px;
+    bottom: 58px;
+    width: 92px;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(185, 87, 59, 0.16);
+    border-radius: 50%;
+    color: rgba(185, 87, 59, 0.11);
+    font-family: var(--serif);
+    font-size: 46px;
+    font-weight: 500;
+    transform: rotate(-13deg);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .paper__seal::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(185, 87, 59, 0.13);
+    border-radius: 50%;
+  }
+  .paper__head {
+    position: relative;
+    z-index: 2;
+    padding: 30px 34px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: end;
+  }
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--seal-deep);
+    font-size: 9px;
+    letter-spacing: 1.7px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: var(--seal);
+    opacity: 0.65;
+  }
+  .title-row {
+    display: flex;
+    align-items: end;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(38px, 5.4vw, 64px);
+    line-height: 0.98;
+    letter-spacing: 0.06em;
+    color: #1d2c31;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .lede {
+    margin: 0 0 5px;
+    max-width: 490px;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.8;
+    letter-spacing: 0.15px;
+  }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .privacy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+    padding: 3px 8px;
+    border: 1px solid rgba(45, 94, 107, 0.24);
+    border-radius: 999px;
+    color: var(--teal);
+    background: rgba(45, 94, 107, 0.06);
+    font-size: 8.5px;
+    letter-spacing: 0.6px;
+  }
+  .privacy-pill i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+  .stage-stamps {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+  .stage-stamp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(98, 84, 62, 0.46);
+    font-size: 8px;
+    letter-spacing: 0.9px;
+    white-space: nowrap;
+  }
+  .stage-stamp b {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-family: var(--serif);
+    font-size: 9px;
+    font-weight: 500;
+  }
+  .stage-stamp.is-active { color: var(--seal-deep); }
+  .stage-stamp.is-done { color: var(--gold); }
+  .stage-stamp.is-done b { background: var(--gold); color: #fff; border-color: var(--gold); }
+
+  /* ---------- 角色 ---------- */
+  .cast {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin: 24px 34px 0;
+    min-height: 52px;
+  }
+  .actor {
+    --pin: var(--seal);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 170px;
+    padding: 7px 11px 7px 8px;
+    border: 1px solid rgba(50, 51, 44, 0.16);
+    border-radius: 5px;
+    background: rgba(255, 252, 244, 0.46);
+    box-shadow: 0 5px 14px rgba(68, 54, 30, 0.06);
+    transition: border-color 220ms var(--ease-out), background 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .actor.is-live {
+    border-color: color-mix(in srgb, var(--pin) 62%, transparent);
+    background: rgba(255, 253, 247, 0.9);
+    box-shadow: 0 8px 22px rgba(68, 54, 30, 0.13), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  }
+  .actor__pin {
+    flex: 0 0 auto;
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-family: var(--serif);
+    font-size: 14px;
+    background: var(--pin);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+  .actor__copy { min-width: 0; line-height: 1.25; }
+  .actor__name {
+    display: block;
+    font-family: var(--serif);
+    font-size: 14px;
+    letter-spacing: 1.2px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .actor__state {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 8.5px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .actor__icon {
+    margin-left: auto;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    opacity: 0.58;
+    color: var(--ink);
+  }
+  .actor--thief { --pin: #c86f8f; }
+  .actor--victim { --pin: #2f5a7a; }
+  .cast__line {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    color: rgba(108, 91, 68, 0.52);
+    font-size: 8px;
+    letter-spacing: 1.4px;
+    white-space: nowrap;
+  }
+  .cast__line::before,
+  .cast__line::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(185, 87, 59, 0.28));
+  }
+  .cast__line::after { background: linear-gradient(90deg, rgba(185, 87, 59, 0.28), transparent); }
+  .cast__line span { padding: 0 9px; }
+
+  .emote-bubble {
+    position: absolute;
+    right: calc(100% + 8px);
+    bottom: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px 5px 8px;
+    border-radius: 16px 16px 3px 16px;
+    background: #fffdf6;
+    border: 1px solid rgba(77, 67, 49, 0.15);
+    box-shadow: 0 7px 16px rgba(60, 45, 20, 0.15);
+    color: var(--ink);
+    font-size: 10px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    max-width: 210px;
+    animation: bubble-in 260ms var(--ease-spring) both;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .emote-bubble em { font-style: normal; font-size: 14px; }
+  @keyframes bubble-in {
+    from { opacity: 0; transform: translateY(7px) scale(0.88); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 14px;
+    align-items: center;
+    margin: 10px 34px 0;
+    min-height: 258px;
+  }
+  .card-stage {
+    position: relative;
+    min-width: 0;
+    padding: 38px 2px 24px;
+  }
+  .stage-caption {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: rgba(98, 84, 62, 0.58);
+    font-size: 7px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .stage-caption b { color: var(--ink-soft); font-weight: 500; }
+  .stage-caption__right { display: inline-flex; align-items: center; gap: 8px; }
+  .scroll-hint {
+    display: none;
+    color: var(--seal-deep);
+    letter-spacing: 0.4px;
+  }
+  .pip.is-emoting {
+    border-color: rgba(185, 87, 59, 0.4);
+    box-shadow: 0 10px 24px rgba(185, 87, 59, 0.13);
+  }
+  .pip.is-emoting .pip__live { background: var(--gold); }
+  .card-stage::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 13px;
+    height: 1px;
+    background:
+      repeating-linear-gradient(90deg, rgba(83, 104, 103, 0.25) 0 5px, transparent 5px 11px);
+    opacity: 0.8;
+  }
+  .cards {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--card-gap);
+    justify-content: center;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 4px 6px 24px;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    min-height: calc(var(--card-w) * 1.4 + 34px);
+  }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    height: 12px;
+    background: radial-gradient(52% 90% at 50% 0%, rgba(59, 76, 73, 0.13), transparent 72%);
+    pointer-events: none;
+  }
+  .card {
+    --card-accent: #2f5a7a;
+    position: relative;
+    flex: 0 0 var(--card-w);
+    width: var(--card-w);
+    aspect-ratio: 5 / 7.05;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    transform-origin: 50% 90%;
+    transition: transform 220ms var(--ease-spring), filter 220ms var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card:not(.is-back):hover { transform: translateY(-7px) rotate(-0.7deg); }
+  .card.is-selected { transform: translateY(-15px) rotate(-1.2deg); z-index: 8; filter: drop-shadow(0 16px 22px rgba(72, 50, 20, 0.2)); }
+  .card.is-dragging {
+    transform: translateY(-13px) rotate(1.2deg) scale(1.035);
+    z-index: 30;
+    cursor: grabbing;
+    filter: drop-shadow(0 22px 28px rgba(60, 40, 18, 0.24));
+  }
+  .card.is-drop-target::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 19px;
+    bottom: 4px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--gold);
+    box-shadow: 0 0 0 4px rgba(176, 138, 62, 0.12);
+  }
+  .card.is-gone { opacity: 0; transform: translateY(-20px) scale(0.86); pointer-events: none; }
+  .card__slot {
+    position: absolute;
+    left: 50%;
+    top: -19px;
+    transform: translateX(-50%);
+    color: rgba(92, 80, 59, 0.5);
+    font-size: 7.5px;
+    letter-spacing: 0.8px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .card__drag {
+    position: absolute;
+    left: 50%;
+    top: -12px;
+    transform: translateX(-50%);
+    display: none;
+    width: 30px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 12px;
+    color: rgba(72, 60, 43, 0.52);
+    cursor: grab;
+    touch-action: none;
+    z-index: 6;
+  }
+  .card__drag::before,
+  .card__drag::after {
+    content: "";
+    width: 2px;
+    height: 9px;
+    border-radius: 2px;
+    background: currentColor;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+  }
+  .card__drag::after { margin-left: 1px; }
+  .ritual[data-stage="arrange"] .card__drag { display: flex; }
+  .card__drag:hover { color: var(--seal); background: rgba(185, 87, 59, 0.08); }
+
+  .card__flipper {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform 520ms var(--ease-arc);
+    border-radius: 7px;
+  }
+  .card.is-back .card__flipper { transform: rotateY(180deg); }
+  .card__face,
+  .card__back {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 7px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .card__face {
+    background: #fdf9ee;
+    border: 1px solid rgba(55, 52, 42, 0.16);
+    box-shadow: 0 9px 18px rgba(60, 44, 20, 0.15);
+  }
+  .card__face::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+    pointer-events: none;
+  }
+  .card__wash {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(95% 55% at 50% 25%, color-mix(in srgb, var(--card-accent) 11%, transparent), transparent 75%),
+      linear-gradient(180deg, rgba(255, 253, 245, 0.92), rgba(251, 245, 232, 0.8));
+  }
+  .card__band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 9%;
+    background: var(--card-accent);
+    opacity: 0.95;
+  }
+  .card__band::after {
+    content: "";
+    position: absolute;
+    left: 7px;
+    right: 7px;
+    bottom: 2px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.3);
+  }
+  .card__art {
+    position: absolute;
+    left: 9%;
+    right: 9%;
+    top: 17%;
+    bottom: 28%;
+    display: grid;
+    place-items: center;
+  }
+  .card__art img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 7px rgba(53, 40, 20, 0.12));
+    pointer-events: none;
+    user-select: none;
+  }
+  .card__caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 9%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    line-height: 1;
+  }
+  .card__name {
+    font-family: var(--serif);
+    font-size: clamp(10px, 1.15vw, 13px);
+    letter-spacing: 1.5px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .card__en {
+    font-size: 5.5px;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    opacity: 0.72;
+    white-space: nowrap;
+  }
+  .card__rule {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 2.5%;
+    text-align: center;
+    color: var(--muted);
+    font-size: 6.5px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card__corner {
+    position: absolute;
+    right: 7%;
+    top: 12%;
+    color: color-mix(in srgb, var(--card-accent) 78%, #28343a);
+    font-family: var(--serif);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    opacity: 0.8;
+  }
+  .card__back {
+    transform: rotateY(180deg);
+    border: 1px solid #25454d;
+    background:
+      radial-gradient(80% 70% at 24% 0%, rgba(126, 185, 178, 0.25), transparent 65%),
+      linear-gradient(145deg, #2b5a64, #1c3c47 58%, #17343e);
+    box-shadow: 0 9px 18px rgba(40, 28, 12, 0.22);
+  }
+  .card__back::before {
+    content: "";
+    position: absolute;
+    inset: 8%;
+    border: 1px solid rgba(200, 229, 222, 0.3);
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(45deg, transparent 0 8px, rgba(200, 229, 222, 0.08) 8px 9px),
+      repeating-linear-gradient(-45deg, transparent 0 8px, rgba(200, 229, 222, 0.06) 8px 9px);
+  }
+  .card__back::after {
+    content: "";
+    position: absolute;
+    inset: 19%;
+    border: 1px solid rgba(228, 201, 141, 0.46);
+    border-radius: 50%;
+    transform: rotate(45deg) scale(0.78);
+  }
+  .back__wave {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    top: 35%;
+    height: 30%;
+    opacity: 0.76;
+    color: #b8ddd6;
+  }
+  .back__wave svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.1; }
+  .back__seal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -42%);
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(228, 201, 141, 0.9);
+    border-radius: 50%;
+    color: #e4c98d;
+    font-family: var(--serif);
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .card__picked-seal {
+    position: absolute;
+    right: -5px;
+    top: 4px;
+    z-index: 7;
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #fffdf4;
+    font-family: var(--serif);
+    font-size: 10px;
+    box-shadow: 0 3px 8px rgba(80, 57, 14, 0.28);
+    opacity: 0;
+    transform: scale(0.6) rotate(-12deg);
+    transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-spring);
+  }
+  .card.is-selected .card__picked-seal { opacity: 1; transform: scale(1) rotate(-7deg); }
+  .card--gap {
+    cursor: default;
+    pointer-events: none;
+    border: 1px dashed rgba(93, 81, 61, 0.3);
+    border-radius: 7px;
+    background: rgba(255, 252, 244, 0.25);
+    display: grid;
+    place-items: center;
+  }
+  .card--gap::after {
+    content: "借走";
+    color: rgba(112, 86, 53, 0.5);
+    font-family: var(--serif);
+    font-size: 10px;
+    letter-spacing: 2px;
+    writing-mode: vertical-rl;
+  }
+
+  /* 被偷者 / 偷牌者的观察窗 */
+  .pip {
+    position: relative;
+    align-self: center;
+    justify-self: stretch;
+    padding: 10px 9px 9px;
+    border: 1px solid rgba(60, 59, 47, 0.16);
+    border-radius: 5px;
+    background: rgba(255, 252, 243, 0.52);
+    box-shadow: 0 9px 18px rgba(65, 50, 26, 0.08);
+    transform: rotate(0.8deg);
+  }
+  .pip::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -6px;
+    width: 34px;
+    height: 11px;
+    transform: translateX(-50%) rotate(-1.5deg);
+    background: rgba(190, 157, 93, 0.34);
+    box-shadow: 0 1px 2px rgba(89, 66, 27, 0.08);
+  }
+  .pip__head {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 7.5px;
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+  }
+  .pip__live {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--seal);
+    box-shadow: 0 0 0 3px rgba(185, 87, 59, 0.1);
+    animation: live 2400ms ease-in-out 3;
+  }
+  @keyframes live {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+  .pip__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    align-items: flex-end;
+    min-height: 32px;
+  }
+  .mini-card {
+    position: relative;
+    width: 16px;
+    height: 22px;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid rgba(61, 57, 43, 0.14);
+    background: #fcf8ec;
+    box-shadow: 0 2px 3px rgba(60, 44, 20, 0.1);
+  }
+  .mini-card img { width: 100%; height: 100%; object-fit: contain; padding: 1px; }
+  .mini-card.is-back {
+    background: linear-gradient(145deg, #2d5b66, #1b3a44);
+    border-color: #23444c;
+  }
+  .mini-card.is-back::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(206, 229, 222, 0.38);
+    transform: rotate(45deg) scale(0.7);
+  }
+  .mini-card.is-gap {
+    border-style: dashed;
+    background: transparent;
+    box-shadow: none;
+  }
+  .pip__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 7px;
+    letter-spacing: 0.3px;
+  }
+  .pip__foot b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- 表情与操作 ---------- */
+  .emote-rail {
+    position: relative;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 34px 0;
+    padding: 8px 11px;
+    border: 1px dashed rgba(60, 59, 47, 0.2);
+    border-radius: 5px;
+    background: rgba(255, 252, 243, 0.46);
+    animation: rail-in 280ms var(--ease-out) both;
+  }
+  .ritual[data-stage="choose"] .emote-rail { display: flex; }
+  @keyframes rail-in {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .emote-rail__label {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .emote-rail__label b { color: var(--seal-deep); font-weight: 500; }
+  .emote-list { display: flex; gap: 5px; flex-wrap: wrap; }
+  .emote {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px 4px 6px;
+    border: 1px solid rgba(60, 59, 47, 0.16);
+    border-radius: 999px;
+    background: #fffdf6;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 8px;
+    letter-spacing: 0.2px;
+    transition: transform 160ms var(--ease-spring), border-color 160ms var(--ease-out);
+  }
+  .emote em { font-style: normal; font-size: 13px; line-height: 1; }
+  .emote:hover { transform: translateY(-2px); border-color: var(--seal); }
+  .emote:active { transform: translateY(0) scale(0.96); }
+
+  .actionbar {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 12px 34px 0;
+    padding: 14px 0 12px;
+    border-top: 1px dashed rgba(60, 59, 47, 0.2);
+  }
+  .actionbar__hint {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.55;
+    letter-spacing: 0.2px;
+  }
+  .actionbar__hint b { color: var(--ink); font-weight: 600; }
+  .actionbar__hint .low { color: var(--seal-deep); }
+  .actionbar__buttons { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .btn {
+    min-height: 42px;
+    padding: 0 17px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 10px;
+    letter-spacing: 1px;
+    transition: transform 160ms var(--ease-spring), background 160ms var(--ease-out), border-color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn--primary {
+    color: #fffdf4;
+    background: var(--teal);
+    border-color: var(--teal-deep);
+    box-shadow: 0 5px 12px rgba(31, 66, 77, 0.2);
+  }
+  .btn--primary:hover:not(:disabled) { background: #356d79; }
+  .btn--gold {
+    color: #2a2114;
+    background: linear-gradient(180deg, #e4c98d, #c8a75d);
+    border-color: #b08a3e;
+    box-shadow: 0 5px 12px rgba(125, 90, 28, 0.18);
+  }
+  .btn--ghost {
+    color: var(--ink-soft);
+    background: transparent;
+    border-color: rgba(60, 59, 47, 0.24);
+  }
+  .btn--ghost:hover:not(:disabled) { border-color: var(--seal); color: var(--seal-deep); }
+
+  /* 潮汐计时 */
+  .tide-meter {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 34px 22px;
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 0.7px;
+  }
+  .tide-meter__track {
+    position: relative;
+    flex: 1;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(60, 59, 47, 0.13);
+  }
+  .tide-meter__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--teal), #5e9992 55%, var(--gold));
+    transition: width 120ms linear, background 200ms ease-out;
+  }
+  .tide-meter__track::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(255, 250, 235, 0.36) 13px 14px);
+    pointer-events: none;
+  }
+  .tide-meter.is-low .tide-meter__fill { background: linear-gradient(90deg, var(--seal), var(--seal-deep)); }
+  .tide-meter.is-low .tide-meter__text { color: var(--seal-deep); }
+  .tide-meter__text { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 结果 ---------- */
+  .result-banner {
+    position: absolute;
+    z-index: 14;
+    left: 50%;
+    top: 50%;
+    width: min(390px, calc(100% - 48px));
+    transform: translate(-50%, -46%) scale(0.94);
+    padding: 20px 22px 17px;
+    border: 1px solid rgba(67, 57, 41, 0.2);
+    border-radius: 7px;
+    background: #fffaf0;
+    box-shadow: 0 24px 55px rgba(30, 24, 13, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-out), transform 260ms var(--ease-spring);
+    text-align: center;
+  }
+  .result-banner.is-visible { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+  .ritual[data-stage="result"] .actionbar { display: none; }
+  .ritual[data-stage="result"] .thread { opacity: 0; }
+  .result-banner__stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--seal);
+    border-radius: 999px;
+    color: var(--seal-deep);
+    font-size: 8px;
+    letter-spacing: 1.4px;
+  }
+  .result-banner__title {
+    margin: 11px 0 4px;
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 500;
+    letter-spacing: 1.4px;
+  }
+  .result-banner__sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.65;
+  }
+  .result-banner__card {
+    width: 54px;
+    margin: 13px auto 11px;
+    filter: drop-shadow(0 8px 12px rgba(55, 40, 20, 0.16));
+  }
+  .result-banner__card .card { --card-w: 54px; cursor: default; }
+  .result-banner__actions { display: flex; justify-content: center; gap: 7px; margin-top: 12px; }
+  .result-banner__actions .btn { min-height: 36px; font-size: 9px; padding: 0 13px; }
+
+  /* ---------- 红色引线 ---------- */
+  .thread {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .thread__shadow { fill: none; stroke: rgba(57, 31, 18, 0.12); stroke-width: 4; }
+  .thread__line {
+    fill: none;
+    stroke: var(--thread);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    transition: stroke 180ms ease-out, stroke-width 180ms ease-out;
+  }
+  .thread.is-taut .thread__line { stroke: var(--gold); stroke-width: 2.2; }
+  .thread__knot { fill: var(--thread); }
+  .thread.is-taut .thread__knot { fill: var(--gold); }
+  .thread.is-snapped .thread__line { animation: snap 360ms var(--ease-out) forwards; }
+  @keyframes snap {
+    to { stroke-dasharray: 2 18; opacity: 0; }
+  }
+
+  /* ---------- 交接 ---------- */
+  .handoff {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(12, 27, 33, 0.58);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-out);
+  }
+  .handoff.is-visible { opacity: 1; pointer-events: auto; }
+  .handoff__card {
+    width: min(370px, 100%);
+    padding: 27px 28px 24px;
+    border-radius: 6px;
+    background:
+      radial-gradient(90% 70% at 20% 0%, rgba(255, 253, 245, 0.95), transparent 70%),
+      linear-gradient(145deg, #fbf5e7, #efe3cb);
+    color: var(--ink);
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    transform: translateY(9px) scale(0.97);
+    transition: transform 280ms var(--ease-spring);
+  }
+  .handoff.is-visible .handoff__card { transform: translateY(0) scale(1); }
+  .handoff__eyebrow { color: var(--seal-deep); font-size: 8px; letter-spacing: 1.5px; }
+  .handoff h2 { margin: 10px 0 7px; font-family: var(--serif); font-size: 28px; font-weight: 500; letter-spacing: 1.5px; }
+  .handoff p { margin: 0 auto 17px; max-width: 275px; color: var(--muted); font-size: 10px; line-height: 1.75; }
+  .handoff p.handoff__fine { margin: -8px auto 16px; font-size: 8px; color: rgba(120, 107, 85, 0.7); }
+  .handoff__pin {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #c86f8f;
+    color: #fff;
+    font-family: var(--serif);
+    font-size: 19px;
+    box-shadow: 0 8px 16px rgba(122, 58, 82, 0.25);
+  }
+
+  /* ---------- 飞行牌 ---------- */
+  .flight-card {
+    position: fixed;
+    z-index: 80;
+    perspective: 900px;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+  }
+  .flight-card .card__flipper { transition: none; }
+  .flight-card .card { width: 100%; height: 100%; --card-w: 100%; }
+
+  /* ---------- 页码与注脚 ---------- */
+  .notes {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 12px;
+  }
+  .note {
+    padding: 15px 16px;
+    border: 1px solid rgba(236, 229, 211, 0.13);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.035);
+    color: rgba(244, 237, 220, 0.7);
+    font-size: 9.5px;
+    line-height: 1.72;
+  }
+  .note h2 {
+    margin: 0 0 6px;
+    color: var(--paper);
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
+  .note b { color: var(--gold-soft); font-weight: 500; }
+  .note .tag {
+    display: inline-block;
+    margin-right: 5px;
+    padding: 1px 5px;
+    border: 1px solid rgba(228, 201, 141, 0.35);
+    border-radius: 2px;
+    color: var(--gold-soft);
+    font-size: 7px;
+    letter-spacing: 0.7px;
+  }
+  .page__foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 15px;
+    color: rgba(244, 237, 220, 0.34);
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 920px) {
+    .page { width: min(760px, calc(100vw - 28px)); padding-top: 16px; }
+    .paper__seal {
+    position: absolute;
+    right: 30px;
+    bottom: 58px;
+    width: 92px;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(185, 87, 59, 0.16);
+    border-radius: 50%;
+    color: rgba(185, 87, 59, 0.11);
+    font-family: var(--serif);
+    font-size: 46px;
+    font-weight: 500;
+    transform: rotate(-13deg);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .paper__seal::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(185, 87, 59, 0.13);
+    border-radius: 50%;
+  }
+  .paper__head { padding: 24px 24px 0; }
+    .cast, .stage, .emote-rail, .actionbar, .tide-meter { margin-left: 24px; margin-right: 24px; }
+    .stage { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; }
+    .pip {
+      order: -1;
+      justify-self: stretch;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      transform: none;
+    }
+    .pip::before { display: none; }
+    .pip__head { margin: 0; }
+    .pip__row { min-height: 0; flex-wrap: nowrap; }
+    .pip__foot { margin: 0 0 0 auto; }
+    .card-stage { padding-top: 22px; }
+    .notes { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .emote-bubble {
+      left: 50%;
+      right: auto;
+      top: calc(100% + 7px);
+      bottom: auto;
+      transform: translateX(-50%);
+      border-radius: 14px 14px 14px 3px;
+    }
+    .page { width: 100%; padding: 0 0 max(18px, env(safe-area-inset-bottom)); }
+    .page__bar { padding: 14px 14px 0; margin-bottom: 10px; align-items: flex-start; }
+    .brand { display: block; line-height: 1.4; }
+    .brand b { display: block; font-size: 13px; }
+    .brand span, .brand em { font-size: 8px; }
+    .brand i { display: none; }
+    .controls { gap: 6px; }
+    .seg button { padding: 6px 9px; font-size: 9px; }
+    .ghost-btn { padding: 6px 9px; font-size: 9px; }
+    .page { overflow-x: clip; }
+    .ritual { min-height: 0; border-radius: 0; box-shadow: none; }
+    .paper { min-height: 0; border-radius: 0; }
+    .paper::after { inset: 9px; }
+    .paper__seal {
+    position: absolute;
+    right: 30px;
+    bottom: 58px;
+    width: 92px;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(185, 87, 59, 0.16);
+    border-radius: 50%;
+    color: rgba(185, 87, 59, 0.11);
+    font-family: var(--serif);
+    font-size: 46px;
+    font-weight: 500;
+    transform: rotate(-13deg);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .paper__seal::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(185, 87, 59, 0.13);
+    border-radius: 50%;
+  }
+  .paper__head { padding: 21px 18px 0; grid-template-columns: 1fr; gap: 9px; }
+    .title-row { display: block; margin-top: 6px; }
+    h1 { font-size: 42px; }
+    .lede { margin-top: 7px; font-size: 10.5px; max-width: none; }
+    .stage-stamps { padding: 0; gap: 12px; }
+    .stage-stamp { font-size: 7px; }
+    .stage-stamp b { width: 18px; height: 18px; font-size: 8px; }
+    .cast { margin: 17px 18px 0; gap: 7px; min-height: 44px; }
+    .actor { flex: 1; min-width: 0; padding: 5px 7px 5px 5px; gap: 6px; border-radius: 4px; }
+    .actor__pin { width: 25px; height: 25px; font-size: 11px; }
+    .actor__name { font-size: 11px; letter-spacing: 0.5px; }
+    .actor__state { font-size: 7px; letter-spacing: 0; }
+    .actor__icon { display: none; }
+    .cast__line { display: none; }
+    .stage { margin: 11px 18px 0; }
+    .card-stage { padding: 32px 0 20px; }
+    .stage-caption { top: 7px; font-size: 6.5px; letter-spacing: 0.7px; }
+    .scroll-hint.is-visible { display: inline; }
+    .thread { display: none; }
+    .cards {
+      justify-content: flex-start;
+      -webkit-mask-image: linear-gradient(90deg, #000 0 91%, transparent 100%);
+      mask-image: linear-gradient(90deg, #000 0 91%, transparent 100%);
+      gap: 7px;
+      padding-left: 3px;
+      padding-right: 20px;
+      scroll-snap-type: x proximity;
+    }
+    .card { flex-basis: 74px; width: 74px; scroll-snap-align: start; }
+    .card__name { font-size: 10px; }
+    .card__en { font-size: 5px; }
+    .card__rule { font-size: 6px; }
+    .card__slot { font-size: 7px; }
+    .card__drag { width: 34px; height: 28px; top: -14px; }
+    .pip { margin: 0; padding: 6px 7px; gap: 6px; }
+    .pip__head { font-size: 6.5px; }
+    .pip__row { gap: 1px; overflow: hidden; }
+    .mini-card { width: 13px; height: 18px; }
+    .pip__foot { font-size: 6px; }
+    .emote-rail { margin: 9px 18px 0; padding: 7px 8px; gap: 6px; flex-wrap: wrap; }
+    .emote-rail__label { width: 100%; font-size: 7.5px; }
+    .emote { padding: 4px 7px 4px 5px; font-size: 7.5px; }
+    .emote em { font-size: 12px; }
+    .actionbar { margin: 9px 18px 0; padding-top: 11px; gap: 8px; flex-wrap: wrap; }
+    .actionbar__hint { flex-basis: 100%; font-size: 8.5px; }
+    .actionbar__buttons { width: 100%; }
+    .actionbar__buttons .btn { flex: 1; min-height: 44px; font-size: 9px; padding: 0 10px; }
+    .tide-meter { margin: 8px 18px 14px; }
+    .result-banner { width: calc(100% - 32px); padding: 18px 18px 15px; }
+    .result-banner__title { font-size: 21px; }
+    .notes { grid-template-columns: 1fr; margin: 14px 14px 0; }
+    .note { padding: 12px 13px; }
+    .page__foot { margin: 12px 14px 0; font-size: 7px; }
+    .handoff__card { padding: 23px 20px 20px; }
+    .paper__seal { right: 16px; bottom: 38px; width: 64px; height: 64px; font-size: 32px; opacity: 0.55; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.001ms !important;
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+    .flight-card { display: none !important; }
+    .card:not(.is-back):hover, .card.is-selected, .card.is-dragging { transform: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="page">
+    <header class="page__bar">
+      <div class="brand">
+        <span>SEA SALT &amp; PAPER</span>
+        <i>／</i>
+        <b>偷牌仪式</b>
+        <em>STEAL RITUAL · UI STUDY 01</em>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="偷牌可见模式">
+          <button type="button" data-mode="open" aria-pressed="true">明牌 <span>按你的描述</span></button>
+          <button type="button" data-mode="veil" aria-pressed="false">牌背 <span>竞技推荐</span></button>
+        </div>
+        <button type="button" class="ghost-btn" id="replayTop">重播</button>
+      </div>
+    </header>
+
+    <section class="ritual" id="ritual" data-stage="arrange" data-mode="open" aria-label="偷牌仪式演示">
+      <div class="paper">
+        <div class="grain"></div>
+        <div class="paper__seal" aria-hidden="true">借</div>
+        <header class="paper__head">
+          <div>
+            <div class="eyebrow" id="eyebrow">STEP 01 · 整理 / THE VICTIM ARRANGES</div>
+            <div class="title-row">
+              <h1 id="sceneTitle">借一张</h1>
+              <div>
+                <p class="lede" id="lede">
+                  阿福打出 <b>鲨鱼 + 游泳者</b>。你先把 7 张手牌排成一条潮线；阿福会实时看到你的排列。
+                </p>
+                <span class="privacy-pill" id="privacyPill"><i></i>明牌 · 双方可见</span>
+              </div>
+            </div>
+          </div>
+          <div class="stage-stamps" aria-label="仪式阶段">
+            <span class="stage-stamp is-active" data-stamp="arrange"><b>01</b>整理</span>
+            <span class="stage-stamp" data-stamp="choose"><b>02</b>悬牌</span>
+            <span class="stage-stamp" data-stamp="result"><b>03</b>落潮</span>
+          </div>
+        </header>
+
+        <div class="cast">
+          <div class="actor actor--thief" id="thiefTag">
+            <span class="actor__pin">福</span>
+            <span class="actor__copy">
+              <span class="actor__name">阿福</span>
+              <span class="actor__state" id="thiefState">等待封牌</span>
+            </span>
+            <svg class="actor__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M2.5 12s3.5-5.5 9.5-5.5S21.5 12 21.5 12s-3.5 5.5-9.5 5.5S2.5 12 2.5 12Z" />
+              <circle cx="12" cy="12" r="2.4" />
+            </svg>
+          </div>
+          <div class="cast__line"><span>红绳 · 借一张</span></div>
+          <div class="actor actor--victim is-live" id="victimTag">
+            <span class="actor__pin">你</span>
+            <span class="actor__copy">
+              <span class="actor__name">你</span>
+              <span class="actor__state" id="victimState">整理手牌 · 7 张</span>
+            </span>
+            <svg class="actor__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M8 11V5.5a1.6 1.6 0 0 1 3.2 0V10" />
+              <path d="M11.2 9V4.2a1.6 1.6 0 0 1 3.2 0V9" />
+              <path d="M14.4 9V5.4a1.6 1.6 0 0 1 3.2 0V12c0 4.2-2.6 7.5-7 7.5-3.1 0-4.7-1.7-6-4.3l-1.2-2.4a1.5 1.5 0 0 1 2.5-1.6L8 14" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="card-stage">
+            <div class="stage-caption">
+              <span><b id="stageCaption">你的手牌</b> · <span id="stageCount">7 张</span></span>
+              <span class="stage-caption__right">
+                <span class="scroll-hint" id="scrollHint">滑动看全部 →</span>
+                <span>潮线 / LIVE</span>
+              </span>
+            </div>
+            <div class="cards" id="cardRow" role="group" aria-label="手牌潮线"></div>
+          </div>
+          <aside class="pip" id="pip" aria-label="另一视角">
+            <div class="pip__head"><span class="pip__live" aria-hidden="true"></span><span id="pipLabel">阿福的视线 · 实时同步</span></div>
+            <div class="pip__row" id="pipRow"></div>
+            <div class="pip__foot"><span id="pipFoot">7 张</span><b id="pipMode">明牌</b></div>
+          </aside>
+        </div>
+
+        <div class="emote-rail" id="emoteRail" aria-label="被偷者表情">
+          <span class="emote-rail__label">被偷者可以发表情 · <b>你替 TA 点一下</b></span>
+          <div class="emote-list" id="emoteList"></div>
+        </div>
+
+        <div class="actionbar">
+          <div class="actionbar__hint" id="hint">
+            <b>按住 ⠿ 拖动</b>调整顺序；封牌后不能再改。阿福会实时看到你的排列。
+          </div>
+          <div class="actionbar__buttons">
+            <button type="button" class="btn btn--ghost" id="secondary">恢复原序</button>
+            <button type="button" class="btn btn--primary" id="primary">封牌 · 交给阿福</button>
+          </div>
+        </div>
+
+        <div class="tide-meter" id="tideMeter" role="timer" aria-live="off">
+          <div class="tide-meter__track"><div class="tide-meter__fill" id="tideFill"></div></div>
+          <span class="tide-meter__text" id="tideText">潮水 18s</span>
+        </div>
+
+        <div class="result-banner" id="resultBanner" role="status" aria-live="polite">
+          <span class="result-banner__stamp">落潮 · BORROWED</span>
+          <h2 class="result-banner__title" id="resultTitle">阿福借走了「章鱼」</h2>
+          <p class="result-banner__sub" id="resultSub">深蓝 · 收集 6 · 从你的手牌离开</p>
+          <div class="result-banner__card" id="resultCard"></div>
+          <div class="result-banner__actions">
+            <button type="button" class="btn btn--primary" id="resultReplay">再演一次</button>
+            <button type="button" class="btn btn--ghost" id="resultMode">切换模式</button>
+          </div>
+        </div>
+      </div>
+
+      <svg class="thread" id="thread" aria-hidden="true">
+        <path class="thread__shadow" id="threadShadow"></path>
+        <path class="thread__line" id="threadLine"></path>
+        <circle class="thread__knot" id="threadKnot" r="3.1"></circle>
+      </svg>
+
+      <div class="handoff" id="handoff">
+        <div class="handoff__card">
+          <div class="handoff__eyebrow">PRIVATE HANDOFF · 牌背模式</div>
+          <div class="handoff__pin">福</div>
+          <h2>把设备交给阿福</h2>
+          <p>你的手牌只给你看。确认屏幕只朝向阿福后，再继续选牌。</p>
+          <p class="handoff__fine">本地热座专用；在线联机时双方各自持设备，会跳过这一页。</p>
+          <button type="button" class="btn btn--primary" id="handoffBtn">我是阿福 · 继续</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes" aria-label="设计注脚">
+      <article class="note">
+        <h2>规则取舍</h2>
+        <p><span class="tag">默认</span><b>明牌</b>按你的描述：阿福看见整行牌面，再选一张，戏剧性最强，但偷牌从随机变成“选最好”。<b>牌背</b>保留随机分布，只把过程变成表演，是竞技推荐。排序本身是仪式，不改变概率。</p>
+      </article>
+      <article class="note">
+        <h2>时序与边界</h2>
+        <p>整理 18s · 悬牌 18s · 确认 10s。超时自动封牌 / 自动抽一张；断线 5s 自动封牌、8s 自动代选。只向偷牌者与被偷者下发对应牌面；旁观者只看牌背与落潮结果。</p>
+      </article>
+      <article class="note">
+        <h2>视觉与动效</h2>
+        <p>唯一强符号是一条<b>红绳</b>：整理时松弛，悬牌时绷紧，确认后断裂，牌沿绳飞走。悬牌抬升 15px，红绳变金；翻牌 520ms，飞行 600ms。reduced-motion 下改为淡入与边框提示。</p>
+      </article>
+    </section>
+    <footer class="page__foot">
+      <span>SEA SALT &amp; PAPER · STEAL RITUAL STUDY · v1</span>
+      <span>明牌原型 / 牌背推荐 · 直接双击打开</span>
+    </footer>
+  </main>
+
+<script>
+  const CARD_LIBRARY = [
+    { id: 'crab', type: 'crab', name: '螃蟹', en: 'CRAB', color: '深蓝', accent: '#2f5a7a', rule: '对子 · 1', corner: '1' },
+    { id: 'shell', type: 'shell', name: '贝壳', en: 'SHELL', color: '绿', accent: '#5f8d6b', rule: '收集 · 4', corner: '4' },
+    { id: 'fish', type: 'fish', name: '鱼', en: 'FISH', color: '浅蓝', accent: '#6fa3bf', rule: '对子 · 1', corner: '1' },
+    { id: 'octopus', type: 'octopus', name: '章鱼', en: 'OCTOPUS', color: '紫', accent: '#76618f', rule: '收集 · 6', corner: '6' },
+    { id: 'mermaid', type: 'mermaid', name: '美人鱼', en: 'MERMAID', color: '白', accent: '#b9a66f', rule: '颜色 · 3', corner: '3' },
+    { id: 'boat', type: 'boat', name: '船', en: 'BOAT', color: '浅橙', accent: '#d08a4e', rule: '额外回合', corner: '↻' },
+    { id: 'penguin', type: 'penguin', name: '企鹅', en: 'PENGUIN', color: '黑', accent: '#46555a', rule: '收集 · 3', corner: '3' },
+  ];
+
+  const EMOTES = [
+    { emoji: '😅', label: '看这边' },
+    { emoji: '🫣', label: '求你了' },
+    { emoji: '😏', label: '随你挑' },
+    { emoji: '🫠', label: '别拿那张' },
+  ];
+
+  const state = {
+    mode: 'open',
+    stage: 'arrange',
+    order: CARD_LIBRARY.map((card) => card.id),
+    selected: null,
+    result: null,
+    gapIndex: null,
+    deadline: 0,
+    duration: 18_000,
+    timerFrame: 0,
+    lastEmote: 0,
+    busy: false,
+  };
+
+  const $ = (selector) => document.querySelector(selector);
+  const ritual = $('#ritual');
+  const row = $('#cardRow');
+  const pipRow = $('#pipRow');
+  const primary = $('#primary');
+  const secondary = $('#secondary');
+  const hint = $('#hint');
+  const tideMeter = $('#tideMeter');
+  const tideFill = $('#tideFill');
+  const tideText = $('#tideText');
+  const resultBanner = $('#resultBanner');
+  const handoff = $('#handoff');
+  const thread = $('#thread');
+  const threadLine = $('#threadLine');
+  const threadShadow = $('#threadShadow');
+  const threadKnot = $('#threadKnot');
+
+  const cardById = (id) => CARD_LIBRARY.find((card) => card.id === id);
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function cardFace(card) {
+    return `
+      <span class="card__face">
+        <span class="card__wash"></span>
+        <span class="card__band" style="--card-accent:${card.accent}"></span>
+        <span class="card__corner">${card.corner}</span>
+        <span class="card__art"><img src="../public/cards/v2/lg/${card.type}.webp" alt="" draggable="false" /></span>
+        <span class="card__caption">
+          <span class="card__name">${card.name}</span>
+          <span class="card__en">${card.en}</span>
+        </span>
+        <span class="card__rule">${card.color} · ${card.rule}</span>
+      </span>`;
+  }
+
+  function cardBack() {
+    return `
+      <span class="card__back">
+        <span class="back__wave">
+          <svg viewBox="0 0 80 40" aria-hidden="true">
+            <path d="M2 24c9-13 16-13 25 0s16 13 25 0 16-13 26 0" />
+            <path d="M4 31c8-10 15-10 23 0s15 10 23 0 15-10 23 0" opacity=".55" />
+          </svg>
+        </span>
+        <span class="back__seal">海</span>
+      </span>`;
+  }
+
+  function faceVisibleFor(cardId, context) {
+    if (state.stage === 'arrange') return context === 'victim';
+    if (state.stage === 'handoff') return false;
+    if (state.stage === 'result') {
+      if (context === 'victim') return true;
+      return state.mode === 'open';
+    }
+    if (state.stage === 'choose') {
+      return state.mode === 'open' || context === 'victim';
+    }
+    return true;
+  }
+
+  function makeCard(card, index, context) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.dataset.id = card.id;
+    el.dataset.index = String(index);
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    const selected = state.selected === card.id;
+    if (selected) el.classList.add('is-selected');
+    const faceVisible = faceVisibleFor(card.id, context);
+    if (!faceVisible) el.classList.add('is-back');
+    el.innerHTML = `
+      <span class="card__slot">${String(index + 1).padStart(2, '0')}</span>
+      <span class="card__drag" aria-hidden="true"></span>
+      <span class="card__flipper">${cardFace(card)}${cardBack()}</span>
+      <span class="card__picked-seal" aria-hidden="true">悬</span>
+    `;
+    const label = state.stage === 'arrange'
+      ? `第 ${index + 1} 张，${card.name}，${card.color}；拖动右上角把手调整顺序，Alt 加左右键移动`
+      : state.stage === 'choose'
+        ? `第 ${index + 1} 张${faceVisible ? `，${card.name}，${card.color}` : '，牌背'}；点按${selected ? '确认' : '悬起'}`
+        : `第 ${index + 1} 张，${card.name}`;
+    el.setAttribute('aria-label', label);
+    el.addEventListener('click', () => onCardActivate(card.id));
+    el.addEventListener('keydown', (event) => onCardKey(event, card.id));
+    if (state.stage === 'arrange') {
+      const handle = el.querySelector('.card__drag');
+      handle.addEventListener('pointerdown', (event) => startDrag(event, card.id, el));
+    }
+    return el;
+  }
+
+  function makeGapCard() {
+    const el = document.createElement('div');
+    el.className = 'card card--gap';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="card__slot">—</span>';
+    return el;
+  }
+
+  function renderCards() {
+    const scrollLeft = row.scrollLeft;
+    const cards = state.order
+      .map((id, index) => ({ card: cardById(id), index }))
+      .filter((item) => item.card);
+    row.innerHTML = '';
+    if (state.stage === 'result' && state.gapIndex !== null) {
+      cards.forEach((item, index) => {
+        if (index === state.gapIndex) row.append(makeGapCard());
+        row.append(makeCard(item.card, index, 'thief'));
+      });
+      if (state.gapIndex >= cards.length) row.append(makeGapCard());
+    } else {
+      cards.forEach((item) => row.append(makeCard(item.card, item.index, state.stage === 'arrange' ? 'victim' : 'thief')));
+    }
+    row.scrollLeft = scrollLeft;
+    renderPip();
+    updateStageCaption();
+    requestAnimationFrame(() => {
+      updateScrollHint();
+      drawThread();
+    });
+  }
+
+  function updateStageCaption() {
+    const caption = {
+      arrange: '你的手牌',
+      handoff: '牌背已封',
+      choose: state.mode === 'open' ? '阿福的视角 · 明牌' : '阿福的视角 · 牌背',
+      result: '落潮',
+    }[state.stage] ?? '你的手牌';
+    $('#stageCaption').textContent = caption;
+    $('#stageCount').textContent = `${state.order.length} 张`;
+  }
+
+  function updateScrollHint() {
+    const hint = $('#scrollHint');
+    if (!hint) return;
+    hint.classList.toggle('is-visible', row.scrollWidth > row.clientWidth + 2);
+  }
+
+  function miniCard(card, faceVisible, gap = false) {
+    if (gap) return '<span class="mini-card is-gap" aria-hidden="true"></span>';
+    return `<span class="mini-card${faceVisible ? '' : ' is-back'}" aria-hidden="true">${faceVisible ? `<img src="../public/cards/v2/mini/${card.type}.webp" alt="" draggable="false" />` : ''}</span>`;
+  }
+
+  function renderPip() {
+    const victimView = state.stage === 'arrange' ? false : true;
+    const faceVisible = state.stage === 'arrange'
+      ? state.mode === 'open'
+      : victimView;
+    const label = state.stage === 'arrange'
+      ? '阿福的视线 · 实时同步'
+      : state.stage === 'handoff'
+        ? '已封牌 · 等待交接'
+        : state.stage === 'choose'
+          ? '你的手牌 · 仍在你手中'
+          : '落潮 · 手牌少一张';
+    $('#pipLabel').textContent = label;
+    $('#pipMode').textContent = state.mode === 'open' ? '明牌' : '牌背';
+    $('#pipFoot').textContent = state.stage === 'result' ? `${state.order.length} 张 · 已借走` : `${state.order.length} 张`;
+    const cards = state.order.map((id) => cardById(id)).filter(Boolean);
+    let html = '';
+    if (state.stage === 'result' && state.gapIndex !== null) {
+      cards.forEach((card, index) => {
+        if (index === state.gapIndex) html += miniCard(card, false, true);
+        html += miniCard(card, faceVisible);
+      });
+      if (state.gapIndex >= cards.length) html += miniCard(CARD_LIBRARY[0], false, true);
+    } else {
+      html = cards.map((card) => miniCard(card, faceVisible)).join('');
+    }
+    pipRow.innerHTML = html;
+    if (state.stage === 'arrange') {
+      pipRow.classList.remove('is-flash');
+      void pipRow.offsetWidth;
+      pipRow.classList.add('is-flash');
+    }
+  }
+
+  function updateStageMeta() {
+    ritual.dataset.stage = state.stage;
+    ritual.dataset.mode = state.mode;
+    const stamps = {
+      arrange: ['is-active', '', ''],
+      handoff: ['is-done', 'is-active', ''],
+      choose: ['is-done', 'is-active', ''],
+      result: ['is-done', 'is-done', 'is-active'],
+    }[state.stage] ?? ['', '', ''];
+    document.querySelectorAll('.stage-stamp').forEach((stamp, index) => {
+      stamp.classList.toggle('is-active', stamps[index] === 'is-active');
+      stamp.classList.toggle('is-done', stamps[index] === 'is-done');
+    });
+    $('#thiefTag').classList.toggle('is-live', state.stage === 'choose' || state.stage === 'handoff');
+    $('#victimTag').classList.toggle('is-live', state.stage === 'arrange' || state.stage === 'choose');
+    $('#thiefState').textContent = state.stage === 'arrange'
+      ? '等待封牌'
+      : state.stage === 'handoff'
+        ? '准备接手'
+        : state.stage === 'choose'
+          ? (state.selected ? `已悬起 · 第 ${state.order.indexOf(state.selected) + 1} 张` : '选择一张')
+          : '已借走';
+    $('#victimState').textContent = state.stage === 'arrange'
+      ? `整理手牌 · ${state.order.length} 张`
+      : state.stage === 'choose'
+        ? '可以发表情'
+        : state.stage === 'result'
+          ? '手牌少一张'
+          : '已封牌';
+    $('#privacyPill').innerHTML = state.mode === 'open'
+      ? '<i></i>明牌 · 双方可见'
+      : '<i></i>牌背 · 只有被偷者看牌面';
+    $('#eyebrow').textContent = {
+      arrange: 'STEP 01 · 整理 / THE VICTIM ARRANGES',
+      handoff: 'STEP 01.5 · 交接 / THE DEVICE CHANGES HANDS',
+      choose: 'STEP 02 · 悬牌 / THE THIEF CHOOSES',
+      result: 'STEP 03 · 落潮 / THE TIDE SETTLES',
+    }[state.stage];
+    $('#sceneTitle').textContent = state.stage === 'result' ? '落潮' : '借一张';
+    $('#lede').innerHTML = {
+      arrange: `阿福打出 <b>鲨鱼 + 游泳者</b>。你先把 ${state.order.length} 张手牌排成一条潮线；阿福会实时看到你的排列。`,
+      handoff: '牌背模式：你的手牌只给你看。把设备交给阿福后，他只会看到一排牌背。',
+      choose: state.mode === 'open'
+        ? '潮线已经封好。阿福，选一张——被偷的人还能发表情。'
+        : '潮线已经封好。阿福只看到牌背；被偷的人知道每张牌在哪里，还能发表情。',
+      result: '牌离开手牌，潮水合拢。被借走的牌只在落潮时翻面。',
+    }[state.stage];
+    renderActions();
+    renderEmotes();
+    drawThread();
+  }
+
+  function renderActions() {
+    primary.disabled = false;
+    secondary.disabled = false;
+    if (state.stage === 'arrange') {
+      hint.innerHTML = '<b>按住 ⠿ 拖动</b>调整顺序；封牌后不能再改。阿福会实时看到你的排列。';
+      primary.textContent = '封牌 · 交给阿福';
+      secondary.textContent = '恢复原序';
+      primary.className = 'btn btn--primary';
+    } else if (state.stage === 'handoff') {
+      hint.innerHTML = '<b>牌背模式</b> · 你的手牌只给你看。交接后阿福只会看到牌背。';
+      primary.textContent = '我是阿福 · 继续';
+      secondary.textContent = '回到整理';
+      primary.className = 'btn btn--primary';
+    } else if (state.stage === 'choose') {
+      const selectedIndex = state.selected ? state.order.indexOf(state.selected) + 1 : 0;
+      hint.innerHTML = state.selected
+        ? `<b>第 ${selectedIndex} 张已悬起。</b> 你还可以换一张，或确认；被偷者可以继续发表情。`
+        : '<b>点一张牌</b>，它会浮起来；再确认才会真的拿走。被偷者可以发表情。';
+      primary.textContent = state.selected ? `确认偷走 · 第 ${selectedIndex} 张` : '先悬起一张';
+      primary.disabled = !state.selected;
+      secondary.textContent = state.selected ? '取消悬牌' : '重播';
+      primary.className = state.selected ? 'btn btn--gold' : 'btn btn--primary';
+    } else {
+      hint.innerHTML = '<b>落潮。</b> 牌已离开手牌；重播可以换一种视角再看一次。';
+      primary.textContent = '再演一次';
+      secondary.textContent = '切换模式';
+      primary.className = 'btn btn--primary';
+    }
+  }
+
+  function renderEmotes() {
+    const list = $('#emoteList');
+    list.innerHTML = EMOTES.map((item) =>
+      `<button type="button" class="emote" data-emoji="${item.emoji}" data-label="${item.label}"><em>${item.emoji}</em>${item.label}</button>`,
+    ).join('');
+    list.querySelectorAll('.emote').forEach((button) => {
+      button.addEventListener('click', () => sendEmote(button.dataset.emoji, button.dataset.label));
+    });
+  }
+
+  function sendEmote(emoji, label) {
+    if (state.stage !== 'choose') return;
+    const now = performance.now();
+    if (now - state.lastEmote < 700) return;
+    state.lastEmote = now;
+    const victim = $('#victimTag');
+    const old = victim.querySelector('.emote-bubble');
+    if (old) old.remove();
+    const bubble = document.createElement('span');
+    bubble.className = 'emote-bubble';
+    bubble.innerHTML = `<em>${emoji}</em>${label}`;
+    victim.append(bubble);
+    window.setTimeout(() => bubble.remove(), 1600);
+    const pip = $('#pip');
+    pip.classList.remove('is-emoting');
+    void pip.offsetWidth;
+    pip.classList.add('is-emoting');
+    window.setTimeout(() => pip.classList.remove('is-emoting'), 500);
+  }
+
+  function onCardActivate(cardId) {
+    if (state.stage === 'arrange') return;
+    if (state.stage === 'choose') {
+      state.selected = state.selected === cardId ? null : cardId;
+      if (state.selected) startTimer(10_000, '确认');
+      else startTimer(18_000, '潮水');
+      renderCards();
+      updateStageMeta();
+      return;
+    }
+    if (state.stage === 'result') return;
+  }
+
+  function onCardKey(event, cardId) {
+    if (state.stage === 'arrange') {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        if (!event.altKey) return;
+        event.preventDefault();
+        const index = state.order.indexOf(cardId);
+        const next = Math.max(0, Math.min(state.order.length - 1, index + (event.key === 'ArrowLeft' ? -1 : 1)));
+        if (next !== index) moveCard(cardId, next);
+      }
+      return;
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onCardActivate(cardId);
+    }
+  }
+
+  function clearEmoteBubbles() {
+    document.querySelectorAll('.emote-bubble').forEach((bubble) => bubble.remove());
+  }
+
+  function beginStage(stage) {
+    state.stage = stage;
+    state.selected = stage === 'choose' ? null : state.selected;
+    state.busy = false;
+    handoff.classList.toggle('is-visible', stage === 'handoff');
+    clearEmoteBubbles();
+    if (stage === 'arrange') startTimer(18_000, '潮水');
+    else if (stage === 'choose') startTimer(18_000, '潮水');
+    else stopTimer();
+    if (stage === 'handoff') {
+      tideFill.style.width = '100%';
+      tideText.textContent = '待交接';
+    }
+    updateStageMeta();
+    renderCards();
+    if (stage === 'result') showResult();
+  }
+
+  function startTimer(duration, label) {
+    stopTimer();
+    state.duration = duration;
+    state.deadline = performance.now() + duration;
+    const tick = () => {
+      if (state.stage !== 'arrange' && state.stage !== 'choose') return;
+      const left = Math.max(0, state.deadline - performance.now());
+      const ratio = Math.max(0, Math.min(1, left / state.duration));
+      tideFill.style.width = `${ratio * 100}%`;
+      tideText.textContent = `${label} ${Math.ceil(left / 1000)}s`;
+      tideMeter.classList.toggle('is-low', left <= 5000);
+      if (left <= 0) {
+        onTimeout();
+        return;
+      }
+      state.timerFrame = requestAnimationFrame(tick);
+    };
+    state.timerFrame = requestAnimationFrame(tick);
+  }
+
+  function stopTimer() {
+    if (state.timerFrame) cancelAnimationFrame(state.timerFrame);
+    state.timerFrame = 0;
+    tideMeter.classList.remove('is-low');
+    if (state.stage === 'result') {
+      tideFill.style.width = '0%';
+      tideText.textContent = '潮水 0s';
+    }
+  }
+
+  function onTimeout() {
+    stopTimer();
+    if (state.stage === 'arrange') {
+      hint.textContent = '潮水替你封牌。';
+      advanceFromArrange(true);
+    } else if (state.stage === 'choose') {
+      if (state.selected) {
+        hint.innerHTML = '<b>确认时间到。</b> 潮水替你按下确认…';
+        window.setTimeout(confirmSteal, 420);
+        return;
+      }
+      const candidates = state.order;
+      if (candidates.length === 0) return;
+      state.selected = candidates[Math.floor(Math.random() * candidates.length)];
+      renderCards();
+      updateStageMeta();
+      hint.innerHTML = '<b>潮水替你选了一张。</b> 正在落潮…';
+      window.setTimeout(confirmSteal, 520);
+    }
+  }
+
+  function advanceFromArrange(auto = false) {
+    if (state.stage !== 'arrange') return;
+    if (state.mode === 'veil') {
+      beginStage('handoff');
+    } else {
+      beginStage('choose');
+    }
+  }
+
+  function resetGame(nextMode = state.mode) {
+    state.mode = nextMode;
+    state.stage = 'arrange';
+    state.order = CARD_LIBRARY.map((card) => card.id);
+    state.selected = null;
+    state.result = null;
+    state.gapIndex = null;
+    state.lastEmote = 0;
+    clearEmoteBubbles();
+    resultBanner.classList.remove('is-visible');
+    handoff.classList.remove('is-visible');
+    thread.classList.remove('is-taut', 'is-snapped');
+    updateModeButtons();
+    beginStage('arrange');
+  }
+
+  function updateModeButtons() {
+    document.querySelectorAll('.seg button').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
+    });
+  }
+
+  function confirmSteal() {
+    if (state.stage !== 'choose' || !state.selected || state.busy) return;
+    state.busy = true;
+    stopTimer();
+    const cardId = state.selected;
+    const card = cardById(cardId);
+    clearEmoteBubbles();
+    const cardEl = row.querySelector(`.card[data-id="${cardId}"]`);
+    const cardRect = cardEl?.getBoundingClientRect();
+    const thiefRect = $('#thiefTag').getBoundingClientRect();
+    thread.classList.add('is-snapped');
+    if (cardEl && !reducedMotion()) {
+      cardEl.animate(
+        [
+          { transform: 'translateY(-15px) rotate(-1.2deg) scale(1)', opacity: 1 },
+          { transform: 'translateY(-25px) rotate(2deg) scale(1.04)', opacity: 1, offset: 0.46 },
+          { transform: 'translateY(-34px) rotate(8deg) scale(0.7)', opacity: 0 },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' },
+      );
+      launchFlight(card, cardRect, thiefRect);
+    }
+    const index = state.order.indexOf(cardId);
+    state.gapIndex = index;
+    state.order.splice(index, 1);
+    state.result = card;
+    state.selected = null;
+    window.setTimeout(() => {
+      state.stage = 'result';
+      updateStageMeta();
+      renderCards();
+      showResult();
+      thread.classList.remove('is-taut');
+    }, reducedMotion() ? 0 : 560);
+  }
+
+  function launchFlight(card, fromRect, toRect) {
+    if (!fromRect || !toRect) return;
+    const clone = document.createElement('div');
+    clone.className = 'flight-card';
+    clone.style.left = `${fromRect.left}px`;
+    clone.style.top = `${fromRect.top}px`;
+    clone.style.width = `${fromRect.width}px`;
+    clone.style.height = `${fromRect.height}px`;
+    clone.innerHTML = `<div class="card ${state.mode === 'veil' ? 'is-back' : ''}" style="--card-w:${fromRect.width}px;width:${fromRect.width}px;height:${fromRect.height}px">
+      <span class="card__flipper">${cardFace(card)}${cardBack()}</span>
+    </div>`;
+    document.body.append(clone);
+    const dx = toRect.left + toRect.width / 2 - (fromRect.left + fromRect.width / 2);
+    const dy = toRect.top + toRect.height / 2 - (fromRect.top + fromRect.height / 2);
+    const flight = clone.animate(
+      [
+        { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1, offset: 0 },
+        { transform: `translate(${dx * 0.42}px, ${dy * 0.42 - 64}px) rotate(7deg) scale(0.9)`, opacity: 1, offset: 0.48 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(16deg) scale(0.42)`, opacity: 0.3, offset: 1 },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' },
+    );
+    if (state.mode === 'veil') {
+      const flipper = clone.querySelector('.card__flipper');
+      flipper.animate(
+        [{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }],
+        { duration: 360, delay: 170, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' },
+      );
+    }
+    flight.finished.then(() => clone.remove()).catch(() => clone.remove());
+  }
+
+  function showResult() {
+    if (!state.result) return;
+    thread.classList.remove('is-taut');
+    thread.classList.remove('is-snapped');
+    const card = state.result;
+    $('#resultTitle').textContent = `阿福借走了「${card.name}」`;
+    $('#resultSub').textContent = `${card.color} · ${card.rule} · 从你的手牌离开`;
+    const holder = $('#resultCard');
+    holder.innerHTML = `<div class="card" style="--card-w:54px;width:54px;height:76px"><span class="card__flipper">${cardFace(card)}${cardBack()}</span></div>`;
+    resultBanner.classList.add('is-visible');
+    tideFill.style.width = '0%';
+    tideText.textContent = '潮水 0s';
+    updateStageMeta();
+  }
+
+  function moveCard(cardId, targetIndex) {
+    const oldIndex = state.order.indexOf(cardId);
+    if (oldIndex < 0 || oldIndex === targetIndex) return;
+    const rects = new Map();
+    row.querySelectorAll('.card').forEach((el) => {
+      if (el.dataset.id) rects.set(el.dataset.id, el.getBoundingClientRect());
+    });
+    state.order.splice(oldIndex, 1);
+    state.order.splice(Math.max(0, Math.min(targetIndex, state.order.length)), 0, cardId);
+    renderCards();
+    row.querySelectorAll('.card').forEach((el) => {
+      const old = rects.get(el.dataset.id);
+      if (!old) return;
+      const next = el.getBoundingClientRect();
+      const dx = old.left - next.left;
+      const dy = old.top - next.top;
+      if (dx || dy) {
+        el.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+          { duration: reducedMotion() ? 1 : 250, easing: 'cubic-bezier(.34,1.2,.64,1)' },
+        );
+      }
+    });
+    updateStageMeta();
+    drawThread();
+  }
+
+  let dragState = null;
+
+  function startDrag(event, cardId, el) {
+    if (state.stage !== 'arrange' || reducedMotion()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const handle = el.querySelector('.card__drag');
+    handle.setPointerCapture?.(event.pointerId);
+    dragState = {
+      cardId,
+      el,
+      startX: event.clientX,
+      startY: event.clientY,
+      pointerId: event.pointerId,
+      moved: false,
+      target: state.order.indexOf(cardId),
+    };
+    el.classList.add('is-dragging');
+    handle.addEventListener('pointermove', onDragMove);
+    handle.addEventListener('pointerup', onDragEnd);
+    handle.addEventListener('pointercancel', onDragEnd);
+  }
+
+  function onDragMove(event) {
+    if (!dragState) return;
+    const dx = event.clientX - dragState.startX;
+    const dy = event.clientY - dragState.startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragState.moved = true;
+    dragState.el.style.transform = `translate(${dx}px, ${dy - 8}px) rotate(1.2deg) scale(1.035)`;
+    const cards = [...row.querySelectorAll('.card:not(.is-dragging)')];
+    let target = cards.length;
+    cards.forEach((card, index) => {
+      const rect = card.getBoundingClientRect();
+      if (event.clientX < rect.left + rect.width / 2) {
+        target = Math.min(target, index);
+      }
+    });
+    dragState.target = target;
+    cards.forEach((card, index) => card.classList.toggle('is-drop-target', index === target));
+  }
+
+  function onDragEnd(event) {
+    if (!dragState) return;
+    const handle = dragState.el.querySelector('.card__drag');
+    handle.releasePointerCapture?.(dragState.pointerId);
+    handle.removeEventListener('pointermove', onDragMove);
+    handle.removeEventListener('pointerup', onDragEnd);
+    handle.removeEventListener('pointercancel', onDragEnd);
+    const { cardId, target, moved, el } = dragState;
+    el.classList.remove('is-dragging');
+    el.style.transform = '';
+    row.querySelectorAll('.card').forEach((card) => card.classList.remove('is-drop-target'));
+    dragState = null;
+    if (moved) moveCard(cardId, target);
+  }
+
+  function drawThread() {
+    const ritualRect = ritual.getBoundingClientRect();
+    const thief = $('#thiefTag').getBoundingClientRect();
+    const targetEl = state.selected
+      ? row.querySelector(`.card[data-id="${state.selected}"]`)
+      : $('#victimTag');
+    if (!targetEl) return;
+    const target = targetEl.getBoundingClientRect();
+    const x1 = thief.left + thief.width - 18 - ritualRect.left;
+    const y1 = thief.top + thief.height / 2 - ritualRect.top;
+    const x2 = target.left + target.width / 2 - ritualRect.left;
+    const y2 = (state.selected ? target.top + 5 : target.top) - ritualRect.top;
+    const sag = state.selected ? 15 : 34;
+    const midX = (x1 + x2) / 2;
+    const midY = Math.max(y1, y2) + sag;
+    const d = `M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}`;
+    threadLine.setAttribute('d', d);
+    threadShadow.setAttribute('d', d);
+    threadKnot.setAttribute('cx', x2);
+    threadKnot.setAttribute('cy', y2);
+    thread.classList.toggle('is-taut', Boolean(state.selected));
+    const length = threadLine.getTotalLength?.() ?? 0;
+    if (length) {
+      threadLine.style.strokeDasharray = '';
+      threadLine.style.strokeDashoffset = '';
+    }
+  }
+
+  function bind() {
+    primary.addEventListener('click', () => {
+      if (state.stage === 'arrange') advanceFromArrange();
+      else if (state.stage === 'handoff') beginStage('choose');
+      else if (state.stage === 'choose') confirmSteal();
+      else if (state.stage === 'result') resetGame();
+    });
+    secondary.addEventListener('click', () => {
+      if (state.stage === 'arrange') {
+        state.order = CARD_LIBRARY.map((card) => card.id);
+        renderCards();
+        updateStageMeta();
+      } else if (state.stage === 'handoff') {
+        beginStage('arrange');
+      } else if (state.stage === 'choose' && state.selected) {
+        state.selected = null;
+        startTimer(18_000, '潮水');
+        renderCards();
+        updateStageMeta();
+      } else if (state.stage === 'choose') {
+        resetGame();
+      } else if (state.stage === 'result') {
+        toggleMode();
+      }
+    });
+    $('#handoffBtn').addEventListener('click', () => beginStage('choose'));
+    $('#replayTop').addEventListener('click', () => resetGame());
+    $('#resultReplay').addEventListener('click', () => resetGame());
+    $('#resultMode').addEventListener('click', () => toggleMode());
+    document.querySelectorAll('.seg button').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (state.mode !== button.dataset.mode) resetGame(button.dataset.mode);
+      });
+    });
+    window.addEventListener('resize', () => {
+      updateScrollHint();
+      drawThread();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.stage === 'choose' && state.selected) {
+        state.selected = null;
+        renderCards();
+        updateStageMeta();
+      }
+    });
+  }
+
+  function toggleMode() {
+    resetGame(state.mode === 'open' ? 'veil' : 'open');
+  }
+
+  bind();
+  resetGame();
+</script>
+</body>
+</html>
