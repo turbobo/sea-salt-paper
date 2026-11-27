@@ -124,6 +124,7 @@ export function StealRitual({
       if (drag) {
         window.removeEventListener('pointermove', drag.move);
         window.removeEventListener('pointerup', drag.end);
+        window.removeEventListener('pointercancel', drag.end);
       }
     },
     [],
@@ -290,6 +291,7 @@ export function StealRitual({
     const end = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
       const target = dropTargetRef.current;
       dragRef.current = null;
       dropTargetRef.current = null;
@@ -315,6 +317,7 @@ export function StealRitual({
     setDropIndex(index);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   };
 
   const cards = Array.from({ length: cardCount }, (_, slot) => {
