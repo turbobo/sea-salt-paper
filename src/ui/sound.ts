@@ -1,6 +1,16 @@
 const SOUND_KEY = 'ssap.sound.v1';
 
-export type SoundName = 'draw' | 'duo' | 'declare' | 'turn' | 'steal';
+export type SoundName =
+  | 'draw'
+  | 'duo'
+  | 'crab'
+  | 'boat'
+  | 'fish'
+  | 'shark'
+  | 'mermaid'
+  | 'declare'
+  | 'turn'
+  | 'steal';
 
 export function readSoundEnabled(): boolean {
   try {
@@ -103,6 +113,27 @@ export function playSound(name: SoundName): void {
     } else if (name === 'duo') {
       tone(context, 262, start, 0.09, 0.045, 'triangle');
       tone(context, 330, start + 0.07, 0.11, 0.04, 'triangle');
+    } else if (name === 'crab') {
+      paperNoise(context, start, 0.045, 0.045);
+      tone(context, 190, start, 0.07, 0.05, 'square');
+      tone(context, 280, start + 0.055, 0.08, 0.035, 'triangle');
+    } else if (name === 'boat') {
+      paperNoise(context, start, 0.12, 0.035);
+      tone(context, 196, start, 0.12, 0.04, 'triangle');
+      tone(context, 294, start + 0.09, 0.16, 0.035, 'triangle');
+    } else if (name === 'fish') {
+      tone(context, 523, start, 0.06, 0.03, 'sine');
+      tone(context, 784, start + 0.055, 0.08, 0.03, 'sine');
+      tone(context, 1046, start + 0.12, 0.1, 0.025, 'sine');
+    } else if (name === 'shark') {
+      paperNoise(context, start, 0.08, 0.045);
+      tone(context, 110, start, 0.12, 0.055, 'sawtooth');
+      tone(context, 82, start + 0.09, 0.18, 0.04, 'triangle');
+    } else if (name === 'mermaid') {
+      tone(context, 523, start, 0.12, 0.03, 'sine');
+      tone(context, 659, start + 0.07, 0.14, 0.03, 'sine');
+      tone(context, 784, start + 0.14, 0.16, 0.028, 'sine');
+      tone(context, 1046, start + 0.23, 0.22, 0.025, 'sine');
     } else if (name === 'declare') {
       paperNoise(context, start, 0.06, 0.04);
       tone(context, 110, start, 0.18, 0.055, 'sine');

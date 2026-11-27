@@ -8,6 +8,7 @@ export function SeatCard({
   isNext = false,
   alert = false,
   boatWake = false,
+  pairLanding = false,
   bot = false,
   thinking = false,
   emoji,
@@ -18,6 +19,7 @@ export function SeatCard({
   isNext?: boolean;
   alert?: boolean;
   boatWake?: boolean;
+  pairLanding?: boolean;
   bot?: boolean;
   thinking?: boolean;
   emoji?: string;
@@ -33,7 +35,7 @@ export function SeatCard({
   return (
     <div
       data-seat={player.seat}
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
+      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
       role={onOpenTable ? 'button' : undefined}
       tabIndex={onOpenTable ? 0 : undefined}
       onClick={onOpenTable}
@@ -53,6 +55,11 @@ export function SeatCard({
       }
     >
       {boatWake && <span className="gt-seat__wake" aria-hidden="true" />}
+      {pairLanding && (
+        <span className="gt-seat__pair-stamp" aria-hidden="true">
+          对子 +1
+        </span>
+      )}
       <div
         className="gt-seat__pin"
         style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}

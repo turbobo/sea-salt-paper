@@ -7,6 +7,7 @@ import { getStarterColor } from '../../core/starter';
 import { getDrawChoiceHint } from '../draw-choice-hints';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { sortHand } from '../hand-order';
+import { AnimatedScore } from './AnimatedScore';
 
 function Sheet({
   children,
@@ -626,7 +627,8 @@ export function RoundResultSheet({
                     {entry.seat === declarerSeat ? ' · 宣言者' : ''}
                   </h4>
                   <span className="settle__block-score">
-                    本轮 <b>{entry.total}</b> 分 · 总分 <b>{entry.scoreAfter}</b>
+                    本轮 <b><AnimatedScore from={0} to={entry.total} /></b> 分 · 总分{' '}
+                    <b><AnimatedScore from={entry.scoreAfter - entry.total} to={entry.scoreAfter} /></b>
                   </span>
                 </div>
                 <div className="settle__zone">
@@ -781,7 +783,7 @@ export function GameOverSheet({
                     {winner?.seat === player.seat ? ' · 获胜' : ''}
                   </h4>
                   <span className="settle__block-score">
-                    最终 <b>{player.score}</b> 分
+                    最终 <b><AnimatedScore from={0} to={player.score} /></b> 分
                     {lastTotal === undefined ? null : (
                       <>
                         {' '}· 最后一轮 <b>+{lastTotal}</b> 分

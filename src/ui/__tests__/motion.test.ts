@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LastEffect } from '../../core/types';
 import {
   buildFlightFrames,
+  countUpValue,
   findNewPair,
   flightArc,
   flightDurationMs,
@@ -80,6 +81,14 @@ describe('motion helpers', () => {
       rotation: -8,
     });
     expect(frames[1]?.transform).toBe('translate(-20px, -40px) rotate(-8deg) scale(1.2)');
+  });
+
+  it('counts scores up monotonically and clamps progress', () => {
+    expect(countUpValue(0, 10, 0)).toBe(0);
+    expect(countUpValue(0, 10, 0.5)).toBe(5);
+    expect(countUpValue(7, 12, 1)).toBe(12);
+    expect(countUpValue(7, 12, -1)).toBe(7);
+    expect(countUpValue(7, 12, 2)).toBe(12);
   });
 
   it('formats score deltas and hides zero', () => {

@@ -104,6 +104,11 @@ export function buildFlightFrames({
   ];
 }
 
+export function countUpValue(from: number, to: number, progress: number): number {
+  const clamped = Math.max(0, Math.min(1, progress));
+  return Math.round(from + (to - from) * clamped);
+}
+
 export function formatScoreDelta(delta: number): string | null {
   if (!Number.isFinite(delta)) {
     return null;

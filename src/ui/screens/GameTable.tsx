@@ -616,6 +616,7 @@ export function GameTable({
   const [handFlashId, setHandFlashId] = useState<string | null>(null);
   const [flights, setFlights] = useState<(CardFlightSpec & { id: number })[]>([]);
   const [pairLanding, setPairLanding] = useState<{ key: string; id: number } | null>(null);
+  const [publicPairSeat, setPublicPairSeat] = useState<number | null>(null);
   const [stealFx, setStealFx] = useState<(StealFxSpec & { id: number }) | null>(null);
   const [stealResult, setStealResult] = useState<{
     id: number;
@@ -775,6 +776,9 @@ export function GameTable({
   const stealFxInitRef = useRef(false);
   const publicStealFxRef = useRef<number | null>(null);
   const publicFishFxRef = useRef<number | null>(null);
+  const publicPairFxRef = useRef<number | null>(null);
+  const publicPairSoundRef = useRef<number | null>(activePublicPlay?.id ?? null);
+  const mermaidSoundRef = useRef<string | null>(null);
   const stealEffect = privateState.lastEffect?.type === 'steal' ? privateState.lastEffect : null;
   const latestStealEvent = stealEffect
     ? [...(privateState.privateEvents ?? [])]
@@ -929,6 +933,44 @@ export function GameTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePublicPlay?.id]);
 
+  // 每个对子事件只播一次对应的纸感音色；首帧已有事件时跳过，避免重连补播。
+  useEffect(() => {
+    const event = activePublicPlay;
+    if (!event || publicPairSoundRef.current === event.id) {
+      return;
+    }
+    publicPairSoundRef.current = event.id;
+    playSound(event.duo === 'shark-swimmer' ? 'shark' : event.duo);
+  }, [activePublicPlay?.id]);
+
+  // 美人鱼集齐 4 张导致终局时，所有人听一次终局泛音。
+  useEffect(() => {
+    if (phase !== 'game-over' || publicState.roundResult !== null) {
+      return;
+    }
+    const key = `${publicState.round}:${publicState.winnerSeat ?? -1}`;
+    if (mermaidSoundRef.current === key) {
+      return;
+    }
+    mermaidSoundRef.current = key;
+    playSound('mermaid');
+  }, [phase, publicState.round, publicState.roundResult, publicState.winnerSeat]);
+
+  // 对手/旁观视角：在出牌者座位上补一次「对子 +1」落桌章，不依赖自己桌面。
+  useEffect(() => {
+    const event = activePublicPlay;
+    if (!event || publicPairFxRef.current === event.id) {
+      return undefined;
+    }
+    publicPairFxRef.current = event.id;
+    if (viewSeat === event.seat) {
+      return undefined;
+    }
+    setPublicPairSeat(event.seat);
+    const timer = window.setTimeout(() => setPublicPairSeat(null), 760);
+    return () => window.clearTimeout(timer);
+  }, [activePublicPlay?.id, viewSeat]);
+
   // 回合交接：回合条扫光 + 座位环脉冲（座位脉冲由 gt-seat--turn 的类动画承担）
   const [turnWave, setTurnWave] = useState(0);
   const turnWaveKeyRef = useRef<string | null>(null);
@@ -1014,6 +1056,8 @@ export function GameTable({
   // 座位/轮次切换时清空表现层状态，避免跨局重放动画
   useEffect(() => {
     setFlights([]);
+    setPublicPairSeat(null);
+    publicPairFxRef.current = null;
     setStealFx(null);
     setScoreBump(null);
     if (revealTimerRef.current !== null) {
@@ -1295,8 +1339,6 @@ export function GameTable({
     setOpponentTableSeat(null);
     if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
       playSound('draw');
-    } else if (action.kind === 'play-duo') {
-      playSound('duo');
     } else if (action.kind === 'declare') {
       playSound('declare');
     }
@@ -1631,6 +1673,7 @@ export function GameTable({
 
   return (
     <div className={`game-table desk-scene${roundIntro !== null ? ' is-round-intro' : ''}`}>
+      <div className="gt-ambient" aria-hidden="true" />
       <header className="gt-top">
         <button
           type="button"
@@ -1929,6 +1972,7 @@ export function GameTable({
                   activePublicPlay.targetSeat === player.seat
                 }
                 boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
+                pairLanding={publicPairSeat === player.seat}
                 emoji={activeEmojis[player.seat]?.emoji}
                 onOpenTable={
                   player.table.length > 0

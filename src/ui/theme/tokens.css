@@ -2033,6 +2033,7 @@
 /* ---------- 对局桌面 ---------- */
 
 .game-table {
+  isolation: isolate;
   font-variant-numeric: tabular-nums;
   min-height: 100vh;
   min-height: 100svh;
@@ -3529,6 +3530,32 @@
   .gt-pair__seal {
     animation: none;
     opacity: 1;
+  }
+}
+
+/* 极轻海面环境光：fixed 背景层，不参与布局；低帧率设备可被 reduced-motion 关闭 */
+.gt-ambient {
+  position: fixed;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.42;
+  background:
+    radial-gradient(38% 30% at 18% 16%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 72%),
+    radial-gradient(34% 28% at 84% 82%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 74%),
+    radial-gradient(28% 22% at 72% 20%, color-mix(in srgb, var(--seal) 7%, transparent), transparent 70%);
+  animation: ssp-ambient-drift 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes ssp-ambient-drift {
+  from { transform: translate3d(-1.4%, -0.8%, 0) scale(1.02); }
+  to { transform: translate3d(1.4%, 0.8%, 0) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-ambient {
+    animation: none;
   }
 }
 
@@ -8530,6 +8557,53 @@
   font-size: 15px;
 }
 
+/* 四种对子的公共签名：同一效果条，不同纸感节奏 */
+.public-play--effect.is-crab .public-play__icon {
+  animation: ssp-signature-crab 460ms var(--ease-spring);
+}
+
+.public-play--effect.is-boat .public-play__icon {
+  animation: ssp-signature-boat 560ms var(--ease-out);
+}
+
+.public-play--effect.is-fish .public-play__icon {
+  animation: ssp-signature-fish 520ms var(--ease-spring);
+}
+
+.public-play--effect.is-shark-swimmer .public-play__icon {
+  animation: ssp-signature-shark 420ms var(--ease-out);
+}
+
+@keyframes ssp-signature-crab {
+  0%, 100% { transform: none; }
+  28% { transform: rotate(-9deg) scale(1.08); }
+  58% { transform: rotate(7deg) scale(1.04); }
+}
+
+@keyframes ssp-signature-boat {
+  0%, 100% { transform: none; }
+  32% { transform: translateX(-4px) rotate(-3deg); }
+  64% { transform: translateX(3px) rotate(2deg); }
+}
+
+@keyframes ssp-signature-fish {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-4px) scale(1.06); }
+  68% { transform: translateY(1px) scale(0.98); }
+}
+
+@keyframes ssp-signature-shark {
+  0%, 100% { transform: none; }
+  28% { transform: translateX(3px) scale(1.08); }
+  52% { transform: translateX(-2px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-play--effect .public-play__icon {
+    animation: none;
+  }
+}
+
 .public-play--action {
   border-left: 4px solid #6d7466;
 }
@@ -10258,6 +10332,48 @@
 .gt-seat__wake::after {
   animation-delay: 90ms;
   border-top-color: color-mix(in srgb, var(--gold) 46%, transparent);
+}
+
+/* 对手/旁观视角：出牌者座位上的对子落桌章，不动布局 */
+.gt-seat__pair-stamp {
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  z-index: 5;
+  padding: 1px 4px;
+  border: 1px solid color-mix(in srgb, var(--seal) 60%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--gold) 12%);
+  color: color-mix(in srgb, var(--ink) 78%, var(--seal));
+  font-size: 7px;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+  animation: gt-seat-pair-land 760ms var(--ease-out) both;
+}
+
+.gt-seat--pair-landing .gt-seat__table {
+  animation: gt-seat-table-land 520ms var(--ease-spring);
+}
+
+@keyframes gt-seat-pair-land {
+  0% { opacity: 0; transform: translateY(-3px) scale(0.82) rotate(5deg); }
+  22% { opacity: 1; transform: translateY(0) scale(1) rotate(-2deg); }
+  72% { opacity: 1; transform: translateY(-1px) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translateY(-5px) scale(0.96) rotate(-2deg); }
+}
+
+@keyframes gt-seat-table-land {
+  0% { transform: scale(0.94); }
+  58% { transform: scale(1.04); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-seat__pair-stamp,
+  .gt-seat--pair-landing .gt-seat__table {
+    animation: none;
+  }
 }
 
 @keyframes gt-boat-wake {
