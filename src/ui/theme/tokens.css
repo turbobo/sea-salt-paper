@@ -1537,6 +1537,11 @@
   border: 1px solid rgba(60, 48, 28, 0.18);
   border-radius: 4px;
   box-shadow: 0 2px 3px rgba(60, 45, 20, 0.12), 0 18px 34px rgba(60, 45, 20, 0.22);
+  /* 纸面板在深色主题下仍是浅底，必须把局部文字 token 拉回纸面深色 */
+  color: #26333a;
+  --text: #26333a;
+  --text-muted: #6f6553;
+  --line: rgba(38, 51, 58, 0.16);
 }
 
 .solo-setup__field {
@@ -14893,4 +14898,10 @@ button.public-table__pair:focus-visible {
   [data-skin='deep'] .gt-drawmodal__body[data-step='1'] .gt-drawmodal__stamp {
     padding: 2px 7px;
   }
+}
+
+/* 深色主题：人机预览的浅色半透明面板上，标签/注脚改用深墨色 */
+[data-skin='deep'] .solo-setup__preview-label,
+[data-skin='deep'] .solo-setup__preview-note {
+  color: #1f2c33;
 }
