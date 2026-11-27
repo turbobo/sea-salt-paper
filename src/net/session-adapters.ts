@@ -256,6 +256,12 @@ export function createHostSession(options: {
       if (!state.players[seat] || !isValidAction(normalized)) {
         return { error: 'invalid action' };
       }
+      if (
+        action.kind === 'pepper-keep' &&
+        state.pepper?.pendingChoice?.seat !== seat
+      ) {
+        return { error: 'not your pepper event choice' };
+      }
       if (action.kind === 'send-emoji') {
         if (state.phase === 'game-over') {
           return { error: 'game is over' };

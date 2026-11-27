@@ -796,6 +796,9 @@ export function RoundResultSheet({
       ? null
       : (players.find((player) => player.seat === award.seat)?.name ?? '玩家');
   const pepperChoice = pepper?.pendingChoice ?? null;
+  const canChoosePepper = Boolean(
+    pepperChoice && (pepperChoice.seat === viewSeat || requiresHandoff),
+  );
   const heldEvents: Array<{ eventId: PepperEventId; seat: number }> = [];
   (pepper?.owners ?? []).forEach((eventId, seat) => {
     if (eventId) {
@@ -1028,9 +1031,15 @@ export function RoundResultSheet({
             )}
             {pepperChoice && (
               <div className="settle__pepper-choice">
-                {pepperChoice.seat === viewSeat ? (
+                {canChoosePepper ? (
                   <>
-                    <b>你同时获得两张事件卡，只能保留 1 张：</b>
+                    <b>
+                      {pepperChoice.seat === viewSeat
+                        ? '你'
+                        : (players.find((player) => player.seat === pepperChoice.seat)?.name ??
+                          '玩家')}{' '}
+                      同时获得两张事件卡，只能保留 1 张：
+                    </b>
                     <div className="sheet-options">
                       {pepperChoice.options.map((eventId) => {
                         const meta = PEPPER_EVENTS[eventId];

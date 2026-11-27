@@ -174,6 +174,34 @@ describe('Extra UI sheets', () => {
     expect(markup).toContain('龙卷风');
   });
 
+  it('lets the hotseat device resolve a pepper choice for another seat', () => {
+    const markup = renderToStaticMarkup(
+      <RoundResultSheet
+        result={result}
+        target={40}
+        declarerSeat={0}
+        playerCount={2}
+        nextStarterName="阿福"
+        viewSeat={1}
+        players={[publicPlayer(0, '你'), publicPlayer(1, '阿福')]}
+        readySeats={[]}
+        isHost
+        requiresHandoff
+        pepper={{
+          ...pepper,
+          owners: ['kraken', null],
+          pendingChoice: { seat: 0, options: ['kraken', 'tornado'] },
+        }}
+        onPepperKeep={() => {}}
+        onReady={() => {}}
+        onReadyAll={() => {}}
+        onForceNext={() => {}}
+      />,
+    );
+    expect(markup).toContain('你 同时获得两张事件卡');
+    expect(markup).toContain('龙卷风');
+  });
+
   it('shows Extra chapters and 66 cards in the rules sheet', () => {
     const markup = renderToStaticMarkup(
       <RulesContent rules={{ extraSalt: true, extraPepper: true }} />,
