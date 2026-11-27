@@ -14667,3 +14667,32 @@ button.public-table__pair:focus-visible {
   .sr-emotes em { font-size: 15px; }
   .sr-buttons .sr-btn { min-height: 44px; }
 }
+
+/* 深色主题：结束回合可见性（A 常态黄铜细边 / B 仅剩结束时海盐实底 / 确认态珊瑚） */
+[data-skin='deep'] .gt-act--end {
+  border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+  background: linear-gradient(180deg, rgba(57, 91, 103, 0.78), rgba(18, 42, 54, 0.94));
+  color: #f3e3bd;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 16px rgba(0, 0, 0, 0.24);
+}
+
+[data-skin='deep'] .gt-act--end:only-child {
+  border-color: color-mix(in srgb, var(--gold) 50%, transparent);
+  background: linear-gradient(180deg, #3f727d 0%, #2c5660 100%);
+  color: #fffaf0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 8px 18px rgba(0, 0, 0, 0.3);
+}
+
+[data-skin='deep'] .gt-act--end.is-confirm {
+  border-color: color-mix(in srgb, var(--danger) 80%, transparent);
+  background: linear-gradient(180deg, rgba(192, 106, 74, 0.95), rgba(139, 63, 43, 0.98));
+  color: #fff4e8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(240, 132, 107, 0.1),
+    0 7px 16px rgba(0, 0, 0, 0.3);
+}
