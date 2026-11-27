@@ -62,48 +62,32 @@ const goEasyMocks = vi.hoisted(() => {
 
 vi.mock('goeasy', () => ({ default: goEasyMocks.sdk }));
 
-const leanCloudMocks = vi.hoisted(() => {
+const tencentMocks = vi.hoisted(() => {
   const state: {
-    loginError: unknown;
-    loginCalls: number;
-    closeCalls: number;
+    probeError: unknown;
+    probeCalls: number;
   } = {
-    loginError: null,
-    loginCalls: 0,
-    closeCalls: 0,
+    probeError: null,
+    probeCalls: 0,
   };
-  class TextMessage {
-    text: string;
-
-    constructor(text = '') {
-      this.text = text;
-    }
-  }
-  class Realtime {
-    async createIMClient(id: string) {
-      state.loginCalls += 1;
-      if (state.loginError) {
-        throw state.loginError;
-      }
+  const probeTencent = vi.fn(async () => {
+    state.probeCalls += 1;
+    if (state.probeError) {
       return {
-        id,
-        on: () => undefined,
-        createConversation: async () => ({
-          id: 'conversation',
-          send: async () => undefined,
-        }),
-        close: async () => {
-          state.closeCalls += 1;
-        },
+        ok: false,
+        provider: 'tencent',
+        code: 'connect',
+        message: String(state.probeError),
       };
     }
-  }
-  return { state, TextMessage, Realtime };
+    return { ok: true, provider: 'tencent' };
+  });
+  return { state, probeTencent };
 });
 
-vi.mock('leancloud-realtime', () => ({
-  Realtime: leanCloudMocks.Realtime,
-  TextMessage: leanCloudMocks.TextMessage,
+vi.mock('../tencent-client', () => ({
+  probeTencent: tencentMocks.probeTencent,
+  createTencentClient: vi.fn(),
 }));
 
 function resetMocks(): void {
@@ -112,9 +96,8 @@ function resetMocks(): void {
   goEasyMocks.state.publishError = null;
   goEasyMocks.state.publishCalls = 0;
   goEasyMocks.state.connectCalls = 0;
-  leanCloudMocks.state.loginError = null;
-  leanCloudMocks.state.loginCalls = 0;
-  leanCloudMocks.state.closeCalls = 0;
+  tencentMocks.state.probeError = null;
+  tencentMocks.state.probeCalls = 0;
   vi.clearAllMocks();
 }
 
@@ -124,8 +107,8 @@ describe('online provider selection', () => {
     resetMocks();
     vi.stubEnv('VITE_GOEASY_APPKEY', 'test-goeasy-key');
     vi.stubEnv('VITE_GOEASY_HOST', 'hangzhou.goeasy.io');
-    vi.stubEnv('VITE_LEANCLOUD_APP_ID', 'test-leancloud-app');
-    vi.stubEnv('VITE_LEANCLOUD_APP_KEY', 'test-leancloud-key');
+    vi.stubEnv('VITE_TENCENT_IM_SDKAPPID', '1600175749');
+    vi.stubEnv('VITE_TENCENT_USERSIG_URL', 'https://example.test/tencent-usersig');
   });
 
   afterEach(() => {
@@ -134,47 +117,48 @@ describe('online provider selection', () => {
 
   it('selects GoEasy only after a real probe publish succeeds', async () => {
     const { selectHostOnlineProvider } = await import('../online-client');
-    const selection = await selectHostOnlineProvider({
-      leanCloudClientId: 'seasp-h-123456',
-    });
+    const selection = await selectHostOnlineProvider({ roomId: '123456' });
 
     expect(selection.provider).toBe('goeasy');
     expect(goEasyMocks.state.publishCalls).toBe(1);
-    expect(leanCloudMocks.state.loginCalls).toBe(0);
+    expect(tencentMocks.state.probeCalls).toBe(0);
   });
 
-  it('falls back to LeanCloud when GoEasy quota is exhausted', async () => {
+  it('falls back to Tencent IM when GoEasy quota is exhausted', async () => {
     goEasyMocks.state.publishError = { content: 'No remain messages' };
     const { selectHostOnlineProvider } = await import('../online-client');
-    const selection = await selectHostOnlineProvider({
-      leanCloudClientId: 'seasp-h-123456',
-    });
+    const selection = await selectHostOnlineProvider({ roomId: '123456' });
 
-    expect(selection.provider).toBe('leancloud');
+    expect(selection.provider).toBe('tencent');
     expect(selection.notice).toContain('备用通道');
     expect(goEasyMocks.state.publishCalls).toBe(1);
-    expect(leanCloudMocks.state.loginCalls).toBe(1);
+    expect(tencentMocks.probeTencent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'seasp-h-123456',
+        roomId: '123456',
+      }),
+    );
   });
 
   it('reports both channels unavailable instead of creating a broken room', async () => {
     goEasyMocks.state.publishError = { content: 'No remain messages' };
-    leanCloudMocks.state.loginError = { code: 4113, message: 'quota' };
+    tencentMocks.state.probeError = '腾讯云 IM 登录凭证失败';
     const { selectHostOnlineProvider } = await import('../online-client');
 
-    await expect(
-      selectHostOnlineProvider({ leanCloudClientId: 'seasp-h-123456' }),
-    ).rejects.toThrow(/都不可用/);
+    await expect(selectHostOnlineProvider({ roomId: '123456' })).rejects.toThrow(
+      /都不可用/,
+    );
   });
 
-  it('respects an explicit LeanCloud invite hint for guests', async () => {
+  it('respects an explicit Tencent invite hint for guests', async () => {
     const { selectGuestOnlineProvider } = await import('../online-client');
     const selection = await selectGuestOnlineProvider({
-      preferred: 'leancloud',
+      preferred: 'tencent',
     });
 
-    expect(selection.provider).toBe('leancloud');
+    expect(selection.provider).toBe('tencent');
     expect(goEasyMocks.state.connectCalls).toBe(0);
-    expect(leanCloudMocks.state.loginCalls).toBe(0);
+    expect(tencentMocks.state.probeCalls).toBe(0);
   });
 
   it('switches a guest away from an exhausted GoEasy before connecting', async () => {
@@ -182,9 +166,19 @@ describe('online provider selection', () => {
     const { selectGuestOnlineProvider } = await import('../online-client');
     const selection = await selectGuestOnlineProvider();
 
-    expect(selection.provider).toBe('leancloud');
+    expect(selection.provider).toBe('tencent');
     expect(selection.notice).toContain('备用通道');
     expect(goEasyMocks.state.publishCalls).toBe(1);
-    expect(leanCloudMocks.state.loginCalls).toBe(0);
+    expect(tencentMocks.state.probeCalls).toBe(0);
+  });
+
+  it('uses Tencent directly when GoEasy is not configured', async () => {
+    vi.stubEnv('VITE_GOEASY_APPKEY', '');
+    const { selectHostOnlineProvider } = await import('../online-client');
+    const selection = await selectHostOnlineProvider({ roomId: '654321' });
+
+    expect(selection.provider).toBe('tencent');
+    expect(selection.notice).toContain('未配置 GoEasy');
+    expect(goEasyMocks.state.connectCalls).toBe(0);
   });
 });

@@ -1,8 +1,10 @@
 import {
+  BASE_CARD_TYPES,
   CARDS,
   CARD_COLORS,
-  CARD_TYPES,
   COLOR_QUOTA,
+  EXTRA_SALT_CARD_TYPES,
+  EXTRA_SALT_CARDS,
   TYPE_META,
 } from '../src/core/cards';
 
@@ -22,9 +24,24 @@ check(CARDS.length === 58, `总张数 58（实际 ${CARDS.length}）`);
 const ids = new Set(CARDS.map((card) => card.cardId));
 check(ids.size === CARDS.length, '卡牌 id 唯一');
 
-for (const type of CARD_TYPES) {
+for (const type of BASE_CARD_TYPES) {
   const count = CARDS.filter((card) => card.type === type).length;
   check(count === TYPE_META[type].total, `${type} 数量 ${TYPE_META[type].total}（实际 ${count}）`);
+}
+
+check(EXTRA_SALT_CARDS.length === 8, `Extra Salt 总张数 8（实际 ${EXTRA_SALT_CARDS.length}）`);
+const extraIds = new Set(EXTRA_SALT_CARDS.map((card) => card.cardId));
+check(extraIds.size === EXTRA_SALT_CARDS.length, 'Extra Salt 卡牌 id 唯一');
+check(
+  EXTRA_SALT_CARDS.every((card) => !ids.has(card.cardId)),
+  'Extra Salt 卡牌 id 不与基础牌重复',
+);
+for (const type of EXTRA_SALT_CARD_TYPES) {
+  const count = EXTRA_SALT_CARDS.filter((card) => card.type === type).length;
+  check(
+    count === TYPE_META[type].total,
+    `Extra ${type} 数量 ${TYPE_META[type].total}（实际 ${count}）`,
+  );
 }
 
 for (const color of CARD_COLORS) {

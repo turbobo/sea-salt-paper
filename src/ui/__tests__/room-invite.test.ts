@@ -44,10 +44,22 @@ describe('room invite url', () => {
     expect(
       buildRoomInviteUrl('https://example.com/', 'online', '482598', {
         autoJoin: true,
-        provider: 'leancloud',
+        provider: 'tencent',
       }),
     ).toBe(
-      'https://example.com/?code=482598&join=1&provider=leancloud#/online',
+      'https://example.com/?code=482598&join=1&provider=tencent#/online',
+    );
+  });
+
+  it('adds the Tencent host id for direct guest routing', () => {
+    expect(
+      buildRoomInviteUrl('https://example.com/', 'online', '482598', {
+        autoJoin: true,
+        provider: 'tencent',
+        host: 'seasp-h-482598',
+      }),
+    ).toBe(
+      'https://example.com/?code=482598&join=1&provider=tencent&host=seasp-h-482598#/online',
     );
   });
 });

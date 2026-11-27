@@ -68,7 +68,7 @@ function isSnapshot(value: unknown): value is HostSnapshot {
     snapshot.players.every(isPlayer) &&
     (snapshot.provider === undefined ||
       snapshot.provider === 'goeasy' ||
-      snapshot.provider === 'leancloud') &&
+      snapshot.provider === 'tencent') &&
     (snapshot.access === undefined ||
       snapshot.access === 'public' ||
       snapshot.access === 'password' ||

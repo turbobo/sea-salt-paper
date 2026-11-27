@@ -7,28 +7,28 @@ export const GOEASY_HOST = String(
   import.meta.env.VITE_GOEASY_HOST ?? 'hangzhou.goeasy.io',
 ).trim();
 
-export const LEANCLOUD_APP_ID = String(
-  import.meta.env.VITE_LEANCLOUD_APP_ID ?? '',
-).trim();
-export const LEANCLOUD_APP_KEY = String(
-  import.meta.env.VITE_LEANCLOUD_APP_KEY ?? '',
-).trim();
-export const LEANCLOUD_SERVER = String(
-  import.meta.env.VITE_LEANCLOUD_SERVER ?? '',
+export const TENCENT_IM_SDK_APP_ID = Number(
+  String(import.meta.env.VITE_TENCENT_IM_SDKAPPID ?? '').trim(),
+);
+export const TENCENT_USERSIG_URL = String(
+  import.meta.env.VITE_TENCENT_USERSIG_URL ?? '',
 ).trim();
 
 export const isGoEasyConfigured = GOEASY_APP_KEY.length > 0;
-export const isLeanCloudConfigured =
-  LEANCLOUD_APP_ID.length > 0 && LEANCLOUD_APP_KEY.length > 0;
-export const isOnlineConfigured = isGoEasyConfigured || isLeanCloudConfigured;
+export const isTencentConfigured =
+  Number.isInteger(TENCENT_IM_SDK_APP_ID) &&
+  TENCENT_IM_SDK_APP_ID > 0 &&
+  TENCENT_USERSIG_URL.length > 0;
+export const isOnlineConfigured = isGoEasyConfigured || isTencentConfigured;
 
-export function leanCloudHostClientId(roomId: string): string {
+/** 腾讯 IM 房主账号由房间码确定，访客无需房主在线目录即可定向发消息。 */
+export function tencentHostClientId(roomId: string): string {
   return `seasp-h-${roomId}`;
 }
 
 export function onlineProviderLabel(provider: OnlineProvider | null): string {
-  if (provider === 'leancloud') {
-    return 'LeanCloud 备用通道';
+  if (provider === 'tencent') {
+    return '腾讯云 IM 备用通道';
   }
   if (provider === 'goeasy') {
     return 'GoEasy 主通道';

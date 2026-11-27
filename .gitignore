@@ -10,3 +10,4 @@ dist-ssr
 coverage
 .tmp
 spark-output/profile/
+/tencent-usersig.zip

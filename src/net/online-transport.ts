@@ -1,6 +1,6 @@
 import type { OnlineLobbyMessage, OnlineType } from './online-protocol';
 
-export type OnlineProvider = 'goeasy' | 'leancloud';
+export type OnlineProvider = 'goeasy' | 'tencent';
 
 export type OnlineConnectionStatus = 'connecting' | 'connected' | 'failed';
 

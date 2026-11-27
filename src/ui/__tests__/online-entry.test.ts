@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { readOnlineEntryAction, readOnlineProviderHint } from '../online-entry';
+import {
+  readOnlineEntryAction,
+  readOnlineHostHint,
+  readOnlineProviderHint,
+} from '../online-entry';
 
 describe('online entry action', () => {
   it('detects create from search or hash query', () => {
@@ -25,8 +29,8 @@ describe('online entry action', () => {
 
 describe('online provider hint', () => {
   it('reads provider from search or hash query', () => {
-    expect(readOnlineProviderHint('?provider=leancloud', '#/online')).toBe(
-      'leancloud',
+    expect(readOnlineProviderHint('?provider=tencent', '#/online')).toBe(
+      'tencent',
     );
     expect(readOnlineProviderHint('', '#/online?provider=goeasy')).toBe('goeasy');
   });
@@ -34,5 +38,22 @@ describe('online provider hint', () => {
   it('ignores unknown providers', () => {
     expect(readOnlineProviderHint('?provider=other', '#/online')).toBeNull();
     expect(readOnlineProviderHint('', '')).toBeNull();
+  });
+});
+
+describe('online host hint', () => {
+  it('reads a valid Tencent host id from search or hash query', () => {
+    expect(readOnlineHostHint('?host=seasp-h-123456', '#/online')).toBe(
+      'seasp-h-123456',
+    );
+    expect(readOnlineHostHint('', '#/online?host=seasp-h-654321')).toBe(
+      'seasp-h-654321',
+    );
+  });
+
+  it('ignores malformed host ids', () => {
+    expect(readOnlineHostHint('?host=evil', '#/online')).toBeNull();
+    expect(readOnlineHostHint('?host=seasp-h-12', '#/online')).toBeNull();
+    expect(readOnlineHostHint('', '')).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ export function buildRoomInviteUrl(
     access?: RoomAccess;
     autoJoin?: boolean;
     provider?: OnlineProvider;
+    host?: string;
   } = {},
 ): string {
   const fallback =
@@ -31,6 +32,9 @@ export function buildRoomInviteUrl(
   }
   if (options.provider) {
     params.set('provider', options.provider);
+  }
+  if (options.host) {
+    params.set('host', options.host);
   }
   url.search = params.toString();
   url.hash = `#/${route}`;

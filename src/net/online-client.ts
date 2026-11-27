@@ -4,9 +4,10 @@ import {
   GOEASY_APP_KEY,
   GOEASY_HOST,
   isGoEasyConfigured,
-  isLeanCloudConfigured,
+  isTencentConfigured,
+  tencentHostClientId,
 } from './online-config';
-import { createLeanCloudClient, probeLeanCloud } from './leancloud-client';
+import { createTencentClient, probeTencent } from './tencent-client';
 import type { OnlineType } from './online-protocol';
 import {
   LOBBY_CHANNEL,
@@ -29,8 +30,8 @@ import type {
 
 export {
   isGoEasyConfigured,
-  isLeanCloudConfigured,
-  leanCloudHostClientId,
+  isTencentConfigured,
+  tencentHostClientId,
 } from './online-config';
 export { isOnlineConfigured } from './online-config';
 export type { OnlineClient, OnlineDirectory, OnlineProvider } from './online-transport';
@@ -262,7 +263,7 @@ export async function probeGoEasy(options: {
 }
 
 export async function selectHostOnlineProvider(options: {
-  leanCloudClientId: string;
+  roomId: string;
   timeoutMs?: number;
   onProgress?: (message: string) => void;
 }): Promise<OnlineProviderSelection> {
@@ -276,26 +277,27 @@ export async function selectHostOnlineProvider(options: {
     goEasyFailure = result;
   }
 
-  if (isLeanCloudConfigured) {
+  if (isTencentConfigured) {
     options.onProgress?.(
       isGoEasyConfigured
-        ? '主通道不可用，正在检测备用通道 LeanCloud…'
-        : '正在检测备用通道 LeanCloud…',
+        ? '主通道不可用，正在检测备用通道腾讯云 IM…'
+        : '正在检测备用通道腾讯云 IM…',
     );
-    const result = await probeLeanCloud({
-      clientId: options.leanCloudClientId,
+    const result = await probeTencent({
+      userId: tencentHostClientId(options.roomId),
+      roomId: options.roomId,
       timeoutMs: options.timeoutMs,
     });
     if (result.ok) {
       return {
-        provider: 'leancloud',
+        provider: 'tencent',
         notice: isGoEasyConfigured
-          ? '主通道不可用，已自动使用备用通道 LeanCloud。'
-          : '未配置 GoEasy，已使用备用通道 LeanCloud。',
+          ? '主通道不可用，已自动使用备用通道腾讯云 IM。'
+          : '未配置 GoEasy，已使用备用通道腾讯云 IM。',
       };
     }
     throw new Error(
-      `主通道和备用通道都不可用：${goEasyFailure?.message ?? 'GoEasy 未配置'}；${result.message ?? 'LeanCloud 连接失败'}`,
+      `主通道和备用通道都不可用：${goEasyFailure?.message ?? 'GoEasy 未配置'}；${result.message ?? '腾讯云 IM 连接失败'}`,
     );
   }
 
@@ -320,18 +322,18 @@ export async function selectGuestOnlineProvider(options: {
     if (result.ok) {
       return { provider: 'goeasy' };
     }
-    if (isLeanCloudConfigured) {
+    if (isTencentConfigured) {
       return {
-        provider: 'leancloud',
-        notice: '主通道不可用，正在尝试备用通道 LeanCloud。',
+        provider: 'tencent',
+        notice: '主通道不可用，正在尝试备用通道腾讯云 IM。',
       };
     }
     throw new Error(`在线主通道不可用：${result.message ?? '连接失败'}`);
   }
-  if (isLeanCloudConfigured) {
+  if (isTencentConfigured) {
     return {
-      provider: 'leancloud',
-      notice: '未配置 GoEasy，正在使用备用通道 LeanCloud。',
+      provider: 'tencent',
+      notice: '未配置 GoEasy，正在使用备用通道腾讯云 IM。',
     };
   }
   throw new Error('未配置在线联机通道');
@@ -342,12 +344,12 @@ export async function createOnlineClient(
 ): Promise<OnlineClient> {
   const provider =
     options.provider ??
-    (isGoEasyConfigured ? 'goeasy' : isLeanCloudConfigured ? 'leancloud' : null);
+    (isGoEasyConfigured ? 'goeasy' : isTencentConfigured ? 'tencent' : null);
   if (!provider) {
     throw new Error('未配置在线联机通道');
   }
-  if (provider === 'leancloud') {
-    return createLeanCloudClient(options);
+  if (provider === 'tencent') {
+    return createTencentClient(options);
   }
   return createGoEasyClient(options);
 }

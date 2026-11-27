@@ -56,13 +56,13 @@ describe('host snapshot', () => {
     const password = '2468';
     const channelKey = hashRoomPassword('123456', password);
     saveHostSnapshot(
-      { ...snapshot(), provider: 'leancloud', access: 'password', channelKey },
+      { ...snapshot(), provider: 'tencent', access: 'password', channelKey },
       storage,
       1000,
     );
     const restored = readHostSnapshot('online', 2000, storage);
     expect(restored?.access).toBe('password');
-    expect(restored?.provider).toBe('leancloud');
+    expect(restored?.provider).toBe('tencent');
     expect(restored?.channelKey).toBe(channelKey);
     expect(JSON.stringify(restored)).not.toContain(password);
   });
