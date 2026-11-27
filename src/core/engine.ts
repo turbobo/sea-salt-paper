@@ -950,6 +950,7 @@ function applyAction(
           victimSeat: targetSeat,
           stage: 'arrange',
           order: target.hand.map((_, index) => index),
+          orderVersion: 0,
           selectedSlot: null,
           deadlineAt: Date.now() + STEAL_ARRANGE_MS,
           reveal: stealMode === 'open' ? 'open' : 'veil',
@@ -1245,7 +1246,12 @@ function applyAction(
       if (!isValidStealOrder(action.order, pending.order.length)) {
         return { error: 'invalid steal order' };
       }
-      draft.pendingSteal = { ...pending, order: [...action.order] };
+      const changed = action.order.some((value, index) => value !== pending.order[index]);
+      draft.pendingSteal = {
+        ...pending,
+        order: [...action.order],
+        orderVersion: pending.orderVersion + (changed ? 1 : 0),
+      };
       return {};
     }
 
@@ -1260,9 +1266,11 @@ function applyAction(
       if (!isValidStealOrder(action.order, pending.order.length)) {
         return { error: 'invalid steal order' };
       }
+      const changed = action.order.some((value, index) => value !== pending.order[index]);
       draft.pendingSteal = {
         ...pending,
         order: [...action.order],
+        orderVersion: pending.orderVersion + (changed ? 1 : 0),
         stage: 'choose',
         selectedSlot: null,
         deadlineAt: Date.now() + STEAL_CHOOSE_MS,

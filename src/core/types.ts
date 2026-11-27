@@ -76,6 +76,8 @@ export interface PendingSteal {
   stage: 'arrange' | 'choose';
   /** 原手牌索引的排列；只传索引，不传 cardId/牌面。 */
   order: number[];
+  /** 每次有效换位 +1；用于对手端动画与“已换 N 次”展示。 */
+  orderVersion: number;
   selectedSlot: number | null;
   deadlineAt: number;
   reveal: 'veil' | 'open';
@@ -324,6 +326,7 @@ export interface PublicState {
     victimSeat: number;
     stage: 'arrange' | 'choose';
     order: number[];
+    orderVersion: number;
     selectedSlot: number | null;
     deadlineAt: number;
     reveal: 'veil' | 'open';

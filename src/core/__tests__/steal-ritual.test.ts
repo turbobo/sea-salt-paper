@@ -82,8 +82,10 @@ describe('steal ritual engine', () => {
     expect(played.pendingSteal?.stage).toBe('arrange');
     expect(played.pendingSteal?.victimSeat).toBe(1);
     expect(played.pendingSteal?.order).toEqual([0, 1, 2, 3]);
+    expect(played.pendingSteal?.orderVersion).toBe(0);
     const view = toPublicState(played);
     expect(view.pendingSteal?.order).toEqual([0, 1, 2, 3]);
+    expect(view.pendingSteal?.orderVersion).toBe(0);
     expect(JSON.stringify(view)).not.toContain(victimHand[0]!.cardId);
     expect(toPrivateState(played, 1).hand).toHaveLength(4);
     expect(toPrivateState(played, 0).stealHand).toBeNull();
@@ -98,6 +100,13 @@ describe('steal ritual engine', () => {
     });
     expect(preview.error).toBeUndefined();
     expect(preview.state.pendingSteal?.order).toEqual([3, 1, 0, 2]);
+    expect(preview.state.pendingSteal?.orderVersion).toBe(1);
+    const same = reduce(preview.state, {
+      kind: 'steal-preview',
+      seat: 1,
+      order: [3, 1, 0, 2],
+    });
+    expect(same.state.pendingSteal?.orderVersion).toBe(1);
 
     const ready = reduce(preview.state, {
       kind: 'steal-ready',
@@ -106,6 +115,7 @@ describe('steal ritual engine', () => {
     });
     expect(ready.error).toBeUndefined();
     expect(ready.state.pendingSteal?.stage).toBe('choose');
+    expect(ready.state.pendingSteal?.orderVersion).toBe(1);
     expect(ready.state.phase).toBe('pending-steal');
 
     const picked = reduce(ready.state, { kind: 'steal-pick', seat: 0, slot: 1 });

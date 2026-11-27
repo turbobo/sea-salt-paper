@@ -14450,3 +14450,84 @@ button.public-table__pair:focus-visible {
   font: inherit;
   font-size: 10px;
 }
+
+/* 牌背模式：偷牌者实时观看换位 */
+.sr-stage {
+  position: relative;
+}
+
+.sr-cards--watch {
+  justify-content: center;
+  min-height: calc(var(--sr-watch-w, 52px) * 1.48 + 24px);
+  gap: 6px;
+  padding-left: 0;
+  padding-right: 0;
+  overflow-x: auto;
+}
+
+.sr-cards--watch .sr-card {
+  --sr-w: var(--sr-watch-w, 52px);
+}
+
+.sr-cards--watch .sr-card:hover {
+  transform: none;
+}
+
+.sr-swap-count {
+  color: var(--seal-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+  animation: sr-count-pop 220ms var(--ease-spring);
+}
+
+@keyframes sr-count-pop {
+  from { opacity: 0.35; transform: translateY(2px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sr-wave {
+  position: absolute;
+  z-index: 6;
+  left: -8%;
+  right: -8%;
+  top: 18%;
+  height: 64%;
+  pointer-events: none;
+  background:
+    linear-gradient(102deg, transparent 8%, rgba(228, 201, 141, 0.26) 34%, rgba(255, 252, 237, 0.5) 50%, rgba(228, 201, 141, 0.24) 66%, transparent 92%);
+  transform: skewY(-3deg);
+  animation: sr-wave 620ms var(--ease-out) both;
+}
+
+@keyframes sr-wave {
+  0% { opacity: 0; transform: translateX(-48%) skewY(-3deg); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(48%) skewY(-3deg); }
+}
+
+@media (max-width: 760px) {
+  .sr-cards--watch {
+    justify-content: center;
+    gap: 6px;
+    padding-left: 0;
+    padding-right: 0;
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .sr-cards--watch .sr-card {
+    --sr-w: var(--sr-watch-w, 52px);
+  }
+  .sr-swap-count {
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-wave {
+    display: none;
+  }
+  .sr-swap-count {
+    animation: none;
+  }
+}

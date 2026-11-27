@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CardView } from './CardView';
 import { useModalFocus } from '../hooks/useModalFocus';
 import type { Action, PrivateState, PublicState } from '../../core/types';
 import { CARD_NAMES } from '../i18n/strings.zh';
+import { prefersReducedMotion } from '../motion';
 
 const EMOTE_OPTIONS = [
   { emoji: '😅', label: '看这边' },
@@ -37,6 +38,13 @@ export function StealRitual({
     end: () => void;
   } | null>(null);
   const dropTargetRef = useRef<number | null>(null);
+  const cardPositionsRef = useRef(new Map<string, DOMRect>());
+  const previousOrderVersionRef = useRef<number | null>(null);
+  const previousStageRef = useRef<string | null>(pending?.stage ?? null);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window === 'undefined' ? 390 : window.innerWidth,
+  );
+  const [waveKey, setWaveKey] = useState(0);
   const [order, setOrder] = useState<number[]>(pending?.order ?? []);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(
     pending?.selectedSlot ?? null,
@@ -57,6 +65,21 @@ export function StealRitual({
   const isVictim = Boolean(pending && pending.victimSeat === viewSeat);
   const isParticipant = isThief || isVictim;
   const isArrange = pending?.stage === 'arrange';
+  const isWatch = isThief && isArrange;
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const previous = previousStageRef.current;
+    previousStageRef.current = pending?.stage ?? null;
+    if (previous === 'arrange' && pending?.stage === 'choose') {
+      setWaveKey((value) => value + 1);
+    }
+  }, [pending?.stage]);
 
   useModalFocus(panelRef, undefined, '.sr-primary', isParticipant);
 
@@ -130,6 +153,70 @@ export function StealRitual({
     [],
   );
 
+  const watchWidth = useMemo(() => {
+    const count = pending?.order.length ?? 0;
+    if (count === 0) {
+      return 52;
+    }
+    const mobile = viewportWidth <= 760;
+    const panelWidth = mobile ? viewportWidth : Math.min(960, viewportWidth - 40);
+    const rowWidth = mobile ? panelWidth - 32 : panelWidth - 60;
+    const gap = mobile ? 6 : 10;
+    const max = mobile ? 52 : 72;
+    return Math.max(24, Math.min(max, Math.floor((rowWidth - gap * (count - 1)) / count)));
+  }, [pending?.order.length, viewportWidth]);
+
+  useLayoutEffect(() => {
+    if (!pending) {
+      cardPositionsRef.current.clear();
+      previousOrderVersionRef.current = null;
+      return;
+    }
+    const elements = cardRefs.current.filter((element): element is HTMLButtonElement =>
+      Boolean(element),
+    );
+    const next = new Map<string, DOMRect>();
+    elements.forEach((element) => {
+      const key = element.dataset.cardKey;
+      if (key) {
+        next.set(key, element.getBoundingClientRect());
+      }
+    });
+    const version = pending.orderVersion;
+    if (
+      isWatch &&
+      previousOrderVersionRef.current !== null &&
+      previousOrderVersionRef.current !== version &&
+      !prefersReducedMotion()
+    ) {
+      elements.forEach((element) => {
+        const key = element.dataset.cardKey;
+        if (!key) {
+          return;
+        }
+        const before = cardPositionsRef.current.get(key);
+        const after = next.get(key);
+        if (!before || !after) {
+          return;
+        }
+        const dx = before.left - after.left;
+        const dy = before.top - after.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
+          return;
+        }
+        element.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px)` },
+            { transform: 'translate(0, 0)' },
+          ],
+          { duration: 260, easing: 'cubic-bezier(.34,1.2,.64,1)' },
+        );
+      });
+    }
+    previousOrderVersionRef.current = version;
+    cardPositionsRef.current = next;
+  }, [pending?.orderVersion, pending?.stage, isWatch, viewportWidth]);
+
   if (!pending) {
     return null;
   }
@@ -153,7 +240,10 @@ export function StealRitual({
         eyebrow: 'STEP 01 · 等待 / THE VICTIM ARRANGES',
         lede: `${victimName} 正在整理手牌。潮水停住之前，你只能等。`,
         caption: pending.reveal === 'open' ? '对方的明牌' : '对方的牌背',
-        hint: '对方封牌后，你才能悬起一张。',
+        hint:
+          pending.orderVersion > 0
+            ? `${victimName} 已换 ${pending.orderVersion} 次牌；封牌后你才能悬起一张。`
+            : '对方封牌后，你才能悬起一张。',
       };
     }
     if (isVictim) {
@@ -185,6 +275,7 @@ export function StealRitual({
       ? privateState.stealHand
       : null;
   const cardCount = pending.order.length;
+  const displayOrder = isVictim ? order : pending.order;
   const canSeeFaces = Boolean(faceHand);
   const activeSlot = selectedSlot;
   const tideTotal = activeSlot !== null ? 10_000 : 18_000;
@@ -321,15 +412,17 @@ export function StealRitual({
   };
 
   const cards = Array.from({ length: cardCount }, (_, slot) => {
-    const handIndex = order[slot];
+    const handIndex = displayOrder[slot];
     const card = canSeeFaces && handIndex !== undefined ? faceHand?.[handIndex] : undefined;
+    const cardKey = card?.cardId ?? `back-${handIndex ?? slot}`;
     const selected = !isArrange && activeSlot === slot;
     const swapping = isVictim && isArrange && swapIndex === slot;
     const dragging = dragIndex === slot;
     const drop = dropIndex === slot;
     return (
       <button
-        key={card ? card.cardId : `${pending.stage}-${slot}-back`}
+        key={cardKey}
+        data-card-key={cardKey}
         ref={(element) => {
           cardRefs.current[slot] = element;
         }}
@@ -390,7 +483,7 @@ export function StealRitual({
         <span className="sr-watch__dot" aria-hidden="true" />
         <span>
           {thief?.name ?? '偷牌者'} 正向 {victim?.name ?? '对手'} 借一张 ·{' '}
-          {pending.stage === 'arrange' ? '整理' : '悬牌'} ·{' '}
+          {pending.stage === 'arrange' ? `整理 · 换牌 ${pending.orderVersion} 次` : '悬牌'} ·{' '}
           {pending.reveal === 'veil' ? '牌背' : '明牌'}
         </span>
         <b>{seconds}s</b>
@@ -467,9 +560,21 @@ export function StealRitual({
             <span>
               <b>{stageCopy.caption}</b> · {cardCount} 张
             </span>
-            <span>{isArrange ? '潮线 / LIVE' : '悬牌 / CHOOSE'}</span>
+            {isArrange ? (
+              <span key={pending.orderVersion} className="sr-swap-count" aria-live="polite">
+                换牌 {pending.orderVersion} 次
+              </span>
+            ) : (
+              <span>悬牌 / CHOOSE</span>
+            )}
           </div>
-          <div className={`sr-cards${isArrange ? ' is-arrange' : ''}`}>{cards}</div>
+          <div
+            className={`sr-cards${isArrange ? ' is-arrange' : ''}${isWatch ? ' sr-cards--watch' : ''}`}
+            style={isWatch ? ({ '--sr-watch-w': `${watchWidth}px` } as CSSProperties) : undefined}
+          >
+            {cards}
+          </div>
+          {waveKey > 0 && <span key={waveKey} className="sr-wave" aria-hidden="true" />}
         </div>
 
         {isVictim && !isArrange && (

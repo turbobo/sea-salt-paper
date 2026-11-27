@@ -49,6 +49,7 @@ export function toPublicState(state: GameState): PublicState {
           victimSeat: state.pendingSteal.victimSeat,
           stage: state.pendingSteal.stage,
           order: [...state.pendingSteal.order],
+          orderVersion: state.pendingSteal.orderVersion,
           selectedSlot: state.pendingSteal.selectedSlot,
           deadlineAt: state.pendingSteal.deadlineAt,
           reveal: state.pendingSteal.reveal,
