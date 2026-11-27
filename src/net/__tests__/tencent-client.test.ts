@@ -9,6 +9,7 @@ const fake = vi.hoisted(() => {
       conversationType?: unknown;
       payload?: { text?: unknown };
     }>;
+    type?: unknown;
   }) => void;
   const EVENT = {
     SDK_READY: 'sdkStateReady',
@@ -153,6 +154,7 @@ describe('Tencent IM online client', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('creates a host-owned star and routes C2C messages', async () => {
@@ -431,6 +433,56 @@ describe('Tencent IM online client', () => {
     expect(onStatus).toHaveBeenCalledWith(
       'failed',
       expect.stringContaining('12KB'),
+    );
+  });
+
+  it('reuses a per-tab guest id to reduce Tencent account usage', async () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
+    });
+    const { createTencentClient } = await import('../tencent-client');
+    const first = await createTencentClient({
+      name: '客人甲',
+      roomId: '123456',
+      role: 'guest',
+      hostClientId: 'seasp-h-123456',
+      onMessage: () => undefined,
+    });
+    const second = await createTencentClient({
+      name: '客人乙',
+      roomId: '654321',
+      role: 'guest',
+      hostClientId: 'seasp-h-654321',
+      onMessage: () => undefined,
+    });
+
+    expect(first.clientId).toBe(second.clientId);
+    expect(first.clientId).toMatch(/^seasp-p-[a-z0-9]{10}$/);
+  });
+
+  it('maps UserSig-expired kicks to a readable message', async () => {
+    const onStatus = vi.fn();
+    const { createTencentClient } = await import('../tencent-client');
+    await createTencentClient({
+      name: '房主',
+      roomId: '123456',
+      role: 'host',
+      onStatus,
+      onMessage: () => undefined,
+    });
+    const hostChat = lastChat();
+
+    hostChat.emit(fake.EVENT.KICKED_OUT, { type: 'userSigExpired' });
+    expect(onStatus).toHaveBeenCalledWith(
+      'failed',
+      expect.stringContaining('登录凭证已过期'),
     );
   });
 

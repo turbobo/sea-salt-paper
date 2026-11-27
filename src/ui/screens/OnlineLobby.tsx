@@ -6,6 +6,7 @@ import {
   createOnlineDirectory,
   isGoEasyConfigured,
   isOnlineConfigured,
+  isTencentConfigured,
   selectGuestOnlineProvider,
   selectHostOnlineProvider,
   tencentHostClientId,
@@ -1143,6 +1144,7 @@ export function OnlineLobby() {
       channelKey?: string;
       provider?: OnlineProvider;
       hostClientId?: string;
+      fallbackProvider?: OnlineProvider;
       notice?: string;
     },
   ) => {
@@ -1356,6 +1358,23 @@ export function OnlineLobby() {
           if (welcomeRef.current || clientRef.current !== client) {
             return;
           }
+          const fallback = options?.fallbackProvider;
+          if (fallback) {
+            client.leave();
+            clientRef.current = null;
+            setConnectingNotice('主通道未找到房间，正在尝试备用通道腾讯云 IM…');
+            void connectRoom(roomCode, false, {
+              access: nextAccess,
+              password,
+              provider: fallback,
+              hostClientId:
+                fallback === 'tencent'
+                  ? tencentHostClientId(roomCode)
+                  : undefined,
+              notice: '主通道未找到房间，已切换到备用通道腾讯云 IM。',
+            });
+            return;
+          }
           recordJoinFailure(roomCode);
           client.leave();
           clientRef.current = null;
@@ -1468,6 +1487,10 @@ export function OnlineLobby() {
       const selection = providerHint
         ? { provider: providerHint }
         : await selectGuestOnlineProvider({ onProgress: setConnectingNotice });
+      const fallbackProvider =
+        !providerHint && selection.provider === 'goeasy' && isTencentConfigured
+          ? 'tencent'
+          : undefined;
       await connectRoom(target, false, {
         access: password ? 'password' : 'public',
         password,
@@ -1476,6 +1499,7 @@ export function OnlineLobby() {
           selection.provider === 'tencent'
             ? hostHint ?? tencentHostClientId(target)
             : undefined,
+        fallbackProvider,
         notice: selection.notice,
       });
     } catch (selectionError) {

@@ -26,6 +26,7 @@ interface TencentMessageLike {
 
 interface TencentEventLike {
   data?: TencentMessageLike[];
+  type?: unknown;
   error?: unknown;
 }
 
@@ -67,8 +68,28 @@ interface TencentSdkLike {
 
 const textEncoder = new TextEncoder();
 const TENCENT_MESSAGE_BYTE_LIMIT = 11_500;
+const TENCENT_SEND_TIMEOUT_MS = 10_000;
+const TENCENT_GUEST_ID_KEY = 'ssap.tencent.guest';
 
 let sdkPromise: Promise<TencentSdkLike> | null = null;
+
+function guestClientId(): string {
+  try {
+    const stored = globalThis.sessionStorage?.getItem(TENCENT_GUEST_ID_KEY);
+    if (stored && /^seasp-p-[a-z0-9]{8,12}$/.test(stored)) {
+      return stored;
+    }
+  } catch (error) {
+    // sessionStorage 不可用时退回一次性 ID
+  }
+  const generated = `seasp-p-${Math.random().toString(36).slice(2, 12)}`;
+  try {
+    globalThis.sessionStorage?.setItem(TENCENT_GUEST_ID_KEY, generated);
+  } catch (error) {
+    // 存储不可用时不影响本次连接
+  }
+  return generated;
+}
 
 async function loadTencentSdk(): Promise<TencentSdkLike> {
   if (!sdkPromise) {
@@ -218,7 +239,7 @@ interface OpenTencentOptions {
   onConnection?: (connection: OpenTencentConnection) => void;
   onReady?: () => void;
   onNotReady?: () => void;
-  onKickedOut?: () => void;
+  onKickedOut?: (event: TencentEventLike) => void;
 }
 
 interface OpenTencentConnection {
@@ -256,8 +277,8 @@ async function openTencentChat(
   const handleNotReady = () => {
     options.onNotReady?.();
   };
-  const handleKickedOut = () => {
-    options.onKickedOut?.();
+  const handleKickedOut = (event: TencentEventLike) => {
+    options.onKickedOut?.(event);
   };
 
   // 事件必须在 login 前注册，否则可能错过 SDK_READY 和首批消息。
@@ -341,7 +362,7 @@ export async function createTencentClient(
     options.clientId?.trim() ||
     (role === 'host'
       ? tencentHostClientId(options.roomId)
-      : `seasp-p-${Math.random().toString(36).slice(2, 12)}`);
+      : guestClientId());
   const hostClientId =
     options.hostClientId?.trim() ||
     (role === 'guest' ? tencentHostClientId(options.roomId) : '');
@@ -428,7 +449,11 @@ export async function createTencentClient(
           conversationType: sdk.TYPES.CONV_C2C,
           payload: { text: serialized },
         });
-        await chat.sendMessage(message);
+        await withTimeout(
+          chat.sendMessage(message),
+          TENCENT_SEND_TIMEOUT_MS,
+          '腾讯云 IM 消息发送超时',
+        );
       })
       .catch((error) => {
         options.onStatus?.(
@@ -490,11 +515,20 @@ export async function createTencentClient(
           options.onStatus?.('connecting', '腾讯云 IM 连接中断，正在重连…');
         }
       },
-      onKickedOut: () => {
-        if (!closed) {
-          closed = true;
-          options.onStatus?.('failed', '腾讯云 IM 账号已在其他页面登录');
+      onKickedOut: (event) => {
+        if (closed) {
+          return;
         }
+        closed = true;
+        const reason = typeof event.type === 'string' ? event.type : '';
+        const detail =
+          reason === 'userSigExpired'
+            ? '腾讯云 IM 登录凭证已过期，请退出后重新进入房间'
+            : reason === 'REST_API_Kick'
+              ? '腾讯云 IM 连接已被服务端终止'
+              : '腾讯云 IM 账号已在其他页面登录';
+        options.onStatus?.('failed', detail);
+        void destroyChat(chat);
       },
     });
   } catch (error) {
