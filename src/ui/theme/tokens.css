@@ -464,6 +464,11 @@
   z-index: 1;
 }
 
+/* 大卡底部有名称/英文/规则，图案区需在文字上方收口，避免折纸图被字压住 */
+.card--art:not(.card--hand) .card__art-figure {
+  bottom: calc(var(--w) * 0.42);
+}
+
 .card__art-figure .card__art-media .card__art-img,
 .card__art-figure .card__art-media .card__art-placeholder {
   width: 100%;
