@@ -101,3 +101,51 @@ export function GameLogTicker({
     </div>
   );
 }
+
+export function CompactLogCard({
+  log,
+  players,
+  onOpen,
+}: {
+  log: readonly GameLogEntry[];
+  players: readonly PublicPlayer[];
+  onOpen: () => void;
+}) {
+  const latest = log.slice(-3);
+  return (
+    <button
+      type="button"
+      className="gt-log-mini"
+      onClick={onOpen}
+      aria-label={`查看公开日志，共 ${log.length} 条`}
+    >
+      <span className="gt-log-mini__head">
+        <span>公开日志 · {log.length} 条</span>
+        <em>查看全部 ›</em>
+      </span>
+      {latest.length === 0 ? (
+        <span className="gt-log-mini__empty">
+          等第一手 · 抽牌后会记在这里
+        </span>
+      ) : (
+        <span className="gt-log-mini__rows">
+          {latest.map((entry) => {
+            const copy = formatLogEntry(entry, players);
+            return (
+              <span key={entry.id} className="gt-log-mini__row">
+                <span
+                  className={`gt-log-ticker__dot gt-log-mini__dot is-${entry.kind}`}
+                  aria-hidden="true"
+                />
+                <span className="gt-log-mini__text">
+                  {copy.title}
+                  {copy.sub ? ` · ${copy.sub}` : ''}
+                </span>
+              </span>
+            );
+          })}
+        </span>
+      )}
+    </button>
+  );
+}
