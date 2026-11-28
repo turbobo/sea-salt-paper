@@ -13,7 +13,7 @@ import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
-import { GameLogTicker } from '../components/GameLogTicker';
+import { CompactLogCard, GameLogTicker } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
 import { StealFx, type StealFxSpec } from '../components/StealFx';
 import { ScrollAffordance, useScrollAffordance } from '../components/ScrollAffordance';
@@ -2375,6 +2375,11 @@ export function GameTable({
               <span className="gt-hand-count">
                 手牌 <b>{myCards.length}</b> 张
               </span>
+              <CompactLogCard
+                log={publicState.eventLog}
+                players={publicState.players}
+                onOpen={() => setLogOpen(true)}
+              />
               <button
                 type="button"
                 className="gt-score gt-score--button"
