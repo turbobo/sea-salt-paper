@@ -14919,3 +14919,79 @@ button.public-table__pair:focus-visible {
 [data-skin='deep'] .solo-setup__preview-note {
   color: #1f2c33;
 }
+
+/* v3 手机竖屏：恢复紧凑公开日志槽（v2 曾整条隐藏，v3 重排后遗漏）
+   位于手牌之后、操作行之前，只展示最新一条，点击标题打开完整日志。 */
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
+  .gt-center > .gt-log-ticker--mobile {
+    order: 7;
+    display: flex;
+    flex: 0 0 30px;
+    align-self: stretch;
+    width: auto;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    margin: 2px 8px 0;
+    padding: 0 7px;
+    border: 1px solid var(--line, rgba(38, 51, 58, 0.22));
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--surface, #fbf6e9) 80%, transparent);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
+    flex: 0 0 14px;
+    min-height: 14px;
+    height: 14px;
+    padding: 0;
+    border-bottom: 0;
+    align-items: center;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__title {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__count {
+    font-size: 8px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list {
+    display: block;
+    flex: 0 0 14px;
+    height: 14px;
+    max-height: 14px;
+    min-height: 14px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__row {
+    display: none;
+    align-items: center;
+    height: 14px;
+    font-size: 9px;
+    line-height: 14px;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__row:last-child {
+    display: flex;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__dot {
+    margin-top: 0;
+  }
+
+  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gt-center > .gt-log-ticker--mobile.is-empty .gt-log-ticker__empty {
+    display: none;
+  }
+}
