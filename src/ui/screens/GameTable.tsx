@@ -13,7 +13,7 @@ import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
-import { CompactLogCard, GameLogTicker } from '../components/GameLogTicker';
+import { GameLogTicker, PileLogBar } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
 import { StealFx, type StealFxSpec } from '../components/StealFx';
 import { ScrollAffordance, useScrollAffordance } from '../components/ScrollAffordance';
@@ -673,6 +673,59 @@ export function GameTable({
     }
   }, [choosing, publicState.eventLog]);
   const tickerLog = choosing ? frozenTickerLogRef.current : publicState.eventLog;
+  const pilesRef = useRef<HTMLDivElement | null>(null);
+  const [pileLogMode, setPileLogMode] = useState<'full' | 'pill' | 'hidden'>('hidden');
+  useLayoutEffect(() => {
+    const piles = pilesRef.current;
+    if (!piles) {
+      return;
+    }
+    const measure = () => {
+      const deck = piles.querySelector<HTMLElement>('.gt-deck');
+      const discards = Array.from(
+        piles.querySelectorAll<HTMLElement>('.gt-piles__discard-pair .gt-pile'),
+      );
+      const last = discards[discards.length - 1];
+      if (!deck || !last) {
+        return;
+      }
+      const pilesRect = piles.getBoundingClientRect();
+      const deckRect = deck.getBoundingClientRect();
+      const lastRect = last.getBoundingClientRect();
+      const left = deckRect.left - pilesRect.left;
+      const span = lastRect.right - deckRect.left;
+      const pileBottom = Math.max(
+        deckRect.bottom,
+        ...discards.map((pile) => pile.getBoundingClientRect().bottom),
+      );
+      const gap = pilesRect.bottom - pileBottom;
+      const top = pileBottom - pilesRect.top + 4;
+      const height = Math.min(60, Math.max(0, gap - 7));
+      const mode = height >= 50 ? 'full' : gap >= 38 ? 'pill' : 'hidden';
+      piles.style.setProperty('--pile-left', `${left.toFixed(1)}px`);
+      piles.style.setProperty('--pile-span', `${span.toFixed(1)}px`);
+      piles.style.setProperty('--pile-log-top', `${top.toFixed(1)}px`);
+      piles.style.setProperty('--pile-log-h', `${height.toFixed(1)}px`);
+      piles.dataset.logMode = mode;
+      setPileLogMode((current) => (current === mode ? current : mode));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(piles);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [
+    phase,
+    isMyTurn,
+    publicState.deckCount,
+    publicState.discardCounts[0],
+    publicState.discardCounts[1],
+    publicState.players.length,
+    myCards.length,
+  ]);
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
     publicState.discards[1] === null,
@@ -2254,7 +2307,7 @@ export function GameTable({
                 />
               </div>
             </div>
-            <div className="gt-piles">
+            <div className="gt-piles" ref={pilesRef} data-log-mode="hidden">
               <DeckPile
                 count={publicState.deckCount}
                 tag={
@@ -2310,6 +2363,11 @@ export function GameTable({
                   />
                 </div>
               </div>
+              <PileLogBar
+                log={publicState.eventLog}
+                players={publicState.players}
+                onOpen={() => setLogOpen(true)}
+              />
             </div>
             <div className="gt-mystats">
             <div className="gt-colors" role="group" aria-label="颜色收集">
@@ -2380,11 +2438,16 @@ export function GameTable({
               <span className="gt-hand-count">
                 手牌 <b>{myCards.length}</b> 张
               </span>
-              <CompactLogCard
-                log={publicState.eventLog}
-                players={publicState.players}
-                onOpen={() => setLogOpen(true)}
-              />
+              {pileLogMode === 'hidden' && (
+                <button
+                  type="button"
+                  className="gt-log-pill"
+                  onClick={() => setLogOpen(true)}
+                  aria-label={`查看公开日志，共 ${publicState.eventLog.length} 条`}
+                >
+                  日志 {publicState.eventLog.length} 条 ›
+                </button>
+              )}
               <button
                 type="button"
                 className="gt-score gt-score--button"

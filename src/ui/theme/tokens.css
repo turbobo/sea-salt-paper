@@ -14925,210 +14925,6 @@ button.public-table__pair:focus-visible {
   color: #1f2c33;
 }
 
-/* v3 手机竖屏：自适应公开日志槽
-   >=361px：手牌下方显示 2–3 条最新日志；
-   <=380×660：改到「本轮/总分」左侧的紧凑日志卡，避免再挤一行。 */
-.gt-log-mini {
-  display: none;
-}
-
-@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) {
-  .gt-center > .gt-log-ticker--mobile {
-    order: 7;
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 38px;
-    align-self: stretch;
-    width: auto;
-    height: 38px;
-    min-height: 38px;
-    max-height: 38px;
-    margin: 2px 8px 0;
-    padding: 0 7px;
-    border: 1px solid var(--line, rgba(38, 51, 58, 0.22));
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--surface, #fbf6e9) 80%, transparent);
-    box-shadow: none;
-    overflow: hidden;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
-    flex: 0 0 auto;
-    width: 100%;
-    min-height: 9px;
-    height: 9px;
-    padding: 0;
-    border-bottom: 0;
-    align-items: center;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__title,
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__count {
-    font-size: 8px;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__title {
-    letter-spacing: 0.5px;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list {
-    display: block;
-    width: 100%;
-    flex: 0 0 auto;
-    height: 27px;
-    max-height: 27px;
-    min-height: 27px;
-    padding: 0;
-    overflow: hidden;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__row {
-    display: none;
-    align-items: center;
-    height: 9px;
-    font-size: 8px;
-    line-height: 9px;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__row:nth-last-child(-n + 3) {
-    display: flex;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__dot {
-    margin-top: 0;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .gt-center > .gt-log-ticker--mobile.is-empty .gt-log-ticker__empty {
-    display: none;
-  }
-}
-
-/* 375×667 这类短竖屏：30px 只放标题 + 最新 2 条 */
-@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 700px) {
-  .gt-center > .gt-log-ticker--mobile {
-    flex-basis: 30px;
-    height: 30px;
-    min-height: 30px;
-    max-height: 30px;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
-    flex-basis: auto;
-    width: 100%;
-    min-height: 8px;
-    height: 8px;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list {
-    flex-basis: auto;
-    width: 100%;
-    height: 18px;
-    max-height: 18px;
-    min-height: 18px;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__row:nth-last-child(-n + 3) {
-    display: none;
-  }
-
-  .gt-center > .gt-log-ticker--mobile .gt-log-ticker__row:nth-last-child(-n + 2) {
-    display: flex;
-  }
-}
-
-/* 320/360 超小屏：状态行左侧 40px 日志卡，整卡可点开完整日志 */
-@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px),
-       (orientation: portrait) and (max-width: 900px) and (max-height: 599px) {
-  .gt-status > .gt-log-mini {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 0;
-    height: 40px;
-    margin-right: 8px;
-    padding: 1px 7px;
-    border: 1px solid var(--line, rgba(38, 51, 58, 0.2));
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--surface, #fffdf6) 88%, transparent);
-    box-shadow: 0 1px 3px rgba(84, 63, 30, 0.06);
-    color: var(--text, #26333a);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    overflow: hidden;
-  }
-
-  .gt-status > .gt-log-mini .gt-log-mini__head {
-    display: flex;
-    justify-content: space-between;
-    gap: 4px;
-    font-size: 8px;
-    line-height: 8.5px;
-    letter-spacing: 0.4px;
-    color: var(--text-muted, #6f6553);
-    white-space: nowrap;
-  }
-
-  .gt-status > .gt-log-mini .gt-log-mini__head em {
-    font-style: normal;
-    color: var(--gold, #c9973f);
-  }
-
-  .gt-status > .gt-log-mini .gt-log-mini__rows {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    margin-top: 1px;
-  }
-
-  .gt-status > .gt-log-mini .gt-log-mini__row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 8.5px;
-    font-size: 8px;
-    line-height: 8.5px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-
-  .gt-status > .gt-log-mini .gt-log-ticker__dot {
-    width: 4px;
-    height: 4px;
-    margin-top: 0;
-    transform: none;
-    flex: 0 0 auto;
-  }
-
-  .gt-status > .gt-log-mini .gt-log-mini__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .gt-status > .gt-log-mini .gt-log-mini__empty {
-    display: block;
-    margin-top: 1px;
-    font-size: 8px;
-    line-height: 9px;
-    color: var(--text-muted, #6f6553);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .gt-log-ticker--mobile {
-    display: none;
-  }
-}
-
 /* 带安全区的 iPhone 竖屏：扣掉刘海/手势条后压缩固定槽位，
    保证牌桌、手牌、日志条与操作行仍在一屏内。 */
 @media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 740px) {
@@ -15146,5 +14942,186 @@ button.public-table__pair:focus-visible {
 
   html[data-safe-area='1'] .gt-main {
     padding-bottom: 2px;
+  }
+}
+
+.gt-log-pill { display: none; }
+.gt-pile-log { display: none; }
+
+/* 移动竖屏：公开日志条移到三堆下方，宽度取三堆实际跨度；默认 3 条 */
+@media (max-width: 900px) and (orientation: portrait) {
+  .gt-center > .gt-log-ticker--mobile {
+    display: none;
+  }
+
+  .gt-main .gt-pile-log {
+    position: absolute;
+    left: var(--pile-left, 95px);
+    top: var(--pile-log-top, 0);
+    z-index: 3;
+    display: none;
+    width: var(--pile-span, 226px);
+    height: var(--pile-log-h, 60px);
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--gold, #a8813c) 48%, transparent);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--surface, #fbf7ec) 96%, transparent);
+    box-shadow: 0 7px 18px rgba(58, 44, 20, .16), 0 1px 0 rgba(255, 255, 255, .7) inset;
+    color: var(--text, #26333a);
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .gt-main .gt-piles[data-log-mode='full'] .gt-pile-log {
+    display: flex;
+  }
+
+  .gt-main .gt-piles[data-log-mode='full']::after {
+    display: none;
+  }
+
+  .gt-pile-log__head {
+    flex: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--gold, #a8813c) 26%, transparent);
+    background: color-mix(in srgb, var(--gold-soft, #f3e3bd) 58%, transparent);
+    font-family: "PingFang SC", sans-serif;
+  }
+
+  .gt-pile-log__title {
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    color: var(--gold-deep, #6a542e);
+    white-space: nowrap;
+  }
+
+  .gt-pile-log__tag {
+    padding: 1px 3px;
+    border: 1px solid color-mix(in srgb, var(--gold, #a8813c) 38%, transparent);
+    border-radius: 3px;
+    font-size: 6.5px;
+    line-height: 1.2;
+    color: color-mix(in srgb, var(--gold-deep, #6a542e) 86%, transparent);
+    white-space: nowrap;
+  }
+
+  .gt-pile-log__count {
+    margin-left: auto;
+    font-size: 7.2px;
+    color: var(--text-muted, #6d6a5e);
+    white-space: nowrap;
+  }
+
+  .gt-pile-log__rows {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0 6px 1px;
+  }
+
+  .gt-pile-log__row {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 0;
+    overflow: hidden;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 8px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .gt-pile-log__row + .gt-pile-log__row {
+    border-top: 1px dashed color-mix(in srgb, var(--gold, #a8813c) 16%, transparent);
+  }
+
+  .gt-pile-log__dot {
+    width: 4px;
+    height: 4px;
+    transform: none;
+  }
+
+  .gt-pile-log__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gt-pile-log__empty {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 8px;
+    color: var(--text-muted, #6d6a5e);
+    white-space: nowrap;
+  }
+
+  .gt-pile-log__pill {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 9px;
+    color: var(--gold-deep, #6a542e);
+    white-space: nowrap;
+  }
+
+  .gt-main .gt-piles[data-log-mode='pill'] .gt-pile-log {
+    left: 50%;
+    top: var(--pile-log-top, 0);
+    display: flex;
+    width: auto;
+    min-width: 92px;
+    height: 30px;
+    padding: 0 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(-50%);
+    border-radius: 999px;
+  }
+
+  .gt-main .gt-piles[data-log-mode='pill'] .gt-pile-log__head,
+  .gt-main .gt-piles[data-log-mode='pill'] .gt-pile-log__rows,
+  .gt-main .gt-piles[data-log-mode='pill'] .gt-pile-log__empty {
+    display: none;
+  }
+
+  .gt-main .gt-piles[data-log-mode='pill'] .gt-pile-log__pill {
+    display: inline-flex;
+  }
+
+  .gt-log-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid color-mix(in srgb, var(--gold, #a8813c) 38%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface, #fbf7ec) 90%, transparent);
+    color: var(--gold-deep, #6a542e);
+    font-family: "PingFang SC", sans-serif;
+    font-size: 8px;
+    letter-spacing: .2px;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 401px) and (max-width: 900px) and (orientation: portrait) {
+  .gt-pile-log__row {
+    font-size: 8.5px;
   }
 }

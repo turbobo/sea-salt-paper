@@ -102,7 +102,7 @@ export function GameLogTicker({
   );
 }
 
-export function CompactLogCard({
+export function PileLogBar({
   log,
   players,
   onOpen,
@@ -112,32 +112,35 @@ export function CompactLogCard({
   onOpen: () => void;
 }) {
   const latest = log.slice(-3);
+  const empty = log.length === 0;
   return (
     <button
       type="button"
-      className="gt-log-mini"
+      className={`gt-pile-log${empty ? ' is-empty' : ''}`}
       onClick={onOpen}
       aria-label={`查看公开日志，共 ${log.length} 条`}
     >
-      <span className="gt-log-mini__head">
-        <span>公开日志 · {log.length} 条</span>
-        <em>查看全部 ›</em>
-      </span>
-      {latest.length === 0 ? (
-        <span className="gt-log-mini__empty">
-          等第一手 · 抽牌后会记在这里
+      <span className="gt-pile-log__head">
+        <span className="gt-pile-log__title">公开日志</span>
+        <span className="gt-pile-log__tag">桌面公开</span>
+        <span className="gt-pile-log__count">
+          {empty ? '0 条' : `${log.length} 条 · 全部 ›`}
         </span>
+      </span>
+      <span className="gt-pile-log__pill">日志 {log.length} 条 ›</span>
+      {empty ? (
+        <span className="gt-pile-log__empty">等第一手 · 抽牌后会记在这里</span>
       ) : (
-        <span className="gt-log-mini__rows">
+        <span className="gt-pile-log__rows">
           {latest.map((entry) => {
             const copy = formatLogEntry(entry, players);
             return (
-              <span key={entry.id} className="gt-log-mini__row">
+              <span key={entry.id} className="gt-pile-log__row">
                 <span
-                  className={`gt-log-ticker__dot gt-log-mini__dot is-${entry.kind}`}
+                  className={`gt-log-ticker__dot gt-pile-log__dot is-${entry.kind}`}
                   aria-hidden="true"
                 />
-                <span className="gt-log-mini__text">
+                <span className="gt-pile-log__text">
                   {copy.title}
                   {copy.sub ? ` · ${copy.sub}` : ''}
                 </span>
