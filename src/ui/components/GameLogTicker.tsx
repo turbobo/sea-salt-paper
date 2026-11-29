@@ -106,12 +106,14 @@ export function PileLogBar({
   log,
   players,
   onOpen,
+  limit = 3,
 }: {
   log: readonly GameLogEntry[];
   players: readonly PublicPlayer[];
   onOpen: () => void;
+  limit?: 3 | 5;
 }) {
-  const latest = log.slice(-3);
+  const latest = log.slice(-limit);
   const empty = log.length === 0;
   return (
     <button

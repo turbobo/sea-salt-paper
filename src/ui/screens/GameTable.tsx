@@ -675,48 +675,36 @@ export function GameTable({
   const tickerLog = choosing ? frozenTickerLogRef.current : publicState.eventLog;
   const pilesRef = useRef<HTMLDivElement | null>(null);
   const [pileLogMode, setPileLogMode] = useState<'full' | 'hidden'>('hidden');
+  const [pileLogRows, setPileLogRows] = useState<3 | 5>(3);
   useLayoutEffect(() => {
     const piles = pilesRef.current;
     if (!piles) {
       return;
     }
     const measure = () => {
-      const deck = piles.querySelector<HTMLElement>('.gt-deck');
-      const discards = Array.from(
-        piles.querySelectorAll<HTMLElement>('.gt-piles__discard-pair .gt-pile'),
-      );
-      const last = discards[discards.length - 1];
-      if (!deck || !last) {
-        return;
-      }
-      const pilesRect = piles.getBoundingClientRect();
-      const deckRect = deck.getBoundingClientRect();
-      const lastRect = last.getBoundingClientRect();
-      const badges = Array.from(piles.querySelectorAll<HTMLElement>('.gt-pile__count'));
-      const left = deckRect.left - pilesRect.left;
-      const span = lastRect.right - deckRect.left;
-      const pileBottom = Math.max(
-        deckRect.bottom,
-        ...discards.map((pile) => pile.getBoundingClientRect().bottom),
-        ...badges.map((badge) => badge.getBoundingClientRect().bottom),
-      );
-      const gap = pilesRect.bottom - pileBottom;
-      const top = pileBottom - pilesRect.top + 8;
-      const height = Math.min(60, Math.max(0, gap - 7));
-      const mode = height >= 50 ? 'full' : 'hidden';
-      piles.style.setProperty('--pile-left', `${left.toFixed(1)}px`);
-      piles.style.setProperty('--pile-span', `${span.toFixed(1)}px`);
-      piles.style.setProperty('--pile-log-top', `${top.toFixed(1)}px`);
-      piles.style.setProperty('--pile-log-h', `${height.toFixed(1)}px`);
+      // 用视口高度决定 3/5 行，避免“隐藏日志 -> 状态入口出现 -> 桌台变矮 -> 继续隐藏”的循环。
+      // 4 人局座位占高更多，最多 3 行，避免把牌堆/操作挤出两屏。
+      const h = window.innerHeight;
+      const rows: 3 | 5 | 0 =
+        publicState.players.length >= 4
+          ? h >= 600
+            ? 3
+            : 0
+          : h >= 760
+            ? 5
+            : h >= 600
+              ? 3
+              : 0;
+      const mode = rows ? 'full' : 'hidden';
+      piles.dataset.logRows = String(rows || 3);
       piles.dataset.logMode = mode;
+      const nextRows = rows === 5 ? 5 : 3;
+      setPileLogRows((current) => (current === nextRows ? current : nextRows));
       setPileLogMode((current) => (current === mode ? current : mode));
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(piles);
     window.addEventListener('resize', measure);
     return () => {
-      observer.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, [
@@ -2309,7 +2297,9 @@ export function GameTable({
                 />
               </div>
             </div>
-            <div className="gt-piles" ref={pilesRef} data-log-mode="hidden">
+            <div className="gt-piles" ref={pilesRef} data-log-mode="hidden" data-log-rows="3">
+              <div className="gt-piles__stack">
+              <div className="gt-piles__row">
               <DeckPile
                 count={publicState.deckCount}
                 tag={
@@ -2365,11 +2355,14 @@ export function GameTable({
                   />
                 </div>
               </div>
+              </div>
               <PileLogBar
                 log={publicState.eventLog}
                 players={publicState.players}
                 onOpen={() => setLogOpen(true)}
+                limit={pileLogRows}
               />
+              </div>
             </div>
             <div className="gt-mystats">
             <div className="gt-colors" role="group" aria-label="颜色收集">
