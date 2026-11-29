@@ -127,7 +127,6 @@ export function PileLogBar({
           {empty ? '0 条' : `${log.length} 条 · 全部 ›`}
         </span>
       </span>
-      <span className="gt-pile-log__pill">日志 {log.length} 条 ›</span>
       {empty ? (
         <span className="gt-pile-log__empty">等第一手 · 抽牌后会记在这里</span>
       ) : (

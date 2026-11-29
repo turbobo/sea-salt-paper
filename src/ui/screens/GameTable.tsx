@@ -674,7 +674,7 @@ export function GameTable({
   }, [choosing, publicState.eventLog]);
   const tickerLog = choosing ? frozenTickerLogRef.current : publicState.eventLog;
   const pilesRef = useRef<HTMLDivElement | null>(null);
-  const [pileLogMode, setPileLogMode] = useState<'full' | 'pill' | 'hidden'>('hidden');
+  const [pileLogMode, setPileLogMode] = useState<'full' | 'hidden'>('hidden');
   useLayoutEffect(() => {
     const piles = pilesRef.current;
     if (!piles) {
@@ -692,16 +692,18 @@ export function GameTable({
       const pilesRect = piles.getBoundingClientRect();
       const deckRect = deck.getBoundingClientRect();
       const lastRect = last.getBoundingClientRect();
+      const badges = Array.from(piles.querySelectorAll<HTMLElement>('.gt-pile__count'));
       const left = deckRect.left - pilesRect.left;
       const span = lastRect.right - deckRect.left;
       const pileBottom = Math.max(
         deckRect.bottom,
         ...discards.map((pile) => pile.getBoundingClientRect().bottom),
+        ...badges.map((badge) => badge.getBoundingClientRect().bottom),
       );
       const gap = pilesRect.bottom - pileBottom;
-      const top = pileBottom - pilesRect.top + 4;
+      const top = pileBottom - pilesRect.top + 8;
       const height = Math.min(60, Math.max(0, gap - 7));
-      const mode = height >= 50 ? 'full' : gap >= 38 ? 'pill' : 'hidden';
+      const mode = height >= 50 ? 'full' : 'hidden';
       piles.style.setProperty('--pile-left', `${left.toFixed(1)}px`);
       piles.style.setProperty('--pile-span', `${span.toFixed(1)}px`);
       piles.style.setProperty('--pile-log-top', `${top.toFixed(1)}px`);
