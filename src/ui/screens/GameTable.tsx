@@ -1658,6 +1658,11 @@ export function GameTable({
 
   const nextSeat = (publicState.currentSeat + 1) % playerCount;
   const iAmNext = isNextSeat(playerCount, publicState.currentSeat, viewSeat) && !isMyTurn;
+  const showWaitbar = !isMyTurn && phase !== 'round-end' && phase !== 'game-over';
+  const hasTurnActions =
+    isMyTurn &&
+    (phase === 'turn-action' ||
+      (phase === 'turn-draw' && privateState.legalActions.includes('end-turn')));
 
   const hint = (() => {
     if (!isMyTurn) {
@@ -2462,9 +2467,9 @@ export function GameTable({
               </div>
             )}
             <div
-              className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}`}
+              className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}${hasTurnActions || showWaitbar ? '' : ' gt-bottomline--idle'}`}
             >
-              {!isMyTurn && phase !== 'round-end' && phase !== 'game-over' && (
+              {showWaitbar && (
                 <div className="gt-waitbar" role="status">
                   <i className="gt-waitbar__dot" aria-hidden="true" />
                   <span>等待 {currentPlayer?.name ?? '对手'} 行动…</span>

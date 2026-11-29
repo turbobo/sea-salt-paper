@@ -9156,7 +9156,8 @@
 }
 
 /* 超小屏（≤380 宽、≤660 高竖向）：整档压缩，保证首屏完整可见 */
-@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px) {
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px),
+       (orientation: portrait) and (max-width: 900px) and (max-height: 599px) {
   .gt-top {
     padding: 6px 10px 2px;
   }
@@ -9410,12 +9411,8 @@
 
 /* 安全区：有刘海/灵动岛/手势条时，日志与桌面槽位让出 81–93px */
 @media (orientation: portrait) {
-  html[data-safe-area='1'] .gt-log-ticker--mobile {
-    display: none;
-  }
-
   html[data-safe-area='1'] .gt-main {
-    padding-bottom: 12px;
+    padding-bottom: 4px;
   }
 }
 
@@ -10019,7 +10016,8 @@
 }
 
 /* 320 超小屏大厅：给房间列表入口留出高度，整页仍保持一屏 */
-@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px) {
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px),
+       (orientation: portrait) and (max-width: 900px) and (max-height: 599px) {
   .lan-page .gt-top {
     padding: 6px 10px 2px;
   }
@@ -11824,7 +11822,8 @@
   }
 }
 
-@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px) {
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px),
+       (orientation: portrait) and (max-width: 900px) and (max-height: 599px) {
   .gt-pairs {
     --pair-card-w: 32px;
   }
@@ -12233,7 +12232,8 @@ html[data-safe-area='1'] .gt-pairs {
 }
 
 /* 超小屏：弃牌说明让位，避免被舞台底边裁切 */
-@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px) {
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px),
+       (orientation: portrait) and (max-width: 900px) and (max-height: 599px) {
   .gt-piles .gt-pile__meta {
     display: none;
   }
@@ -13461,6 +13461,11 @@ html[data-safe-area='1'] .gt-pairs {
   }
 
   .gt-main .gt-actions:empty {
+    display: none;
+  }
+
+  /* 抽牌等无按钮阶段：不保留 44px 空操作栏，把高度还给牌区与日志 */
+  .gt-main .gt-bottomline--idle {
     display: none;
   }
 
@@ -14931,6 +14936,7 @@ button.public-table__pair:focus-visible {
   .gt-center > .gt-log-ticker--mobile {
     order: 7;
     display: flex;
+    flex-direction: column;
     flex: 0 0 38px;
     align-self: stretch;
     width: auto;
@@ -14947,7 +14953,8 @@ button.public-table__pair:focus-visible {
   }
 
   .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
-    flex: 0 0 9px;
+    flex: 0 0 auto;
+    width: 100%;
     min-height: 9px;
     height: 9px;
     padding: 0;
@@ -14966,7 +14973,8 @@ button.public-table__pair:focus-visible {
 
   .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list {
     display: block;
-    flex: 0 0 27px;
+    width: 100%;
+    flex: 0 0 auto;
     height: 27px;
     max-height: 27px;
     min-height: 27px;
@@ -15011,13 +15019,15 @@ button.public-table__pair:focus-visible {
   }
 
   .gt-center > .gt-log-ticker--mobile .gt-log-ticker__head {
-    flex-basis: 8px;
+    flex-basis: auto;
+    width: 100%;
     min-height: 8px;
     height: 8px;
   }
 
   .gt-center > .gt-log-ticker--mobile .gt-log-ticker__list {
-    flex-basis: 18px;
+    flex-basis: auto;
+    width: 100%;
     height: 18px;
     max-height: 18px;
     min-height: 18px;
@@ -15033,7 +15043,8 @@ button.public-table__pair:focus-visible {
 }
 
 /* 320/360 超小屏：状态行左侧 40px 日志卡，整卡可点开完整日志 */
-@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px) {
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 660px),
+       (orientation: portrait) and (max-width: 900px) and (max-height: 599px) {
   .gt-status > .gt-log-mini {
     display: flex;
     flex: 1 1 auto;
@@ -15115,5 +15126,25 @@ button.public-table__pair:focus-visible {
 
   .gt-log-ticker--mobile {
     display: none;
+  }
+}
+
+/* 带安全区的 iPhone 竖屏：扣掉刘海/手势条后压缩固定槽位，
+   保证牌桌、手牌、日志条与操作行仍在一屏内。 */
+@media (max-width: 900px) and (orientation: portrait) and (min-width: 361px) and (min-height: 600px) and (max-height: 740px) {
+  html[data-safe-area='1'] .game-table {
+    --tcw: clamp(46px, calc(var(--vh) * 0.09), 62px);
+    --hcw: clamp(46px, calc(var(--vh) * 0.085), 64px);
+    --seat-h: clamp(36px, calc(var(--vh) * 0.058), 42px);
+    --status-h: clamp(40px, calc(var(--vh) * 0.058), 46px);
+    --my-head-h: clamp(26px, calc(var(--vh) * 0.045), 34px);
+    --stats-h: 20px;
+    --actions-h: 44px;
+    --pair-w: clamp(28px, calc(var(--vh) * 0.045), 36px);
+    --hand-h: calc(var(--hcw) * 1.4 + 12px);
+  }
+
+  html[data-safe-area='1'] .gt-main {
+    padding-bottom: 2px;
   }
 }
