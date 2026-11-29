@@ -26,8 +26,14 @@ export async function onRequest(context) {
   if (origin) {
     headers.Origin = origin;
   }
-  if (clientIp) {
-    headers['X-Forwarded-For'] = clientIp;
+  // 优先使用 EdgeOne 可信客户端 IP；缺失时再取转发头，避免 CloudBase
+  // 的按 IP 限流把所有用户都算成代理出口 IP。
+  const forwardedIp =
+    clientIp ||
+    request.headers.get('x-forwarded-for') ||
+    request.headers.get('x-real-ip');
+  if (forwardedIp) {
+    headers['X-Forwarded-For'] = forwardedIp;
   }
 
   try {
