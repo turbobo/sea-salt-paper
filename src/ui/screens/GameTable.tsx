@@ -687,12 +687,12 @@ export function GameTable({
       const h = window.innerHeight;
       const rows: 3 | 5 | 0 =
         publicState.players.length >= 4
-          ? h >= 600
+          ? h >= 520
             ? 3
             : 0
           : h >= 760
             ? 5
-            : h >= 600
+            : h >= 520
               ? 3
               : 0;
       const mode = rows ? 'full' : 'hidden';
