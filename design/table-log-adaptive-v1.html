@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海盐折纸 · 牌堆与日志整体居中 / 3–5 行自适应 v1</title>
+<style>
+  :root {
+    --paper: #f7f0e2;
+    --ink: #26333a;
+    --muted: #6d6a5e;
+    --line: #d8c6a2;
+    --gold: #a8813c;
+    --coral: #c96f5a;
+    --blue: #4f7d8c;
+    --green: #6c8a63;
+    font-family: "Songti SC", "Noto Serif SC", "PingFang SC", serif;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-width: 1600px;
+    padding: 34px 38px 42px;
+    background:
+      radial-gradient(1200px 500px at 12% -10%, rgba(255,255,255,.65), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(120,97,56,.035) 0 1px, transparent 1px 7px),
+      #e9ddc7;
+  }
+  .masthead {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+    margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid rgba(120,97,56,.28);
+  }
+  .masthead h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: .5px; font-weight: 700; }
+  .masthead p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .tag {
+    padding: 5px 10px; border: 1px solid rgba(120,97,56,.3); border-radius: 999px;
+    background: rgba(255,255,255,.35); color: #6d5a36; font-size: 11px;
+    letter-spacing: .4px; white-space: nowrap;
+  }
+  .tag.is-gold { border-color: rgba(168,129,60,.55); background: rgba(243,227,189,.55); }
+
+  .board { display: flex; gap: 22px; align-items: flex-start; }
+  .frames { display: flex; gap: 20px; align-items: flex-start; }
+  .frame-card {
+    width: 346px; background: rgba(255,255,255,.26); border: 1px solid rgba(120,97,56,.2);
+    border-radius: 16px; padding: 14px 14px 16px; box-shadow: 0 1px 0 rgba(255,255,255,.55) inset;
+  }
+  .frame-card.is-rec {
+    background: rgba(251,246,234,.62); border-color: rgba(168,129,60,.48);
+    box-shadow: 0 0 0 1px rgba(168,129,60,.12), 0 14px 30px rgba(70,52,24,.09);
+  }
+  .frame-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 10px; }
+  .frame-head h2 { margin: 0; font-size: 15px; letter-spacing: .4px; }
+  .badge { padding: 3px 8px; border-radius: 999px; background: var(--gold); color: #fff8e8; font-size: 10px; letter-spacing: .5px; white-space: nowrap; }
+  .badge.is-muted { background: rgba(109,106,94,.16); color: var(--muted); }
+
+  .phone {
+    position: relative; width: 346px; overflow: hidden; border-radius: 26px; background: #f5eee1;
+    box-shadow: 0 18px 40px rgba(58,44,20,.18), 0 0 0 1px rgba(84,66,37,.16);
+  }
+  .phone--current { height: 693px; }
+  .phone--three { height: 246px; }
+  .phone--five { height: 328px; }
+  .phone::after {
+    content: ""; position: absolute; left: 50%; bottom: 7px; width: 104px; height: 4px;
+    border-radius: 3px; transform: translateX(-50%); background: rgba(38,51,58,.25); pointer-events: none;
+  }
+  .screen {
+    position: absolute; inset: 0 auto auto 0; width: 454px; height: 910px;
+    transform: scale(.7621); transform-origin: 0 0;
+    background-image: url("assets/mobile-table-empty-20261129.png");
+    background-size: 454px 910px; background-repeat: no-repeat;
+  }
+
+  .anno {
+    position: absolute; z-index: 3; font-family: "PingFang SC", sans-serif; white-space: nowrap;
+  }
+  .anno-label {
+    padding: 2px 6px; border-radius: 5px; background: rgba(79,125,140,.94);
+    color: #f6fbfc; font-size: 9px; letter-spacing: .2px;
+  }
+  .anno-label.is-coral { background: rgba(201,111,90,.94); color: #fff8f4; }
+  .anno-label.is-gold { background: rgba(168,129,60,.95); color: #fff8e8; }
+  .group-box {
+    position: absolute; border: 1.5px dashed rgba(79,125,140,.9); border-radius: 12px;
+    background: rgba(79,125,140,.05);
+  }
+  .center-line {
+    position: absolute; left: 16px; right: 16px; border-top: 1px dashed rgba(38,51,58,.45);
+  }
+  .center-line span {
+    position: absolute; right: 0; top: -17px; padding: 2px 5px; border-radius: 4px;
+    background: rgba(251,246,234,.9); color: #4c4a40; font-size: 8px;
+  }
+  .vline {
+    position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(201,111,90,.55);
+  }
+
+  .wire {
+    position: absolute; inset: 0; background:
+      repeating-linear-gradient(0deg, rgba(120,97,56,.035) 0 1px, transparent 1px 8px),
+      #f6efe1;
+  }
+  .wire__table {
+    position: absolute; left: 12px; right: 12px; top: 12px; bottom: 12px;
+    border: 1px solid rgba(120,97,56,.35); border-radius: 10px;
+    background: rgba(255,255,255,.22);
+  }
+  .wire__label {
+    position: absolute; left: 20px; top: 24px; color: var(--muted);
+    font-size: 10px; letter-spacing: 1px;
+  }
+  .wire__group {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 30px;
+  }
+  .wire__piles { display: flex; align-items: flex-end; gap: 8px; }
+  .wire__pile {
+    position: relative; width: 58px; height: 94px; border-radius: 7px;
+    border: 1px solid rgba(120,97,56,.35); background: rgba(255,253,246,.85);
+    box-shadow: 0 4px 10px rgba(58,44,20,.10);
+  }
+  .wire__pile.is-deck { height: 84px; background: #1e3a48; border-color: #172d38; }
+  .wire__pile.is-deck::after {
+    content: "牌库"; position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%);
+    color: #4f4a3f; font-size: 8px; white-space: nowrap;
+  }
+  .wire__pile.is-deck::before {
+    content: "海盐折纸"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    color: rgba(255,255,255,.6); font-size: 7px; letter-spacing: 1px;
+  }
+  .wire__pile.is-a { border-top: 3px solid #c9973f; }
+  .wire__pile.is-b { border-top: 3px solid #4f7d8c; }
+  .wire__pile .tagline {
+    position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+    padding: 1px 3px; border-radius: 2px; background: #8b6b36; color: #fff8e8;
+    font-size: 7px; white-space: nowrap;
+  }
+  .wire__pile .capline {
+    position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%);
+    color: #4f4a3f; font-size: 8px; white-space: nowrap;
+  }
+  .wire__pile .count {
+    position: absolute; right: -5px; bottom: -10px; width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(120,97,56,.3); border-radius: 50%;
+    background: #fbf6ea; color: #5f5442; font-size: 8px;
+  }
+  .wire__log {
+    width: 192px; overflow: hidden; border: 1px solid rgba(176,145,91,.6);
+    border-radius: 8px; background: rgba(251,246,234,.97);
+    box-shadow: 0 6px 16px rgba(58,44,20,.14);
+  }
+  .wire__log-head {
+    display: flex; align-items: center; gap: 4px; height: 16px; padding: 0 6px;
+    border-bottom: 1px solid rgba(176,145,91,.3); background: rgba(243,227,189,.58);
+    font-family: "PingFang SC", sans-serif; font-size: 8px; color: #6a542e;
+  }
+  .wire__log-head b { font-weight: 600; letter-spacing: .4px; }
+  .wire__log-head em { margin-left: auto; font-style: normal; font-size: 7px; color: #8d7447; }
+  .wire__log-row {
+    display: flex; align-items: center; gap: 4px; height: 14px; padding: 0 6px;
+    font-family: "PingFang SC", sans-serif; font-size: 7.5px; color: #3d4038;
+    border-top: 1px dashed rgba(120,97,56,.14); white-space: nowrap;
+  }
+  .wire__log-row:first-child { border-top: 0; }
+  .wire__log-row i { width: 4px; height: 4px; border-radius: 50%; background: var(--coral); }
+  .wire__log-row:nth-child(3n) i { background: var(--blue); }
+  .wire__log-row:nth-child(3n+1) i { background: var(--green); }
+
+  .blank-mark {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px;
+    color: #8b7b5d; font-family: "PingFang SC", sans-serif; font-size: 8px;
+    white-space: nowrap;
+  }
+  .blank-mark::before, .blank-mark::after {
+    content: ""; width: 14px; border-top: 1px dashed rgba(168,129,60,.7);
+  }
+  .cta-center {
+    position: absolute; left: 12px; right: 12px; top: 50%;
+    border-top: 1px dashed rgba(79,125,140,.5);
+  }
+  .cta-center span {
+    position: absolute; right: 4px; top: -15px; color: #38606c;
+    font-size: 7.5px; background: rgba(251,246,234,.88); padding: 1px 4px; border-radius: 3px;
+  }
+
+  .frame-notes { margin: 12px 2px 0; padding: 0; list-style: none; }
+  .frame-notes li {
+    position: relative; padding-left: 12px; margin: 5px 0;
+    color: #5f5a4c; font-family: "PingFang SC", sans-serif; font-size: 11px; line-height: 1.55;
+  }
+  .frame-notes li::before {
+    content: ""; position: absolute; left: 0; top: .62em; width: 4px; height: 4px;
+    border-radius: 50%; background: rgba(168,129,60,.75);
+  }
+  .frame-notes b { color: #3f3524; font-weight: 600; }
+
+  .spec {
+    width: 430px; padding: 18px 20px 20px;
+    border: 1px solid rgba(120,97,56,.24); border-radius: 16px;
+    background: rgba(251,246,234,.7);
+    box-shadow: 0 14px 30px rgba(70,52,24,.08);
+  }
+  .spec h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: .4px; }
+  .spec .lead { margin: 0 0 14px; color: var(--muted); font-family: "PingFang SC", sans-serif; font-size: 11px; line-height: 1.65; }
+  .spec h3 { margin: 16px 0 8px; font-size: 12px; letter-spacing: .8px; color: #6b5630; font-family: "PingFang SC", sans-serif; }
+  .spec h3:first-of-type { margin-top: 6px; }
+  .compare { width: 100%; border-collapse: collapse; font-family: "PingFang SC", sans-serif; }
+  .compare th, .compare td { padding: 6px 4px; border-bottom: 1px solid rgba(120,97,56,.14); font-size: 9.5px; text-align: left; vertical-align: top; }
+  .compare th { color: #8b7b5d; font-weight: 500; }
+  .compare td b { color: #2e352f; }
+  .compare tr.is-rec td { background: rgba(243,227,189,.38); }
+  .rule-list { margin: 0; padding: 0; list-style: none; font-family: "PingFang SC", sans-serif; }
+  .rule-list li {
+    position: relative; padding-left: 16px; margin: 6px 0;
+    color: #4c4a40; font-size: 11px; line-height: 1.55;
+  }
+  .rule-list li::before { content: "✓"; position: absolute; left: 0; color: rgba(108,138,99,.95); font-size: 10px; }
+  .rule-list li.is-warn::before { content: "!"; color: var(--coral); font-weight: 700; }
+  .code {
+    margin: 7px 0 0; padding: 8px 9px; border-radius: 7px;
+    background: rgba(38,51,58,.06); border: 1px solid rgba(120,97,56,.14);
+    color: #3b4a44; font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 9.5px; line-height: 1.6; white-space: pre-wrap;
+  }
+  .decision {
+    margin-top: 16px; padding: 11px 12px; border: 1px solid rgba(168,129,60,.4);
+    border-radius: 10px; background: rgba(243,227,189,.48);
+    font-family: "PingFang SC", sans-serif; font-size: 11px; line-height: 1.6; color: #53452c;
+  }
+  .decision b { color: #3d321f; }
+  .footer { margin-top: 20px; color: rgba(93,82,61,.72); font-family: "PingFang SC", sans-serif; font-size: 10px; letter-spacing: .3px; }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <h1>牌堆 + 日志 · 整体居中 / 3–5 行自适应</h1>
+      <p>海盐折纸移动端竖屏布局分析 · 现状截图 + 3 行 / 5 行示意 · 目标是减少共享牌桌空白，日志优先吃掉空间</p>
+    </div>
+    <div class="tags">
+      <span class="tag is-gold">推荐：整组居中</span>
+      <span class="tag">高屏 5 行</span>
+      <span class="tag">短屏 3 行</span>
+      <span class="tag">日志宽度 = 三堆跨度</span>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="frames">
+      <section class="frame-card">
+        <div class="frame-head">
+          <h2>现状 · 组中心偏下</h2>
+          <span class="badge is-muted">Baseline</span>
+        </div>
+        <div class="phone phone--current">
+          <div class="screen">
+            <div class="group-box" style="left: 26px; top: 336px; width: 402px; height: 212px;">
+              <span class="anno anno-label" style="left: 8px; top: -18px;">牌堆 + 日志组</span>
+            </div>
+            <div class="center-line" style="top: 404px;"><span>桌中线 404</span></div>
+            <div class="center-line" style="top: 440px; border-color: rgba(201,111,90,.7);"><span style="color:#8d4b3a;">组中心 442 · 偏下 38</span></div>
+            <div class="anno anno-label is-coral" style="left: 300px; top: 516px;">顶部空白 140</div>
+            <div class="anno anno-label is-coral" style="left: 300px; top: 574px;">底部空白 64</div>
+          </div>
+        </div>
+        <ul class="frame-notes">
+          <li>牌堆本身大致居中，但日志条只往下加，<b>整组中心比桌中线低约 38px</b>。</li>
+          <li>上方空白约 140px、下方约 64px；日志只有 60px / 3 行，空白没有被利用。</li>
+          <li>0 条时日志只显示一行等待文案，5 行容量完全不可见。</li>
+        </ul>
+      </section>
+
+      <section class="frame-card is-rec">
+        <div class="frame-head">
+          <h2>短屏 · 3 行居中</h2>
+          <span class="badge">375 / 390×664</span>
+        </div>
+        <div class="phone phone--three">
+          <div class="wire">
+            <div class="wire__table"></div>
+            <div class="wire__label">共享牌桌</div>
+            <div class="cta-center"><span>桌中线</span></div>
+            <div class="wire__group">
+              <div class="wire__piles">
+                <div class="wire__pile is-deck"><span class="count">52</span></div>
+                <div class="wire__pile is-a"><span class="tagline">可取顶牌</span><span class="capline">弃牌 · 壹</span><span class="count">3</span></div>
+                <div class="wire__pile is-b"><span class="tagline">可取顶牌</span><span class="capline">弃牌 · 贰</span><span class="count">1</span></div>
+              </div>
+              <div class="wire__log">
+                <div class="wire__log-head"><b>公开日志</b><em>4 条 · 全部 ›</em></div>
+                <div class="wire__log-row"><i></i>阿福 弃掉一张牌 · 鱼（浅蓝）</div>
+                <div class="wire__log-row"><i></i>小美 从牌库抽 2 选 1 · 弃 1 张</div>
+                <div class="wire__log-row"><i></i>小美 弃掉一张牌 · 章鱼（浅蓝）</div>
+              </div>
+            </div>
+            <div class="blank-mark" style="top: 22px;">上空白 ≈ 20</div>
+            <div class="blank-mark" style="bottom: 18px;">下空白 ≈ 20</div>
+          </div>
+        </div>
+        <ul class="frame-notes">
+          <li>牌堆行 + 8px 间距 + 3 行日志组成一个整体，<b>整体上下居中</b>，上下空白相等。</li>
+          <li>桌高约 223 / 204px，组高约 188px；3 行是高屏与短屏的安全下限。</li>
+          <li>日志宽度仍等于三堆跨度；牌堆尺寸保持现状，避免手牌/桌面被迫缩放。</li>
+        </ul>
+      </section>
+
+      <section class="frame-card is-rec">
+        <div class="frame-head">
+          <h2>高屏 · 5 行居中</h2>
+          <span class="badge">432 / 390×844</span>
+        </div>
+        <div class="phone phone--five">
+          <div class="wire">
+            <div class="wire__table"></div>
+            <div class="wire__label">共享牌桌</div>
+            <div class="cta-center"><span>桌中线</span></div>
+            <div class="wire__group">
+              <div class="wire__piles">
+                <div class="wire__pile is-deck" style="width:62px; height:90px;"><span class="count">52</span></div>
+                <div class="wire__pile is-a" style="width:62px; height:102px;"><span class="tagline">可取顶牌</span><span class="capline">弃牌 · 壹</span><span class="count">3</span></div>
+                <div class="wire__pile is-b" style="width:62px; height:102px;"><span class="tagline">可取顶牌</span><span class="capline">弃牌 · 贰</span><span class="count">1</span></div>
+              </div>
+              <div class="wire__log" style="width:206px;">
+                <div class="wire__log-head"><b>公开日志</b><em>12 条 · 全部 ›</em></div>
+                <div class="wire__log-row"><i></i>阿福 弃掉一张牌 · 鱼（浅蓝）</div>
+                <div class="wire__log-row"><i></i>小美 从牌库抽 2 选 1 · 弃 1 张</div>
+                <div class="wire__log-row"><i></i>小美 弃掉一张牌 · 章鱼（浅蓝）</div>
+                <div class="wire__log-row"><i></i>你 取走弃牌堆顶牌 · 螃蟹（灰）</div>
+                <div class="wire__log-row"><i></i>你 打出对子，翻开弃牌堆</div>
+              </div>
+            </div>
+            <div class="blank-mark" style="top: 28px;">上空白 ≈ 40</div>
+            <div class="blank-mark" style="bottom: 28px;">下空白 ≈ 40</div>
+          </div>
+        </div>
+        <ul class="frame-notes">
+          <li>高屏把日志从 3 行扩到 <b>5 行（约 96px）</b>，组高约 224px，空白优先给日志。</li>
+          <li>仍整体居中；牌堆约放大 5–8%（可选），日志宽度随三堆跨度变宽。</li>
+          <li>若 5 行后仍有 &gt;60px 空白，再考虑牌堆 +4–6%；不先放大牌，避免手牌比例失衡。</li>
+        </ul>
+      </section>
+    </div>
+
+    <aside class="spec">
+      <h2>分析结论</h2>
+      <p class="lead">问题不是“日志贴不贴底”，而是牌堆和日志没有作为一个整体参与垂直居中；同时 3 行固定高度没有利用桌内空白。建议改成「牌堆行 + 日志」垂直栈，栈整体居中，日志行数按桌高在 3/5 之间切换。</p>
+
+      <h3>分档建议</h3>
+      <table class="compare">
+        <thead><tr><th>视口</th><th>桌高</th><th>日志</th><th>组高</th><th>上下空白</th></tr></thead>
+        <tbody>
+          <tr><td>432×866</td><td>≈300</td><td>5 行 · 96</td><td>≈224</td><td>≈38 / 38</td></tr>
+          <tr><td>390×844</td><td>≈283</td><td>5 行 · 96</td><td>≈224</td><td>≈30 / 30</td></tr>
+          <tr class="is-rec"><td>375×667</td><td>≈223</td><td>3 行 · 60</td><td>≈188</td><td>≈18 / 18</td></tr>
+          <tr><td>390×664</td><td>≈204</td><td>3 行 · 60</td><td>≈188</td><td>≈8 / 8</td></tr>
+          <tr><td>320×568</td><td>≈99</td><td>状态行入口</td><td>—</td><td>空间不足</td></tr>
+        </tbody>
+      </table>
+
+      <h3>为什么 3 / 5 行</h3>
+      <ul class="rule-list">
+        <li>3 行是高屏/短屏的安全下限：60px，正文 8–8.5px。</li>
+        <li>5 行约 96px：多 36px，正好吃掉高屏桌内的大部分空白；行高仍能保持 14–15px。</li>
+        <li>不追求 7 行以上：日志宽度只有三堆跨度（约 180–226px），行数再多会把牌堆压小或让正文不可读。</li>
+        <li>0 条时保留 3/5 行高度并显示「等第一手」，日志出现后不改变组高。</li>
+      </ul>
+
+      <h3>布局实现口径</h3>
+      <div class="code">.gt-piles {
+  display: flex;
+  align-items: center;
+  justify-content: center; /* 整栈居中 */
+}
+.gt-piles__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+/* 日志 width: 100% of 三堆行；高度 60 / 96 */</div>
+      <ul class="rule-list">
+        <li>把牌库、分隔、两弃牌堆包进 `.gt-piles__row`；外面再包 `.gt-piles__stack`，日志放在栈底。</li>
+        <li>日志宽度由三堆行决定，不再绝对定位、不再按 bottom 锚定；整栈参与 flex 居中。</li>
+        <li>用 `ResizeObserver` 读桌内可用高度：容得下 96px 用 5 行，否则 3 行；牌堆保持固定，不因日志条数变化。</li>
+        <li>数量角标与日志条保持 ≥8px 安全距；短竖屏继续把牌堆行上提，但整体仍是居中栈。</li>
+        <li>320×568 空间不足，继续保留状态行「日志 N 条 ›」入口，不做桌内栈。</li>
+      </ul>
+
+      <h3>验收</h3>
+      <ul class="rule-list">
+        <li>432/390×844：5 行，整组上下空白差 ≤2px。</li>
+        <li>375/390×664：3 行，整组居中；无角标重叠；页面无滚动。</li>
+        <li>0/3/5/12 条日志切换时，组高固定、牌堆坐标不变；点击打开完整日志 Sheet。</li>
+        <li>桌面/横屏日志方案不变；移动竖屏底部旧日志条保持移除。</li>
+      </ul>
+
+      <div class="decision">
+        <b>待拍板：</b>按「高屏 5 行 / 短屏 3 行 + 整组居中」实施吗？如果希望高屏再激进一些，可以在 5 行后把牌堆放大 5–8%；我建议先只动日志与居中，避免一次改太多。
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer">设计分析 v1 · 2026-11-29 · 现状截图 + 3/5 行布局示意 · 仅设计，代码未改</div>
+</body>
+</html>

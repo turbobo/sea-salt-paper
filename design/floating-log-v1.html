@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>海盐折纸 · 共享牌桌悬浮日志窗 v1</title>
+<style>
+  :root {
+    --paper: #f7f0e2;
+    --paper-deep: #efe4cf;
+    --card: #fbf6ea;
+    --ink: #26333a;
+    --muted: #6d6a5e;
+    --line: #d8c6a2;
+    --gold: #a8813c;
+    --coral: #c96f5a;
+    --blue: #4f7d8c;
+    --green: #6c8a63;
+    --shadow: 0 10px 28px rgba(70, 52, 24, .14);
+    font-family: "Songti SC", "Noto Serif SC", "PingFang SC", serif;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-width: 1660px;
+    padding: 34px 38px 42px;
+    background:
+      radial-gradient(1200px 500px at 12% -10%, rgba(255,255,255,.65), transparent 60%),
+      repeating-linear-gradient(0deg, rgba(120,97,56,.035) 0 1px, transparent 1px 7px),
+      #e9ddc7;
+  }
+  .masthead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(120,97,56,.28);
+  }
+  .masthead h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    letter-spacing: .5px;
+    font-weight: 700;
+  }
+  .masthead p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .tag {
+    padding: 5px 10px;
+    border: 1px solid rgba(120,97,56,.3);
+    border-radius: 999px;
+    background: rgba(255,255,255,.35);
+    color: #6d5a36;
+    font-size: 11px;
+    letter-spacing: .4px;
+    white-space: nowrap;
+  }
+  .tag.is-gold { border-color: rgba(168,129,60,.55); background: rgba(243,227,189,.55); }
+
+  .board { display: flex; gap: 22px; align-items: flex-start; }
+  .frames { display: flex; gap: 20px; }
+  .frame-card {
+    width: 346px;
+    background: rgba(255,255,255,.26);
+    border: 1px solid rgba(120,97,56,.2);
+    border-radius: 16px;
+    padding: 14px 14px 16px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.55) inset;
+  }
+  .frame-card.is-rec {
+    background: rgba(251,246,234,.62);
+    border-color: rgba(168,129,60,.48);
+    box-shadow: 0 0 0 1px rgba(168,129,60,.12), 0 14px 30px rgba(70,52,24,.09);
+  }
+  .frame-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 10px; }
+  .frame-head h2 { margin: 0; font-size: 15px; letter-spacing: .4px; }
+  .frame-head .badge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #fff8e8;
+    font-size: 10px;
+    letter-spacing: .5px;
+  }
+  .frame-head .badge.is-muted { background: rgba(109,106,94,.16); color: var(--muted); }
+
+  .phone {
+    position: relative;
+    width: 346px;
+    height: 693px;
+    border-radius: 26px;
+    overflow: hidden;
+    background: #f5eee1;
+    box-shadow: 0 18px 40px rgba(58,44,20,.18), 0 0 0 1px rgba(84,66,37,.16);
+  }
+  .screen {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 432px;
+    height: 866px;
+    transform: scale(.8009);
+    transform-origin: 0 0;
+    background-image: url("assets/mobile-table-20261129.png");
+    background-size: 432px 866px;
+    background-repeat: no-repeat;
+  }
+  .phone::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 7px;
+    width: 104px;
+    height: 4px;
+    border-radius: 3px;
+    transform: translateX(-50%);
+    background: rgba(38,51,58,.25);
+    pointer-events: none;
+  }
+
+  .zone {
+    position: absolute;
+    border: 1.5px dashed rgba(168,129,60,.85);
+    border-radius: 10px;
+    background: rgba(243,227,189,.12);
+  }
+  .zone-label {
+    position: absolute;
+    left: 0;
+    top: -20px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(168,129,60,.92);
+    color: #fff8e8;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 9px;
+    white-space: nowrap;
+    letter-spacing: .3px;
+  }
+  .bottom-ghost {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 794px;
+    height: 44px;
+    border: 1.5px dashed rgba(201,111,90,.8);
+    border-radius: 8px;
+    background: repeating-linear-gradient(135deg, rgba(201,111,90,.12) 0 7px, rgba(201,111,90,.02) 7px 14px);
+  }
+  .bottom-ghost span {
+    position: absolute;
+    right: 6px;
+    top: -18px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(201,111,90,.92);
+    color: #fff8f4;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .log-float {
+    position: absolute;
+    left: 116px;
+    top: 210px;
+    width: 300px;
+    height: 72px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgba(176,145,91,.55);
+    border-radius: 10px;
+    background: rgba(251,246,234,.94);
+    box-shadow: 0 8px 20px rgba(58,44,20,.18), 0 1px 0 rgba(255,255,255,.8) inset;
+    backdrop-filter: blur(3px);
+  }
+  .log-float__head {
+    flex: 0 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 8px;
+    border-bottom: 1px solid rgba(176,145,91,.28);
+    background: rgba(243,227,189,.5);
+    font-family: "PingFang SC", sans-serif;
+  }
+  .log-float__title { font-size: 9px; font-weight: 600; letter-spacing: .8px; color: #6a542e; }
+  .log-float__more { font-size: 8px; color: #8d7447; white-space: nowrap; }
+  .log-float__rows { display: flex; flex-direction: column; justify-content: center; padding: 1px 8px 2px; }
+  .log-float__row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 17px;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 9px;
+    line-height: 1.2;
+    color: #3d4038;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .log-float__row + .log-float__row { border-top: 1px dashed rgba(120,97,56,.16); }
+  .dot { flex: 0 0 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--gold); }
+  .dot.is-coral { background: var(--coral); }
+  .dot.is-blue { background: var(--blue); }
+  .dot.is-green { background: var(--green); }
+  .log-float__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  .log-pill {
+    position: absolute;
+    left: 314px;
+    top: 226px;
+    height: 40px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid rgba(176,145,91,.55);
+    border-radius: 999px;
+    background: rgba(251,246,234,.95);
+    box-shadow: 0 8px 18px rgba(58,44,20,.18);
+    font-family: "PingFang SC", sans-serif;
+    font-size: 9px;
+    color: #5d4b2e;
+    white-space: nowrap;
+  }
+  .log-pill .dot { width: 5px; height: 5px; }
+  .log-pill b { font-weight: 600; color: #3e3526; }
+
+  .detail-stage {
+    position: relative;
+    height: 88px;
+    margin: 8px 0 2px;
+    padding-left: 2px;
+  }
+  .detail-stage .log-float {
+    position: relative;
+    left: auto;
+    top: auto;
+    transform: scale(1.2);
+    transform-origin: 0 0;
+  }
+  .detail-caption {
+    margin-top: 2px;
+    color: #8b7b5d;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 10px;
+    letter-spacing: .2px;
+  }
+
+  .measure {
+    position: absolute;
+    border-top: 1px solid rgba(79,125,140,.8);
+    border-bottom: 1px solid rgba(79,125,140,.8);
+    border-left: 1px solid rgba(79,125,140,.8);
+    color: #38606c;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 8px;
+  }
+  .measure span {
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    padding: 1px 4px;
+    transform: translateY(-50%);
+    background: rgba(251,246,234,.88);
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .frame-notes { margin: 12px 2px 0; padding: 0; list-style: none; }
+  .frame-notes li {
+    position: relative;
+    padding-left: 12px;
+    margin: 5px 0;
+    color: #5f5a4c;
+    font-family: "PingFang SC", sans-serif;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .frame-notes li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: .62em;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: rgba(168,129,60,.75);
+  }
+  .frame-notes b { color: #3f3524; font-weight: 600; }
+
+  .spec {
+    width: 430px;
+    padding: 18px 20px 20px;
+    border: 1px solid rgba(120,97,56,.24);
+    border-radius: 16px;
+    background: rgba(251,246,234,.7);
+    box-shadow: 0 14px 30px rgba(70,52,24,.08);
+  }
+  .spec h2 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    letter-spacing: .4px;
+  }
+  .spec .lead {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-family: "PingFang SC", sans-serif;
+    font-size: 11px;
+    line-height: 1.65;
+  }
+  .spec h3 {
+    margin: 16px 0 8px;
+    font-size: 12px;
+    letter-spacing: .8px;
+    color: #6b5630;
+    font-family: "PingFang SC", sans-serif;
+  }
+  .spec h3:first-of-type { margin-top: 6px; }
+  .kv { display: grid; grid-template-columns: 84px 1fr; gap: 7px 10px; font-family: "PingFang SC", sans-serif; }
+  .kv dt { color: #8b7b5d; font-size: 10.5px; line-height: 1.55; }
+  .kv dd { margin: 0; color: #3f4038; font-size: 11px; line-height: 1.55; }
+  .kv dd b { color: #2e352f; }
+  .rule-list { margin: 0; padding: 0; list-style: none; font-family: "PingFang SC", sans-serif; }
+  .rule-list li {
+    position: relative;
+    padding-left: 16px;
+    margin: 6px 0;
+    color: #4c4a40;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .rule-list li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: rgba(108,138,99,.95);
+    font-size: 10px;
+  }
+  .rule-list li.is-warn::before { content: "!"; color: var(--coral); font-weight: 700; }
+  .decision {
+    margin-top: 16px;
+    padding: 11px 12px;
+    border: 1px solid rgba(168,129,60,.4);
+    border-radius: 10px;
+    background: rgba(243,227,189,.48);
+    font-family: "PingFang SC", sans-serif;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #53452c;
+  }
+  .decision b { color: #3d321f; }
+  .footer {
+    margin-top: 20px;
+    color: rgba(93,82,61,.72);
+    font-family: "PingFang SC", sans-serif;
+    font-size: 10px;
+    letter-spacing: .3px;
+  }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <h1>共享牌桌 · 悬浮日志窗</h1>
+      <p>海盐折纸移动端竖屏提案 · 以 432×866 真机截图 1:1 叠加 · 仅设计，未改代码</p>
+    </div>
+    <div class="tags">
+      <span class="tag is-gold">推荐：牌桌顶部悬浮条</span>
+      <span class="tag">展开 300×72</span>
+      <span class="tag">收起 40px 胶囊</span>
+      <span class="tag">替代底部 30px 日志条</span>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="frames">
+      <section class="frame-card">
+        <div class="frame-head">
+          <h2>现状 · 空白区与底部日志</h2>
+          <span class="badge is-muted">Baseline</span>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="zone" style="left: 108px; top: 210px; width: 308px; height: 76px;">
+              <span class="zone-label">顶部空白 308×76 · 可 3 行</span>
+            </div>
+            <div class="bottom-ghost"><span>底部日志条 30px / 2 行</span></div>
+          </div>
+        </div>
+        <ul class="frame-notes">
+          <li>共享牌桌在牌堆上方有 <b>约 76px 稳定空白</b>，可横向容纳 3 行日志。</li>
+          <li>日志被放在手牌之后，仅 <b>30px / 2 行 / 8px 字</b>，离事件发生处最远。</li>
+          <li>牌堆与弃牌集中在中央，上方 76px 为稳定非交互区；底部日志仅 30px / 2 行。</li>
+        </ul>
+      </section>
+
+      <section class="frame-card is-rec">
+        <div class="frame-head">
+          <h2>A · 顶部 3 行（推荐）</h2>
+          <span class="badge">3 行 · 9px</span>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="log-float">
+              <div class="log-float__head">
+                <span class="log-float__title">公开日志</span>
+                <span class="log-float__more">9 条 · 全部 ›</span>
+              </div>
+              <div class="log-float__rows">
+                <div class="log-float__row"><i class="dot is-coral"></i><span class="log-float__text">小美 取走弃牌堆顶牌 · 螃蟹（灰）</span></div>
+                <div class="log-float__row"><i class="dot is-blue"></i><span class="log-float__text">小美 打出对子，翻开弃牌堆</span></div>
+                <div class="log-float__row"><i class="dot is-green"></i><span class="log-float__text">小美 翻开牌堆 · 取 1 张，牌面不公开</span></div>
+              </div>
+            </div>
+            <div class="bottom-ghost"><span>实施时移除，释放 30px</span></div>
+          </div>
+        </div>
+        <ul class="frame-notes">
+          <li>放在座位与牌堆之间，左右各留 12–16px、距牌堆 8px；<b>不压牌库、弃牌堆与对手座位</b>。</li>
+          <li>3 行 9px 正文、横向更宽，比底部条多 1 行且少截断，整卡可点开完整日志。</li>
+          <li>固定 72px 高，空态与 0–9 条不改变外框，<b>零跳动</b>。</li>
+        </ul>
+      </section>
+
+      <section class="frame-card">
+        <div class="frame-head">
+          <h2>A · 收起态（4 人 / 矮屏）</h2>
+          <span class="badge is-muted">Auto collapse</span>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="log-pill"><i class="dot is-coral"></i><span>日志</span><b>9</b><span>›</span></div>
+            <div class="bottom-ghost"><span>底部日志条保持移除</span></div>
+            
+          </div>
+        </div>
+        <ul class="frame-notes">
+          <li>屏高 &lt; 640 或 4 人局可用空白不足 300×72 时，<b>自动收成 40px 胶囊</b>。</li>
+          <li>胶囊只显示「日志 9 ›」，保留条数与入口，不挤占牌桌主视觉。</li>
+          <li>点击胶囊恢复展开，再点「全部 ›」进入现有完整日志 Sheet。</li>
+        </ul>
+      </section>
+    </div>
+
+    <aside class="spec">
+      <h2>方案 A · 桌内悬浮日志窗</h2>
+      <p class="lead">把日志从页面底部搬到事件发生处：利用座位与牌堆之间约 76px 的稳定空白，横向展开 3 行；空间不足时自动收起为胶囊。底部 30px 日志条移除，高度还给牌桌与手牌。</p>
+
+      <h3>尺寸与位置</h3>
+      <dl class="kv">
+        <dt>展开卡</dt><dd><b>300 × 72px</b>；座位与牌堆之间，左右各留 12–16px</dd>
+        <dt>内部结构</dt><dd>标题 18 + 3 行 × 17 + 内边距；标题 9px，正文 9px/1.25</dd>
+        <dt>收起胶囊</dt><dd><b>40px 高</b>，左右 12px 内边距，命中区 ≥44px</dd>
+        <dt>显示条数</dt><dd>默认最近 3 条；0 条显示「等第一手」占位，不塌陷</dd>
+        <dt>底部条</dt><dd>≥361px 竖屏移除 30px 日志条；320/短屏保留状态行日志卡</dd>
+      </dl>
+      <div class="detail-stage">
+        <div class="log-float">
+          <div class="log-float__head">
+            <span class="log-float__title">公开日志</span>
+            <span class="log-float__more">9 条 · 全部 ›</span>
+          </div>
+          <div class="log-float__rows">
+            <div class="log-float__row"><i class="dot is-coral"></i><span class="log-float__text">小美 取走弃牌堆顶牌 · 螃蟹（灰）</span></div>
+            <div class="log-float__row"><i class="dot is-blue"></i><span class="log-float__text">小美 打出对子，翻开弃牌堆</span></div>
+            <div class="log-float__row"><i class="dot is-green"></i><span class="log-float__text">小美 翻开牌堆 · 取 1 张，牌面不公开</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="detail-caption">卡片细节 1.2× · 300×72 · 3 行 · 正文 9px</div>
+
+      <h3>交互规则</h3>
+      <ul class="rule-list">
+        <li>整卡是按钮：任意行点击都打开现有完整日志 Sheet。</li>
+        <li>新日志 220ms 淡入 + 上移；列表内部不滚动，固定 3 槽。</li>
+        <li>4 人局、屏高 &lt; 640、或空白不足时自动收起，不遮挡对手 chip。</li>
+        <li>胶囊点击展开；展开/收起不改变页面高度，牌堆位置不动。</li>
+        <li>纸感/深色主题均使用现有 token，正文对比度 ≥ 4.5:1。</li>
+      </ul>
+
+      <h3>实施边界</h3>
+      <ul class="rule-list">
+        <li class="is-warn">悬浮卡挂在 <b>.gt-tablemat</b> 内，不挂 viewport，避免地址栏伸缩导致错位。</li>
+        <li class="is-warn">与牌堆/弃牌/座位保持 ≥ 8px 安全距；空间不足必须收起，不允许压住可点区域。</li>
+        <li class="is-warn">z-index 低于抽牌弹窗、菜单与完整日志 Sheet；弹层打开时不用让位。</li>
+        <li>保留「日志入口」在状态行/菜单的兜底，悬浮卡不可成为唯一入口。</li>
+      </ul>
+
+      <h3>验收口径</h3>
+      <dl class="kv">
+        <dt>视口</dt><dd>375×667、390×664/844、430×932、安全区、4 人、0/3/9 条</dd>
+        <dt>几何</dt><dd>悬浮卡与 .gt-piles / 对手 chip 零相交；页面 scrollHeight = innerHeight</dd>
+        <dt>交互</dt><dd>点击卡片打开 Sheet；收起态 44px 命中；折叠/展开牌堆坐标不变</dd>
+        <dt>视觉</dt><dd>日志 3 行可读；空态不跳；纸感/深色均通过对比度检查</dd>
+      </dl>
+
+      <div class="decision">
+        <b>待拍板：</b>是否按 A 实施？默认建议「展开 3 行 + 4 人/矮屏自动收起 + 移除底部日志条」。若希望保留底部条，可改为只做悬浮卡、两条同时显示，但会出现重复信息，不推荐。
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer">设计提案 v1 · 2026-11-29 · 参考现有 GameLogTicker / GameLogSheet 与移动端 v3 高度预算 · 本图仅用于方案评审</div>
+</body>
+</html>

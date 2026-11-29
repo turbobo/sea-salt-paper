@@ -13,7 +13,7 @@ import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
-import { CompactLogCard, GameLogTicker } from '../components/GameLogTicker';
+import { GameLogTicker, PileLogBar } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
 import { StealFx, type StealFxSpec } from '../components/StealFx';
 import { ScrollAffordance, useScrollAffordance } from '../components/ScrollAffordance';
@@ -673,6 +673,49 @@ export function GameTable({
     }
   }, [choosing, publicState.eventLog]);
   const tickerLog = choosing ? frozenTickerLogRef.current : publicState.eventLog;
+  const pilesRef = useRef<HTMLDivElement | null>(null);
+  const [pileLogMode, setPileLogMode] = useState<'full' | 'hidden'>('hidden');
+  const [pileLogRows, setPileLogRows] = useState<3 | 5>(3);
+  useLayoutEffect(() => {
+    const piles = pilesRef.current;
+    if (!piles) {
+      return;
+    }
+    const measure = () => {
+      // 用视口高度决定 3/5 行，避免“隐藏日志 -> 状态入口出现 -> 桌台变矮 -> 继续隐藏”的循环。
+      // 4 人局座位占高更多，最多 3 行，避免把牌堆/操作挤出两屏。
+      const h = window.innerHeight;
+      const rows: 3 | 5 | 0 =
+        publicState.players.length >= 4
+          ? h >= 600
+            ? 3
+            : 0
+          : h >= 760
+            ? 5
+            : h >= 600
+              ? 3
+              : 0;
+      const mode = rows ? 'full' : 'hidden';
+      piles.dataset.logRows = String(rows || 3);
+      piles.dataset.logMode = mode;
+      const nextRows = rows === 5 ? 5 : 3;
+      setPileLogRows((current) => (current === nextRows ? current : nextRows));
+      setPileLogMode((current) => (current === mode ? current : mode));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+    };
+  }, [
+    phase,
+    isMyTurn,
+    publicState.deckCount,
+    publicState.discardCounts[0],
+    publicState.discardCounts[1],
+    publicState.players.length,
+    myCards.length,
+  ]);
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
     publicState.discards[1] === null,
@@ -1658,6 +1701,11 @@ export function GameTable({
 
   const nextSeat = (publicState.currentSeat + 1) % playerCount;
   const iAmNext = isNextSeat(playerCount, publicState.currentSeat, viewSeat) && !isMyTurn;
+  const showWaitbar = !isMyTurn && phase !== 'round-end' && phase !== 'game-over';
+  const hasTurnActions =
+    isMyTurn &&
+    (phase === 'turn-action' ||
+      (phase === 'turn-draw' && privateState.legalActions.includes('end-turn')));
 
   const hint = (() => {
     if (!isMyTurn) {
@@ -2249,7 +2297,9 @@ export function GameTable({
                 />
               </div>
             </div>
-            <div className="gt-piles">
+            <div className="gt-piles" ref={pilesRef} data-log-mode="hidden" data-log-rows="3">
+              <div className="gt-piles__stack">
+              <div className="gt-piles__row">
               <DeckPile
                 count={publicState.deckCount}
                 tag={
@@ -2304,6 +2354,14 @@ export function GameTable({
                     }}
                   />
                 </div>
+              </div>
+              </div>
+              <PileLogBar
+                log={publicState.eventLog}
+                players={publicState.players}
+                onOpen={() => setLogOpen(true)}
+                limit={pileLogRows}
+              />
               </div>
             </div>
             <div className="gt-mystats">
@@ -2375,11 +2433,16 @@ export function GameTable({
               <span className="gt-hand-count">
                 手牌 <b>{myCards.length}</b> 张
               </span>
-              <CompactLogCard
-                log={publicState.eventLog}
-                players={publicState.players}
-                onOpen={() => setLogOpen(true)}
-              />
+              {pileLogMode === 'hidden' && (
+                <button
+                  type="button"
+                  className="gt-log-pill"
+                  onClick={() => setLogOpen(true)}
+                  aria-label={`查看公开日志，共 ${publicState.eventLog.length} 条`}
+                >
+                  日志 {publicState.eventLog.length} 条 ›
+                </button>
+              )}
               <button
                 type="button"
                 className="gt-score gt-score--button"
@@ -2462,9 +2525,9 @@ export function GameTable({
               </div>
             )}
             <div
-              className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}`}
+              className={`gt-bottomline${isMyTurn ? ' gt-bottomline--mine' : ' gt-bottomline--wait'}${hasTurnActions || showWaitbar ? '' : ' gt-bottomline--idle'}`}
             >
-              {!isMyTurn && phase !== 'round-end' && phase !== 'game-over' && (
+              {showWaitbar && (
                 <div className="gt-waitbar" role="status">
                   <i className="gt-waitbar__dot" aria-hidden="true" />
                   <span>等待 {currentPlayer?.name ?? '对手'} 行动…</span>
