@@ -10,9 +10,30 @@ export const GOEASY_HOST = String(
 export const TENCENT_IM_SDK_APP_ID = Number(
   String(import.meta.env.VITE_TENCENT_IM_SDKAPPID ?? '').trim(),
 );
-export const TENCENT_USERSIG_URL = String(
-  import.meta.env.VITE_TENCENT_USERSIG_URL ?? '',
-).trim();
+function defaultSameOriginUsersigUrl(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  const { protocol, hostname } = window.location;
+  if (protocol !== 'http:' && protocol !== 'https:') {
+    return '';
+  }
+  if (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    hostname.endsWith('.localhost')
+  ) {
+    return '';
+  }
+  // EdgeOne 部署时即使忘记配 VITE_TENCENT_USERSIG_URL，也优先使用同源代理；
+  // 本地 dev 不设默认，避免把 /tencent-usersig 发到 Vite 404。
+  return '/tencent-usersig';
+}
+
+export const TENCENT_USERSIG_URL =
+  String(import.meta.env.VITE_TENCENT_USERSIG_URL ?? '').trim() ||
+  defaultSameOriginUsersigUrl();
 
 export const isGoEasyConfigured = GOEASY_APP_KEY.length > 0;
 export const isTencentConfigured =

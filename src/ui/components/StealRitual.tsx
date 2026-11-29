@@ -63,6 +63,9 @@ export function StealRitual({
   const [bubble, setBubble] = useState<{ id: number; seat: number; emoji: string } | null>(
     null,
   );
+  const [sealing, setSealing] = useState(false);
+  const [sealNotice, setSealNotice] = useState('');
+  const sealTimerRef = useRef<number | null>(null);
   const emojiSeenRef = useRef<number | null>(publicState.emojiEvent?.id ?? null);
 
   const isThief = Boolean(pending && pending.thiefSeat === viewSeat);
@@ -97,6 +100,27 @@ export function StealRitual({
       document.body.style.overflow = previous;
     };
   }, [isParticipant]);
+
+  useEffect(() => {
+    if (pending?.stage !== 'arrange') {
+      setSealing(false);
+      setSealNotice('');
+      if (sealTimerRef.current !== null) {
+        window.clearTimeout(sealTimerRef.current);
+        sealTimerRef.current = null;
+      }
+    }
+  }, [pending?.stage]);
+
+  useEffect(
+    () => () => {
+      if (sealTimerRef.current !== null) {
+        window.clearTimeout(sealTimerRef.current);
+        sealTimerRef.current = null;
+      }
+    },
+    [],
+  );
 
   const orderKey = pending?.order.join(',') ?? '';
   useEffect(() => {
@@ -323,7 +347,20 @@ export function StealRitual({
   };
 
   const seal = () => {
+    if (sealing) {
+      return;
+    }
+    setSealing(true);
+    setSealNotice('');
     onAction({ kind: 'steal-ready', seat: pending.victimSeat, order });
+    if (sealTimerRef.current !== null) {
+      window.clearTimeout(sealTimerRef.current);
+    }
+    sealTimerRef.current = window.setTimeout(() => {
+      sealTimerRef.current = null;
+      setSealing(false);
+      setSealNotice('未收到确认，请重新封牌');
+    }, 2600);
   };
 
   const pick = (slot: number) => {
@@ -630,21 +667,31 @@ export function StealRitual({
                 <i />
               </span>
             )}
-            {stageCopy.hint}
+            {isVictim && isArrange
+              ? sealing
+                ? `已封牌，等待 ${thiefShortName} 选牌…`
+                : sealNotice || stageCopy.hint
+              : stageCopy.hint}
           </div>
           <div className="sr-buttons">
             {isVictim && isArrange && (
               <>
-                <button type="button" className="sr-btn sr-btn--ghost" onClick={resetOrder}>
+                <button
+                  type="button"
+                  className="sr-btn sr-btn--ghost"
+                  onClick={resetOrder}
+                  disabled={sealing}
+                >
                   恢复原序
                 </button>
                 <button
                   type="button"
                   className="sr-btn sr-btn--primary sr-primary"
-                  aria-label={`封牌 · 交给 ${thiefName}`}
+                  aria-label={sealing ? `已封牌，等待 ${thiefName} 选牌` : `封牌 · 交给 ${thiefName}`}
                   onClick={seal}
+                  disabled={sealing}
                 >
-                  封牌 · 交给 {thiefShortName}
+                  {sealing ? `已封牌 · 等 ${thiefShortName} 选…` : `封牌 · 交给 ${thiefShortName}`}
                 </button>
               </>
             )}

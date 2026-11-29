@@ -1263,13 +1263,15 @@ function applyAction(
       if (pending.victimSeat !== action.seat) {
         return { error: 'not your steal arrangement' };
       }
-      if (!isValidStealOrder(action.order, pending.order.length)) {
-        return { error: 'invalid steal order' };
-      }
-      const changed = action.order.some((value, index) => value !== pending.order[index]);
+      // 封牌是“我整理完了”的单向意图；联机 preview 可能晚到/丢失，
+      // 旧 order 不阻塞封牌，直接采用房主当前已同步的排布。
+      const sealedOrder = isValidStealOrder(action.order, pending.order.length)
+        ? action.order
+        : pending.order;
+      const changed = sealedOrder.some((value, index) => value !== pending.order[index]);
       draft.pendingSteal = {
         ...pending,
-        order: [...action.order],
+        order: [...sealedOrder],
         orderVersion: pending.orderVersion + (changed ? 1 : 0),
         stage: 'choose',
         selectedSlot: null,

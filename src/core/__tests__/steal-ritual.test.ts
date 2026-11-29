@@ -133,11 +133,12 @@ describe('steal ritual engine', () => {
     expect(confirmed.state.privateEvents).toHaveLength(1);
   });
 
-  it('rejects a non-permutation or a non-participant action', () => {
+  it('accepts a stale seal order and still rejects non-participants', () => {
     const { played } = startRitual();
-    expect(
-      reduce(played, { kind: 'steal-ready', seat: 1, order: [0, 0, 1, 2] }).error,
-    ).toBeTruthy();
+    const sealed = reduce(played, { kind: 'steal-ready', seat: 1, order: [0, 0, 1, 2] });
+    expect(sealed.error).toBeUndefined();
+    expect(sealed.state.pendingSteal?.stage).toBe('choose');
+    expect(sealed.state.pendingSteal?.order).toEqual(played.pendingSteal?.order);
     expect(
       reduce(played, { kind: 'steal-ready', seat: 0, order: [0, 1, 2, 3] }).error,
     ).toBeTruthy();

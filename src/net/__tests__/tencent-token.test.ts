@@ -12,12 +12,13 @@ describe('Tencent UserSig request', () => {
     vi.stubEnv('VITE_TENCENT_IM_SDKAPPID', '1600175749');
     vi.stubEnv(
       'VITE_TENCENT_USERSIG_URL',
-      'https://example.test/tencent-usersig',
+      'https://bucket-env.ap-shanghai.app.tcloudbase.com/tencent-usersig',
     );
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('posts userId and roomId and validates the response', async () => {
@@ -40,7 +41,7 @@ describe('Tencent UserSig request', () => {
 
     expect(result.userSig).toBe('signed-value');
     expect(fetchImpl).toHaveBeenCalledWith(
-      'https://example.test/tencent-usersig',
+      'https://bucket-env.ap-shanghai.app.tcloudbase.com/tencent-usersig',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -102,3 +103,47 @@ describe('Tencent UserSig request', () => {
     ).rejects.toThrow(/字段不匹配/);
   });
 });
+  it('falls back to the same-origin proxy when a CloudBase direct call is blocked', async () => {
+    vi.stubGlobal('window', {
+      location: {
+        protocol: 'https:',
+        hostname: 'sea.example.com',
+        origin: 'https://sea.example.com',
+      },
+    });
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          userId: 'seasp-h-123456',
+          sdkAppId: 1600175749,
+          userSig: 'proxied-value',
+          expireAt: 1_900_000_000,
+        }),
+      });
+    const { fetchTencentUserSig, sameOriginUsersigFallback } = await import(
+      '../tencent-token'
+    );
+    expect(
+      sameOriginUsersigFallback(
+        'https://bucket-env.ap-shanghai.app.tcloudbase.com/tencent-usersig',
+      ),
+    ).toBe('https://sea.example.com/tencent-usersig');
+
+    const result = await fetchTencentUserSig({
+      userId: 'seasp-h-123456',
+      roomId: '123456',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(result.userSig).toBe('proxied-value');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      'https://sea.example.com/tencent-usersig',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });

@@ -342,3 +342,38 @@ describe('online card effects', () => {
     expect(guest.getView().publicState.readySeats).toEqual([1]);
   });
 });
+  it('lets a guest victim seal a steal ritual with a stale order', () => {
+    const victimHand = [card('crab'), card('shell'), card('octopus')];
+    const base = baseState(['房主', '客人'], 31);
+    const stale = {
+      ...withHands(base, { 1: victimHand }),
+      phase: 'pending-steal' as const,
+      currentSeat: 0,
+      pendingSteal: {
+        thiefSeat: 0,
+        victimSeat: 1,
+        stage: 'arrange' as const,
+        order: [0, 1, 2],
+        orderVersion: 0,
+        selectedSlot: null,
+        deadlineAt: Date.now() + 60_000,
+        reveal: 'veil' as const,
+      },
+    };
+    const { host, guest, errors } = setup(stale);
+
+    guest.dispatch({ kind: 'steal-ready', seat: 1, order: [0, 0, 0] });
+    expect(errors).toEqual([undefined]);
+    expect(host.exportState().pendingSteal?.stage).toBe('choose');
+    expect(guest.getView().publicState.pendingSteal?.stage).toBe('choose');
+
+    const pick = host.receiveAction(0, { kind: 'steal-pick', seat: 0, slot: 2 });
+    expect(pick.error).toBeUndefined();
+    const confirm = host.receiveAction(0, { kind: 'steal-confirm', seat: 0, slot: 2 });
+    expect(confirm.error).toBeUndefined();
+    expect(guest.getView().publicState.pendingSteal).toBeNull();
+    expect(guest.getView().privateState.hand.map((item) => item.cardId)).toEqual([
+      victimHand[0]?.cardId,
+      victimHand[1]?.cardId,
+    ]);
+  });
