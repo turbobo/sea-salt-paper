@@ -10,7 +10,6 @@ const STEP_COPY: Record<
     body: string;
     why: string;
     primary: string;
-    dismissOnly?: boolean;
   }
 > = {
   1: {
@@ -23,15 +22,13 @@ const STEP_COPY: Record<
     title: '先拿一张牌',
     body: '点牌库抽 2 张，留 1 张、弃 1 张；也可以直接取弃牌堆顶。弃掉的那张和弃牌堆顶会公开。',
     why: '先拿牌，才有机会凑对子；手牌越多，选择越多。',
-    primary: '知道了',
-    dismissOnly: true,
+    primary: '去拿牌',
   },
   3: {
     title: '两张鱼 = 对子',
     body: '选两张同名牌，点“打对子”。鱼对会从牌库再抽 1 张；对子打出后仍在你的桌面，还是算分。',
     why: '对子不只是效果，还是一组分；打出去只是公开并触发效果。',
-    primary: '知道了',
-    dismissOnly: true,
+    primary: '去选牌',
   },
   4: {
     title: '分数在涨',
@@ -43,37 +40,24 @@ const STEP_COPY: Record<
     title: '7 分，可以停手',
     body: 'STOP 立即结算，只计卡牌分；LAST CHANCE 让对手各补一回合，分最高拿卡牌分 + 颜色奖励。教学局先选 STOP。',
     why: 'STOP 稳，LAST CHANCE 搏；第一局先记住 STOP 就够了。',
-    primary: '知道了',
-    dismissOnly: true,
+    primary: '去宣言',
   },
 };
 
 export function TutorialCoach({
   step,
-  anchor,
   onPrimary,
-  onDismiss,
   onSkip,
 }: {
   step: Exclude<TutorialStep, 6>;
-  anchor: 'top' | 'bottom';
   onPrimary: () => void;
-  onDismiss: () => void;
   onSkip: () => void;
 }) {
   const copy = STEP_COPY[step];
-  const handlePrimary = () => {
-    if (copy.dismissOnly) {
-      onDismiss();
-      return;
-    }
-    onPrimary();
-  };
 
   return (
     <aside
       className="tutorial-coach"
-      data-anchor={anchor}
       role="region"
       aria-label={`教学 ${step} / 6：${copy.title}`}
       aria-live="polite"
@@ -89,7 +73,7 @@ export function TutorialCoach({
       <p className="tutorial-coach__why">为什么：{copy.why}</p>
       <div className="tutorial-coach__foot">
         <span>只教这一步，不锁其他操作</span>
-        <button type="button" className="tutorial-coach__primary" onClick={handlePrimary}>
+        <button type="button" className="tutorial-coach__primary" onClick={onPrimary}>
           {copy.primary}
         </button>
       </div>

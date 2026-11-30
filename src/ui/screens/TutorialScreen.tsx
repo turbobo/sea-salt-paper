@@ -20,14 +20,12 @@ export function TutorialScreen() {
   const [attempt, setAttempt] = useState(0);
   const [controller, setController] = useState(createTutorialController);
   const [step, setStep] = useState<TutorialStep>(1);
-  const [coachVisible, setCoachVisible] = useState(true);
   const view = useGameView(controller.session);
 
   const setTutorialStep = useCallback(
     (next: TutorialStep) => {
       controller.setStep(next);
       setStep(next);
-      setCoachVisible(true);
     },
     [controller],
   );
@@ -66,16 +64,40 @@ export function TutorialScreen() {
     setController(createTutorialController());
     setAttempt((value) => value + 1);
     setStep(1);
-    setCoachVisible(true);
   };
 
-  const anchor = step === 2 ? 'bottom' : 'top';
-  const showCoach =
-    coachVisible &&
-    step >= 1 &&
-    step <= 5 &&
-    view.publicState.phase !== 'turn-choice';
+  const showCoach = step >= 1 && step <= 5;
   const completion = step === 6 ? view.publicState.roundResult : null;
+
+  const focusTarget = (selector: string) => {
+    document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+  };
+
+  const handlePrimary = () => {
+    if (step === 1 || step === 4) {
+      setTutorialStep((step + 1) as TutorialStep);
+      return;
+    }
+    if (step === 2) {
+      focusTarget('.gt-deck');
+      return;
+    }
+    if (step === 3) {
+      focusTarget('.gt-hand__item[data-card-id^="fish_"]');
+      return;
+    }
+    if (step === 5) {
+      focusTarget('.gt-act--declare');
+    }
+  };
+
+  const coach = showCoach ? (
+    <TutorialCoach
+      step={step as Exclude<TutorialStep, 6>}
+      onPrimary={handlePrimary}
+      onSkip={() => go('#/')}
+    />
+  ) : undefined;
 
   return (
     <>
@@ -86,17 +108,9 @@ export function TutorialScreen() {
         skipExitGuard
         tutorialMode
         declareHint={step === 5 ? '教学：先选 STOP 完成教学；LAST CHANCE 下一局再学。' : undefined}
+        tutorialCoach={coach}
         onExit={() => go('#/')}
       />
-      {showCoach && (
-        <TutorialCoach
-          step={step as Exclude<TutorialStep, 6>}
-          anchor={anchor}
-          onPrimary={() => setTutorialStep((step + 1) as TutorialStep)}
-          onDismiss={() => setCoachVisible(false)}
-          onSkip={() => go('#/')}
-        />
-      )}
       {step === 6 && (
         <TutorialComplete
           result={completion}

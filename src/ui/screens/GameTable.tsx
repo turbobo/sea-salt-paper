@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
@@ -109,6 +109,7 @@ export function GameTable({
   skipExitGuard = false,
   declareHint,
   tutorialMode = false,
+  tutorialCoach,
 }: {
   session: GameSession;
   title?: string;
@@ -118,6 +119,7 @@ export function GameTable({
   skipExitGuard?: boolean;
   declareHint?: string;
   tutorialMode?: boolean;
+  tutorialCoach?: ReactNode;
 }) {
   const view = useGameView(session);
   const { publicState, privateState } = view;
@@ -1871,7 +1873,7 @@ export function GameTable({
   };
 
   return (
-    <div className={`game-table desk-scene${roundIntro !== null ? ' is-round-intro' : ''}`}>
+    <div className={`game-table desk-scene${roundIntro !== null ? ' is-round-intro' : ''}${tutorialCoach ? ' is-tutorial' : ''}`}>
       <div className="gt-ambient" aria-hidden="true" />
       <header className="gt-top">
         <button
@@ -2657,12 +2659,16 @@ export function GameTable({
         </div>
 
         <div className="gt-rail">
-          <GameLogTicker
-            variant="rail"
-            log={publicState.eventLog}
-            players={publicState.players}
-            onOpen={() => setLogOpen(true)}
-          />
+          {tutorialCoach ? (
+            <div className="gt-tutorial-slot">{tutorialCoach}</div>
+          ) : (
+            <GameLogTicker
+              variant="rail"
+              log={publicState.eventLog}
+              players={publicState.players}
+              onOpen={() => setLogOpen(true)}
+            />
+          )}
         </div>
       </div>
 
