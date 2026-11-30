@@ -9,6 +9,14 @@ export interface DuoHint {
   cards: [CardRef, CardRef];
 }
 
+export function isMixedDuo(kind: DuoKind): boolean {
+  return (
+    kind === 'shark-swimmer' ||
+    kind === 'jellyfish-swimmer' ||
+    kind === 'lobster-crab'
+  );
+}
+
 export function findDuo(
   cards: readonly CardRef[],
   rules?: GameRules,

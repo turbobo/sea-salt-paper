@@ -51,7 +51,7 @@ import { getDuoKind } from '../../core/engine';
 import { readExtraMode, readStealMode, rulesForMode } from '../game-mode';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
-import { duoPartners, findDuo } from '../duo-hints';
+import { duoPartners, findDuo, isMixedDuo } from '../duo-hints';
 import { getStealTargets, getPairStealTargets } from '../shark-targets';
 import { PEPPER_EVENTS } from '../../core/pepper';
 import { toUserError } from '../error-copy';
@@ -1802,7 +1802,10 @@ export function GameTable({
               ? ' · 从对手手中偷 1 张'
               : ' · 进入偷牌仪式'
             : '';
-        return `你有可打的对子「${name}」${stealEffect} · 点两张同名牌即可打出`;
+        const action = isMixedDuo(availableDuo.kind)
+          ? '点这两张牌即可打出'
+          : '点两张同名牌即可打出';
+        return `你有可打的对子「${name}」${stealEffect} · ${action}`;
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';

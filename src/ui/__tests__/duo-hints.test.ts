@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardColor, CardRef, CardType } from '../../core/cards';
-import { duoPartners, findDuo } from '../duo-hints';
+import { duoPartners, findDuo, isMixedDuo } from '../duo-hints';
 
 let serial = 0;
 
@@ -38,5 +38,18 @@ describe('duo hints', () => {
   it('returns null when nothing can pair', () => {
     expect(findDuo([card('shell'), card('octopus'), card('shark')])).toBeNull();
     expect(findDuo([])).toBeNull();
+  });
+});
+
+describe('isMixedDuo', () => {
+  it('distinguishes mixed and same-type pairs', () => {
+    expect(isMixedDuo('shark-swimmer')).toBe(true);
+    expect(isMixedDuo('jellyfish-swimmer')).toBe(true);
+    expect(isMixedDuo('lobster-crab')).toBe(true);
+    expect(isMixedDuo('crab')).toBe(false);
+    expect(isMixedDuo('boat')).toBe(false);
+    expect(isMixedDuo('fish')).toBe(false);
+    expect(isMixedDuo('shark-pair')).toBe(false);
+    expect(isMixedDuo('swimmer-pair')).toBe(false);
   });
 });
