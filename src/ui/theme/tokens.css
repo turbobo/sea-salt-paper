@@ -15267,3 +15267,23 @@ button.public-table__pair:focus-visible {
     font-size: 7px;
   }
 }
+
+.gt-seat__table-hint {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.solo-setup__tutorial {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-decoration: none;
+}
+
+.solo-setup__tutorial:hover {
+  text-decoration: underline;
+}

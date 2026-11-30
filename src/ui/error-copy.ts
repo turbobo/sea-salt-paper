@@ -52,6 +52,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   'invalid seat': '座位信息已变化，请重试',
   'invalid action': '这个操作不可用',
   '河豚事件：本轮只能用 LAST CHANCE 结束': '河豚事件：本轮必须选 LAST CHANCE',
+  'starter already confirmed': '先手已经确认，请继续对局',
+  'starter is not pending': '当前没有等待确认的先手',
+  'hermit crab: choose the other pile': '寄居蟹：请选择另一个弃牌堆',
+  'pile is empty': '这个弃牌堆是空的',
+  'coral reef event is not active for you': '珊瑚礁事件当前不适用于你',
+  'shell not in hand': '手牌里没有可用的贝壳',
+  'no pepper event choice is pending': '当前没有等待选择的事件卡',
+  'pepper event choice is pending': '还有事件卡没有选择，请先处理',
+  'event is not available': '这张事件卡已经不可选择',
+  '水母效果：本回合只能从牌库抽 1 张': '水母效果：本回合只能从牌库抽 1 张，不能打对子或宣言',
 };
 
 export function toUserError(error: string | undefined): string {

@@ -144,6 +144,9 @@ export function SoloLobby() {
               {UI.soloStart}
             </button>
             <p className="solo-setup__privacy">{UI.soloPrivacy}</p>
+            <a className="solo-setup__tutorial" href="#/tutorial">
+              {UI.tutorialTitle} →
+            </a>
             <a className="solo-setup__back" href="#/">
               ← {UI.soloBack}
             </a>

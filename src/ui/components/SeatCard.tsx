@@ -105,7 +105,11 @@ export function SeatCard({
           <span className="gt-seat__state-short">
             <span>{shown ? '亮牌' : `手${player.handCount}`}</span>
             {tableGroups > 0 && <span aria-hidden="true">·</span>}
-            {tableGroups > 0 && <span>桌{tableGroups} ›</span>}
+            {tableGroups > 0 && onOpenTable && (
+              <span className="gt-seat__table-hint" title="查看对手桌面">
+                桌面 ›
+              </span>
+            )}
           </span>
         </div>
         <div
