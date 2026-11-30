@@ -51,7 +51,14 @@ import { getDuoKind } from '../../core/engine';
 import { readExtraMode, readStealMode, rulesForMode } from '../game-mode';
 import { scoreCards } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
-import { duoPartners, findDuo, isMixedDuo } from '../duo-hints';
+import {
+  duoEffectText,
+  duoPartners,
+  duoShortName,
+  duoTargetNotice,
+  findDuo,
+  isMixedDuo,
+} from '../duo-hints';
 import { getStealTargets, getPairStealTargets } from '../shark-targets';
 import { PEPPER_EVENTS } from '../../core/pepper';
 import { toUserError } from '../error-copy';
@@ -610,20 +617,8 @@ export function GameTable({
               : availableDuo
                 ? CARD_NAMES[availableDuo.cards[0].type]
                 : '';
-  const selectedDuoName =
-    duo === 'shark-swimmer'
-      ? '鲨+泳者'
-      : duo === 'jellyfish-swimmer'
-        ? '水母+泳者'
-        : duo === 'lobster-crab'
-          ? '龙虾+螃蟹'
-          : duo === 'swimmer-pair'
-            ? '泳者 ×2'
-            : duo === 'shark-pair'
-              ? '鲨鱼 ×2'
-              : duo && selectedCards[0]
-                ? `${CARD_NAMES[selectedCards[0].type]} ×2`
-                : '';
+  const availableDuoShortName = availableDuo ? duoShortName(availableDuo.kind) : '';
+  const selectedDuoName = duo ? duoShortName(duo) : '';
   const selectedDuoAria =
     duo === 'shark-swimmer'
       ? '打出对子：鲨鱼 + 游泳者'
@@ -638,6 +633,12 @@ export function GameTable({
               : duo && selectedCards[0]
                 ? `打出对子：${CARD_NAMES[selectedCards[0].type]} ×2`
                 : '打出对子';
+  const selectedDuoTargetNotice = duo
+    ? duoTargetNotice(duo, publicState.players, viewSeat)
+    : null;
+  const availableDuoTargetNotice = availableDuo
+    ? duoTargetNotice(availableDuo.kind, publicState.players, viewSeat)
+    : null;
   const endTurnReason = availableDuo
     ? `还有可打对子「${availableDuoName}」`
     : canDeclare
@@ -1583,14 +1584,6 @@ export function GameTable({
         duo === 'shark-pair'
           ? getPairStealTargets(publicState.players, viewSeat)
           : getStealTargets(publicState.players, viewSeat);
-      if (targets.length === 0) {
-        setError(
-          duo === 'shark-pair'
-            ? '没有可夺取对子的对手（对方桌面无两组或已有珊瑚护盾）'
-            : '没有可选的对手（手牌为空、已受保护或已有珊瑚护盾）',
-        );
-        return;
-      }
       if (targets.length > 1) {
         setPendingSharkDuo([first, second]);
         setSharkTargetOpen(true);
@@ -1783,29 +1776,40 @@ export function GameTable({
     }
     if (phase === 'turn-action') {
       if (selected.length === 2) {
-        return duo ? '可打对子，或结束回合' : '这两张不能配对';
+        if (!duo) {
+          return '这两张不能配对';
+        }
+        const effect =
+          selectedDuoTargetNotice ??
+          duoEffectText(duo, publicState.rules?.stealMode);
+        return `可打「${selectedDuoName}」 · ${effect}，或结束回合`;
       }
       if (selected.length === 1 && firstSelected) {
         const partners = duoPartners(firstSelected, myCards, publicState.rules, {
           waterRodeo,
         });
         if (partners[0]) {
-          return `再选一张「${CARD_NAMES[partners[0].type]}」即可打对子`;
+          const partnerDuo = findDuo([firstSelected, partners[0]], publicState.rules, {
+            waterRodeo,
+          });
+          const effect = partnerDuo
+            ? (duoTargetNotice(partnerDuo.kind, publicState.players, viewSeat) ??
+              duoEffectText(partnerDuo.kind, publicState.rules?.stealMode))
+            : '';
+          return `再选「${CARD_NAMES[partners[0].type]}」即可打对子${
+            effect ? ` · ${effect}` : ''
+          }`;
         }
         return '这张牌暂时凑不成对子，换一张试试';
       }
       if (availableDuo) {
-        const name = availableDuoName;
-        const stealEffect =
-          availableDuo.kind === 'shark-swimmer'
-            ? publicState.rules?.stealMode === 'random' || !publicState.rules?.stealMode
-              ? ' · 从对手手中偷 1 张'
-              : ' · 进入偷牌仪式'
-            : '';
+        const effect =
+          availableDuoTargetNotice ??
+          duoEffectText(availableDuo.kind, publicState.rules?.stealMode);
         const action = isMixedDuo(availableDuo.kind)
           ? '点这两张牌即可打出'
           : '点两张同名牌即可打出';
-        return `你有可打的对子「${name}」${stealEffect} · ${action}`;
+        return `「${availableDuoShortName}」 · ${effect} · ${action}`;
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';
@@ -2642,7 +2646,11 @@ export function GameTable({
                       <button
                         type="button"
                         className="paper-btn gt-act gt-act--duo"
-                        aria-label={selectedDuoAria}
+                        aria-label={
+                          selectedDuoTargetNotice
+                            ? `${selectedDuoAria}；${selectedDuoTargetNotice}`
+                            : selectedDuoAria
+                        }
                         onClick={playDuo}
                       >
                         <span className="gt-act__main">打对子</span>
