@@ -1,5 +1,6 @@
 @import './ui/theme/tokens.css';
 @import './ui/theme/rules.css';
+@import './ui/theme/tutorial.css';
 
 @tailwind base;
 @tailwind components;

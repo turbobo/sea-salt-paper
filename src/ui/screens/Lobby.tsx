@@ -61,6 +61,18 @@ export function Lobby() {
             <span className="ticket">房间码邀请</span>
           </div>
 
+          <div className="lobby__tutorial-entry">
+            <a className="lobby__lan-entry lobby__lan-entry--tutorial" href="#/tutorial">
+              <span className="lobby__lan-entry-copy">
+                <b>{UI.tutorialTitle}</b>
+                <small>{UI.tutorialEntryCopy}</small>
+              </span>
+              <span className="lobby__lan-entry-arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          </div>
+
           <div className="lobby__form">
             <div className="lobby__form-title">
               <b>在线联机</b>

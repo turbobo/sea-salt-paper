@@ -106,12 +106,18 @@ export function GameTable({
   onExit,
   connectionNotice,
   remoteNotice,
+  skipExitGuard = false,
+  declareHint,
+  tutorialMode = false,
 }: {
   session: GameSession;
   title?: string;
   onExit?: () => void;
   connectionNotice?: string;
   remoteNotice?: { id: number; text: string };
+  skipExitGuard?: boolean;
+  declareHint?: string;
+  tutorialMode?: boolean;
 }) {
   const view = useGameView(session);
   const { publicState, privateState } = view;
@@ -1646,6 +1652,9 @@ export function GameTable({
   const ignoreHashChangeRef = useRef(false);
   const exitApprovedRef = useRef(false);
   useEffect(() => {
+    if (skipExitGuard) {
+      return undefined;
+    }
     const onHashChange = () => {
       if (ignoreHashChangeRef.current) {
         ignoreHashChangeRef.current = false;
@@ -1672,7 +1681,7 @@ export function GameTable({
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [title, session.isHost]);
+  }, [title, session.isHost, skipExitGuard]);
 
   const phaseLabel =
     phase === 'turn-draw'
@@ -2667,7 +2676,7 @@ export function GameTable({
         viewSeat={viewSeat}
       />
 
-      {obtainedReveal && !sheetOpen && (
+      {obtainedReveal && !sheetOpen && !tutorialMode && (
         <div
           key={obtainedReveal.seq}
           className={`gt-obtain${turnNoticeVisible ? ' gt-obtain--lowered' : ''}`}
@@ -2876,6 +2885,7 @@ export function GameTable({
         <DeclareSheet
           score={myScore.cardPoints}
           stopAllowed={!pepperHas('diodon-fish')}
+          hint={declareHint}
           onDeclare={(mode) => {
             setDeclareOpen(false);
             dispatch({ kind: 'declare', mode });

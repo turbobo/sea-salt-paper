@@ -699,11 +699,13 @@ export function PublicTableSheet({
 export function DeclareSheet({
   score,
   stopAllowed = true,
+  hint,
   onDeclare,
   onCancel,
 }: {
   score: number;
   stopAllowed?: boolean;
+  hint?: string;
   onDeclare: (mode: 'stop' | 'last-chance') => void;
   onCancel: () => void;
 }) {
@@ -714,7 +716,7 @@ export function DeclareSheet({
       <div className="sheet-options">
         <button
           type="button"
-          className="sheet-option"
+          className={`sheet-option${hint ? ' is-tutorial-recommended' : ''}`}
           disabled={!stopAllowed}
           onClick={() => onDeclare('stop')}
         >
@@ -734,6 +736,7 @@ export function DeclareSheet({
           <span>其他玩家各补一个回合；分最高则拿卡牌分 + 颜色奖励。</span>
         </button>
       </div>
+      {hint && <p className="tutorial-declare-hint">{hint}</p>}
       <button type="button" className="paper-btn paper-btn--ghost" onClick={onCancel}>
         取消
       </button>
