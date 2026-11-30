@@ -294,7 +294,7 @@ export function StealRitual({
     if (isVictim) {
       return {
         eyebrow: 'STEP 02 · 被借 / THE THIEF CHOOSES',
-        lede: `${thiefName} 已经封牌。对方正在悬起一张；你可以发表情。`,
+        lede: `你已封牌。${thiefName} 正在悬起一张；你可以发表情。`,
         caption: '你的手牌',
         hint: pending.selectedSlot === null
           ? `${thiefName} 还没落下手指。`

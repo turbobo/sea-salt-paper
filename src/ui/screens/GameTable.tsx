@@ -1530,7 +1530,7 @@ export function GameTable({
 
   const pendingStealState = publicState.pendingSteal;
   useEffect(() => {
-    if (!pendingStealState || pendingStealState.stage !== 'arrange') {
+    if (tutorialMode || !pendingStealState || pendingStealState.stage !== 'arrange') {
       setStealPrep(null);
       return;
     }
@@ -1550,6 +1550,7 @@ export function GameTable({
     pendingStealState?.victimSeat,
     pendingStealState?.reveal,
     viewSeat,
+    tutorialMode,
   ]);
 
   const toggleCard = (cardId: string) => {

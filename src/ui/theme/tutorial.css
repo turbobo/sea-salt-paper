@@ -521,3 +521,192 @@ body:has(.table-sheet) .tutorial-coach {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+.steal-lesson-menu {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sa-top) var(--sa-right) var(--sa-bottom) var(--sa-left);
+  background:
+    radial-gradient(70% 55% at 75% 0%, color-mix(in srgb, var(--paper-sheet) 75%, transparent), transparent 65%),
+    var(--bg);
+}
+
+.steal-lesson-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.steal-lesson-menu__top .gt-back {
+  margin-left: -8px;
+}
+
+.steal-lesson-menu__main {
+  width: min(760px, calc(100% - 32px));
+  margin: auto;
+  padding: 20px 0 36px;
+}
+
+.steal-lesson-menu__eyebrow {
+  color: var(--seal-ink);
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.steal-lesson-menu__main h1 {
+  margin: 8px 0 10px;
+  font-family: var(--serif);
+  font-size: clamp(32px, 7vw, 54px);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}
+
+.steal-lesson-menu__lead {
+  max-width: 560px;
+  margin: 0 0 22px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.steal-lesson-menu__cards {
+  display: grid;
+  gap: 10px;
+}
+
+.steal-lesson-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 92px;
+  padding: 14px 46px 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--paper-sheet) 88%, var(--surface));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 6px 16px rgba(58, 45, 24, 0.08);
+  cursor: pointer;
+  transform: rotate(-0.3deg);
+}
+
+.steal-lesson-card:nth-child(2) {
+  transform: rotate(0.35deg);
+}
+
+.steal-lesson-card:nth-child(3) {
+  transform: rotate(-0.15deg);
+}
+
+.steal-lesson-card:hover {
+  border-color: color-mix(in srgb, var(--seal) 55%, transparent);
+  transform: translateY(-2px) rotate(0deg);
+}
+
+.steal-lesson-card.is-random {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.steal-lesson-card__meta {
+  color: var(--seal-ink);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.steal-lesson-card b {
+  font-family: var(--serif);
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+
+.steal-lesson-card small {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.steal-lesson-card__arrow {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  color: var(--seal);
+  font-size: 20px;
+  transform: translateY(-50%);
+}
+
+.steal-lesson-menu__back {
+  display: inline-flex;
+  margin-top: 18px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.steal-lesson-menu__back:hover {
+  color: var(--accent);
+}
+
+@media (min-width: 761px) {
+  .steal-lesson-menu__cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .steal-lesson-card {
+    min-height: 168px;
+  }
+}
+
+@media (max-width: 420px) {
+  .steal-lesson-menu__top {
+    padding: 10px 14px 2px;
+  }
+
+  .steal-lesson-menu__main {
+    padding: 6px 0 14px;
+  }
+
+  .steal-lesson-menu__main h1 {
+    margin: 5px 0 6px;
+    font-size: 30px;
+  }
+
+  .steal-lesson-menu__lead {
+    margin-bottom: 12px;
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+
+  .steal-lesson-card {
+    min-height: 70px;
+    gap: 2px;
+    padding: 9px 36px 9px 12px;
+  }
+
+  .steal-lesson-card b {
+    font-size: 16px;
+  }
+
+  .steal-lesson-card small {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .steal-lesson-card__meta {
+    font-size: 8px;
+  }
+
+  .steal-lesson-menu__back {
+    margin-top: 10px;
+  }
+}

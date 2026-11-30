@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getLegalActions, reduce } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import { getTutorialActionError } from '../controller';
 import { buildTutorialState } from '../state';
 import { getStealLessonActionError } from '../steal-controller';
 import { buildStealTutorialState } from '../steal-state';
+import { createRitualLessonSession } from '../steal-ritual-session';
+import { buildRitualVictimState, buildRitualThiefState } from '../steal-ritual-state';
 
 describe('tutorial fixed state', () => {
   it('starts at six points with a fish pair and a deterministic draw', () => {
@@ -110,5 +112,65 @@ describe('tutorial fixed state', () => {
     expect(getStealLessonActionError(1, { kind: 'play-duo', cardIds: ['a', 'b'] })).toBeNull();
     expect(getStealLessonActionError(1, { kind: 'end-turn' })).not.toBeNull();
     expect(getStealLessonActionError(2, { kind: 'ready', seat: 0 })).not.toBeNull();
+  });
+
+  it('builds ritual states for both roles and modes', () => {
+    const thief = buildRitualThiefState('open');
+    expect(thief.rules?.stealMode).toBe('open');
+    expect(thief.phase).toBe('turn-action');
+    expect(thief.players[0]?.hand.some((card) => card.type === 'shark')).toBe(true);
+
+    const victim = buildRitualVictimState('veil');
+    expect(victim.rules?.stealMode).toBe('veil');
+    expect(victim.phase).toBe('pending-steal');
+    expect(victim.pendingSteal?.stage).toBe('arrange');
+    expect(victim.pendingSteal?.victimSeat).toBe(0);
+    expect(victim.pendingSteal?.reveal).toBe('veil');
+    expect(victim.players[0]?.hand).toHaveLength(4);
+  });
+
+  it('auto-drives the bot side of both ritual lesson roles', () => {
+    vi.useFakeTimers();
+    try {
+      const thiefSession = createRitualLessonSession('veil', 'thief');
+      const unsubscribeThief = thiefSession.subscribe(() => {});
+      const thiefHand = thiefSession.getView().privateState.hand;
+      const shark = thiefHand.find((card) => card.type === 'shark');
+      const swimmer = thiefHand.find((card) => card.type === 'swimmer');
+      if (!shark || !swimmer) {
+        throw new Error('missing thief pair');
+      }
+      const played = thiefSession.dispatch({
+        kind: 'play-duo',
+        cardIds: [shark.cardId, swimmer.cardId],
+        targetSeat: 1,
+      });
+      expect(played.error).toBeUndefined();
+      vi.advanceTimersByTime(900);
+      expect(thiefSession.getView().publicState.pendingSteal?.stage).toBe('choose');
+      const slot = 0;
+      expect(thiefSession.dispatch({ kind: 'steal-pick', seat: 0, slot }).error).toBeUndefined();
+      expect(thiefSession.dispatch({ kind: 'steal-confirm', seat: 0, slot }).error).toBeUndefined();
+      expect(thiefSession.getView().privateState.lastEffect?.type).toBe('steal');
+      unsubscribeThief();
+
+      const victimSession = createRitualLessonSession('open', 'victim');
+      const unsubscribeVictim = victimSession.subscribe(() => {});
+      const pending = victimSession.getView().publicState.pendingSteal;
+      if (!pending) {
+        throw new Error('missing victim pending steal');
+      }
+      expect(victimSession.dispatch({
+        kind: 'steal-ready',
+        seat: 0,
+        order: pending.order,
+      }).error).toBeUndefined();
+      vi.advanceTimersByTime(1700);
+      expect(victimSession.getView().publicState.pendingSteal).toBeNull();
+      expect(victimSession.getView().privateState.lastEffect?.type).toBe('steal');
+      unsubscribeVictim();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
