@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CardView } from './CardView';
-import type { CardRef } from '../../core/cards';
+import type { CardRef, StealMode } from '../../core/cards';
 import type {
   PepperEventId,
   PepperState,
@@ -596,11 +596,13 @@ export function CoralShellSheet({
 export function SharkTargetSheet({
   targets,
   mode = 'steal',
+  stealMode = 'random',
   onPick,
   onCancel,
 }: {
   targets: readonly PublicPlayer[];
   mode?: 'steal' | 'swap' | 'pair';
+  stealMode?: StealMode;
   onPick: (seat: number) => void;
   onCancel: () => void;
 }) {
@@ -617,7 +619,12 @@ export function SharkTargetSheet({
           }
         : {
             title: '偷谁的手牌？',
-            hint: '随机偷 1 张；手牌为空或已摊牌受保护的对手不可选。',
+            hint:
+              stealMode === 'veil'
+                ? '选一名对手后进入偷牌仪式：对方先整理并封牌，你只看牌背，再悬起并确认。未出现的对手 = 手牌为空、已摊牌或受保护。'
+                : stealMode === 'open'
+                  ? '选一名对手后进入偷牌仪式：双方可见牌面，再悬起并确认。未出现的对手 = 手牌为空、已摊牌或受保护。'
+                  : '随机偷 1 张；牌面只有双方知道。未出现的对手 = 手牌为空、已摊牌或受保护。',
           };
   return (
     <Sheet onEscape={onCancel}>

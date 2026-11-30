@@ -537,12 +537,17 @@ export function StealRitual({
 
   if (!isParticipant) {
     return createPortal(
-      <div className="sr-watch" role="status" aria-live="polite">
+      <div
+        className="sr-watch"
+        role="status"
+        aria-live="polite"
+        title={`${thief?.name ?? '偷牌者'} 正向 ${victim?.name ?? '对手'} 借一张 · 旁观者看不到牌面`}
+      >
         <span className="sr-watch__dot" aria-hidden="true" />
         <span className="sr-watch__text">
           {thief?.name ?? '偷牌者'} 正向 {victim?.name ?? '对手'} 借一张 ·{' '}
           {pending.stage === 'arrange' ? `整理 · 换牌 ${pending.orderVersion} 次` : '悬牌'} ·{' '}
-          {pending.reveal === 'veil' ? '牌背' : '明牌'}
+          {pending.reveal === 'veil' ? '牌背 · 牌面不公开' : '明牌 · 双方可见'}
         </span>
         <b>{seconds}s</b>
       </div>,
@@ -613,6 +618,16 @@ export function StealRitual({
           </div>
         </div>
 
+        <div className="sr-guide" role="note">
+          <b>新手提示</b>
+          <span>
+            {isArrange
+              ? '封牌 = 锁定手牌顺序，封牌后不能再改；潮水 = 倒计时，超时自动封牌。'
+              : '悬起 = 先指一张，还没拿走；确认才真的拿走；潮水 = 倒计时，超时未确认会自动选一张。'}
+          </span>
+          <span>表情只影响气氛，不改变偷牌结果。</span>
+        </div>
+
         <div className="sr-stage">
           <div className="sr-caption">
             <span>
@@ -643,7 +658,7 @@ export function StealRitual({
 
         {isVictim && !isArrange && (
           <div className="sr-emotes" aria-label="发表情">
-            <span>发表情 · {thiefName} 会看到</span>
+            <span>发表情 · {thiefName} 会看到 · 不影响结果</span>
             {EMOTE_OPTIONS.map((item) => (
               <button
                 key={item.emoji}

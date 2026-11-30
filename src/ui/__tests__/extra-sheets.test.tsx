@@ -8,6 +8,7 @@ import {
   CrabSheet,
   RodeoStealSheet,
   RodeoSwapSheet,
+  SharkTargetSheet,
   RoundResultSheet,
 } from '../components/TableSheets';
 import { RulesContent } from '../components/RulesContent';
@@ -209,5 +210,26 @@ describe('Extra UI sheets', () => {
     expect(markup).toContain('Extra Salt · 新增卡牌');
     expect(markup).toContain('Extra Pepper · 事件卡');
     expect(markup).toContain('66 张');
+  });
+
+  it('adapts shark target copy to random and ritual steal modes', () => {
+    const targets = [publicPlayer(1, '阿福'), publicPlayer(2, '小美')];
+    const random = renderToStaticMarkup(
+      <SharkTargetSheet targets={targets} stealMode="random" onPick={() => {}} onCancel={() => {}} />,
+    );
+    expect(random).toContain('随机偷 1 张');
+    expect(random).toContain('未出现的对手');
+
+    const veil = renderToStaticMarkup(
+      <SharkTargetSheet targets={targets} stealMode="veil" onPick={() => {}} onCancel={() => {}} />,
+    );
+    expect(veil).toContain('进入偷牌仪式');
+    expect(veil).toContain('只看牌背');
+    expect(veil).not.toContain('随机偷 1 张');
+
+    const open = renderToStaticMarkup(
+      <SharkTargetSheet targets={targets} stealMode="open" onPick={() => {}} onCancel={() => {}} />,
+    );
+    expect(open).toContain('双方可见牌面');
   });
 });

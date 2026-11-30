@@ -14293,6 +14293,29 @@ button.public-table__pair:focus-visible {
 .sr-emotes button:hover { transform: translateY(-1px); border-color: var(--seal); }
 .sr-emotes em { font-style: normal; font-size: 12px; line-height: 1; }
 
+.sr-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  margin: 7px 0 2px;
+  padding: 5px 8px;
+  border: 1px dashed rgba(45, 94, 107, 0.24);
+  border-radius: 4px;
+  background: rgba(45, 94, 107, 0.045);
+  color: var(--text-muted);
+  font-size: 8.5px;
+  line-height: 1.55;
+}
+.sr-guide b {
+  color: var(--seal-ink);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+@media (min-width: 761px) {
+  .sr-guide { font-size: 9.5px; }
+}
+
 .sr-actions {
   display: flex;
   align-items: center;

@@ -2869,6 +2869,7 @@ export function GameTable({
       {sharkTargetOpen && (
         <SharkTargetSheet
           mode={duo === 'swimmer-pair' ? 'swap' : duo === 'shark-pair' ? 'pair' : 'steal'}
+          stealMode={publicState.rules?.stealMode ?? 'random'}
           targets={
             duo === 'shark-pair'
               ? getPairStealTargets(publicState.players, viewSeat)
