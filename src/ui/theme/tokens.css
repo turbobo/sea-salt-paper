@@ -3723,6 +3723,44 @@
   white-space: nowrap;
 }
 
+.gt-act--trio,
+.gt-act--coral {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.1;
+  padding: 3px 6px;
+  text-align: center;
+}
+
+.gt-act--trio .gt-act__main,
+.gt-act--coral .gt-act__main {
+  font-size: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+}
+
+.gt-act--trio .gt-act__sub,
+.gt-act--coral .gt-act__sub {
+  font-size: clamp(7px, 1.1vw, 8px);
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.gt-hand-hint {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: 8px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .gt-hand-hint {
+    font-size: 7px;
+  }
+}
+
 .gt-act--declare {
   order: 2;
 }

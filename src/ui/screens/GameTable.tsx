@@ -2485,6 +2485,9 @@ export function GameTable({
               <span className="gt-hand-count">
                 手牌 <b>{myCards.length}</b> 张
               </span>
+              {myCards.length > 0 && (
+                <span className="gt-hand-hint">长按看规则</span>
+              )}
               {pileLogMode === 'hidden' && (
                 <button
                   type="button"
@@ -2656,7 +2659,8 @@ export function GameTable({
                           }
                         }}
                       >
-                        海星三人组
+                        <span className="gt-act__main">海星三人组</span>
+                        <span className="gt-act__sub">+2 分 · 取消效果</span>
                       </button>
                     )}
                     {privateState.legalActions.includes('coral-shell') && (
@@ -2666,7 +2670,8 @@ export function GameTable({
                         aria-label="珊瑚礁：把一张贝壳面朝下放作护盾，免疫攻击且不计分"
                         onClick={() => setCoralOpen(true)}
                       >
-                        珊瑚护盾
+                        <span className="gt-act__main">珊瑚护盾</span>
+                        <span className="gt-act__sub">免偷 · 不计分</span>
                       </button>
                     )}
                     {privateState.legalActions.includes('declare') && (
