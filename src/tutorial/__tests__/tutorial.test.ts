@@ -3,6 +3,8 @@ import { getLegalActions, reduce } from '../../core/engine';
 import { scoreCards } from '../../core/scoring';
 import { getTutorialActionError } from '../controller';
 import { buildTutorialState } from '../state';
+import { getStealLessonActionError } from '../steal-controller';
+import { buildStealTutorialState } from '../steal-state';
 
 describe('tutorial fixed state', () => {
   it('starts at six points with a fish pair and a deterministic draw', () => {
@@ -80,5 +82,33 @@ describe('tutorial fixed state', () => {
     expect(getTutorialActionError(5, { kind: 'declare', mode: 'stop' })).toBeNull();
     expect(getTutorialActionError(5, { kind: 'declare', mode: 'last-chance' })).toContain('STOP');
     expect(getTutorialActionError(6, { kind: 'ready', seat: 0 })).not.toBeNull();
+  });
+
+  it('builds a three-player steal lesson with a valid shark + swimmer pair', () => {
+    const state = buildStealTutorialState();
+    expect(state.players).toHaveLength(3);
+    expect(state.currentSeat).toBe(0);
+    expect(state.phase).toBe('turn-action');
+    expect(state.players[1]?.hand.length).toBeGreaterThan(0);
+    expect(state.players[2]?.hand.length).toBeGreaterThan(0);
+    expect(getLegalActions(state, 0)).toContain('play-duo');
+
+    const shark = state.players[0]?.hand.find((card) => card.type === 'shark');
+    const swimmer = state.players[0]?.hand.find((card) => card.type === 'swimmer');
+    if (!shark || !swimmer) {
+      throw new Error('missing steal pair');
+    }
+    const result = reduce(state, {
+      kind: 'play-duo',
+      cardIds: [shark.cardId, swimmer.cardId],
+      targetSeat: 1,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.state.lastEffect?.type).toBe('steal');
+    expect(result.state.lastEffect?.seat).toBe(0);
+    expect(result.state.players[1]?.hand.length).toBe(2);
+    expect(getStealLessonActionError(1, { kind: 'play-duo', cardIds: ['a', 'b'] })).toBeNull();
+    expect(getStealLessonActionError(1, { kind: 'end-turn' })).not.toBeNull();
+    expect(getStealLessonActionError(2, { kind: 'ready', seat: 0 })).not.toBeNull();
   });
 });

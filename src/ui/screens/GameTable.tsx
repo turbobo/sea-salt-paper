@@ -22,6 +22,12 @@ import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
 import { StealRitual } from '../components/StealRitual';
+import { StealPrepSheet } from '../components/StealPrepSheet';
+import {
+  hasSeenStealIntro,
+  markStealIntroSeen,
+  type StealIntroRole,
+} from '../steal-novice';
 import { readEmojiMuted, writeEmojiMuted } from '../emoji';
 import { addHistoryEntry, readHistory, writeHistory, type HistoryEntry } from '../history';
 import { formatActionNotice, type ActionNoticeCopy } from '../action-copy';
@@ -748,6 +754,10 @@ export function GameTable({
   const [pairLanding, setPairLanding] = useState<{ key: string; id: number } | null>(null);
   const [publicPairSeat, setPublicPairSeat] = useState<number | null>(null);
   const [stealFx, setStealFx] = useState<(StealFxSpec & { id: number }) | null>(null);
+  const [stealPrep, setStealPrep] = useState<{
+    role: StealIntroRole;
+    reveal: 'veil' | 'open';
+  } | null>(null);
   const [stealResult, setStealResult] = useState<{
     id: number;
     role: 'thief' | 'victim';
@@ -1518,6 +1528,30 @@ export function GameTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allRoundReady, phase, publicState.round, publicState.pepper?.pendingChoice]);
 
+  const pendingStealState = publicState.pendingSteal;
+  useEffect(() => {
+    if (!pendingStealState || pendingStealState.stage !== 'arrange') {
+      setStealPrep(null);
+      return;
+    }
+    const role: StealIntroRole | null =
+      pendingStealState.thiefSeat === viewSeat
+        ? 'thief'
+        : pendingStealState.victimSeat === viewSeat
+          ? 'victim'
+          : null;
+    if (!role || hasSeenStealIntro(role)) {
+      return;
+    }
+    setStealPrep({ role, reveal: pendingStealState.reveal });
+  }, [
+    pendingStealState?.stage,
+    pendingStealState?.thiefSeat,
+    pendingStealState?.victimSeat,
+    pendingStealState?.reveal,
+    viewSeat,
+  ]);
+
   const toggleCard = (cardId: string) => {
     if (!isMyTurn || phase !== 'turn-action') {
       setPreviewCardId(cardId);
@@ -1761,7 +1795,13 @@ export function GameTable({
       }
       if (availableDuo) {
         const name = availableDuoName;
-        return `你有可打的对子「${name}」· 点两张同名牌即可打出`;
+        const stealEffect =
+          availableDuo.kind === 'shark-swimmer'
+            ? publicState.rules?.stealMode === 'random' || !publicState.rules?.stealMode
+              ? ' · 从对手手中偷 1 张'
+              : ' · 进入偷牌仪式'
+            : '';
+        return `你有可打的对子「${name}」${stealEffect} · 点两张同名牌即可打出`;
       }
       if (privateState.legalActions.includes('declare')) {
         return '没有可打的对子，可宣言停手或结束回合';
@@ -2731,13 +2771,24 @@ export function GameTable({
         />
       )}
 
-      {publicState.pendingSteal && handoffSeat === null && (
+      {publicState.pendingSteal && handoffSeat === null && !stealPrep && (
         <StealRitual
           publicState={publicState}
           privateState={privateState}
           viewSeat={viewSeat}
           onAction={(action) => {
             dispatch(action);
+          }}
+        />
+      )}
+
+      {publicState.pendingSteal && handoffSeat === null && stealPrep && (
+        <StealPrepSheet
+          role={stealPrep.role}
+          reveal={stealPrep.reveal}
+          onStart={() => {
+            markStealIntroSeen(stealPrep.role);
+            setStealPrep(null);
           }}
         />
       )}

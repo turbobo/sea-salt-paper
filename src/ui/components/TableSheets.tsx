@@ -15,7 +15,7 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { sortHand } from '../hand-order';
 import { AnimatedScore } from './AnimatedScore';
 
-function Sheet({
+export function Sheet({
   children,
   wide = false,
   onEscape,

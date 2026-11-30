@@ -116,6 +116,7 @@ export function TutorialScreen() {
           result={completion}
           onStart={() => go('#/solo')}
           onReplay={replay}
+          onLearnSteal={() => go('#/tutorial/steal')}
         />
       )}
     </>

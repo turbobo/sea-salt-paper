@@ -7,6 +7,7 @@ import { LanLobby } from './ui/screens/LanLobby';
 import { OnlineLobby } from './ui/screens/OnlineLobby';
 import { SoloLobby } from './ui/screens/SoloLobby';
 import { TutorialScreen } from './ui/screens/TutorialScreen';
+import { StealTutorialScreen } from './ui/screens/StealTutorialScreen';
 import { HistoryScreen } from './ui/screens/HistoryScreen';
 
 function readRoute(): string {
@@ -36,6 +37,10 @@ export default function App() {
 
   if (route.startsWith('#/online')) {
     return <OnlineLobby />;
+  }
+
+  if (route.startsWith('#/tutorial/steal')) {
+    return <StealTutorialScreen />;
   }
 
   if (route.startsWith('#/tutorial')) {

@@ -120,10 +120,12 @@ export function TutorialComplete({
   result,
   onStart,
   onReplay,
+  onLearnSteal,
 }: {
   result: RoundResult | null;
   onStart: () => void;
   onReplay: () => void;
+  onLearnSteal?: () => void;
 }) {
   const entries = result?.entries ?? [];
   const human = entries[0];
@@ -178,6 +180,11 @@ export function TutorialComplete({
             再看一遍
           </button>
         </div>
+        {onLearnSteal && (
+          <button type="button" className="tutorial-complete__learn" onClick={onLearnSteal}>
+            继续学：偷牌 →
+          </button>
+        )}
       </div>
     </div>
   );

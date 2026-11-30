@@ -456,3 +456,68 @@ body:has(.table-sheet) .tutorial-coach {
     display: none !important;
   }
 }
+
+.steal-prep__eyebrow {
+  color: var(--seal-ink);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.steal-prep h3 {
+  margin: 6px 0 4px;
+}
+
+.steal-prep__list {
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.steal-prep__list li {
+  position: relative;
+  padding-left: 12px;
+  margin: 6px 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.steal-prep__list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.65em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--seal);
+}
+
+.steal-prep__list b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.steal-prep__start {
+  width: 100%;
+}
+
+@media (min-width: 901px) {
+  .steal-prep__list li {
+    font-size: 12px;
+  }
+}
+
+.tutorial-complete__learn {
+  width: 100%;
+  margin-top: 8px;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

@@ -11,6 +11,7 @@ import {
   SharkTargetSheet,
   RoundResultSheet,
 } from '../components/TableSheets';
+import { StealPrepSheet } from '../components/StealPrepSheet';
 import { RulesContent } from '../components/RulesContent';
 
 let seq = 0;
@@ -231,5 +232,21 @@ describe('Extra UI sheets', () => {
       <SharkTargetSheet targets={targets} stealMode="open" onPick={() => {}} onCancel={() => {}} />,
     );
     expect(open).toContain('双方可见牌面');
+  });
+
+  it('renders role-aware first-time steal prep copy', () => {
+    const thief = renderToStaticMarkup(
+      <StealPrepSheet role="thief" reveal="veil" onStart={() => {}} />,
+    );
+    expect(thief).toContain('第一次偷牌');
+    expect(thief).toContain('牌背模式');
+    expect(thief).toContain('只有你们两人看到');
+
+    const victim = renderToStaticMarkup(
+      <StealPrepSheet role="victim" reveal="open" onStart={() => {}} />,
+    );
+    expect(victim).toContain('第一次被偷');
+    expect(victim).toContain('明牌模式');
+    expect(victim).toContain('未封牌会自动封牌');
   });
 });
