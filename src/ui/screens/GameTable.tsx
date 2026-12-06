@@ -1,23 +1,23 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
 import { CompassMark } from '../components/CompassMark';
+import { BackControl } from '../components/PageFrame';
+import { ConfirmDialog } from '../components/ModalSurface';
 import { HandoffOverlay } from '../components/HandoffOverlay';
 import { TurnStamp } from '../components/TurnStamp';
 import { MyCardsSheet } from '../components/MyCardsSheet';
 import { TurnNotice } from '../components/TurnNotice';
-import { SeatCard } from '../components/SeatCard';
+import { PlayerPanelHeader, SeatCard } from '../components/SeatCard';
 import { PileView, DeckPile } from '../components/PileView';
 import { HandFan } from '../components/HandFan';
 import { PublicPlayNotice } from '../components/PublicPlayNotice';
 import { RulesSheet } from '../components/RulesSheet';
 import { GameLogSheet } from '../components/GameLogSheet';
-import { GameLogTicker, PileLogBar } from '../components/GameLogTicker';
 import { CardFlight, type CardFlightSpec } from '../components/CardFlight';
 import { StealFx, type StealFxSpec } from '../components/StealFx';
 import { ScrollAffordance, useScrollAffordance } from '../components/ScrollAffordance';
-import { findNewPair, formatScoreDelta, planFlight, prefersReducedMotion } from '../motion';
+import { findNewPair, planFlight, prefersReducedMotion } from '../motion';
 import { StarterDraw } from '../components/StarterDraw';
 import { EmojiPanel } from '../components/EmojiPanel';
 import { ToolsMenu } from '../components/ToolsMenu';
@@ -38,12 +38,13 @@ import {
   SharkTargetSheet,
   PublicTableSheet,
 } from '../components/TableSheets';
-import { DrawChoiceDock } from '../components/DrawChoiceDock';
+import { DrawChoiceDock, type DrawTarget } from '../components/DrawChoiceDock';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
 import { readExtraMode, readStealMode, rulesForMode } from '../game-mode';
-import { scoreCards } from '../../core/scoring';
+import { scoreCardsWithSources, scoreOptionsForPlayer } from '../../core/scoring';
+import { describeCardScore } from '../card-score';
 import { getCardDetail } from '../card-details';
 import { duoPartners, findDuo } from '../duo-hints';
 import { getStealTargets, getPairStealTargets } from '../shark-targets';
@@ -53,8 +54,8 @@ import { formatPrivateEffect } from '../effect-copy';
 import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
-import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
-import { getForcedDiscardPile } from '../draw-choice-hints';
+import { getLastChanceRemaining, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
+import { canPlaceDrawDiscard, getForcedDiscardPile } from '../draw-choice-hints';
 import { findObtainedCard, resolveObtainedTag } from '../obtain-source';
 import type {
   Action,
@@ -66,10 +67,12 @@ import type {
   PublicPickNotice,
   PublicPlayEvent,
 } from '../../core/types';
-import { CARD_COLORS, type CardRef } from '../../core/cards';
+import type { CardRef } from '../../core/cards';
+import { getTableCardGroups } from '../table-card-groups';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 
 const PLAYER_NAMES = ['你', '阿福', '小美', '大壮'];
+const OPPONENT_FLIGHT_SCALE = 1.2;
 
 const DUO_LABELS: Record<DuoKind, string> = {
   crab: '翻堆取牌',
@@ -90,14 +93,6 @@ function readPlayerCount(): number {
   } catch (error) {
     return 3;
   }
-}
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let index = 0; index < items.length; index += size) {
-    result.push(items.slice(index, index + size));
-  }
-  return result;
 }
 
 export function GameTable({
@@ -124,26 +119,31 @@ export function GameTable({
   const isMyTurn = publicState.currentSeat === viewSeat;
   const botSeats = view.local?.botSeats ?? [];
   const botThinkingSeat = view.local?.thinkingSeat ?? null;
-  const currentBotThinking = botThinkingSeat === publicState.currentSeat;
   const phase = publicState.phase;
+  const actingSeat = phase === 'round-end' || phase === 'game-over' || publicState.starterReveal
+    ? null
+    : publicState.pendingSteal?.stage === 'arrange'
+      ? publicState.pendingSteal.victimSeat
+      : publicState.currentSeat;
   const opponents = publicState.players.filter((player) => player.seat !== viewSeat);
   const [selected, setSelected] = useState<string[]>([]);
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
-  const [drawKeepId, setDrawKeepId] = useState('');
-  const [drawStep, setDrawStep] = useState<1 | 2>(1);
+  const [drawKeepId, setDrawKeepId] = useState<string | null>(null);
+  const [drawSelectedId, setDrawSelectedId] = useState<string | null>(null);
+  const [drawTarget, setDrawTarget] = useState<DrawTarget | null>(null);
+  const [drawSubmitted, setDrawSubmitted] = useState(false);
   const [declareOpen, setDeclareOpen] = useState(false);
   const [coralOpen, setCoralOpen] = useState(false);
-  const [myCardsOpen, setMyCardsOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<'exit' | 'restart' | null>(null);
+  const [secondaryPanel, setSecondaryPanel] = useState<{ target: number | 'log'; anchor: HTMLButtonElement } | null>(null);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
   const endTurnArmedAtRef = useRef(0);
   const [sharkTargetOpen, setSharkTargetOpen] = useState(false);
   const [pendingSharkDuo, setPendingSharkDuo] = useState<[string, string] | null>(null);
   const [publicPlayQueue, setPublicPlayQueue] = useState<PublicPlayEvent[]>([]);
   const [activePublicPlay, setActivePublicPlay] = useState<PublicPlayEvent | null>(null);
-  const [opponentTableSeat, setOpponentTableSeat] = useState<number | null>(null);
   const seenPublicPlayRef = useRef<number | null>(null);
   const publicPlayInitRef = useRef(false);
-  const [logOpen, setLogOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [emojiMuted, setEmojiMuted] = useState(readEmojiMuted);
   const [activeEmojis, setActiveEmojis] = useState<Record<number, EmojiEvent>>({});
@@ -248,6 +248,7 @@ export function GameTable({
   useEffect(() => {
     if (remoteNotice) {
       setError(remoteNotice.text);
+      setDrawSubmitted(false);
     }
   }, [remoteNotice]);
   useEffect(() => {
@@ -261,8 +262,10 @@ export function GameTable({
     setEndTurnArmed(false);
     setSharkTargetOpen(false);
     setPendingSharkDuo(null);
-    setOpponentTableSeat(null);
   }, [phase, viewSeat, publicState.round]);
+  useEffect(() => {
+    setSecondaryPanel(null);
+  }, [viewSeat, publicState.round]);
   useEffect(() => {
     const event = publicState.playEvent;
     if (!publicPlayInitRef.current) {
@@ -518,24 +521,10 @@ export function GameTable({
       pepperOwners.push({ seat, eventId });
     }
   });
-  const scoreOptions = {
-    seahorse: Boolean(publicState.rules?.extraSalt),
-    starfishTrioBonus: me?.starfishTrios ?? 0,
-    shellDouble: pepperHas('dance-shells'),
-    octopusOne: pepperHas('kraken'),
-    mermaidsScore: !pepperHas('tornado'),
-    waterRodeo,
-  };
-  const myScore = scoreCards([...myCards, ...myTable], scoreOptions);
-  const myTableGroups =
-    me?.tableGroups?.map((group) =>
-      group
-        .map((cardId) => myTable.find((card) => card.cardId === cardId))
-        .filter((card): card is CardRef => Boolean(card)),
-    ).filter((group) => group.length > 0) ?? chunk(myTable, 2);
-  const pairSlots: Array<CardRef[] | null> = Array.from(
-    { length: 4 },
-    (_, index) => myTableGroups[index] ?? null,
+  const myTableGroups = useMemo(() => me ? getTableCardGroups(me) : [], [me]);
+  const { breakdown: myScore, byCard: myCardScores } = useMemo(
+    () => scoreCardsWithSources([...myTable, ...myCards], scoreOptionsForPlayer(publicState, viewSeat), myTableGroups),
+    [myCards, myTable, myTableGroups, publicState, viewSeat],
   );
   const pairsScroll = useScrollAffordance<HTMLDivElement>({
     itemSelector: '.gt-pair--chip',
@@ -543,15 +532,7 @@ export function GameTable({
     gap: 8,
     updateKey: myTable.length,
   });
-  const maxColorCount = Math.max(
-    ...CARD_COLORS.map((color) => myScore.colorCounts[color]),
-    0,
-  );
   const declareThreshold = pepperHas('treasure-chest') ? 10 : 7;
-  const declareProgress = Math.min(
-    100,
-    Math.round((myScore.cardPoints / declareThreshold) * 100),
-  );
   const selectedCards = selected
     .map((id) => myCards.find((card) => card.cardId === id))
     .filter((card): card is NonNullable<typeof card> => Boolean(card));
@@ -567,10 +548,13 @@ export function GameTable({
         ...publicState.discards.filter((card): card is CardRef => Boolean(card)),
       ].find((card) => card.cardId === previewCardId) ?? null)
     : null;
-  const opponentTablePlayer =
-    opponentTableSeat === null
-      ? null
-      : (publicState.players.find((player) => player.seat === opponentTableSeat) ?? null);
+  const openSecondaryPanel = handoffSeat === null && phase !== 'round-end' && phase !== 'game-over'
+    ? secondaryPanel
+    : null;
+  const myDetailsOpen = openSecondaryPanel?.target === viewSeat;
+  const logOpen = openSecondaryPanel?.target === 'log';
+  const opponentDetailsPlayer = opponents.find((player) => player.seat === openSecondaryPanel?.target);
+  const closeSecondaryPanel = () => setSecondaryPanel(null);
   const selectedDetail =
     selectedCards.length === 1 && selectedCards[0]
       ? getCardDetail(selectedCards[0], ownCards)
@@ -642,13 +626,11 @@ export function GameTable({
     selected,
     previewCardId,
     rulesOpen,
-    logOpen,
-    myCardsOpen,
+    openSecondaryPanel,
     declareOpen,
     coralOpen,
     emojiOpen,
     sharkTargetOpen,
-    opponentTableSeat,
     handoffSeat,
   ]);
 
@@ -658,77 +640,35 @@ export function GameTable({
     publicState.lastChancePendingSeats,
     phase,
   );
-  const lastChanceActive = lastChanceRemaining > 0;
-  const canDraw =
-    isMyTurn &&
-    (privateState.legalActions.includes('draw-deck') ||
-      privateState.legalActions.includes('take-discard'));
+  const canDrawDeck = !drawSubmitted && isMyTurn && privateState.legalActions.includes('draw-deck');
+  const canTakeDiscard = !drawSubmitted && isMyTurn && privateState.legalActions.includes('take-discard');
+  const canDraw = canDrawDeck || canTakeDiscard;
+  const drawPhaseActive = !drawSubmitted && (canDraw || (phase === 'turn-draw' && actingSeat !== null));
+  const drawCount = Math.min(publicState.deckCount, lockedByJellyfish ? 1 : 2);
   const extraTurnDraw = isMyTurn && phase === 'turn-action' && canDraw;
-  const choosing = isMyTurn && phase === 'turn-choice';
-  // 选牌期间冻结日志条内容/高度，避免弹窗打开瞬间背景布局位移
-  const frozenTickerLogRef = useRef(publicState.eventLog);
-  useEffect(() => {
-    if (!choosing) {
-      frozenTickerLogRef.current = publicState.eventLog;
-    }
-  }, [choosing, publicState.eventLog]);
-  const tickerLog = choosing ? frozenTickerLogRef.current : publicState.eventLog;
-  const pilesRef = useRef<HTMLDivElement | null>(null);
-  const [pileLogMode, setPileLogMode] = useState<'full' | 'hidden'>('hidden');
-  const [pileLogRows, setPileLogRows] = useState<3 | 5>(3);
-  useLayoutEffect(() => {
-    const piles = pilesRef.current;
-    if (!piles) {
-      return;
-    }
-    const measure = () => {
-      // 用视口高度决定 3/5 行，避免“隐藏日志 -> 状态入口出现 -> 桌台变矮 -> 继续隐藏”的循环。
-      // 4 人局座位占高更多，最多 3 行，避免把牌堆/操作挤出两屏。
-      const h = window.innerHeight;
-      const rows: 3 | 5 | 0 =
-        publicState.players.length >= 4
-          ? h >= 600
-            ? 3
-            : 0
-          : h >= 760
-            ? 5
-            : h >= 600
-              ? 3
-              : 0;
-      const mode = rows ? 'full' : 'hidden';
-      piles.dataset.logRows = String(rows || 3);
-      piles.dataset.logMode = mode;
-      const nextRows = rows === 5 ? 5 : 3;
-      setPileLogRows((current) => (current === nextRows ? current : nextRows));
-      setPileLogMode((current) => (current === mode ? current : mode));
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('resize', measure);
-    };
-  }, [
-    phase,
-    isMyTurn,
-    publicState.deckCount,
-    publicState.discardCounts[0],
-    publicState.discardCounts[1],
-    publicState.players.length,
-    myCards.length,
-  ]);
+  const choosing = isMyTurn && phase === 'turn-choice' && drawnChoices.length === 2;
   const pilesEmpty: [boolean, boolean] = [
     publicState.discards[0] === null,
     publicState.discards[1] === null,
   ];
   const forcedPile = getForcedDiscardPile(pilesEmpty);
-  const keepChoice =
-    drawnChoices.find((card) => card.cardId === drawKeepId) ?? null;
-  const drawChoiceStep: 1 | 2 = drawStep === 2 && keepChoice ? 2 : 1;
+  const keepChoice = choosing ? drawnChoices.find((card) => card.cardId === drawKeepId) ?? null : null;
+  const pendingDiscard = keepChoice
+    ? drawnChoices.find((card) => card.cardId !== keepChoice.cardId)
+    : drawnChoices.find((card) => card.cardId === drawSelectedId);
   const drawnChoiceKey = drawnChoices.map((card) => card.cardId).join('|');
   useEffect(() => {
-    setDrawStep(1);
-    setDrawKeepId('');
-  }, [drawnChoiceKey]);
+    setDrawKeepId(null);
+    setDrawSelectedId(null);
+    setDrawTarget(null);
+  }, [drawnChoiceKey, viewSeat, publicState.round]);
+  useEffect(() => {
+    if (!drawSubmitted || !choosing) {
+      return;
+    }
+    const timer = window.setTimeout(() => setDrawSubmitted(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [choosing, drawSubmitted]);
 
   const [obtainedReveal, setObtainedReveal] = useState<{
     card: CardRef;
@@ -736,7 +676,19 @@ export function GameTable({
     seq: number;
   } | null>(null);
   const [handFlashId, setHandFlashId] = useState<string | null>(null);
-  const [flights, setFlights] = useState<(CardFlightSpec & { id: number })[]>([]);
+  const [flights, setFlights] = useState<(CardFlightSpec & {
+    id: number;
+    landing?: 'draft' | 'hand';
+    settlesDraw?: boolean;
+  })[]>([]);
+  const placingDraw = flights.some((flight) => flight.settlesDraw);
+  useEffect(() => {
+    if (!drawSubmitted || choosing || placingDraw) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => setDrawSubmitted(false));
+    return () => window.cancelAnimationFrame(frame);
+  }, [choosing, drawSubmitted, placingDraw]);
   const [pairLanding, setPairLanding] = useState<{ key: string; id: number } | null>(null);
   const [publicPairSeat, setPublicPairSeat] = useState<number | null>(null);
   const [stealFx, setStealFx] = useState<(StealFxSpec & { id: number }) | null>(null);
@@ -753,10 +705,14 @@ export function GameTable({
     thiefName: string;
   } | null>(null);
   const stolenGapSeqRef = useRef(0);
-  const [scoreBump, setScoreBump] = useState<{ delta: number; id: number } | null>(null);
   const obtainSeqRef = useRef(0);
   const flightSeqRef = useRef(0);
   const pairLandingSeqRef = useRef(0);
+  const tableRef = useRef<HTMLDivElement>(null);
+  const drawOriginsRef = useRef(new Map<string, DOMRect>());
+  const stagedDrawRef = useRef<{ cardId: string; origin: DOMRect } | null>(null);
+  const drawSourceRef = useRef<DOMRect | null>(null);
+  const drawLogRef = useRef<{ seat: number; round: number; id: number } | null>(null);
   const pairOriginsRef = useRef(new Map<string, DOMRect>());
   const pairSeenRef = useRef(new Set<string>());
   const tableSnapshotRef = useRef<string | null>(null);
@@ -765,15 +721,14 @@ export function GameTable({
   const stealFxSeqRef = useRef(0);
   const stealResultSeqRef = useRef(0);
   const stealResultSeenRef = useRef(new Set<string>());
-  const bumpSeqRef = useRef(0);
   const revealTimerRef = useRef<number | null>(null);
-  const lastDiscardIdRef = useRef<number | null | undefined>(undefined);
-  const scoreSnapshotRef = useRef<{ seat: number; round: number; points: number } | null>(null);
   const handSnapshotRef = useRef<{
     seat: number;
     round: number;
     ids: Set<string>;
     phase: Phase;
+    choiceIds: string[];
+    logId: number;
   } | null>(null);
 
   // 中央浮层互斥：弹层/预览打开时收起入手卡；动作提示期间延后展示
@@ -782,12 +737,12 @@ export function GameTable({
   );
   const sheetOpen = Boolean(
     declareOpen ||
+      confirmation ||
       coralOpen ||
-      myCardsOpen ||
-      logOpen ||
+      openSecondaryPanel ||
       rulesOpen ||
       emojiOpen ||
-      opponentTableSeat !== null ||
+      choosing ||
       previewCardId !== null ||
       sharkTargetOpen ||
       Boolean(publicState.pendingSteal && handoffSeat === null) ||
@@ -858,13 +813,19 @@ export function GameTable({
   };
 
   const launchFlight = (
-    card: CardRef,
+    card: CardRef | null,
     fromEl: Element | null,
     toEl: Element | null,
     options: {
       back?: boolean;
+      flip?: boolean;
       size?: { width: number; height: number };
       fromRect?: DOMRect;
+      delayMs?: number;
+      intent?: 'draw' | 'place';
+      opponent?: boolean;
+      landing?: 'draft' | 'hand';
+      settlesDraw?: boolean;
     } = {},
   ): number | null => {
     if ((!fromEl && !options.fromRect) || !toEl || prefersReducedMotion()) {
@@ -872,7 +833,7 @@ export function GameTable({
     }
     const fromRect = options.fromRect ?? fromEl?.getBoundingClientRect();
     const toRect = toEl.getBoundingClientRect();
-    if (!fromRect || toRect.width === 0 || toRect.height === 0) {
+    if (!fromRect || fromRect.width === 0 || fromRect.height === 0 || toRect.width === 0 || toRect.height === 0) {
       return null;
     }
     flightSeqRef.current += 1;
@@ -880,8 +841,14 @@ export function GameTable({
     const from = { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 };
     const to = { x: toRect.left + toRect.width / 2, y: toRect.top + toRect.height / 2 };
     const plan = planFlight(from, to);
+    const duration = options.intent === 'draw'
+      ? Math.round(plan.durationMs * 1.28)
+      : options.intent === 'place'
+        ? Math.max(270, Math.round(plan.durationMs * 1.13))
+        : plan.durationMs;
+    const durationMs = options.opponent ? Math.round(duration * OPPONENT_FLIGHT_SCALE) : duration;
     setFlights((list) => [
-      ...list.slice(-1),
+      ...list.slice(-7),
       {
         id: flightId,
         card,
@@ -890,12 +857,55 @@ export function GameTable({
         width: options.size?.width ?? (Math.round(toRect.width) || 64),
         height: options.size?.height ?? (Math.round(toRect.height) || 90),
         back: options.back ?? false,
-        durationMs: plan.durationMs,
-        arc: plan.arc,
+        flip: options.flip,
+        durationMs,
+        delayMs: options.delayMs,
+        arc: options.intent === 'place' ? plan.arc * 0.35 : plan.arc,
+        landing: options.landing,
+        settlesDraw: options.settlesDraw,
       },
     ]);
-    return plan.durationMs;
+    return durationMs;
   };
+
+  const drawCardFace = (cardId: string) =>
+    tableRef.current?.querySelector(`[data-draw-card="${CSS.escape(cardId)}"] .card`) ?? null;
+  const deckFace = () =>
+    tableRef.current?.querySelector('.gt-deck .card, .gt-deck .gt-pile__empty') ?? null;
+  const discardFace = (pile: 0 | 1) =>
+    tableRef.current?.querySelectorAll('.gt-piles__discard-pair .gt-pile')[pile]
+      ?.querySelector('.card, .gt-pile__empty') ?? null;
+  const handCardFace = (cardId: string) =>
+    tableRef.current?.querySelector(`.gt-hand__item[data-card-id="${CSS.escape(cardId)}"] .card`) ?? null;
+  const opponentHand = (seat: number) =>
+    tableRef.current?.querySelector(`.gt-seat[data-seat="${seat}"] .gt-seat-hand`) ?? null;
+  const handDrawTarget = (cardId: string) => {
+    const face = handCardFace(cardId);
+    const hand = face?.closest<HTMLElement>('.gt-hand');
+    if (face && hand) {
+      const bounds = hand.getBoundingClientRect();
+      const card = face.getBoundingClientRect();
+      const offsetX = Math.min(0, card.left - bounds.left) + Math.max(0, card.right - bounds.right);
+      const offsetY = Math.min(0, card.top - bounds.top) + Math.max(0, card.bottom - bounds.bottom);
+      if (offsetX || offsetY) {
+        hand.scrollBy({ left: offsetX, top: offsetY, behavior: 'instant' });
+      }
+    }
+    return face;
+  };
+  const draftArrivals = flights.flatMap(({ card, landing }) => landing === 'draft' && card ? [card.cardId] : []);
+  const handArrivals = flights.flatMap(({ card, landing }) => landing === 'hand' && card ? [card.cardId] : []);
+
+  useLayoutEffect(() => {
+    const staged = stagedDrawRef.current;
+    if (keepChoice && staged?.cardId === keepChoice.cardId) {
+      const face = handDrawTarget(keepChoice.cardId);
+      launchFlight(keepChoice, null, face, {
+        fromRect: staged.origin, intent: 'place', landing: 'hand',
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keepChoice?.cardId]);
 
   // 被偷者 / 偷牌者的抽取动画；旁观者由公共事件触发牌背飞行
   const stealFxKeyRef = useRef<string | null>(null);
@@ -927,7 +937,7 @@ export function GameTable({
       stealFxKeyRef.current = stealKey;
       return;
     }
-    if (!stealKey || !stealEffect) {
+    if (!stealKey || !stealEffect || stealEffect.fromSeat === undefined) {
       stealFxKeyRef.current = null;
       return;
     }
@@ -944,12 +954,12 @@ export function GameTable({
     const fromEl =
       (viewSeat === stealEffect.fromSeat
         ? document.querySelector('.gt-hand') ?? document.querySelector('.gt-status')
-        : document.querySelector(`.gt-seat[data-seat="${stealEffect.fromSeat}"]`)) ??
+        : opponentHand(stealEffect.fromSeat)) ??
       document.querySelector('.gt-hand');
     const toEl =
       (viewSeat === stealEffect.seat
         ? document.querySelector('.gt-hand') ?? document.querySelector('.gt-status')
-        : document.querySelector(`.gt-seat[data-seat="${stealEffect.seat}"]`)) ??
+        : opponentHand(stealEffect.seat)) ??
       document.querySelector('.gt-status');
     if (!fromEl || !toEl) {
       return;
@@ -959,7 +969,7 @@ export function GameTable({
     if (toRect.width === 0 || toRect.height === 0) {
       return;
     }
-    pulseElement(fromEl, 'is-stealing-source');
+    pulseElement(fromEl.closest('.gt-seat') ?? fromEl, 'is-stealing-source');
     stealFxSeqRef.current += 1;
     setStealFx({
       id: stealFxSeqRef.current,
@@ -1035,11 +1045,11 @@ export function GameTable({
     if (prefersReducedMotion()) {
       return;
     }
-    const fromEl = document.querySelector(`.gt-seat[data-seat="${event.targetSeat}"]`);
-    const toEl = document.querySelector(`.gt-seat[data-seat="${event.seat}"]`);
+    const fromEl = opponentHand(event.targetSeat);
+    const toEl = opponentHand(event.seat);
     const card = event.cards[0];
     if (card) {
-      launchFlight(card, fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+      launchFlight(card, fromEl, toEl, { back: true, opponent: true, size: { width: 48, height: 67 } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePublicPlay?.id]);
@@ -1054,13 +1064,11 @@ export function GameTable({
     if (prefersReducedMotion() || viewSeat === event.seat) {
       return;
     }
-    const fromEl = document.querySelector('.gt-deck');
-    const toEl =
-      document.querySelector(`.gt-seat[data-seat="${event.seat}"]`) ??
-      document.querySelector('.gt-status');
+    const fromEl = deckFace();
+    const toEl = opponentHand(event.seat);
     const card = event.cards[0];
     if (card) {
-      launchFlight(card, fromEl, toEl, { back: true, size: { width: 48, height: 67 } });
+      launchFlight(card, fromEl, toEl, { back: true, opponent: true, size: { width: 48, height: 67 } });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePublicPlay?.id]);
@@ -1112,32 +1120,6 @@ export function GameTable({
     const timer = window.setTimeout(() => setPublicPairSeat(null), 760);
     return () => window.clearTimeout(timer);
   }, [activePublicPlay?.id, viewSeat]);
-
-  // 回合交接：回合条扫光 + 座位环脉冲（座位脉冲由 gt-seat--turn 的类动画承担）
-  const [turnWave, setTurnWave] = useState(0);
-  const turnWaveKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    const key = `${publicState.round}:${publicState.currentSeat}`;
-    if (turnWaveKeyRef.current === null) {
-      turnWaveKeyRef.current = key;
-      return;
-    }
-    if (turnWaveKeyRef.current === key) {
-      return;
-    }
-    turnWaveKeyRef.current = key;
-    if (prefersReducedMotion()) {
-      return;
-    }
-    setTurnWave((value) => value + 1);
-  }, [publicState.currentSeat, publicState.round]);
-
-  // 弹层/选牌打开时直接作废本轮扫光，关闭后不再补播
-  useEffect(() => {
-    if ((sheetOpen || choosing) && turnWave > 0) {
-      setTurnWave(0);
-    }
-  }, [sheetOpen, choosing, turnWave]);
 
   // 开新一轮：牌库洗牌抖动 + 两个弃牌堆翻出顶牌
   const [roundIntro, setRoundIntro] = useState<number | null>(null);
@@ -1201,25 +1183,25 @@ export function GameTable({
     setPublicPairSeat(null);
     publicPairFxRef.current = null;
     setStealFx(null);
-    setScoreBump(null);
     if (revealTimerRef.current !== null) {
       window.clearTimeout(revealTimerRef.current);
       revealTimerRef.current = null;
     }
-    const latest = [...publicState.eventLog]
-      .reverse()
-      .find(
-        (item) =>
-          item.kind === 'discard' && item.seat === viewSeat && item.round === publicState.round,
-      );
-    lastDiscardIdRef.current = latest?.id ?? null;
+    drawOriginsRef.current.clear();
+    stagedDrawRef.current = null;
+    drawSourceRef.current = null;
+    setDrawSubmitted(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewSeat, publicState.round]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const ids = new Set(myCards.map((card) => card.cardId));
     const previous = handSnapshotRef.current;
-    handSnapshotRef.current = { seat: viewSeat, round: publicState.round, ids, phase };
+    handSnapshotRef.current = {
+      seat: viewSeat, round: publicState.round, ids, phase,
+      choiceIds: drawnChoices.map((card) => card.cardId),
+      logId: lastLogId ?? 0,
+    };
     if (!previous || previous.seat !== viewSeat || previous.round !== publicState.round) {
       if (previous) {
         setObtainedReveal(null);
@@ -1232,7 +1214,8 @@ export function GameTable({
       }
       return;
     }
-    const obtained = findObtainedCard(previous.ids, myCards);
+    const kept = myCards.find((card) => previous.choiceIds.includes(card.cardId) && !previous.ids.has(card.cardId));
+    const obtained = kept ?? findObtainedCard(previous.ids, myCards);
     if (!obtained) {
       return;
     }
@@ -1249,36 +1232,57 @@ export function GameTable({
     // 飞行起点：依次换算效果来源 / 上一阶段
     const effect = privateState.lastEffect;
     const matched = effect && effect.card.cardId === obtained.cardId ? effect : null;
+    const take = publicState.eventLog.find((entry) =>
+      entry.id > previous.logId && entry.round === publicState.round &&
+      entry.seat === viewSeat && entry.kind === 'take-discard' && entry.card?.cardId === obtained.cardId,
+    );
+    const deckDraw = publicState.eventLog.some((entry) =>
+      entry.id > previous.logId && entry.round === publicState.round &&
+      entry.seat === viewSeat && entry.kind === 'draw-deck' && entry.count === 1,
+    );
     let sourceEl: Element | null = null;
     if (
       matched?.type === 'fish-draw' ||
       matched?.type === 'lobster-take' ||
       matched?.type === 'dolphin-draw'
     ) {
-      sourceEl = document.querySelector('.gt-deck');
+      sourceEl = deckFace();
     } else if (matched?.type === 'rodeo-swap' && matched.fromSeat !== undefined) {
       sourceEl = document.querySelector(`.gt-seat[data-seat="${matched.fromSeat}"]`);
     } else if (matched?.type === 'steal' && matched.fromSeat !== undefined) {
       sourceEl = document.querySelector(`.gt-seat[data-seat="${matched.fromSeat}"]`);
     } else if (matched?.type === 'crab-take') {
       sourceEl = document.querySelector('.gt-piles__discards');
-    } else if (previous.phase === 'turn-choice') {
-      sourceEl = document.querySelector('.gt-deck');
-    } else if (previous.phase === 'turn-draw') {
-      const entry = [...publicState.eventLog]
-        .reverse()
-        .find((item) => item.kind === 'take-discard' && item.card?.cardId === obtained.cardId);
-      const pileEl =
-        entry && entry.pile !== undefined
-          ? document.querySelectorAll('.gt-piles__discard-pair .gt-pile')[entry.pile]
-          : null;
-      sourceEl = pileEl ?? document.querySelector('.gt-piles__discards');
+    } else if (take?.pile !== undefined) {
+      sourceEl = discardFace(take.pile);
+    } else if (kept || deckDraw) {
+      sourceEl = deckFace();
     }
-    const targetEl =
-      document.querySelector(`.gt-hand__item[data-card-id="${obtained.cardId}"]`) ??
-      document.querySelector('.gt-hand');
-    pulseElement(sourceEl, 'is-dealing');
-    const flightMs = launchFlight(obtained, sourceEl, targetEl);
+    const normalDraw = Boolean(kept || take || deckDraw);
+    const wasStaged = kept && stagedDrawRef.current?.cardId === kept.cardId;
+    const targetEl = normalDraw && !wasStaged ? handDrawTarget(obtained.cardId) : handCardFace(obtained.cardId);
+    if (normalDraw) {
+      setObtainedReveal(null);
+    }
+    pulseElement(sourceEl?.closest('.gt-pile') ?? sourceEl, 'is-dealing');
+    const flightMs = wasStaged ? null : launchFlight(obtained, sourceEl, targetEl, {
+      fromRect: kept
+        ? drawOriginsRef.current.get(kept.cardId)
+        : (take || deckDraw) ? drawSourceRef.current ?? undefined : undefined,
+      intent: kept ? 'place' : normalDraw ? 'draw' : undefined,
+      landing: normalDraw ? 'hand' : undefined,
+      settlesDraw: Boolean(kept),
+    });
+    if (take || deckDraw) {
+      drawSourceRef.current = null;
+    }
+    if (kept && effect?.type === 'dolphin-draw' && !previous.ids.has(effect.card.cardId)) {
+      launchFlight(effect.card, deckFace(), handCardFace(effect.card.cardId), { intent: 'draw', delayMs: 75 });
+    }
+    setHandFlashId(obtained.cardId);
+    if (normalDraw) {
+      return;
+    }
 
     obtainSeqRef.current += 1;
     const reveal = {
@@ -1299,9 +1303,8 @@ export function GameTable({
     } else {
       deliverObtainReveal(reveal);
     }
-    setHandFlashId(obtained.cardId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myCards, viewSeat, publicState.round, phase]);
+  }, [myCards, viewSeat, publicState.round, phase, drawnChoiceKey, lastLogId]);
 
   // 对子落桌：只在当前座位的桌面新增一组对子时触发一次，重连/补发不重播。
   useEffect(() => {
@@ -1371,55 +1374,61 @@ export function GameTable({
     return () => window.clearTimeout(timer);
   }, [pairLanding]);
 
-  useEffect(() => {
-    const entry = [...publicState.eventLog]
-      .reverse()
-      .find(
-        (item) =>
-          item.kind === 'discard' && item.seat === viewSeat && item.round === publicState.round,
-      );
-    const id = entry?.id ?? null;
-    if (lastDiscardIdRef.current === undefined) {
-      lastDiscardIdRef.current = id;
+  useLayoutEffect(() => {
+    const previous = drawLogRef.current;
+    const round = publicState.round;
+    drawLogRef.current = { seat: viewSeat, round, id: lastLogId ?? 0 };
+    if (!previous || previous.seat !== viewSeat || previous.round !== round || handoffSeat !== null) {
       return;
     }
-    if (id === lastDiscardIdRef.current) {
-      return;
+    for (const entry of publicState.eventLog) {
+      if (entry.id <= previous.id || entry.round !== round) {
+        continue;
+      }
+      const ownDraw = entry.seat === viewSeat;
+      const otherHand = ownDraw ? null : opponentHand(entry.seat);
+      if (entry.kind === 'draw-deck') {
+        const source = deckFace();
+        pulseElement(source?.closest('.gt-pile') ?? null, 'is-dealing');
+        if (ownDraw && choosing) {
+          drawnChoices.forEach((card, index) => {
+            launchFlight(card, source, drawCardFace(card.cardId), {
+              flip: true, fromRect: drawSourceRef.current ?? undefined,
+              intent: 'draw', landing: 'draft', delayMs: index * 85,
+            });
+          });
+          drawSourceRef.current = null;
+        } else if (!ownDraw) {
+          for (let index = 0; index < Math.min(entry.count ?? 1, 2); index += 1) {
+            launchFlight(null, source, otherHand, {
+              size: { width: 48, height: 67 }, delayMs: index * 85, intent: 'draw', opponent: true,
+            });
+          }
+        }
+      } else if (entry.kind === 'take-discard' && !ownDraw && entry.pile !== undefined) {
+        const source = discardFace(entry.pile);
+        pulseElement(source?.closest('.gt-pile') ?? null, 'is-dealing');
+        launchFlight(entry.card ?? null, source, otherHand, {
+          size: { width: 48, height: 67 }, intent: 'draw', opponent: true,
+        });
+      } else if (entry.kind === 'discard' && entry.card && entry.pile !== undefined) {
+        const source = ownDraw ? tableRef.current?.querySelector('.gt-center') ?? null : otherHand;
+        const target = discardFace(entry.pile);
+        launchFlight(entry.card, source, target, {
+          fromRect: ownDraw ? drawOriginsRef.current.get(entry.card.cardId) : undefined,
+          intent: 'place',
+          opponent: !ownDraw,
+          settlesDraw: ownDraw,
+        });
+        pulseElement(target?.closest('.gt-pile') ?? null, 'is-dealing');
+        if (ownDraw) {
+          drawOriginsRef.current.clear();
+          stagedDrawRef.current = null;
+        }
+      }
     }
-    lastDiscardIdRef.current = id;
-    if (!entry?.card) {
-      return;
-    }
-    const pileEl =
-      document.querySelectorAll('.gt-piles__discard-pair .gt-pile')[entry.pile ?? 0] ?? null;
-    const fromEl = document.querySelector('.gt-drawmodal__panel') ?? document.querySelector('.gt-center');
-    launchFlight(entry.card, fromEl, pileEl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publicState.eventLog, viewSeat, publicState.round]);
-
-  useEffect(() => {
-    const points = myScore.cardPoints;
-    const previous = scoreSnapshotRef.current;
-    scoreSnapshotRef.current = { seat: viewSeat, round: publicState.round, points };
-    if (!previous || previous.seat !== viewSeat || previous.round !== publicState.round) {
-      return;
-    }
-    const delta = points - previous.points;
-    if (!formatScoreDelta(delta)) {
-      return;
-    }
-    bumpSeqRef.current += 1;
-    setScoreBump({ delta, id: bumpSeqRef.current });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myScore.cardPoints, viewSeat, publicState.round]);
-
-  useEffect(() => {
-    if (!scoreBump) {
-      return;
-    }
-    const timer = window.setTimeout(() => setScoreBump(null), 1000);
-    return () => window.clearTimeout(timer);
-  }, [scoreBump]);
+  }, [lastLogId, viewSeat, publicState.round]);
 
   useEffect(
     () => () => {
@@ -1452,7 +1461,7 @@ export function GameTable({
       setHandFlashId(null);
       setFlights([]);
       setPairLanding(null);
-      setScoreBump(null);
+      setSecondaryPanel(null);
       pairOriginsRef.current.clear();
       if (revealTimerRef.current !== null) {
         window.clearTimeout(revealTimerRef.current);
@@ -1472,9 +1481,16 @@ export function GameTable({
       }
       pairOriginsRef.current = origins;
     }
+    if (action.kind === 'draw-deck' || action.kind === 'take-discard') {
+      const source = action.kind === 'draw-deck' ? deckFace() : discardFace(action.pile);
+      drawSourceRef.current = source?.getBoundingClientRect() ?? null;
+    }
     const result = session.dispatch(action);
     if (result.error) {
       pairOriginsRef.current.clear();
+      drawOriginsRef.current.clear();
+      drawSourceRef.current = null;
+      setDrawSubmitted(false);
       setError(toUserError(result.error));
       return;
     }
@@ -1484,9 +1500,8 @@ export function GameTable({
     setEndTurnArmed(false);
     setSharkTargetOpen(false);
     setPendingSharkDuo(null);
-    setOpponentTableSeat(null);
     setCoralOpen(false);
-    if (action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
+    if (action.kind === 'draw-deck' || action.kind === 'choose-keep' || action.kind === 'take-discard' || action.kind === 'crab-pick') {
       playSound('draw');
     } else if (action.kind === 'declare') {
       playSound('declare');
@@ -1597,14 +1612,12 @@ export function GameTable({
     setSelected([]);
     setPreviewCardId(null);
     setDeclareOpen(false);
-    setMyCardsOpen(false);
+    closeSecondaryPanel();
     setError('');
     setTurnNotice(null);
     setPrivateNotice(null);
     setActivePublicPlay(null);
     setPublicPlayQueue([]);
-    setOpponentTableSeat(null);
-    setLogOpen(false);
     setStarterDrawVisible(true);
     publicPlayInitRef.current = false;
     seenPublicPlayRef.current = null;
@@ -1623,15 +1636,12 @@ export function GameTable({
     }
   };
 
-  const requestExit = () => {
-    const inRoom = Boolean(title?.includes('房间'));
-    const message =
-      inRoom && session.isHost
-        ? '你是房主，离开会结束房间。确定退出？'
-        : '退出当前对局？当前进度不会保留。';
-    if (!window.confirm(message)) {
-      return;
-    }
+  const exitDescription = title?.includes('房间') && session.isHost
+    ? '你是房主，离开会结束房间。'
+    : '当前对局进度不会保留。';
+
+  const confirmExit = () => {
+    setConfirmation(null);
     exitApprovedRef.current = true;
     if (onExit) {
       onExit();
@@ -1657,12 +1667,7 @@ export function GameTable({
         return;
       }
       if (window.location.hash !== routeRef.current) {
-        const inRoom = Boolean(title?.includes('房间'));
-        const message =
-          inRoom && session.isHost
-            ? '你是房主，离开会结束房间。确定退出？'
-            : '退出当前对局？当前进度不会保留。';
-        if (!window.confirm(message)) {
+        if (!window.confirm(`退出当前对局？${exitDescription}`)) {
           ignoreHashChangeRef.current = true;
           window.location.hash = routeRef.current;
         } else {
@@ -1672,32 +1677,7 @@ export function GameTable({
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [title, session.isHost]);
-
-  const phaseLabel =
-    phase === 'turn-draw'
-      ? '拿牌'
-      : phase === 'turn-choice'
-        ? '选牌'
-        : phase === 'turn-action'
-          ? extraTurnDraw
-            ? '额外回合'
-            : '行动'
-          : phase === 'pending-crab'
-            ? '翻堆'
-            : phase === 'pending-lobster'
-              ? '顶 5 选 1'
-              : phase === 'pending-rodeo'
-                ? '水上竞技'
-                : phase === 'pending-angelfish'
-                  ? '神仙鱼'
-                  : phase === 'pending-steal'
-                    ? publicState.pendingSteal?.stage === 'arrange'
-                      ? '整理手牌'
-                      : '悬牌'
-                    : phase === 'round-end'
-                      ? '结算'
-                      : '终局';
+  }, [exitDescription]);
 
   const nextSeat = (publicState.currentSeat + 1) % playerCount;
   const iAmNext = isNextSeat(playerCount, publicState.currentSeat, viewSeat) && !isMyTurn;
@@ -1707,124 +1687,11 @@ export function GameTable({
     (phase === 'turn-action' ||
       (phase === 'turn-draw' && privateState.legalActions.includes('end-turn')));
 
-  const hint = (() => {
-    if (!isMyTurn) {
-      return getWaitingHint(publicState.players, publicState.currentSeat, viewSeat, phase);
-    }
-    if (phase === 'turn-action' && endTurnArmed) {
-      return `确认结束？${endTurnReason} · 3.5 秒内再点一次确认`;
-    }
-    if (lockedByJellyfish) {
-      return '水母效果：本回合只能从牌库抽 1 张，不能打对子或宣言';
-    }
-    if (phase === 'turn-draw') {
-      if (publicState.deckCount === 0 && (!pilesEmpty[0] || !pilesEmpty[1])) {
-        return '牌库已空 · 请取弃牌堆顶牌';
-      }
-      if (publicState.deckCount > 0 || !pilesEmpty[0] || !pilesEmpty[1]) {
-        return '点牌库抽 2 选 1，或取弃牌堆顶牌';
-      }
-      return '没有牌可拿了，结束本回合';
-    }
-    if (extraTurnDraw) {
-      if (availableDuo) {
-        return `帆船额外回合 · 可继续打「${availableDuoName}」，或点牌库/弃牌堆拿牌`;
-      }
-      if (canDeclare) {
-        return '帆船额外回合 · 可宣言，或点牌库/弃牌堆拿牌';
-      }
-      return '帆船额外回合 · 点牌库或弃牌堆继续拿牌';
-    }
-    if (phase === 'turn-action') {
-      if (selected.length === 2) {
-        return duo ? '可打对子，或结束回合' : '这两张不能配对';
-      }
-      if (selected.length === 1 && firstSelected) {
-        const partners = duoPartners(firstSelected, myCards, publicState.rules, {
-          waterRodeo,
-        });
-        if (partners[0]) {
-          return `再选一张「${CARD_NAMES[partners[0].type]}」即可打对子`;
-        }
-        return '这张牌暂时凑不成对子，换一张试试';
-      }
-      if (availableDuo) {
-        const name = availableDuoName;
-        return `你有可打的对子「${name}」· 点两张同名牌即可打出`;
-      }
-      if (privateState.legalActions.includes('declare')) {
-        return '没有可打的对子，可宣言停手或结束回合';
-      }
-      const declareGap = declareThreshold - myScore.cardPoints;
-      if (!myLastChance && declareGap > 0 && declareGap <= 6) {
-        return `没有可打的对子，直接结束回合（宣言需 ${declareThreshold} 分 · 还差 ${declareGap} 分）`;
-      }
-      return '没有可打的对子，直接结束回合';
-    }
-    if (phase === 'pending-crab') {
-      return privateState.crab?.bothPiles
-        ? privateState.crab.pickedFirst
-          ? '寄居蟹：再从另一堆取 1 张'
-          : '寄居蟹：两个弃牌堆各取 1 张'
-        : '螃蟹对子：翻看一个弃牌堆并挑一张';
-    }
-    if (phase === 'pending-lobster') {
-      return '龙虾对子：从牌库顶 5 张中选 1 张';
-    }
-    if (phase === 'pending-rodeo') {
-      return privateState.rodeoOptions?.kind === 'steal-pair'
-        ? '水上竞技：从对手桌面上夺取一组对子'
-        : '水上竞技：查看对手手牌并交换 1 张';
-    }
-    if (phase === 'pending-angelfish') {
-      return '神仙鱼：两堆顶同色，拿走其中一张';
-    }
-    if (phase === 'turn-choice') {
-      if (drawChoiceStep === 1) {
-        return '第 1 步：点一张作为手牌 · 长按候选可看牌面';
-      }
-      return forcedPile !== null
-        ? '第 2 步：空弃牌堆必须先填 · 点「空堆 · 只能放这里」完成'
-        : '第 2 步：点一个点亮的弃牌堆完成';
-    }
-    return '';
-  })();
-
-  const tideText = (() => {
-    if (stealResult) {
-      const card = `${CARD_NAMES[stealResult.card.type]}（${COLOR_NAMES[stealResult.card.color]}）`;
-      return stealResult.role === 'thief'
-        ? `从${stealResult.victimName}手中偷到「${card}」 · 已加入手牌`
-        : `${stealResult.thiefName} 偷走了你的「${card}」`;
-    }
-    if (activePublicPlay) {
-      const actor = publicState.players[activePublicPlay.seat]?.name ?? '玩家';
-      return `${actor} 打出 ${DUO_LABELS[activePublicPlay.duo]}`;
-    }
-    if (publicPickNotice) {
-      const actor = publicState.players[publicPickNotice.seat]?.name;
-      const who = publicPickNotice.seat === viewSeat ? '你' : (actor ?? '玩家');
-      const pileName = publicPickNotice.pile === 1 ? '弃牌堆 · 贰' : '弃牌堆 · 壹';
-      if (publicPickNotice.card) {
-        const card = `${CARD_NAMES[publicPickNotice.card.type]}（${COLOR_NAMES[publicPickNotice.card.color]}）`;
-        return `${who} 翻 ${pileName} · 取走 ${card} · 牌面公开`;
-      }
-      return `${who} 翻 ${pileName} 取牌 · 牌面不公开`;
-    }
-    if (actionNotice) {
-      return `${actionNotice.title} · ${actionNotice.sub}`;
-    }
-    if (autoPlayNotice) {
-      return `${publicState.players[autoPlayNotice.seat]?.name ?? '玩家'} 离线超时 · 已自动代打`;
-    }
-    if (privateNotice?.seat === viewSeat) {
-      return privateNotice.text;
-    }
-    if (!isMyTurn) {
-      return '新动作会在这里提示';
-    }
-    return hint;
-  })();
+  const playerFeedback = endTurnArmed
+    ? endTurnReason
+    : privateNotice?.seat === viewSeat && !stealResult
+      ? privateNotice.text
+      : null;
 
   const nextStarterName = publicState.roundResult
     ? getNextStarterName(publicState.players, publicState.roundResult.enderSeat)
@@ -1834,55 +1701,87 @@ export function GameTable({
       ? `${currentPlayer.name} 已离线，等待重连（90 秒后自动代打）…`
       : '';
   const notice = connectionNotice || offlineNotice;
+  const drawReady = choosing && !drawSubmitted && draftArrivals.length === 0;
+
+  const acceptsDiscard = (pile: 0 | 1) => canPlaceDrawDiscard(pile, forcedPile);
+  const getDrawTarget = (x: number, y: number): DrawTarget | null => {
+    if (!drawReady) {
+      return null;
+    }
+    const containsPoint = (element: Element | null) => {
+      const rect = element?.getBoundingClientRect();
+      return rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    };
+    for (const pile of [0, 1] as const) {
+      if (acceptsDiscard(pile) && containsPoint(discardFace(pile)?.closest('.gt-pile') ?? null)) {
+        return pile;
+      }
+    }
+    return !keepChoice && containsPoint(tableRef.current?.querySelector('.gt-hand') ?? null)
+      ? 'hand'
+      : null;
+  };
+
+  const placeDrawCard = (cardId: string, target: DrawTarget, origin?: DOMRect) => {
+    if (!drawReady || !drawnChoices.some((card) => card.cardId === cardId) || cardId === keepChoice?.cardId) {
+      return;
+    }
+    if (target === 'hand') {
+      if (!keepChoice) {
+        const from = origin ?? drawCardFace(cardId)?.getBoundingClientRect();
+        stagedDrawRef.current = from ? { cardId, origin: from } : null;
+        setDrawKeepId(cardId);
+        setDrawSelectedId(null);
+      }
+      return;
+    }
+    const retained = keepChoice ?? drawnChoices.find((card) => card.cardId !== cardId);
+    if (!retained || !acceptsDiscard(target)) {
+      return;
+    }
+    drawOriginsRef.current.clear();
+    for (const card of drawnChoices) {
+      const face = drawCardFace(card.cardId);
+      const rect = card.cardId === cardId && origin ? origin : face?.getBoundingClientRect();
+      if (rect) {
+        drawOriginsRef.current.set(card.cardId, rect);
+      }
+    }
+    setDrawSubmitted(true);
+    dispatch({ kind: 'choose-keep', cardId: retained.cardId, pile: target });
+  };
 
   const pileProps = (pile: 0 | 1) => {
     if (choosing) {
-      // 选牌弹窗打开时，背景牌堆保持原样（不缩放、不高亮），选择在弹窗内完成
+      const allowed = acceptsDiscard(pile);
+      const drawDrop: 'ready' | 'over' | undefined = allowed && !drawSubmitted
+        ? drawTarget === pile ? 'over' : 'ready'
+        : undefined;
       return {
-        clickable: false,
-        disabled: false,
-        locked: false,
-        highlight: false,
-        tag: undefined,
-        onClick: undefined,
+        clickable: drawReady && allowed && Boolean(pendingDiscard),
+        locked: !allowed,
+        drawDrop,
+        onClick: () => {
+          if (pendingDiscard) {
+            placeDrawCard(pendingDiscard.cardId, pile);
+          }
+        },
       };
     }
+    const available = canTakeDiscard && !pilesEmpty[pile];
     return {
-      clickable: canDraw,
-      disabled: pilesEmpty[pile],
-      highlight: canDraw && !pilesEmpty[pile],
-      tag:
-        canDraw && !pilesEmpty[pile]
-          ? extraTurnDraw
-            ? '额外回合 · 取顶牌'
-            : '可取顶牌'
-          : undefined,
+      clickable: available,
+      highlight: available,
+      tag: available ? '取顶牌' : undefined,
       onClick: () => dispatch({ kind: 'take-discard', pile }),
     };
   };
 
   return (
-    <div className={`game-table desk-scene${roundIntro !== null ? ' is-round-intro' : ''}`}>
+    <div ref={tableRef} className={`game-table desk-scene${roundIntro !== null ? ' is-round-intro' : ''}${choosing || drawSubmitted ? ' is-draw-choice' : ''}`}>
       <div className="gt-ambient" aria-hidden="true" />
       <header className="gt-top">
-        <button
-          type="button"
-          className="gt-back gt-back--button"
-          aria-label="退出对局，返回大厅"
-          onClick={requestExit}
-        >
-          ← {UI.backHome}
-        </button>
-        <div className="gt-room">
-          <span className="gt-room__title">{title ?? '本地试玩'}</span>
-          <span className="gt-room__details">
-            {' '}· 第 <b>{publicState.round}</b> 轮 · 目标 <b>{targetScore}</b> 分 ·{' '}
-            {playerCount} 人
-          </span>
-          <span className="gt-room__brief">
-            第 {publicState.round} 轮 · {targetScore} 分 · {playerCount} 人
-          </span>
-        </div>
+        <BackControl onBack={() => setConfirmation('exit')} />
         <div className="gt-tools">
           <button
             type="button"
@@ -1896,12 +1795,7 @@ export function GameTable({
           <ToolsMenu
             canRestart={Boolean(session.restart)}
             soundEnabled={soundEnabled}
-            onRestart={() => {
-              if (window.confirm('重新开始一局？')) {
-                restart();
-              }
-            }}
-            onOpenLog={() => setLogOpen(true)}
+            onRestart={() => setConfirmation('restart')}
             onOpenEmoji={() => setEmojiOpen(true)}
             onToggleSound={() => {
               const next = !soundEnabled;
@@ -1912,7 +1806,18 @@ export function GameTable({
               }
             }}
           />
-          <ThemeSwitch />
+          <button
+            type="button"
+            className="theme-switch__trigger gt-log-trigger"
+            aria-haspopup="dialog"
+            aria-expanded={logOpen}
+            aria-label="查看对局日志"
+            title="查看对局日志"
+            onClick={(event) => setSecondaryPanel({ target: 'log', anchor: event.currentTarget })}
+          >
+            <i aria-hidden="true" />
+            日志
+          </button>
         </div>
       </header>
 
@@ -1960,63 +1865,6 @@ export function GameTable({
             )}
           </div>
         </div>
-      )}
-
-      {phase !== 'round-end' && phase !== 'game-over' && (
-      <div className="gt-status-stack">
-        <div
-          className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
-          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : currentBotThinking ? `${currentPlayer?.name ?? '电脑'} 正在思考` : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
-        >
-          {turnWave > 0 && !sheetOpen && !choosing && (
-            <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />
-          )}
-          <span className="gt-turn-ribbon__dot" />
-          <span className="gt-turn-ribbon__eyebrow">
-            {lastChanceActive
-              ? '最后机会'
-              : isMyTurn
-                ? '轮到你'
-                : currentBotThinking
-                  ? '电脑思考中'
-                  : '等待'}
-          </span>
-          <span className="gt-turn-ribbon__title">
-            {myLastChance
-              ? '你的回合'
-              : isMyTurn
-                ? phaseLabel
-                : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
-          </span>
-          {lastChanceActive && (
-            <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
-          )}
-          {!isMyTurn && (
-            <span className="gt-turn-ribbon__next">
-              {iAmNext ? '下一个：你' : `下一个：${publicState.players[nextSeat]?.name ?? ''}`}
-            </span>
-          )}
-        </div>
-
-        <div
-          className={`gt-tide${isMyTurn ? ' is-mine' : ''}${publicStackActive ? ' is-live' : ''}`}
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          aria-label={tideText}
-        >
-          <span className="gt-tide__dot" aria-hidden="true" />
-          <span className="gt-tide__text" title={tideText}>{tideText}</span>
-        </div>
-        <button
-          type="button"
-          className="gt-status-stack__log"
-        aria-label={`查看对局日志，共 ${publicState.eventLog.length} 条`}
-        onClick={() => setLogOpen(true)}
-      >
-        日志 {publicState.eventLog.length} ›
-        </button>
-      </div>
       )}
 
       {notice && (
@@ -2199,96 +2047,147 @@ export function GameTable({
               <SeatCard
                 key={player.seat}
                 player={player}
-                isTurn={player.seat === publicState.currentSeat}
+                isTurn={player.seat === actingSeat}
                 isNext={nextSeat === player.seat && !isMyTurn}
                 bot={botSeats.includes(player.seat)}
                 thinking={botThinkingSeat === player.seat}
+                scoreOptions={player.revealedHand === null ? undefined : scoreOptionsForPlayer(publicState, player.seat)}
                 alert={
                   activePublicPlay?.targetSeat !== undefined &&
                   activePublicPlay.targetSeat === player.seat
                 }
                 boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
                 pairLanding={publicPairSeat === player.seat}
-                jellyfishLocked={player.jellyfishLocked}
                 emoji={activeEmojis[player.seat]?.emoji}
-                onOpenTable={
-                  player.table.length > 0
-                    ? () => setOpponentTableSeat(player.seat)
-                    : undefined
-                }
+                detailsOpen={opponentDetailsPlayer?.seat === player.seat}
+                onOpenDetails={(anchor) => setSecondaryPanel({ target: player.seat, anchor })}
               />
             ))}
           </div>
 
           <div className="gt-center">
             <div className="gt-tablemat">
-            <div
-              className={`gt-pairs${myTable.length === 0 ? ' gt-pairs--empty' : ''}`}
-              role="group"
-              aria-label={`我的桌面${myTable.length > 0 ? `，${Math.ceil(myTable.length / 2)} 组` : '，还没有牌'}；打出的牌放这里，仍然计分`}
-            >
-              <div className="gt-pairs__head">
-                <span className="gt-pairs__label">
-                  我的桌面{myTable.length > 0 ? ` · ${Math.ceil(myTable.length / 2)} 组` : ''}
-                </span>
-                <span className="gt-pairs__note">
-                  {myTable.length > 0 ? '公开 · 打出的牌仍计分' : '公开 · 打出的对子放这里'}
-                </span>
+              <div className={`gt-piles${drawPhaseActive ? ' gt-piles--draw' : ''}${choosing || drawSubmitted ? ' gt-piles--choice' : ''}`}>
+                <div className="gt-match-summary">
+                  <span>{title ?? '本地试玩'}</span>
+                  <strong>第 {publicState.round} 轮</strong>
+                  <span>任一玩家总分满<b>{targetScore}</b>即触发本局结算</span>
+                  {lastChanceRemaining > 0 && (
+                    <span className="gt-match-summary__last" role="status">
+                      最后机会 · 剩 {lastChanceRemaining} 人
+                    </span>
+                  )}
+                </div>
+                <div className="gt-piles__stack">
+                  <div className="gt-piles__row">
+                    <DeckPile
+                      count={publicState.deckCount}
+                      drawCount={drawCount}
+                      tag={canDrawDeck ? (drawCount === 1 ? '抽一张' : '抽两张，留一张') : undefined}
+                      clickable={canDrawDeck && drawCount > 0}
+                      highlight={canDrawDeck && drawCount > 0}
+                      onClick={() => dispatch({ kind: 'draw-deck' })}
+                    />
+                    <div className="gt-piles__discards" role="group" aria-label="弃牌堆，共两堆">
+                      <div className="gt-piles__discard-pair">
+                        {([0, 1] as const).map((pile) => {
+                          const card = publicState.discards[pile];
+                          return (
+                            <PileView
+                              key={pile}
+                              card={card}
+                              count={publicState.discardCounts[pile]}
+                              label={pile === 0 ? '弃牌堆·壹' : '弃牌堆·贰'}
+                              scan={phase === 'pending-crab' || recentPile === pile}
+                              {...pileProps(pile)}
+                              onPreview={!choosing && card ? () => setPreviewCardId(card.cardId) : undefined}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="gt-piles__choice">
+                    {choosing && (
+                      <DrawChoiceDock
+                        key={drawnChoiceKey}
+                        choices={drawnChoices}
+                        keptId={keepChoice?.cardId ?? null}
+                        selectedId={keepChoice ? pendingDiscard?.cardId ?? null : drawSelectedId}
+                        arrivingIds={draftArrivals}
+                        forcedPile={forcedPile}
+                        pending={drawSubmitted}
+                        onSelect={(cardId) => setDrawSelectedId((id) => id === cardId ? null : cardId)}
+                        getTarget={getDrawTarget}
+                        onTargetChange={setDrawTarget}
+                        onDrop={placeDrawCard}
+                        onResetKeep={() => {
+                          stagedDrawRef.current = null;
+                          setFlights((list) => list.filter((flight) => flight.card?.cardId !== keepChoice?.cardId));
+                          setDrawKeepId(null);
+                          setDrawSelectedId(null);
+                        }}
+                      />
+                    )}
+                  </div>
+                  {isMyTurn && lockedByJellyfish && (
+                    <div className="gt-piles__restriction" role="status">
+                      水母限制 · 只能从牌库抽 1 张，本回合不能打对子或宣言
+                    </div>
+                  )}
+                </div>
               </div>
-              <div
-                ref={pairsScroll.ref}
-                className="gt-pairs__list"
-                onScroll={() => pairsScroll.update()}
-              >
-                {pairSlots.map((pair, index) =>
-                  pair ? (
-                    (() => {
-                      const pairKey = pair.map((card) => card.cardId).join('|');
-                      const landing = pairLanding?.key === pairKey;
-                      return (
+            </div>
+          </div>
+
+          </div>
+
+          <section
+            className={`gt-bottom gt-player-panel gt-player-panel--self${actingSeat === viewSeat ? ' gt-player-panel--turn' : ''}`}
+            aria-label="我的玩家面板"
+            aria-current={actingSeat === viewSeat || undefined}
+          >
+            {me && (
+              <PlayerPanelHeader
+                player={me}
+                self
+                cardPoints={myScore.cardPoints}
+                emoji={activeEmojis[viewSeat]?.emoji}
+                open={myDetailsOpen}
+                onOpenDetails={(anchor) => setSecondaryPanel({ target: viewSeat, anchor })}
+              />
+            )}
+            <div className="gt-pairs" role="group" aria-label="打出的牌">
+              <div className="gt-pairs__list" ref={pairsScroll.ref} onScroll={pairsScroll.update}>
+                <span className="gt-player-cards__label">{myTableGroups.length === 0 ? '暂无对子' : '已打出'}</span>
+                {myTableGroups.map((group) => {
+                  const pairKey = group.map((card) => card.cardId).join('|');
+                  const landing = pairLanding?.key === pairKey;
+                  return (
                     <span
                       className={`gt-pair gt-pair--chip${landing ? ' gt-pair--landed' : ''}`}
-                      key={pair[0]?.cardId ?? index}
+                      key={pairKey}
                     >
-                      {pair.map((card, cardIndex) => (
-                        <button
-                          key={card.cardId}
-                          data-card-id={card.cardId}
-                          type="button"
-                          className={`gt-pair__card${cardIndex === 1 ? ' gt-pair__card--second' : cardIndex === 2 ? ' gt-pair__card--third' : ''}`}
-                          aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），查看详情`}
-                          onClick={() => setPreviewCardId(card.cardId)}
-                        >
-                          <CardView
-                            type={card.type}
-                            color={card.color}
-                            size="hand"
-                            compact
-                            rule="tag"
-                            num=""
-                          />
-                        </button>
-                      ))}
-                      {landing && (
-                        <span className="gt-pair__seal" aria-hidden="true">
-                          对子 +1
-                        </span>
-                      )}
+                      {group.map((card) => {
+                        const source = myCardScores.get(card.cardId);
+                        const scoreLabel = source ? `，+${source.points} 分，${describeCardScore(source).detail}` : '';
+                        return (
+                          <button
+                            key={card.cardId}
+                            data-card-id={card.cardId}
+                            type="button"
+                            className="gt-pair__card"
+                            aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${scoreLabel}，查看详情`}
+                            onClick={() => setPreviewCardId(card.cardId)}
+                          >
+                            <CardView type={card.type} color={card.color} size="hand" compact rule="tag" num="" scoreSource={source} />
+                          </button>
+                        );
+                      })}
+                      {landing && <span className="gt-pair__seal" aria-hidden="true">对子 +1</span>}
                     </span>
-                      );
-                    })()
-                  ) : (
-                    <span
-                      className="gt-pair gt-pair--chip is-empty"
-                      key={`empty-${index}`}
-                      aria-label="空对子槽"
-                    >
-                      <i aria-hidden="true" />
-                      <i aria-hidden="true" />
-                      <em aria-hidden="true">空</em>
-                    </span>
-                  ),
-                )}
+                  );
+                })}
                 <ScrollAffordance
                   state={pairsScroll.state}
                   tone="table"
@@ -2297,205 +2196,31 @@ export function GameTable({
                 />
               </div>
             </div>
-            <div className="gt-piles" ref={pilesRef} data-log-mode="hidden" data-log-rows="3">
-              <div className="gt-piles__stack">
-              <div className="gt-piles__row">
-              <DeckPile
-                count={publicState.deckCount}
-                tag={
-                  canDraw && publicState.deckCount > 0
-                    ? extraTurnDraw
-                      ? '额外回合 · 拿牌'
-                      : '先拿牌'
-                    : canDraw && publicState.deckCount === 0
-                      ? '牌库已空'
-                      : undefined
-                }
-                clickable={canDraw && publicState.deckCount > 0}
-                highlight={canDraw && publicState.deckCount > 0}
-                onClick={() => dispatch({ kind: 'draw-deck' })}
-              />
-              <span className="gt-piles__sep" aria-hidden="true" />
-              <div
-                className="gt-piles__discards"
-                role="group"
-                aria-label="弃牌堆，共两堆"
-              >
-                <span className="gt-piles__group-title" aria-hidden="true">
-                  弃牌堆
-                </span>
-                <div className="gt-piles__discard-pair">
-                  <PileView
-                    card={publicState.discards[0]}
-                    count={publicState.discardCounts[0]}
-                    label="弃牌堆 · 壹"
-                    shortLabel="壹"
-                    scan={phase === 'pending-crab' || recentPile === 0}
-                    {...pileProps(0)}
-                    onPreview={() => {
-                      const top = publicState.discards[0];
-                      if (top) {
-                        setPreviewCardId(top.cardId);
-                      }
-                    }}
-                  />
-                  <PileView
-                    card={publicState.discards[1]}
-                    count={publicState.discardCounts[1]}
-                    label="弃牌堆 · 贰"
-                    shortLabel="贰"
-                    scan={phase === 'pending-crab' || recentPile === 1}
-                    {...pileProps(1)}
-                    onPreview={() => {
-                      const top = publicState.discards[1];
-                      if (top) {
-                        setPreviewCardId(top.cardId);
-                      }
-                    }}
-                  />
-                </div>
-              </div>
-              </div>
-              <PileLogBar
-                log={publicState.eventLog}
-                players={publicState.players}
-                onOpen={() => setLogOpen(true)}
-                limit={pileLogRows}
-              />
-              </div>
-            </div>
-            <div className="gt-mystats">
-            <div className="gt-colors" role="group" aria-label="颜色收集">
-              <span className="gt-colors__head">
-                颜色收集 <small>同色计数</small>
-              </span>
-              <div className="gt-colors__tracks">
-                {CARD_COLORS.map((color) => {
-                  const count = myScore.colorCounts[color];
-                  const majority = count > 0 && count === maxColorCount;
-                  return (
-                    <span
-                      key={color}
-                      className={`gt-color${majority ? ' is-majority' : ''}`}
-                      aria-label={`${COLOR_NAMES[color]} ${count} 张`}
-                    >
-                      <i
-                        style={{ background: `var(--gc-${color})` }}
-                        aria-hidden="true"
-                      />
-                      <b>{count}</b>
-                      <span>{COLOR_NAMES[color]}</span>
-                    </span>
-                  );
-                })}
-              </div>
-              {lastChanceActive && (
-                <span className="gt-colors__bonus">
-                  最后机会 +{myScore.colorBonus}
-                </span>
-              )}
-            </div>
-
-            <div
-              className="gt-goal"
-              aria-label={`宣言进度：本轮 ${myScore.cardPoints} 分，需 7 分；总分 ${me?.score ?? 0}/${targetScore}`}
-            >
-              <span className="gt-goal__label">宣言进度</span>
-              <span className="gt-goal__track" aria-hidden="true">
-                <i style={{ width: `${declareProgress}%` }} />
-              </span>
-              <span className="gt-goal__text">
-                <b>{myScore.cardPoints}</b>/7
-              </span>
-            </div>
-            </div>
-
-            </div>
-            {/* 移动端与横屏在舞台底部保留日志槽；桌面端只使用右栏日志 */}
-            <GameLogTicker
-              variant="mobile"
-              log={tickerLog}
-              players={publicState.players}
-              onOpen={() => setLogOpen(true)}
-            />
-          </div>
-
-          </div>
-
-          <div className="gt-bottom">
-            <div className="gt-status">
-              <span className="gt-myzone__id">
-                <b>我的牌</b>
-                <small>
-                  桌面 {Math.ceil(myTable.length / 2)} 组 · 手牌 {myCards.length} 张 · 仅你可见
-                </small>
-              </span>
-              <span className="gt-hand-count">
-                手牌 <b>{myCards.length}</b> 张
-              </span>
-              {pileLogMode === 'hidden' && (
-                <button
-                  type="button"
-                  className="gt-log-pill"
-                  onClick={() => setLogOpen(true)}
-                  aria-label={`查看公开日志，共 ${publicState.eventLog.length} 条`}
-                >
-                  日志 {publicState.eventLog.length} 条 ›
-                </button>
-              )}
-              <button
-                type="button"
-                className="gt-score gt-score--button"
-                aria-label={`查看我的牌与计分明细：本轮卡牌分 ${myScore.cardPoints}，总分 ${me?.score ?? 0}/${targetScore}`}
-                onClick={() => setMyCardsOpen(true)}
-              >
-                <span className="gt-score__item">
-                  <span className="gt-score__label">本轮</span>
-                  <b>{myScore.cardPoints}</b>
-                </span>
-                <span className="gt-score__item gt-score__item--total">
-                  <span className="gt-score__label">总分</span>
-                  <em className="gt-score__total">
-                    {me?.score ?? 0}
-                    <small>/{targetScore}</small>
-                  </em>
-                </span>
-                <span className="gt-score__detail">明细 ›</span>
-                {activeEmojis[viewSeat] && (
-                  <span
-                    className="gt-self-reaction"
-                    role="status"
-                    aria-label={`你发送了表情 ${activeEmojis[viewSeat]?.emoji}`}
-                  >
-                    <span aria-hidden="true">{activeEmojis[viewSeat]?.emoji}</span>
-                  </span>
-                )}
-                {scoreBump && (
-                  <span key={scoreBump.id} className="gt-score__bump" aria-hidden="true">
-                    {formatScoreDelta(scoreBump.delta)}
-                  </span>
-                )}
-                {lastChanceActive && (
-                  <span className="gt-score__color">颜色奖励 +{myScore.colorBonus}</span>
-                )}
-                {(me?.coralShells ?? 0) > 0 && (
-                  <span className="gt-score__coral">
-                    珊瑚护盾 ×{me?.coralShells}
-                  </span>
-                )}
-              </button>
-            </div>
             <HandFan
-              cards={myCards}
+              cards={keepChoice ? [...myCards, keepChoice] : myCards}
               selectedIds={selected}
               onToggle={toggleCard}
               onPreview={setPreviewCardId}
               suggestedIds={suggestedIds}
-              waiting={!isMyTurn}
+              active={isMyTurn && phase === 'turn-action'}
               shaken={stolenNotice}
               flashId={handFlashId}
               stolenGap={stolenGap}
+              stagedId={keepChoice?.cardId}
+              drawLocked={Boolean(keepChoice) || drawSubmitted}
+              landingIds={handArrivals}
+              scoreSources={myCardScores}
+              drawDrop={choosing && !keepChoice && !drawSubmitted ? {
+                over: drawTarget === 'hand',
+                canPlace: drawReady && drawSelectedId !== null,
+                onClick: () => {
+                  if (drawSelectedId) {
+                    placeDrawCard(drawSelectedId, 'hand');
+                  }
+                },
+              } : undefined}
             />
+            {playerFeedback && <div className="gt-player-feedback" role="status">{playerFeedback}</div>}
             {selectedDetail && firstSelected && (
               <button
                 type="button"
@@ -2536,35 +2261,6 @@ export function GameTable({
                   </em>
                 </div>
               )}
-              <div className="gt-hint" role="status">
-                {privateNotice?.seat !== viewSeat && !isMyTurn && (
-                  <span className="gt-hint__tag is-waiting">等待</span>
-                )}
-                {privateNotice?.seat === viewSeat && (
-                  <span
-                    className={`gt-hint__tag${stolenNotice ? ' is-stolen' : ' is-private'}`}
-                  >
-                    {stolenNotice ? '被偷' : '私密'}
-                  </span>
-                )}
-                <span className="gt-hint__text">
-                  {privateNotice?.seat === viewSeat && lastEffect?.card && (
-                    <CardView
-                      type={lastEffect.card.type}
-                      color={lastEffect.card.color}
-                      size="mini"
-                      compact
-                      rule="tag"
-                      num=""
-                      className="gt-hint__mini"
-                    />
-                  )}
-                  {privateNotice?.seat === viewSeat ? privateNotice.text : hint}
-                  {privateNotice?.seat !== viewSeat && myCards.length > 4
-                    ? ' · 手牌可左右滑动查看'
-                    : ''}
-                </span>
-              </div>
               <div className="gt-actions">
                 {isMyTurn && phase === 'turn-action' && (
                   <>
@@ -2644,16 +2340,7 @@ export function GameTable({
                   )}
               </div>
             </div>
-          </div>
-        </div>
-
-        <div className="gt-rail">
-          <GameLogTicker
-            variant="rail"
-            log={publicState.eventLog}
-            players={publicState.players}
-            onOpen={() => setLogOpen(true)}
-          />
+          </section>
         </div>
       </div>
 
@@ -2775,37 +2462,6 @@ export function GameTable({
         />
       )}
 
-      {choosing && drawnChoices.length > 0 && (
-        <DrawChoiceDock
-          choices={drawnChoices}
-          keepId={drawKeepId}
-          step={drawChoiceStep}
-          forcedPile={forcedPile}
-          hand={myCards}
-          ownCards={ownCards}
-          totalScore={me?.score ?? 0}
-          targetScore={targetScore}
-          rules={publicState.rules}
-          waterRodeo={waterRodeo}
-          scoreOptions={scoreOptions}
-          declareThreshold={declareThreshold}
-          mermaidWinAt={pepperHas('dance-mermaids') ? 3 : 4}
-          piles={publicState.discards}
-          pileCounts={publicState.discardCounts}
-          onSelect={(cardId) => {
-            setDrawKeepId(cardId);
-            setDrawStep(2);
-          }}
-          onBack={() => setDrawStep(1)}
-          onPile={(pile) => {
-            if (keepChoice) {
-              dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
-            }
-          }}
-          onPreview={setPreviewCardId}
-        />
-      )}
-
       {starterDrawVisible && publicState.starterReveal && (
         <StarterDraw
           players={publicState.players}
@@ -2866,12 +2522,6 @@ export function GameTable({
           }}
         />
       )}
-      {opponentTablePlayer && (
-        <PublicTableSheet
-          player={opponentTablePlayer}
-          onClose={() => setOpponentTableSeat(null)}
-        />
-      )}
       {declareOpen && (
         <DeclareSheet
           score={myScore.cardPoints}
@@ -2919,25 +2569,33 @@ export function GameTable({
           onRestart={session.isHost ? restart : undefined}
         />
       )}
-      {myCardsOpen && (
+      {myDetailsOpen && openSecondaryPanel && me && (
         <MyCardsSheet
-          hand={myCards}
-          table={myTable}
-          deckCount={publicState.deckCount}
+          anchor={openSecondaryPanel.anchor}
+          player={me}
+          groupCount={myTableGroups.length}
           breakdown={myScore}
-          totalScore={me?.score ?? 0}
           targetScore={targetScore}
-          seat={viewSeat}
+          declareThreshold={declareThreshold}
           players={publicState.players}
           privateEvents={privateState.privateEvents}
-          onPreview={setPreviewCardId}
-          onClose={() => setMyCardsOpen(false)}
+          onClose={closeSecondaryPanel}
+        />
+      )}
+      {opponentDetailsPlayer && openSecondaryPanel && (
+        <PublicTableSheet
+          anchor={openSecondaryPanel.anchor}
+          player={opponentDetailsPlayer}
+          targetScore={targetScore}
+          bot={botSeats.includes(opponentDetailsPlayer.seat)}
+          onClose={closeSecondaryPanel}
         />
       )}
       {previewCard && (
         <CardPreview
           card={previewCard}
           ownCards={ownCards}
+          scoreSource={myCardScores.get(previewCard.cardId)}
           onClose={() => setPreviewCardId(null)}
         />
       )}
@@ -2948,11 +2606,24 @@ export function GameTable({
         />
       )}
 
-      {logOpen && (
+      {confirmation === 'exit' && (
+        <ConfirmDialog title="退出对局？" description={exitDescription} confirmLabel="退出对局"
+          onConfirm={confirmExit} onClose={() => setConfirmation(null)} />
+      )}
+      {confirmation === 'restart' && (
+        <ConfirmDialog title="重新开始一局？" description="当前对局进度会清空。" confirmLabel="开始新局"
+          onConfirm={() => {
+            setConfirmation(null);
+            restart();
+          }} onClose={() => setConfirmation(null)} />
+      )}
+
+      {logOpen && openSecondaryPanel && (
         <GameLogSheet
+          anchor={openSecondaryPanel.anchor}
           log={publicState.eventLog}
           players={publicState.players}
-          onClose={() => setLogOpen(false)}
+          onClose={closeSecondaryPanel}
         />
       )}
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { ModalSurface } from './ModalSurface';
 import { copyText } from '../clipboard';
 
 export function CopyButton({
@@ -17,7 +17,6 @@ export function CopyButton({
 }) {
   const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const timerRef = useRef<number | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   const clearTimer = () => {
     if (timerRef.current !== null) {
@@ -27,8 +26,6 @@ export function CopyButton({
   };
 
   const closeManual = useCallback(() => setState('idle'), []);
-
-  useModalFocus(panelRef, closeManual, '#manual-copy-text', state === 'manual');
 
   useEffect(() => {
     return () => {
@@ -68,18 +65,12 @@ export function CopyButton({
         </div>
       )}
       {state === 'manual' && (
-        <div
-          className="table-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="复制内容"
-          onPointerDown={closeManual}
+        <ModalSurface
+          panelClassName="table-sheet__panel copy-manual"
+          label="复制内容"
+          onClose={closeManual}
+          initialFocus="#manual-copy-text"
         >
-          <div
-            ref={panelRef}
-            className="table-sheet__panel copy-manual"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
             <button
               type="button"
               className="sheet-close"
@@ -105,8 +96,7 @@ export function CopyButton({
                 完成
               </button>
             </div>
-          </div>
-        </div>
+        </ModalSurface>
       )}
     </>
   );

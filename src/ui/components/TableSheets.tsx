@@ -11,37 +11,36 @@ import { PEPPER_EVENTS } from '../../core/pepper';
 import { CARD_BADGES, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { getStarterColor } from '../../core/starter';
 import { getDrawChoiceHint } from '../draw-choice-hints';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { ModalSurface } from './ModalSurface';
 import { sortHand } from '../hand-order';
 import { AnimatedScore } from './AnimatedScore';
+import { TableDetailPanel } from './TableDetailPanel';
+import { getTableCardGroups } from '../table-card-groups';
 
 function Sheet({
   children,
   wide = false,
-  onEscape,
+  onClose,
   initialFocus,
   footer,
   exiting = false,
 }: {
   children: ReactNode;
   wide?: boolean;
-  onEscape?: () => void;
+  onClose?: () => void;
   initialFocus?: string;
   footer?: ReactNode;
   exiting?: boolean;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(panelRef, onEscape, initialFocus);
   return (
-    <div className="table-sheet" role="dialog" aria-modal="true">
-      <div
-        ref={panelRef}
-        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}${exiting ? ' table-sheet__panel--closing' : ''}`}
-      >
-        {footer ? <div className="table-sheet__scroll">{children}</div> : children}
-        {footer ? <div className="table-sheet__footer">{footer}</div> : null}
-      </div>
-    </div>
+    <ModalSurface
+      onClose={onClose}
+      initialFocus={initialFocus}
+      panelClassName={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}${exiting ? ' table-sheet__panel--closing' : ''}`}
+    >
+      {footer ? <div className="table-sheet__scroll">{children}</div> : children}
+      {footer && <div className="table-sheet__footer">{footer}</div>}
+    </ModalSurface>
   );
 }
 
@@ -226,7 +225,7 @@ export function DrawChoiceSheet({
                 {hint.canPair && <span className="sheet-tag is-pair">可成对</span>}
                 {hint.showProgress && <span className="sheet-tag">{hint.detail.short}</span>}
                 {hint.scoreDelta > 0 && (
-                  <span className="sheet-tag is-score">本轮 +{hint.scoreDelta}</span>
+                  <span className="sheet-tag is-score">卡牌分 +{hint.scoreDelta}</span>
                 )}
               </span>
             </button>
@@ -565,7 +564,7 @@ export function CoralShellSheet({
   onCancel: () => void;
 }) {
   return (
-    <Sheet onEscape={onCancel}>
+    <Sheet onClose={onCancel}>
       <h3>珊瑚礁 · 放置护盾</h3>
       <p className="sheet-hint">
         选一张贝壳面朝下放在面前：它不计分，但让你免疫鲨鱼/水母/水上竞技的攻击。
@@ -620,7 +619,7 @@ export function SharkTargetSheet({
             hint: '随机偷 1 张；手牌为空或已摊牌受保护的对手不可选。',
           };
   return (
-    <Sheet onEscape={onCancel}>
+    <Sheet onClose={onCancel}>
       <h3>{copy.title}</h3>
       <p className="sheet-hint">{copy.hint}</p>
       <div className="sheet-options">
@@ -647,23 +646,35 @@ export function SharkTargetSheet({
 }
 
 export function PublicTableSheet({
+  anchor,
   player,
+  targetScore,
+  bot,
   onClose,
 }: {
+  anchor: HTMLButtonElement;
   player: PublicPlayer;
+  targetScore: number;
+  bot: boolean;
   onClose: () => void;
 }) {
-  const pairs: CardRef[][] = [];
-  for (let index = 0; index < player.table.length; index += 2) {
-    pairs.push(player.table.slice(index, index + 2));
-  }
+  const pairs = getTableCardGroups(player);
+  const status = [
+    bot ? '电脑' : null,
+    !player.connected ? '离线' : null,
+    player.revealedHand !== null ? '已摊牌' : null,
+    player.jellyfishLocked ? '下次拿牌只能从牌库拿' : null,
+    (player.coralShells ?? 0) > 0 ? `珊瑚护盾 ×${player.coralShells}` : null,
+  ].filter(Boolean);
 
   return (
-    <Sheet wide onEscape={onClose}>
-      <h3>{player.name} 的桌面</h3>
-      <p className="sheet-hint">
-        已打出 {player.table.length} 张 · {pairs.length} 组；桌面牌始终公开并计分。
-      </p>
+    <TableDetailPanel anchor={anchor} title={`${player.name}的详情`} onClose={onClose}>
+      <dl className="gt-detail-stats">
+        <div><dt>总分</dt><dd>{player.score}/{targetScore}</dd></div>
+        <div><dt>手牌</dt><dd>{player.handCount} 张</dd></div>
+        <div><dt>桌面</dt><dd>{pairs.length} 组</dd></div>
+      </dl>
+      {status.length > 0 && <p className="sheet-hint">{status.join(' · ')}</p>}
       {pairs.length === 0 ? (
         <p className="sheet-hint sheet-hint--muted">暂无桌面牌。</p>
       ) : (
@@ -689,10 +700,7 @@ export function PublicTableSheet({
           ))}
         </div>
       )}
-      <button type="button" className="paper-btn paper-btn--ghost" onClick={onClose}>
-        关闭
-      </button>
-    </Sheet>
+    </TableDetailPanel>
   );
 }
 
@@ -708,9 +716,9 @@ export function DeclareSheet({
   onCancel: () => void;
 }) {
   return (
-    <Sheet onEscape={onCancel}>
+    <Sheet onClose={onCancel}>
       <h3>结束本轮</h3>
-      <p className="sheet-hint">你的卡牌分 {score}。选择结束方式：</p>
+      <p className="sheet-hint">你的卡牌分为 {score}。请选择本轮的结束方式。</p>
       <div className="sheet-options">
         <button
           type="button"
@@ -721,7 +729,7 @@ export function DeclareSheet({
           <b>STOP · 安全停手</b>
           <span>
             {stopAllowed
-              ? '立即结算，只计卡牌分，没有颜色奖励。'
+              ? '立即结算，每人的本轮得分等于自己的卡牌分。'
               : '河豚事件生效：本轮不能用 STOP，只能用 LAST CHANCE。'}
           </span>
         </button>
@@ -731,7 +739,7 @@ export function DeclareSheet({
           onClick={() => onDeclare('last-chance')}
         >
           <b>LAST CHANCE · 最后机会</b>
-          <span>其他玩家各补一个回合；分最高则拿卡牌分 + 颜色奖励。</span>
+          <span>其他玩家各补一个回合。你的卡牌分最高或并列最高时，本轮得分为卡牌分加颜色奖励。</span>
         </button>
       </div>
       <button type="button" className="paper-btn paper-btn--ghost" onClick={onCancel}>
@@ -906,7 +914,7 @@ export function RoundResultSheet({
         <div className={`settle__stamp is-${result.reason}`}>{REASON_LABEL[result.reason]}</div>
         <p className="sheet-hint">{reasonLine}</p>
         {result.reason === 'stop' && (
-          <p className="sheet-hint sheet-hint--muted">STOP 只计卡牌分，颜色奖励本轮不发。</p>
+          <p className="sheet-hint sheet-hint--muted">每人的本轮得分等于自己的卡牌分。</p>
         )}
 
         <div className="settle__blocks">
@@ -927,7 +935,7 @@ export function RoundResultSheet({
                     {entry.seat === declarerSeat ? ' · 宣言者' : ''}
                   </h4>
                   <span className="settle__block-score">
-                    本轮 <b><AnimatedScore from={0} to={entry.total} /></b> 分 · 总分{' '}
+                    本轮得分 <b><AnimatedScore from={0} to={entry.total} /></b> · 总分{' '}
                     <b><AnimatedScore from={entry.scoreAfter - entry.total} to={entry.scoreAfter} /></b>
                   </span>
                 </div>
@@ -976,7 +984,7 @@ export function RoundResultSheet({
                 </div>
                 <div className="settle__breakdown">
                   <span>
-                    卡牌 <b>{entry.cardPoints}</b>
+                    卡牌分 <b>{entry.cardPoints}</b>
                   </span>
                   <span>
                     收集 <b>+{entry.breakdown.collection}</b>

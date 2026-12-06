@@ -1,6 +1,76 @@
+import type { CSSProperties } from 'react';
 import { CardView } from './CardView';
 import { getStarterColor } from '../../core/starter';
+import { getTableCardGroups } from '../table-card-groups';
 import type { PublicPlayer } from '../../core/types';
+import type { CardRef } from '../../core/cards';
+import { scoreCardsWithSources, type CardScoreSource, type ScoreOptions } from '../../core/scoring';
+
+export function PlayerPanelHeader({
+  player,
+  status,
+  emoji,
+  self = false,
+  cardPoints,
+  open,
+  onOpenDetails,
+}: {
+  player: PublicPlayer;
+  status?: string;
+  emoji?: string;
+  self?: boolean;
+  cardPoints?: number;
+  open: boolean;
+  onOpenDetails: (anchor: HTMLButtonElement) => void;
+}) {
+  return (
+    <header className="gt-player-heading">
+      <span
+        className="gt-player-heading__pin"
+        style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
+        aria-hidden="true"
+      >
+        {player.name.charAt(0)}
+      </span>
+      <div className="gt-player-heading__identity">
+        <b title={player.name}>{player.name}</b>
+        {status && <small>{status}</small>}
+      </div>
+      {emoji && (
+        <span className="gt-player-heading__reaction" role="status" aria-label={`${player.name} 发送了表情 ${emoji}`}>
+          {emoji}
+        </span>
+      )}
+      <div className="gt-player-heading__scores">
+        <span
+          className="gt-player-heading__score"
+          role="status"
+          aria-label={cardPoints === undefined ? '本轮卡牌分待公开' : `本轮卡牌分 ${cardPoints}`}
+          title={cardPoints === undefined ? '摊牌后显示本轮卡牌分' : undefined}
+        >
+          {self ? '本轮卡牌分' : '卡牌分'} <b>{cardPoints ?? '—'}</b>
+        </span>
+        <span className="gt-player-heading__score gt-player-heading__score--total" role="status" aria-label={`本局总分 ${player.score}`}>
+          {self ? '本局总分' : '总分'} <b>{player.score}</b>
+        </span>
+      </div>
+      <button
+        type="button"
+        className="gt-player-heading__details"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={self ? '查看我的面板详情' : `查看${player.name}的面板详情`}
+        onClick={(event) => onOpenDetails(event.currentTarget)}
+      >
+        详情
+      </button>
+    </header>
+  );
+}
+
+function PublicMiniCard({ card, scoreSource }: { card: CardRef; scoreSource?: CardScoreSource }) {
+  return <CardView type={card.type} color={card.color} size="mini" compact rule="tag" num="" scoreSource={scoreSource} />;
+}
 
 export function SeatCard({
   player,
@@ -9,11 +79,12 @@ export function SeatCard({
   alert = false,
   boatWake = false,
   pairLanding = false,
-  jellyfishLocked = false,
   bot = false,
   thinking = false,
+  scoreOptions,
   emoji,
-  onOpenTable,
+  detailsOpen,
+  onOpenDetails,
 }: {
   player: PublicPlayer;
   isTurn: boolean;
@@ -21,158 +92,70 @@ export function SeatCard({
   alert?: boolean;
   boatWake?: boolean;
   pairLanding?: boolean;
-  jellyfishLocked?: boolean;
   bot?: boolean;
   thinking?: boolean;
+  scoreOptions?: ScoreOptions;
   emoji?: string;
-  onOpenTable?: () => void;
+  detailsOpen: boolean;
+  onOpenDetails: (anchor: HTMLButtonElement) => void;
 }) {
-  const shown = player.revealedHand !== null;
-  const visibleHand = player.revealedHand?.slice(0, 4) ?? [];
-  const extra = shown ? Math.max(0, (player.revealedHand?.length ?? 0) - visibleHand.length) : 0;
-  const tableGroups = Math.ceil(player.table.length / 2);
-  const tablePreview = player.table.slice(0, 4);
-  const tableExtra = Math.max(0, player.table.length - tablePreview.length);
+  const groups = getTableCardGroups(player);
+  const revealedHand = player.revealedHand;
+  const score = revealedHand === null
+    ? null
+    : scoreCardsWithSources([...player.table, ...revealedHand], scoreOptions, groups);
+  const handCount = revealedHand?.length ?? player.handCount;
+  const status = isTurn ? (bot && thinking ? '思考中' : '行动中') : isNext ? '下一个' : undefined;
 
   return (
-    <div
+    <section
       data-seat={player.seat}
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
-      role={onOpenTable ? 'button' : undefined}
-      tabIndex={onOpenTable ? 0 : undefined}
-      onClick={onOpenTable}
-      onKeyDown={(event) => {
-        if (!onOpenTable) {
-          return;
-        }
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          onOpenTable();
-        }
-      }}
-      aria-label={
-        onOpenTable
-          ? `${player.name}${bot ? '，电脑' : ''}，总分 ${player.score}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
-          : undefined
-      }
+      aria-label={player.name}
+      aria-current={isTurn || undefined}
+      className={`gt-seat gt-player-panel${isTurn ? ' gt-player-panel--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${revealedHand !== null ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
     >
       {boatWake && <span className="gt-seat__wake" aria-hidden="true" />}
-      {pairLanding && (
-        <span className="gt-seat__pair-stamp" aria-hidden="true">
-          对子 +1
-        </span>
-      )}
+      {pairLanding && <span className="gt-seat__pair-stamp" aria-hidden="true">对子 +1</span>}
+      <PlayerPanelHeader
+        player={player}
+        status={status}
+        emoji={emoji}
+        cardPoints={score?.breakdown.cardPoints}
+        open={detailsOpen}
+        onOpenDetails={onOpenDetails}
+      />
       <div
-        className="gt-seat__pin"
-        style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
-        aria-hidden="true"
+        className="gt-seat-hand"
+        role="group"
+        aria-label={`${player.name}${revealedHand ? '已公开的手牌' : '的手牌'}，${handCount} 张`}
       >
-        {player.name.charAt(0)}
+        {handCount > 0 ? (
+          <div
+            className="gt-seat-hand__cards"
+            aria-hidden={revealedHand === null || undefined}
+            style={{
+              '--seat-hand-count': handCount,
+              '--seat-hand-intervals': Math.max(1, handCount - 1),
+            } as CSSProperties}
+          >
+            {revealedHand
+              ? revealedHand.map((card) => <PublicMiniCard card={card} key={card.cardId} scoreSource={score?.byCard.get(card.cardId)} />)
+              : Array.from({ length: handCount }, (_, index) => (
+                  <CardView key={index} type="crab" color="deepBlue" size="mini" compact back />
+                ))}
+          </div>
+        ) : (
+          <span className="gt-seat-hand__empty">手牌为空</span>
+        )}
       </div>
-      {emoji && (
-        <span
-          className="gt-seat__reaction"
-          style={{ borderColor: `var(--gc-${getStarterColor(player.seat)})` }}
-          role="status"
-          aria-label={`${player.name} 发送了表情 ${emoji}`}
-        >
-          <span className="gt-seat__reaction-glyph" aria-hidden="true">
-            {emoji}
-          </span>
-        </span>
-      )}
-      <div className="gt-seat__info">
-        <div className="gt-seat__name">
-          <span className="gt-seat__name-text" title={player.name}>
-            {player.name}
-          </span>
-          {bot && <span className="gt-stamp gt-stamp--bot">电脑</span>}
-          {isTurn && (
-            <span className="gt-stamp gt-stamp--turn">
-              {bot && thinking ? '思考中' : '行动中'}
-            </span>
-          )}
-          {isNext && <span className="gt-stamp gt-stamp--next">下一个</span>}
-          {alert && <span className="gt-stamp gt-stamp--stolen">被偷</span>}
-          {jellyfishLocked && <span className="gt-stamp gt-stamp--locked">锁 1 抽</span>}
-          {(player.coralShells ?? 0) > 0 && (
-            <span className="gt-stamp gt-stamp--coral">珊瑚 ×{player.coralShells}</span>
-          )}
-          {!player.connected && <span className="gt-stamp gt-stamp--offline">离线</span>}
-          {shown && <span className="gt-stamp gt-stamp--shown">已摊牌</span>}
-        </div>
-        <div className="gt-seat__state">
-          <span className="gt-seat__state-short">
-            <span>{shown ? '亮牌' : `手${player.handCount}`}</span>
-            {tableGroups > 0 && <span aria-hidden="true">·</span>}
-            {tableGroups > 0 && <span>桌{tableGroups} ›</span>}
-          </span>
-        </div>
-        <div
-          className={`gt-seat__table${tablePreview.length === 0 ? ' is-empty' : ''}`}
-          aria-hidden="true"
-        >
-          {tablePreview.map((card) => (
-            <CardView
-              key={card.cardId}
-              type={card.type}
-              color={card.color}
-              size="mini"
-              compact
-              rule="tag"
-              num=""
-            />
-          ))}
-          {tableExtra > 0 && (
-            <span
-              className="gt-seat__table-more"
-              title={`桌面另有 ${tableExtra} 张未展开`}
-            >
-              +{tableExtra} 张
-            </span>
-          )}
-        </div>
+      <div className="gt-player-cards" role="group" aria-label="打出的牌">
+        <span className="gt-player-cards__label">{groups.length === 0 ? '暂无对子' : '已打出'}</span>
+        {groups.map((group) => (
+          <div className="gt-player-cards__group" key={group.map((card) => card.cardId).join('|')}>
+            {group.map((card) => <PublicMiniCard card={card} key={card.cardId} scoreSource={score?.byCard.get(card.cardId)} />)}
+          </div>
+        ))}
       </div>
-      {shown ? (
-        <div className="gt-seat__shown">
-          {visibleHand.map((card) => (
-            <CardView
-              key={card.cardId}
-              type={card.type}
-              color={card.color}
-              size="mini"
-              compact
-              num=""
-            />
-          ))}
-          {extra > 0 && (
-            <span className="gt-seat__more" title={`另有 ${extra} 张亮牌未展开`}>
-              +{extra} 张
-            </span>
-          )}
-        </div>
-      ) : (
-        <div className="gt-seat__stack">
-          {Array.from({ length: Math.min(player.handCount, 3) }, (_, index) => (
-            <CardView key={index} type="crab" color="deepBlue" size="mini" compact back />
-          ))}
-          {player.handCount > 3 && (
-            <span
-              className="gt-seat__more"
-              title={`另有 ${player.handCount - 3} 张手牌未展开`}
-            >
-              +{player.handCount - 3} 张
-            </span>
-          )}
-        </div>
-      )}
-      <div className="gt-seat__score">
-        <span className="gt-seat__score-label">总分</span>
-        <span className="gt-seat__score-value">
-          {player.score}
-          <small>分</small>
-        </span>
-      </div>
-    </div>
+    </section>
   );
 }

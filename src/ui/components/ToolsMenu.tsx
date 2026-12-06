@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,19 +8,20 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalFocus } from '../hooks/useModalFocus';
+import { UI } from '../i18n/strings.zh';
+import { setThemeMode, useThemeMode } from '../theme/theme-store';
+import { isThemeMode, SKINS, THEME_MODES } from '../theme/themes';
 
 export function ToolsMenu({
   canRestart,
   soundEnabled,
   onRestart,
-  onOpenLog,
   onOpenEmoji,
   onToggleSound,
 }: {
   canRestart: boolean;
   soundEnabled: boolean;
   onRestart: () => void;
-  onOpenLog: () => void;
   onOpenEmoji: () => void;
   onToggleSound: () => void;
 }) {
@@ -48,7 +48,6 @@ export function ToolsMenu({
           canRestart={canRestart}
           soundEnabled={soundEnabled}
           onRestart={onRestart}
-          onOpenLog={onOpenLog}
           onOpenEmoji={onOpenEmoji}
           onToggleSound={onToggleSound}
           onClose={() => setOpen(false)}
@@ -63,7 +62,6 @@ function ToolsMenuDialog({
   canRestart,
   soundEnabled,
   onRestart,
-  onOpenLog,
   onOpenEmoji,
   onToggleSound,
   onClose,
@@ -72,28 +70,15 @@ function ToolsMenuDialog({
   canRestart: boolean;
   soundEnabled: boolean;
   onRestart: () => void;
-  onOpenLog: () => void;
   onOpenEmoji: () => void;
   onToggleSound: () => void;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const [isNarrow, setIsNarrow] = useState(() =>
-    typeof window === 'undefined'
-      ? false
-      : window.matchMedia('(max-width: 900px)').matches,
-  );
+  const themeMode = useThemeMode();
   const [panelOffset, setPanelOffset] = useState({ top: 96, right: 14, width: 200 });
   const close = useCallback(() => onClose(), [onClose]);
   useModalFocus(panelRef, close, '.tools-menu__item');
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 900px)');
-    const sync = () => setIsNarrow(query.matches);
-    sync();
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
-  }, []);
 
   useLayoutEffect(() => {
     const update = () => {
@@ -146,18 +131,6 @@ function ToolsMenuDialog({
                 ↻ 新局
               </button>
             )}
-            {isNarrow && (
-              <button
-                type="button"
-                className="tools-menu__item tools-menu__item--log"
-                onClick={() => {
-                  close();
-                  onOpenLog();
-                }}
-              >
-                记 对局日志
-              </button>
-            )}
             <button
               type="button"
               className="tools-menu__item"
@@ -176,6 +149,22 @@ function ToolsMenuDialog({
             >
               {soundEnabled ? '♪ 音效：开' : '♪ 音效：关'}
             </button>
+            <label className="tools-menu__item tools-menu__theme">
+              {UI.theme}
+              <select
+                value={themeMode}
+                onChange={(event) => {
+                  const mode = event.currentTarget.value;
+                  if (isThemeMode(mode)) setThemeMode(mode);
+                }}
+              >
+                {THEME_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {mode === 'system' ? UI.themeSystem : SKINS[mode].label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="tools-menu__item"

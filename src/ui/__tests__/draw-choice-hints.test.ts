@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardColor, CardRef, CardType } from '../../core/cards';
 import {
   getDrawChoiceHint,
-  getDrawPileUi,
+  canPlaceDrawDiscard,
   getForcedDiscardPile,
 } from '../draw-choice-hints';
 
@@ -65,36 +65,20 @@ describe('draw choice hints', () => {
   });
 });
 
-describe('draw pile ui by step', () => {
-  it('locks both piles while choosing the hand card', () => {
-    expect(getDrawPileUi(1, 0, null)).toEqual({
-      clickable: false,
-      disabled: true,
-      locked: true,
-      highlight: false,
-      tag: '先选牌',
-    });
-    expect(getDrawPileUi(1, 1, 0).tag).toBe('先选牌');
+describe('draw discard destinations', () => {
+  it('accepts either destination when neither pile is required', () => {
+    expect(canPlaceDrawDiscard(0, null)).toBe(true);
+    expect(canPlaceDrawDiscard(1, null)).toBe(true);
   });
 
-  it('lights both piles in step two when neither is forced', () => {
-    expect(getDrawPileUi(2, 0, null)).toMatchObject({
-      clickable: true,
-      tag: '放这里',
-    });
-    expect(getDrawPileUi(2, 1, null).tag).toBe('放这里');
+  it('accepts an empty pile as the first placement', () => {
+    expect(canPlaceDrawDiscard(0, getForcedDiscardPile([true, false]))).toBe(true);
+    expect(canPlaceDrawDiscard(1, getForcedDiscardPile([false, true]))).toBe(true);
   });
 
-  it('only lights the empty pile when the other pile is occupied', () => {
-    expect(getDrawPileUi(2, 1, 1)).toMatchObject({
-      clickable: true,
-      tag: '空堆 · 只能放这里',
-    });
-    expect(getDrawPileUi(2, 0, 1)).toMatchObject({
-      clickable: false,
-      locked: true,
-      tag: '不可选',
-    });
+  it('rejects an occupied pile when only the other pile is empty', () => {
+    expect(canPlaceDrawDiscard(0, getForcedDiscardPile([false, true]))).toBe(false);
+    expect(canPlaceDrawDiscard(1, getForcedDiscardPile([true, false]))).toBe(false);
   });
 });
 

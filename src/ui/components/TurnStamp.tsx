@@ -49,11 +49,8 @@ export function TurnStamp({
   const copy = getStampCopy(players, currentSeat, viewSeat);
 
   return (
-    <div className="gt-turnstamp" role="status" aria-live="assertive" aria-atomic="true">
-      <div className="gt-turnstamp__seal" aria-label={copy.main}>
-        {copy.main}
-        <small>{copy.sub}</small>
-      </div>
+    <div className="sr-only" role="status" aria-live="assertive" aria-atomic="true">
+      {copy.main}
     </div>
   );
 }

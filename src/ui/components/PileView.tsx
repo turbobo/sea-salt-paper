@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CardView } from './CardView';
 import type { CardRef } from '../../core/cards';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -6,10 +6,18 @@ import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 const LONG_PRESS_MS = 380;
 const MOVE_TOLERANCE_PX = 10;
 
+function PileFace({ children, count }: { children: ReactNode; count: number }) {
+  return (
+    <div className="gt-pile__face">
+      {children}
+      <span className="gt-pile__count" aria-hidden="true">{count}</span>
+    </div>
+  );
+}
+
 export function PileView({
   card,
   label,
-  shortLabel,
   tag,
   count,
   clickable = false,
@@ -17,19 +25,20 @@ export function PileView({
   locked = false,
   highlight = false,
   scan = false,
+  drawDrop,
   onClick,
   onPreview,
 }: {
   card: CardRef | null;
   label: string;
-  shortLabel?: string;
   tag?: string;
-  count?: number;
+  count: number;
   clickable?: boolean;
   disabled?: boolean;
   locked?: boolean;
   highlight?: boolean;
   scan?: boolean;
+  drawDrop?: 'ready' | 'over';
   onClick?: () => void;
   onPreview?: () => void;
 }) {
@@ -55,13 +64,14 @@ export function PileView({
   };
 
   const ariaLabel = card
-    ? `${label}，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${count !== undefined ? `，堆内共 ${count} 张` : ''}${tag ? `，${tag}` : ''}${onPreview ? '，长按查看牌面' : ''}`
-    : `${label}，空${tag ? `，${tag}` : ''}`;
+    ? `${label}，共 ${count} 张，顶牌 ${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${tag ? `，${tag}` : ''}${onPreview ? '，长按查看牌面' : ''}`
+    : `${label}，空堆，0 张${tag ? `，${tag}` : ''}`;
 
   return (
     <button
       type="button"
       className={`gt-pile${clickable ? ' gt-pile--clickable' : ''}${locked ? ' gt-pile--locked' : ''}${highlight ? ' gt-pile--hint' : ''}${scan ? ' gt-pile--scan' : ''}`}
+      data-draw-target={drawDrop}
       disabled={disabled || !clickable}
       onClick={() => {
         if (suppressClick.current) {
@@ -102,34 +112,28 @@ export function PileView({
       aria-label={ariaLabel}
     >
       {tag && <span className="gt-pile__tag">{tag}</span>}
-      {card ? (
-        <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
-      ) : (
-        <span className="gt-pile__empty">空</span>
-      )}
-      {card && count !== undefined && count > 0 && (
-        <span className="gt-pile__count" title={`堆内共 ${count} 张`}>
-          {count}
-        </span>
-      )}
-      <span className="gt-pile__cap">{shortLabel ?? label}</span>
-      {card && (
-        <span className="gt-pile__meta">
-          {CARD_NAMES[card.type]} · {COLOR_NAMES[card.color]}
-        </span>
-      )}
+      <PileFace count={count}>
+        {card ? (
+          <CardView type={card.type} color={card.color} size="hand" compact rule="short" num="" />
+        ) : (
+          <span className="gt-pile__empty">空</span>
+        )}
+      </PileFace>
+      <span className="gt-pile__cap">{label}</span>
     </button>
   );
 }
 
 export function DeckPile({
   count,
+  drawCount,
   tag,
   clickable = false,
   highlight = false,
   onClick,
 }: {
   count: number;
+  drawCount: number;
   tag?: string;
   clickable?: boolean;
   highlight?: boolean;
@@ -141,17 +145,18 @@ export function DeckPile({
       className={`gt-pile gt-deck${clickable ? ' gt-pile--clickable' : ''}${highlight ? ' gt-pile--hint' : ''}`}
       disabled={!clickable}
       onClick={onClick}
-      aria-label={`牌库，${count > 0 ? `还剩 ${count} 张` : '已空'}${tag ? `，${tag}` : ''}${clickable ? '，点击抽 2 选 1' : ''}`}
+      aria-label={`牌库，${count > 0 ? `还剩 ${count} 张` : '已空，0 张'}${clickable ? (drawCount === 1 ? '，点击抽一张' : '，点击抽两张，留一张') : ''}`}
     >
       {tag && <span className="gt-pile__tag">{tag}</span>}
-      {count > 0 ? (
-        <span className="gt-deck__stack">
-          <CardView type="crab" color="deepBlue" size="hand" compact back />
-          <span className="gt-deck__count">{count}</span>
-        </span>
-      ) : (
-        <span className="gt-pile__empty">空</span>
-      )}
+      <PileFace count={count}>
+        {count > 0 ? (
+          <div className="gt-deck__stack">
+            <CardView type="crab" color="deepBlue" size="hand" compact back />
+          </div>
+        ) : (
+          <span className="gt-pile__empty">空</span>
+        )}
+      </PileFace>
       <span className="gt-pile__cap">牌库</span>
     </button>
   );

@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { useState } from 'react';
+import { ModalSurface } from './ModalSurface';
 import type { RoomSummary } from '../../net/room-summary';
 
 function RoomListBody({
@@ -79,60 +79,35 @@ export function RoomListSection({
   mode: 'lan' | 'online';
 }) {
   const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = () => setOpen(false);
   const requestJoin = (room: RoomSummary) => {
     setOpen(false);
     onJoin(room);
   };
-  useModalFocus(panelRef, close, '.sheet-close', open);
-
   const joinableCount = rooms.filter((room) => room.joinable).length;
   const heading = mode === 'lan' ? '附近房间' : '在线房间';
-  const label = mode === 'lan' ? '同一 Wi-Fi 上的房间' : '在线服务上的房间 · 公开与密码房';
 
   return (
     <>
-      <div className="room-list-inline">
-        <div className="room-list__head">
-          <b>{heading}</b>
-          <span>
-            {joinableCount} 可加入 · 共 {rooms.length}
-          </span>
-        </div>
-        <RoomListBody
-          rooms={rooms}
-          loading={loading}
-          error={error}
-          emptyText={emptyText}
-          onJoin={requestJoin}
-        />
-      </div>
-
       <button
         type="button"
-        className="room-list-trigger"
+        className="screen-room-list"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <span>{heading}</span>
-        <b>{joinableCount}</b>
-        <span aria-hidden="true">›</span>
+        <span>{loading ? '正在查找…' : error ? '查看状态' : `${joinableCount} 间可加入`} <span aria-hidden="true">›</span></span>
       </button>
 
       {open && (
-        <div
+        <ModalSurface
           className="table-sheet room-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label={heading}
-          onPointerDown={close}
+          panelClassName="table-sheet__panel room-sheet__panel"
+          label={heading}
+          onClose={close}
+          initialFocus=".sheet-close"
         >
-          <div
-            ref={panelRef}
-            className="table-sheet__panel room-sheet__panel"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
             <button
               type="button"
               className="sheet-close"
@@ -142,7 +117,6 @@ export function RoomListSection({
               ✕
             </button>
             <h2 className="room-sheet__title">{heading}</h2>
-            <p className="room-sheet__hint">{label} · 自动更新</p>
             <RoomListBody
               rooms={rooms}
               loading={loading}
@@ -150,8 +124,7 @@ export function RoomListSection({
               emptyText={emptyText}
               onJoin={requestJoin}
             />
-          </div>
-        </div>
+        </ModalSurface>
       )}
     </>
   );

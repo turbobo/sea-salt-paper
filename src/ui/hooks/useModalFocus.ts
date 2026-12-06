@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const modalStack: HTMLElement[] = [];
 
 export function useModalFocus(
   containerRef: RefObject<HTMLElement | null>,
@@ -20,16 +21,20 @@ export function useModalFocus(
       return;
     }
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modalStack.push(container);
     const getFocusable = () =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
         (element) => element.getClientRects().length > 0,
       );
     const initial = initialFocusRef.current
-      ? container.querySelector<HTMLElement>(initialFocusRef.current)
+      ? container.querySelector<HTMLElement>(initialFocusRef.current) ?? getFocusable()[0]
       : getFocusable()[0];
     initial?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (modalStack[modalStack.length - 1] !== container || event.defaultPrevented) {
+        return;
+      }
       if (event.key === 'Escape' && escapeRef.current) {
         event.preventDefault();
         escapeRef.current();
@@ -47,7 +52,10 @@ export function useModalFocus(
       if (!first || !last) {
         return;
       }
-      if (event.shiftKey && document.activeElement === first) {
+      if (!container.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -59,7 +67,12 @@ export function useModalFocus(
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      previous?.focus?.();
+      const wasTop = modalStack[modalStack.length - 1] === container;
+      modalStack.splice(modalStack.lastIndexOf(container), 1);
+      const top = modalStack[modalStack.length - 1];
+      if (wasTop && previous?.isConnected && (!top || top.contains(previous))) {
+        previous.focus();
+      }
     };
   }, [containerRef, enabled]);
 }
