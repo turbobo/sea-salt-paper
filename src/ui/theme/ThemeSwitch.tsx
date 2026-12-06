@@ -29,7 +29,7 @@ export function ThemeSwitch({ defaultOpen = false }: { defaultOpen?: boolean }) 
     if (!open) {
       return;
     }
-    const onPointerDown = (event: MouseEvent) => {
+    const onOutsideClick = (event: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
@@ -39,10 +39,10 @@ export function ThemeSwitch({ defaultOpen = false }: { defaultOpen?: boolean }) 
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('click', onOutsideClick, true);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('click', onOutsideClick, true);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);

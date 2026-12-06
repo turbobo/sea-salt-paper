@@ -1,5 +1,7 @@
 @import './ui/theme/tokens.css';
 @import './ui/theme/rules.css';
+@import './ui/theme/table-panels.css';
+@import './ui/theme/screens.css';
 
 @tailwind base;
 @tailwind components;
