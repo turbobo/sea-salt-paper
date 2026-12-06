@@ -7,7 +7,7 @@ import {
 } from './cards';
 import { isValidAction } from './action-validation';
 import { createRng, pickIndex, shuffle, type RngBox } from './rng';
-import { scoreCards } from './scoring';
+import { scoreCards, scoreOptionsForPlayer } from './scoring';
 import { getStarterColor } from './starter';
 import { PEPPER_EVENT_IDS, pepperEventSign } from './pepper';
 import type {
@@ -137,32 +137,13 @@ function topOf(pile: CardRef[]): CardRef | null {
   return pile.length > 0 ? (pile[pile.length - 1] as CardRef) : null;
 }
 
-function scoreOptionsFor(
-  state: GameState,
-  seat: number,
-): Parameters<typeof scoreCards>[1] {
-  const rules = state.rules ?? BASE_RULES;
-  const pepper = state.pepper;
-  const owned = pepper?.owners[seat] ?? null;
-  const active = pepper?.active ?? null;
-  const has = (id: NonNullable<typeof owned>) => active === id || owned === id;
-  return {
-    seahorse: rules.extraSalt,
-    starfishTrioBonus: state.players[seat]?.starfishTrios ?? 0,
-    shellDouble: has('dance-shells'),
-    octopusOne: has('kraken'),
-    mermaidsScore: !has('tornado'),
-    waterRodeo: has('water-rodeo'),
-  };
-}
-
 function cardPointsOf(player: PlayerState, state?: GameState): number {
   if (!state) {
     return scoreCards([...player.hand, ...player.table]).cardPoints;
   }
   return scoreCards(
     [...player.hand, ...player.table],
-    scoreOptionsFor(state, player.seat),
+    scoreOptionsForPlayer(state, player.seat),
   ).cardPoints;
 }
 
@@ -342,7 +323,7 @@ function finishRound(
     player,
     breakdown: scoreCards(
       [...player.hand, ...player.table],
-      scoreOptionsFor(draft, player.seat),
+      scoreOptionsForPlayer(draft, player.seat),
     ),
   }));
 
