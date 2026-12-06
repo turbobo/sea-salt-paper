@@ -1,6 +1,6 @@
 import { CARD_COLORS, CARD_TYPES, type CardColor } from '../../core/cards';
 import { CardView } from '../components/CardView';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { PageFrame } from '../components/PageFrame';
 import { COLOR_NAMES, UI } from '../i18n/strings.zh';
 
 const TYPE_COLORS: Record<string, CardColor> = {
@@ -22,31 +22,16 @@ const TYPE_COLORS: Record<string, CardColor> = {
 
 export function DevCards() {
   return (
-    <div className="dev-cards">
-      <header className="dev-cards__head">
-        <div>
-          <h1 className="dev-cards__title">{UI.devCardsTitle}</h1>
-          <p className="dev-cards__sub">{UI.devCardsSub}</p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <a className="gt-back" href="#/">
-            ← {UI.backHome}
-          </a>
-          <ThemeSwitch />
-        </div>
-      </header>
-
-      <section className="dev-section">
-        <h2>{UI.sectionTypes}</h2>
+    <PageFrame title={UI.devCardsTitle} wide>
+      <div className="screen-card screen-stack screen-cards">
+        <h2 className="screen-section-title">{UI.sectionTypes}</h2>
         <div className="dev-grid">
           {CARD_TYPES.map((type) => (
             <CardView key={type} type={type} color={TYPE_COLORS[type] ?? 'deepBlue'} size="lg" />
           ))}
         </div>
-      </section>
-
-      <section className="dev-section">
-        <h2>{UI.sectionColors}</h2>
+        <details className="screen-disclosure">
+        <summary>{UI.sectionColors}</summary>
         <div className="dev-colors">
           {CARD_COLORS.map((color) => (
             <div className="dev-color" key={color}>
@@ -58,10 +43,9 @@ export function DevCards() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="dev-section">
-        <h2>{UI.sectionSizes}</h2>
+        </details>
+        <details className="screen-disclosure">
+        <summary>{UI.sectionSizes}</summary>
         <div className="dev-sizes">
           <div className="dev-size">
             <CardView type="shell" color="lightOrange" size="lg" num="04/06" />
@@ -80,7 +64,8 @@ export function DevCards() {
             <div className="dev-size__cap">{UI.sizeBack}</div>
           </div>
         </div>
-      </section>
-    </div>
+        </details>
+      </div>
+    </PageFrame>
   );
 }

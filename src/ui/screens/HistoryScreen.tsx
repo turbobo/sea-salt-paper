@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { readHistory, type HistoryEntry } from '../history';
+import { PageFrame } from '../components/PageFrame';
 
 function formatTime(timestamp: number): string {
   const date = new Date(timestamp);
@@ -9,18 +10,16 @@ function formatTime(timestamp: number): string {
 
 function HistoryRow({ entry }: { entry: HistoryEntry }) {
   return (
-    <li className="history__row">
-      <div className="history__head">
-        <b>胜者 · {entry.winnerName}</b>
-        <span>{formatTime(entry.time)}</span>
+    <li className="screen-card screen-stack">
+      <div className="screen-history__head">
+        <h2 className="screen-section-title">{entry.winnerName} 获胜</h2>
+        <time>{formatTime(entry.time)}</time>
       </div>
-      <div className="history__players">
-        {entry.players.map((player) => (
-          <span key={player.name} className="history__player">
-            {player.name} <b>{player.score}</b> 分
-          </span>
+      <ul className="screen-members" aria-label="玩家总分">
+        {[...entry.players].sort((a, b) => b.score - a.score).map((player, index) => (
+          <li key={index}><span>{player.name}</span><b>{player.score} 分</b></li>
         ))}
-      </div>
+      </ul>
     </li>
   );
 }
@@ -29,34 +28,19 @@ export function HistoryScreen() {
   const [entries] = useState<HistoryEntry[]>(readHistory);
 
   return (
-    <div className="history-screen desk-scene">
-      <header className="gt-top">
-        <button
-          type="button"
-          className="gt-back gt-back--button"
-          onClick={() => {
-            window.location.hash = '#/';
-          }}
-        >
-          ← 返回大厅
-        </button>
-        <div className="gt-room">战绩回顾 · 最近 {entries.length} 局</div>
-        <span className="gt-tools" />
-      </header>
-      <main className="history__body">
+    <PageFrame title="战绩回顾">
         {entries.length === 0 ? (
-          <div className="history__empty">
-            <p>暂无战绩。</p>
-            <p>完成一局对局后会自动记录在这里。</p>
+          <div className="screen-card screen-stack">
+            <p>完成第一局后，就能在这里查看战绩。</p>
+            <a className="paper-btn" href="#/solo">去人机对战</a>
           </div>
         ) : (
-          <ul className="history__list">
+          <ul className="screen-history">
             {entries.map((entry) => (
               <HistoryRow key={entry.id} entry={entry} />
             ))}
           </ul>
         )}
-      </main>
-    </div>
+    </PageFrame>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { PageFrame } from '../components/PageFrame';
+import { RoomEntryForm, RoomRecovery, WaitingRoom, type RoomEntryMode } from '../components/RoomLobbyView';
 import { RoomListSection } from '../components/RoomList';
-import { CopyButton } from '../components/CopyButton';
 import { readEntryQuery } from '../entry-query';
 import { buildRoomInviteUrl } from '../room-invite';
 import { GameTable } from './GameTable';
@@ -101,6 +101,7 @@ export function LanLobby() {
   );
   const [joinCode, setJoinCode] = useState(() => entryQueryRef.current.code ?? '');
   const autoJoinHandledRef = useRef(false);
+  const [entryMode, setEntryMode] = useState<RoomEntryMode>(() => joinCode ? 'join' : 'create');
   const [code, setCode] = useState('');
   const [extraMode, setExtraMode] = useState(false);
   const [stealMode, setStealMode] = useState<StealMode>('veil');
@@ -863,285 +864,101 @@ export function LanLobby() {
     ? buildRoomInviteUrl(address, 'lan', code, { autoJoin: true })
     : '';
 
+  const inRoom = status === 'room' || status === 'waiting';
+
   return (
-    <div className="lan-page desk-scene">
-      <header className="gt-top">
-        <a className="gt-back" href="#/">
-          ← {UI.backHome}
-        </a>
-        <div className="gt-room">{UI.lanTitle}</div>
-        <div className="gt-tools">
-          <ThemeSwitch />
-        </div>
-      </header>
+    <PageFrame title={inRoom ? '局域网房间' : UI.lanTitle}
+      onBack={inRoom ? leave : undefined} backLabel={inRoom ? '退出房间' : undefined}>
+      {status === 'unsupported' && (
+        <section className="screen-card screen-stack">
+          <p>从电脑上的局域网服务打开游戏，手机和电脑需连接同一 Wi-Fi。</p>
+          <a className="paper-btn" href="#/online">去在线联机</a>
+          <details className="screen-disclosure">
+            <summary>如何启动局域网服务</summary>
+            <p className="screen-address">在电脑运行 <code>npm run lan</code>，再用终端显示的局域网地址打开游戏。</p>
+          </details>
+        </section>
+      )}
 
-      <main className="lan-paper">
-        <div className="lan-head">
-          <div className="lan-eyebrow">LAN PLAY</div>
-          <h1>{UI.lanTitle}</h1>
-          <p>同一 Wi-Fi 下，房主创建房间，朋友输入房间码加入。不需要外网。</p>
-        </div>
+      {status === 'connecting' && <p className="screen-card screen-note" role="status">正在连接局域网服务…</p>}
+      {status === 'error' && (
+        <section className="screen-card screen-stack">
+          <p className="screen-error" role="alert">{error}</p>
+          <p className="screen-note">确认电脑上的局域网服务已启动，且设备连在同一 Wi-Fi。</p>
+          <button type="button" className="paper-btn" onClick={retryConnection}>重试连接</button>
+        </section>
+      )}
 
-        {status === 'unsupported' && (
-          <div className="lan-error lan-unavailable">
-            <p className="lan-error-text">在线域名不能创建局域网房间</p>
-            <p className="lan-note">
-              局域网服务只运行在电脑本机。请先在电脑运行 <code>npm run lan</code>，然后电脑和手机用终端打印的局域网地址（如 <code>http://30.x.x.x:8787</code> 或 <code>http://192.168.x.x:8787</code>）打开。
-            </p>
-            <div className="lan-actions">
-              <a className="paper-btn" href="#/online">
-                去在线联机
-              </a>
-              <a className="paper-btn paper-btn--ghost" href="#/">
-                返回大厅
-              </a>
-            </div>
-          </div>
-        )}
-
-        {status === 'connecting' && <p className="lan-note">正在连接局域网服务…</p>}
-
-        {status === 'error' && (
-          <div className="lan-error">
-            <p className="lan-error-text">{error}</p>
-            <p className="lan-note">
-              请确认电脑上已运行 <code>npm run lan</code>，并且手机与电脑在同一 Wi-Fi。
-            </p>
-            <div className="lan-actions">
-              <button type="button" className="paper-btn" onClick={retryConnection}>
-                重试连接
-              </button>
-              <a className="paper-btn paper-btn--ghost" href="#/">
-                返回大厅
-              </a>
-            </div>
-          </div>
-        )}
-
-        {status === 'lobby' && (
-          <div className="lan-form">
-            <label className="lan-label" htmlFor="lan-name">
-              昵称
-            </label>
-            <input
-              id="lan-name"
-              className="field field--line"
-              value={name}
-              maxLength={12}
-              placeholder="给自己起个名字"
-              onChange={(event) => {
-                setName(event.target.value);
-                setSavedName(savePlayerName(event.target.value));
+      {status === 'lobby' && (
+        <RoomEntryForm
+          mode={entryMode}
+          onModeChange={setEntryMode}
+          name={name}
+          onNameChange={(value) => {
+            setName(value);
+            setSavedName(savePlayerName(value));
+          }}
+          onNameBlur={rememberName}
+          onForgetName={savedName ? () => {
+            clearPlayerName();
+            setSavedName('');
+          } : undefined}
+          code={joinCode}
+          onCodeChange={setJoinCode}
+          canCreate={canCreateRoom(name)}
+          canJoin={canJoinRoom(name, joinCode)}
+          onCreate={createRoom}
+          onJoin={joinRoom}
+          error={error}
+          recovery={savedHost ? (
+            <RoomRecovery title={'继续主持房间 ' + savedHost.roomId} disabled={!savedHost.hostToken}
+              onResume={() => {
+                pendingSnapshotRef.current = savedHost;
+                setStatus('connecting');
+                clientRef.current?.send({
+                  type: 'resume-host', code: savedHost.roomId,
+                  token: savedHost.hostToken ?? '', name: savedHost.hostName,
+                });
               }}
-              onBlur={rememberName}
-            />
-            {savedName && (
-              <div className="name-memory">
-                ✓ 已记住此设备：<b>{savedName}</b>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearPlayerName();
-                    setSavedName('');
-                  }}
-                >
-                  清除
-                </button>
-              </div>
-            )}
-            {savedHost && (
-              <div className="lan-resume">
-                <p className="lan-note">
-                  检测到未结束的对局 <b>{savedHost.roomId}</b>（你是房主）
-                </p>
-                <button
-                  type="button"
-                  className="paper-btn"
-                  disabled={!savedHost.hostToken}
-                  onClick={() => {
-                    pendingSnapshotRef.current = savedHost;
-                    setStatus('connecting');
-                    clientRef.current?.send({
-                      type: 'resume-host',
-                      code: savedHost.roomId,
-                      token: savedHost.hostToken ?? '',
-                      name: savedHost.hostName,
-                    });
-                  }}
-                >
-                  恢复主持
-                </button>
-                <button
-                  type="button"
-                  className="paper-btn paper-btn--ghost"
-                  onClick={() => {
-                    clearHostSnapshot();
-                    savedHostRef.current = null;
-                    setSavedHost(null);
-                  }}
-                >
-                  放弃恢复
-                </button>
-              </div>
-            )}
-            {savedGuest && !savedHost && (
-              <div className="lan-resume">
-                <p className="lan-note">
-                  检测到未结束的房间 <b>{savedGuest.roomId}</b>
-                </p>
-                <button
-                  type="button"
-                  className="paper-btn"
-                  onClick={() => {
-                    pendingGuestRef.current = savedGuest;
-                    setStatus('connecting');
-                    clientRef.current?.send({
-                      type: 'resume-guest',
-                      code: savedGuest.roomId,
-                      token: savedGuest.token,
-                      name: savedGuest.name,
-                    });
-                  }}
-                >
-                  恢复房间
-                </button>
-                <button
-                  type="button"
-                  className="paper-btn paper-btn--ghost"
-                  onClick={() => {
-                    storeGuest(null);
-                    setSavedGuest(null);
-                  }}
-                >
-                  放弃恢复
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              className="paper-btn"
-              onClick={createRoom}
-              disabled={!canCreateRoom(name)}
-            >
-              创建房间
-            </button>
+              onForget={() => {
+                clearHostSnapshot();
+                savedHostRef.current = null;
+                setSavedHost(null);
+              }} />
+          ) : savedGuest ? (
+            <RoomRecovery title={'继续房间 ' + savedGuest.roomId}
+              onResume={() => {
+                pendingGuestRef.current = savedGuest;
+                setStatus('connecting');
+                clientRef.current?.send({
+                  type: 'resume-guest', code: savedGuest.roomId,
+                  token: savedGuest.token, name: savedGuest.name,
+                });
+              }}
+              onForget={() => {
+                storeGuest(null);
+                setSavedGuest(null);
+              }} />
+          ) : undefined}
+          rooms={<RoomListSection rooms={rooms} loading={roomsLoading} error={roomsError}
+            onJoin={(room) => {
+              setEntryMode('join');
+              setJoinCode(room.roomId);
+              joinRoomByCode(room.roomId);
+            }} emptyText="暂无附近房间" mode="lan" />}
+        />
+      )}
 
-            <div className="lan-divider">或加入已有房间</div>
-            <div className="lan-join">
-              <input
-                className="field field--line"
-                value={joinCode}
-                maxLength={6}
-                inputMode="numeric"
-                placeholder="6 位房间码"
-                onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, ''))}
-              />
-              <button
-                type="button"
-                className="paper-btn paper-btn--ghost"
-                onClick={joinRoom}
-                disabled={!canJoinRoom(name, joinCode)}
-              >
-                加入
-              </button>
-            </div>
-            {error && <p className="lan-error-text">{error}</p>}
-            <p className="lan-note">朋友在同一 Wi-Fi 下打开：{address}</p>
-            <RoomListSection
-              rooms={rooms}
-              loading={roomsLoading}
-              error={roomsError}
-              onJoin={(room) => joinRoomByCode(room.roomId)}
-              emptyText="暂无公开房间，创建一个或输入房间码"
-              mode="lan"
-            />
-          </div>
-        )}
+      {status === 'room' && (
+        <WaitingRoom code={code} inviteUrl={lanInviteUrl} players={players} selfId={clientIdRef.current}
+          hostId={isHost ? clientIdRef.current : hostIdRef.current}
+          isHost={isHost} extraMode={extraMode} onExtraMode={setExtraMode}
+          stealMode={stealMode} onStealMode={setStealMode} onStart={startGame}
+          inviteOptions={<details className="screen-disclosure"><summary>局域网地址</summary><p className="screen-address">{address}</p></details>}
+          message={message} error={error} />
+      )}
 
-        {status === 'room' && (
-          <div className="lan-room">
-            <div className="lan-code-label">房间码</div>
-            <div className="lan-code">{code}</div>
-            <div className="lan-actions">
-              <CopyButton text={code} successMessage="房间码已复制">
-                复制房间码
-              </CopyButton>
-              <CopyButton text={lanInviteUrl} successMessage="邀请链接已复制">
-                复制邀请链接
-              </CopyButton>
-            </div>
-
-            <div className="lan-players">
-              <h3>玩家 {players.length}/4</h3>
-              <ul>
-                {players.map((player) => (
-                  <li key={player.clientId}>
-                    <span>{player.name}</span>
-                    <small>
-                      {player.clientId === players[0]?.clientId ? '房主' : ''}
-                      {player.clientId === clientIdRef.current ? ' · 你' : ''}
-                      {player.connected === false ? ' · 离线' : ''}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {isHost ? (
-              <>
-                <label className="lan-extra">
-                  <input
-                    type="checkbox"
-                    checked={extraMode}
-                    onChange={(event) => setExtraMode(event.target.checked)}
-                  />
-                  <span>
-                    Extra 扩展
-                    <small>追加 Extra Salt 卡牌 + Extra Pepper 事件（仅本局）</small>
-                  </span>
-                </label>
-                <label className="lan-extra lan-extra--select">
-                  <span>
-                    偷牌仪式
-                    <small>牌背保留随机；明牌会公开整手给偷牌者</small>
-                  </span>
-                  <select
-                    value={stealMode}
-                    onChange={(event) => setStealMode(event.target.value as StealMode)}
-                  >
-                    <option value="random">关闭 · 快速随机</option>
-                    <option value="veil">牌背 · 竞技推荐</option>
-                    <option value="open">明牌 · 社交玩法</option>
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="paper-btn"
-                  disabled={players.length < 2}
-                  onClick={startGame}
-                >
-                  {players.length < 2 ? '等待至少 2 人' : '开始游戏'}
-                </button>
-              </>
-            ) : (
-              <p className="lan-note">等待房主开始…</p>
-            )}
-
-            <button type="button" className="paper-btn paper-btn--ghost" onClick={leave}>
-              退出房间
-            </button>
-            {message && <p className="lan-note">{message}</p>}
-            {error && <p className="lan-error-text">{error}</p>}
-          </div>
-        )}
-
-        {status === 'waiting' && (
-          <div className="lan-waiting">
-            <p className="lan-note">房主正在发牌…</p>
-            <p className="lan-note">如果长时间没有进入，请让房主重新开始。</p>
-          </div>
-        )}
-      </main>
-    </div>
+      {status === 'waiting' && <p className="screen-card screen-note" role="status">房主正在发牌…</p>}
+    </PageFrame>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { PageFrame } from '../components/PageFrame';
+import { RoomEntryForm, RoomRecovery, WaitingRoom, type RoomEntryMode } from '../components/RoomLobbyView';
 import { GameTable } from './GameTable';
 import {
   createOnlineClient,
@@ -49,7 +50,7 @@ import {
 } from '../../net/room-access';
 import { RoomListSection } from '../components/RoomList';
 import { CopyButton } from '../components/CopyButton';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { ModalSurface } from '../components/ModalSurface';
 import { readEntryQuery } from '../entry-query';
 import { buildRoomInviteUrl } from '../room-invite';
 import {
@@ -149,6 +150,10 @@ export function OnlineLobby() {
       return '';
     }
   });
+  const [entryMode, setEntryMode] = useState<RoomEntryMode>(() => {
+    const params = new URLSearchParams(window.location.hash.split('?')[1]);
+    return joinCode || params.get('mode') === 'join' ? 'join' : 'create';
+  });
   const [code, setCode] = useState('');
   const [extraMode, setExtraMode] = useState(false);
   const [stealMode, setStealMode] = useState<StealMode>('veil');
@@ -215,7 +220,6 @@ export function OnlineLobby() {
     new Map<string, { count: number; lastAt: number; until: number }>(),
   );
   const joinPromptRef = useRef<RoomSummary | null>(null);
-  const joinPromptPanelRef = useRef<HTMLDivElement>(null);
   const lobbyAnnounceTimerRef = useRef<number | null>(null);
   const presenceRef = useRef(
     new Map<string, { seat: number; lastSeen: number; connected: boolean }>(),
@@ -253,13 +257,6 @@ export function OnlineLobby() {
     setJoinPromptPassword('');
     setJoinPromptError('');
   };
-
-  useModalFocus(
-    joinPromptPanelRef,
-    closeJoinPrompt,
-    '#join-password',
-    Boolean(joinPrompt) && status === 'lobby',
-  );
 
   const joinBlockRemaining = (roomId: string): number => {
     const entry = joinFailsRef.current.get(roomId);
@@ -2002,469 +1999,157 @@ export function OnlineLobby() {
       })
     : '';
 
+  const inRoom = status === 'room' || status === 'waiting';
+
   return (
-    <div className="lan-page desk-scene">
-      <header className="gt-top">
-        <a className="gt-back" href="#/">
-          ← {UI.backHome}
-        </a>
-        <div className="gt-room">{UI.onlineTitle}</div>
-        <div className="gt-tools">
-          <ThemeSwitch />
-        </div>
-      </header>
+    <PageFrame title={inRoom ? '在线房间' : UI.onlineTitle}
+      onBack={inRoom ? leave : undefined} backLabel={inRoom ? '退出房间' : undefined}>
+      {status === 'unconfigured' && (
+        <section className="screen-card screen-stack">
+          <p>当前服务未配置在线联机。</p>
+          <a className="paper-btn" href="#/solo">去人机对战</a>
+          <details className="screen-disclosure">
+            <summary>服务配置</summary>
+            <p className="screen-address">在 <code>.env.local</code> 配置 <code>VITE_GOEASY_APPKEY</code>，或配置 <code>VITE_TENCENT_IM_SDKAPPID</code> 和 <code>VITE_TENCENT_USERSIG_URL</code>，然后重新构建。</p>
+          </details>
+        </section>
+      )}
 
-      <main className={`lan-paper${roomAccess === 'password' ? ' is-password-room' : ''}`}>
-        <div className="lan-head">
-          <div className="lan-eyebrow">ONLINE PLAY</div>
-          <h1>{UI.onlineTitle}</h1>
-          <p>房间码邀请，远程朋友也能一起玩。房主是权威，其他人只发送操作。</p>
-        </div>
+      {status === 'connecting' && <p className="screen-card screen-note" role="status">{connectingNotice}</p>}
+      {status === 'error' && (
+        <section className="screen-card screen-stack">
+          <p className="screen-error" role="alert">{error}</p>
+          <button type="button" className="paper-btn" onClick={() => setStatus('lobby')}>返回房间设置</button>
+        </section>
+      )}
 
-        {status === 'unconfigured' && (
-          <div className="lan-error">
-            <p className="lan-error-text">未配置在线联机通道，在线联机不可用。</p>
-            <p className="lan-note">
-              在项目根目录的 <code>.env.local</code> 中设置{' '}
-              <code>VITE_GOEASY_APPKEY</code>，或配置腾讯云 IM 的{' '}
-              <code>VITE_TENCENT_IM_SDKAPPID</code> 与{' '}
-              <code>VITE_TENCENT_USERSIG_URL</code>，然后重新构建。
-            </p>
-            <a className="paper-btn" href="#/">
-              返回大厅
-            </a>
-          </div>
-        )}
-
-        {status === 'connecting' && (
-          <p className="lan-note">{connectingNotice}</p>
-        )}
-
-        {status === 'error' && (
-          <div className="lan-error">
-            <p className="lan-error-text">{error}</p>
-            <button type="button" className="paper-btn" onClick={() => setStatus('lobby')}>
-              重试
-            </button>
-            <a className="paper-btn paper-btn--ghost" href="#/">
-              返回大厅
-            </a>
-          </div>
-        )}
-
-        {status === 'lobby' && (
-          <div className="lan-form">
-            <div className="lan-form__col lan-form__col--create">
-            <label className="lan-label" htmlFor="online-name">
-              昵称
-            </label>
-            <input
-              id="online-name"
-              className="field field--line"
-              value={name}
-              maxLength={12}
-              placeholder="给自己起个名字"
-              onChange={(event) => {
-                setName(event.target.value);
-                setSavedName(savePlayerName(event.target.value));
-              }}
-              onBlur={rememberName}
-            />
-            {savedName && (
-              <div className="name-memory">
-                ✓ 已记住此设备：<b>{savedName}</b>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearPlayerName();
-                    setSavedName('');
-                  }}
-                >
-                  清除
-                </button>
-              </div>
-            )}
-            <div className="room-access" role="radiogroup" aria-label="房间可见性">
-              {(Object.keys(ACCESS_COPY) as RoomAccess[]).map((access) => (
-                <label
-                  key={access}
-                  className={`room-access__option${roomAccess === access ? ' is-active' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="room-access"
-                    value={access}
-                    checked={roomAccess === access}
-                    onChange={() => chooseRoomAccess(access)}
-                  />
-                  <b>{ACCESS_COPY[access].label}</b>
-                </label>
-              ))}
-            </div>
-            <p className="room-access__hint">{ACCESS_COPY[roomAccess].hint}</p>
-            {roomAccess === 'password' && (
-              <div className="room-access__password">
-                <label className="lan-label" htmlFor="room-password">
-                  加入密码
-                </label>
-                <input
-                  id="room-password"
-                  className="field field--line"
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="new-password"
-                  maxLength={6}
-                  value={roomPassword}
-                  placeholder="4-6 位数字"
-                  onChange={(event) =>
-                    setRoomPassword(sanitizeRoomPassword(event.target.value))
-                  }
-                />
-              </div>
-            )}
-            {savedHost && (
-              <div className="lan-resume">
-                <p className="lan-note">
-                  检测到未结束的对局 <b>{savedHost.roomId}</b>（你是房主）
-                </p>
-                <button
-                  type="button"
-                  className="paper-btn"
-                  onClick={() => {
-                    void connectRoom(savedHost.roomId, true, {
-                      clientId: savedHost.hostClientId,
-                      name: savedHost.hostName,
-                      restoreHost: savedHost,
-                      provider: savedHost.provider,
-                    });
-                  }}
-                >
-                  恢复主持
-                </button>
-                <button
-                  type="button"
-                  className="paper-btn paper-btn--ghost"
-                  onClick={() => {
-                    clearHostSnapshot();
-                    setSavedHost(null);
-                  }}
-                >
-                  放弃恢复
-                </button>
-              </div>
-            )}
-            {savedRoom && !savedHost && (
-              <div className="lan-resume">
-                <p className="lan-note">
-                  检测到未结束的房间 <b>{savedRoom.roomId}</b>
-                </p>
-                <button
-                  type="button"
-                  className="paper-btn paper-btn--ghost"
-                  onClick={() => {
-                    setName(savedRoom.name);
-                    void connectRoom(savedRoom.roomId, false, {
-                      clientId: savedRoom.clientId,
-                      reconnect: true,
-                      name: savedRoom.name,
-                      provider: savedRoom.provider,
-                      hostClientId: savedRoom.hostClientId,
-                      access: savedRoom.access,
-                      channelKey: savedRoom.channelKey,
-                    });
-                  }}
-                >
-                  恢复房间
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              className="paper-btn"
-              onClick={createRoom}
-              disabled={
-                !canCreateRoom(name) ||
-                (roomAccess === 'password' && !isValidRoomPassword(roomPassword))
-              }
-            >
-              创建房间
-            </button>
-            </div>
-
-            <div className="lan-form__col lan-form__col--enter">
-            <div className="lan-divider">或加入已有房间</div>
-            <div className="lan-join">
-              <input
-                className="field field--line"
-                value={joinCode}
-                maxLength={6}
-                inputMode="numeric"
-                placeholder="6 位房间码"
-                onChange={(event) => setJoinCode(event.target.value.replace(/\D/g, ''))}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    joinRoom();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="paper-btn paper-btn--ghost"
-                onClick={joinRoom}
-                disabled={
-                  !canJoinRoom(name, joinCode) ||
-                  (joinPassword.trim().length > 0 && !isValidRoomPassword(joinPassword))
-                }
-              >
-                加入
-              </button>
-            </div>
-            <button
-              type="button"
-              className="lan-join__password"
-              aria-expanded={joinPasswordOpen}
-              onClick={() => {
-                setJoinPasswordOpen((open) => !open);
-                if (joinPasswordOpen) {
-                  setJoinPassword('');
-                }
-              }}
-            >
-              {joinPasswordOpen ? '取消密码输入' : '密码房？填写加入密码'}
-            </button>
-            {joinPasswordOpen && (
-              <input
-                className="field field--line"
-                type="password"
-                inputMode="numeric"
-                autoComplete="off"
-                maxLength={6}
-                value={joinPassword}
-                placeholder="4-6 位数字密码"
-                aria-label="加入密码"
-                onChange={(event) =>
-                  setJoinPassword(sanitizeRoomPassword(event.target.value))
-                }
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    joinRoom();
-                  }
-                }}
-              />
-            )}
-            {error && <p className="lan-error-text">{error}</p>}
-            <RoomListSection
-              rooms={onlineRooms}
-              loading={onlineRoomsLoading}
-              error={onlineRoomsError}
-              onJoin={requestJoinRoom}
-              emptyText="暂无公开或密码房，创建一个或用房间码加入"
-              mode="online"
-            />
-            </div>
-          </div>
-        )}
-
-        {status === 'room' && (
-          <div className="lan-room">
-            <div className="lan-code-label">房间码</div>
-            <div className="lan-code">{code}</div>
-            <div className="lan-actions">
-              <CopyButton text={code} successMessage="房间码已复制">
-                复制房间码
-              </CopyButton>
-              <CopyButton text={onlineInviteUrl} successMessage="邀请链接已复制">
-                {currentAccess === 'password' ? '复制邀请链接（不含密码）' : '复制邀请链接'}
-              </CopyButton>
-              {isHost && currentAccess === 'password' && createdPassword && (
-                <CopyButton
-                  text={[
-                    '海盐折纸 · 密码房',
-                    `房间码：${code}`,
-                    `密码：${createdPassword}`,
-                    `链接：${onlineInviteUrl}`,
-                  ].join('\n')}
-                  successMessage="邀请信息已复制"
-                >
-                  复制邀请信息
-                </CopyButton>
-              )}
-            </div>
-
-            <div className="lan-room__access">
-              <span className={`lan-access-badge is-${currentAccess}`}>
-                {ACCESS_COPY[currentAccess].label}
-              </span>
-              <small>
-                {currentAccess === 'public' &&
-                  (provider === 'tencent'
-                    ? '备用通道房间暂不进入公共列表，请用邀请链接或房间码邀请'
-                    : '已显示在房间列表，任何人可加入')}
-                {currentAccess === 'password' &&
-                  (isHost
-                    ? createdPassword
-                      ? `密码：${createdPassword}（仅本机本次显示）`
-                      : '密码未在本机保存，请凭记忆告知朋友'
-                    : '已通过密码加入；邀请链接不含密码')}
-                {currentAccess === 'private' && '不出现在房间列表，仅凭房间码邀请'}
-              </small>
-            </div>
-
-            <div className="lan-players">
-              <h3>玩家 {players.length}/4</h3>
-              <ul>
-                {players.map((player) => (
-                  <li key={player.clientId}>
-                    <span>{player.name}</span>
-                    <small>
-                      {player.seat === 0 ? '房主' : ''}
-                      {player.clientId === clientRef.current?.clientId ? ' · 你' : ''}
-                    </small>
-                  </li>
+      {status === 'lobby' && (
+        <RoomEntryForm
+          mode={entryMode}
+          onModeChange={setEntryMode}
+          name={name}
+          onNameChange={(value) => {
+            setName(value);
+            setSavedName(savePlayerName(value));
+          }}
+          onNameBlur={rememberName}
+          onForgetName={savedName ? () => {
+            clearPlayerName();
+            setSavedName('');
+          } : undefined}
+          code={joinCode}
+          onCodeChange={setJoinCode}
+          canCreate={canCreateRoom(name) && (roomAccess !== 'password' || isValidRoomPassword(roomPassword))}
+          canJoin={canJoinRoom(name, joinCode) && (!joinPassword || isValidRoomPassword(joinPassword))}
+          onCreate={createRoom}
+          onJoin={joinRoom}
+          error={error}
+          createOptions={<>
+            <fieldset className="screen-field">
+              <legend>房间权限</legend>
+              <div className="screen-choices">
+                {(Object.keys(ACCESS_COPY) as RoomAccess[]).map((access) => (
+                  <button key={access} type="button" aria-pressed={roomAccess === access}
+                    onClick={() => chooseRoomAccess(access)}>{ACCESS_COPY[access].label}</button>
                 ))}
-              </ul>
-            </div>
-
-            {isHost ? (
-              <>
-                <label className="lan-extra">
-                  <input
-                    type="checkbox"
-                    checked={extraMode}
-                    onChange={(event) => setExtraMode(event.target.checked)}
-                  />
-                  <span>
-                    Extra 扩展
-                    <small>追加 Extra Salt 卡牌 + Extra Pepper 事件（仅本局）</small>
-                  </span>
-                </label>
-                <label className="lan-extra lan-extra--select">
-                  <span>
-                    偷牌仪式
-                    <small>牌背保留随机；明牌会公开整手给偷牌者</small>
-                  </span>
-                  <select
-                    value={stealMode}
-                    onChange={(event) => setStealMode(event.target.value as StealMode)}
-                  >
-                    <option value="random">关闭 · 快速随机</option>
-                    <option value="veil">牌背 · 竞技推荐</option>
-                    <option value="open">明牌 · 社交玩法</option>
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  className="paper-btn"
-                  disabled={players.length < 2}
-                  onClick={startGame}
-                >
-                  {players.length < 2 ? '等待至少 2 人' : '开始游戏'}
-                </button>
-              </>
-            ) : (
-              <p className="lan-note">等待房主开始…</p>
+              </div>
+              <p className="screen-note">{ACCESS_COPY[roomAccess].hint}</p>
+            </fieldset>
+            {roomAccess === 'password' && (
+              <label className="screen-field">加入密码
+                <input className="field" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6}
+                  value={roomPassword} placeholder="4–6 位数字" onChange={(event) => setRoomPassword(sanitizeRoomPassword(event.target.value))} />
+              </label>
             )}
+          </>}
+          joinOptions={<>
+            <button className="screen-text-button" type="button" aria-expanded={joinPasswordOpen}
+              onClick={() => {
+                setJoinPasswordOpen(!joinPasswordOpen);
+                if (joinPasswordOpen) setJoinPassword('');
+              }}>{joinPasswordOpen ? '取消密码输入' : '填写房间密码'}</button>
+            {joinPasswordOpen && (
+              <label className="screen-field">加入密码
+                <input className="field" type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                  value={joinPassword} placeholder="4–6 位数字" onChange={(event) => setJoinPassword(sanitizeRoomPassword(event.target.value))} />
+              </label>
+            )}
+          </>}
+          recovery={savedHost ? (
+            <RoomRecovery title={'继续主持房间 ' + savedHost.roomId}
+              onResume={() => void connectRoom(savedHost.roomId, true, {
+                clientId: savedHost.hostClientId, name: savedHost.hostName, restoreHost: savedHost, provider: savedHost.provider,
+              })}
+              onForget={() => {
+                clearHostSnapshot();
+                setSavedHost(null);
+              }} />
+          ) : savedRoom ? (
+            <RoomRecovery title={'继续房间 ' + savedRoom.roomId}
+              onResume={() => {
+                setName(savedRoom.name);
+                void connectRoom(savedRoom.roomId, false, {
+                  clientId: savedRoom.clientId, reconnect: true, name: savedRoom.name,
+                  provider: savedRoom.provider, hostClientId: savedRoom.hostClientId,
+                  access: savedRoom.access, channelKey: savedRoom.channelKey,
+                });
+              }} />
+          ) : undefined}
+          rooms={<RoomListSection rooms={onlineRooms} loading={onlineRoomsLoading} error={onlineRoomsError}
+            onJoin={(room) => {
+              setEntryMode('join');
+              setJoinCode(room.roomId);
+              requestJoinRoom(room);
+            }} emptyText="暂无在线房间" mode="online" />}
+        />
+      )}
 
-            <button type="button" className="paper-btn paper-btn--ghost" onClick={leave}>
-              退出房间
-            </button>
-            {message && <p className="lan-note">{message}</p>}
-            {error && <p className="lan-error-text">{error}</p>}
-            {provider && (
-              <p className="lan-channel-note">
-                联机方案：<b>{onlineProviderLabel(provider)}</b>
-                {provider === 'tencent' ? '（GoEasy 不可用时自动启用）' : ''}
+      {status === 'room' && (
+        <WaitingRoom code={code} inviteUrl={onlineInviteUrl} players={players} selfId={clientRef.current?.clientId}
+          isHost={isHost} extraMode={extraMode} onExtraMode={setExtraMode}
+          stealMode={stealMode} onStealMode={setStealMode} onStart={startGame}
+          access={<span className="screen-tag">{ACCESS_COPY[currentAccess].label}</span>}
+          inviteOptions={<>
+            {currentAccess === 'password' && (
+              <p className="screen-note">
+                {isHost && createdPassword ? '密码 ' + createdPassword + ' · 邀请链接不含密码' : '邀请链接不含密码'}
               </p>
             )}
-          </div>
-        )}
-
-        {status === 'waiting' && (
-          <div className="lan-waiting">
-            <p className="lan-note">房主正在发牌…</p>
-            <p className="lan-note">若长时间未进入，请让房主重新开始。</p>
-            {provider && (
-              <p className="lan-channel-note">
-                联机方案：<b>{onlineProviderLabel(provider)}</b>
-                {provider === 'tencent' ? '（GoEasy 不可用时自动启用）' : ''}
-              </p>
+            {isHost && currentAccess === 'password' && createdPassword && (
+              <CopyButton text={['海盐折纸 · 密码房', '房间码：' + code, '密码：' + createdPassword, '链接：' + onlineInviteUrl].join('\n')}
+                successMessage="邀请信息已复制">复制含密码的邀请信息</CopyButton>
             )}
-          </div>
-        )}
-      </main>
+            {provider && (
+              <details className="screen-disclosure">
+                <summary>联机信息</summary>
+                <p>{onlineProviderLabel(provider)}</p>
+                {currentAccess === 'public' && provider === 'tencent' && <p>请通过邀请链接或房间码加入。</p>}
+              </details>
+            )}
+          </>}
+          message={message} error={error} />
+      )}
+
+      {status === 'waiting' && <p className="screen-card screen-note" role="status">房主正在发牌…</p>}
 
       {joinPrompt && status === 'lobby' && (
-        <div
-          className="table-sheet room-sheet"
-          role="dialog"
-          aria-modal="true"
-          aria-label="输入房间密码"
-          onPointerDown={closeJoinPrompt}
-        >
-          <div
-            ref={joinPromptPanelRef}
-            className="table-sheet__panel room-sheet__panel room-password"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="sheet-close"
-              aria-label="关闭密码输入"
-              onClick={closeJoinPrompt}
-            >
-              ✕
-            </button>
-            <h2 className="room-sheet__title">密码房</h2>
-            <p className="room-sheet__hint">
-              {joinPrompt.hostName} 的房间 {joinPrompt.roomId} · {joinPrompt.players}/
-              {joinPrompt.capacity}
-            </p>
-            <label className="lan-label" htmlFor="join-password">
-              加入密码
+        <ModalSurface label="输入房间密码" onClose={closeJoinPrompt} initialFocus="#join-password"
+          className="table-sheet room-sheet" panelClassName="table-sheet__panel room-sheet__panel room-password">
+          <button type="button" className="sheet-close" aria-label="关闭密码输入" onClick={closeJoinPrompt}>✕</button>
+          <h2 className="room-sheet__title">{joinPrompt.hostName} 的密码房</h2>
+          <form className="screen-stack" onSubmit={(event) => {
+            event.preventDefault();
+            if (isValidRoomPassword(joinPromptPassword)) confirmJoinPrompt();
+          }}>
+            <label className="screen-field">加入密码
+              <input id="join-password" className="field" type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                value={joinPromptPassword} placeholder="4–6 位数字" onChange={(event) => setJoinPromptPassword(sanitizeRoomPassword(event.target.value))} />
             </label>
-            <input
-              id="join-password"
-              className="field field--line"
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={6}
-              value={joinPromptPassword}
-              placeholder="4-6 位数字"
-              onChange={(event) =>
-                setJoinPromptPassword(sanitizeRoomPassword(event.target.value))
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  confirmJoinPrompt();
-                }
-              }}
-            />
-            {joinPromptError && (
-              <p className="lan-error-text" role="alert">
-                {joinPromptError}
-              </p>
-            )}
-            <div className="room-password__actions">
-              <button
-                type="button"
-                className="paper-btn"
-                onClick={confirmJoinPrompt}
-                disabled={!isValidRoomPassword(joinPromptPassword)}
-              >
-                加入房间
-              </button>
-              <button
-                type="button"
-                className="paper-btn paper-btn--ghost"
-                onClick={closeJoinPrompt}
-              >
-                取消
-              </button>
-            </div>
-          </div>
-        </div>
+            {joinPromptError && <p className="screen-error" role="alert">{joinPromptError}</p>}
+            <button type="submit" className="paper-btn" disabled={!isValidRoomPassword(joinPromptPassword)}>加入房间</button>
+          </form>
+        </ModalSurface>
       )}
-    </div>
+    </PageFrame>
   );
 }
