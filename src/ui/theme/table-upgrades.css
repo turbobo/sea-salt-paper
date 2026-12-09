@@ -1,3 +1,102 @@
+/* P1: player panels, match summary and the direct log entry. */
+
+.gt-player-panel {
+  border-radius: 7px;
+}
+
+.gt-log-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs, 4px);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.gt-log-trigger:hover {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+.gt-log-trigger:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.gt-match-summary__last {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .gt-match-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 4px 9px;
+  }
+
+  .gt-match-summary__last {
+    display: inline;
+    color: var(--seal);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .gt-player-panel {
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 94%, var(--surface-2));
+    gap: 7px;
+  }
+
+  .gt-player-panel .gt-seat__pin {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    font-size: 13px;
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 3px color-mix(in srgb, var(--line) 82%, var(--accent));
+  }
+
+  .gt-player-panel .gt-seat__info {
+    row-gap: 1px;
+  }
+
+  .gt-player-panel .gt-seat__score {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 2px;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-2);
+    font-size: 15px;
+  }
+
+  .gt-player-panel .gt-seat__score-label {
+    font-size: 7px;
+    letter-spacing: 0.5px;
+  }
+
+  .gt-player-panel .gt-seat__score-value small {
+    font-size: 7px;
+  }
+}
+
+@media (max-width: 900px) {
+  .gt-log-trigger {
+    display: none;
+  }
+}
+
 /* P0: per-card scoring and the drag-to-target draw tray. */
 
 .card__score-band {

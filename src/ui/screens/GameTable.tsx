@@ -2051,7 +2051,11 @@ export function GameTable({
         >
           ← {UI.backHome}
         </button>
-        <div className="gt-room">
+        <div
+          className="gt-room gt-match-summary"
+          title={`任一玩家总分满 ${targetScore} 分即触发本局结算`}
+          aria-label={`对局摘要：第 ${publicState.round} 轮，目标 ${targetScore} 分，${playerCount} 人${lastChanceActive ? `，最后机会剩余 ${lastChanceRemaining} 人` : ''}`}
+        >
           <span className="gt-room__title">{title ?? '本地试玩'}</span>
           <span className="gt-room__details">
             {' '}· 第 <b>{publicState.round}</b> 轮 · 目标 <b>{targetScore}</b> 分 ·{' '}
@@ -2060,6 +2064,11 @@ export function GameTable({
           <span className="gt-room__brief">
             第 {publicState.round} 轮 · {targetScore} 分 · {playerCount} 人
           </span>
+          {lastChanceActive && (
+            <span className="gt-match-summary__last">
+              最后机会 · 剩 {lastChanceRemaining} 人
+            </span>
+          )}
         </div>
         <div className="gt-tools">
           <button
@@ -2090,6 +2099,18 @@ export function GameTable({
               }
             }}
           />
+          <button
+            type="button"
+            className="gt-log-trigger"
+            aria-haspopup="dialog"
+            aria-expanded={logOpen}
+            aria-label="查看对局日志"
+            title="查看对局日志"
+            onClick={() => setLogOpen(true)}
+          >
+            <span aria-hidden="true">≡</span>
+            日志
+          </button>
           <ThemeSwitch />
         </div>
       </header>

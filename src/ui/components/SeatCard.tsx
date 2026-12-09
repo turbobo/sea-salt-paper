@@ -37,7 +37,7 @@ export function SeatCard({
   return (
     <div
       data-seat={player.seat}
-      className={`gt-seat${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
+      className={`gt-seat gt-player-panel${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
       role={onOpenTable ? 'button' : undefined}
       tabIndex={onOpenTable ? 0 : undefined}
       onClick={onOpenTable}
