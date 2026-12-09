@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { CardView } from './CardView';
-import { ScrollAffordance, useScrollAffordance } from './ScrollAffordance';
 import type { CardRef } from '../../core/cards';
-import { groupHand } from '../hand-order';
+import { sortHand } from '../hand-order';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import type { CardScoreSource } from '../../core/scoring';
 import { describeCardScore } from '../card-score';
@@ -40,17 +39,29 @@ export function HandFan({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
   const suppressClickId = useRef<string | null>(null);
-  const scroll = useScrollAffordance<HTMLDivElement>({
-    itemSelector: '.gt-hand__item',
-    stepSelector: '.gt-hand__item',
-    gap: 4,
-    updateKey: cards.length,
-  });
+  const handRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(360);
   const [hoverPreview, setHoverPreview] = useState<{
     card: CardRef;
     left: number;
     bottom: number;
   } | null>(null);
+
+  useLayoutEffect(() => {
+    const hand = handRef.current;
+    if (!hand) {
+      return undefined;
+    }
+    const measure = () => {
+      if (hand.offsetWidth > 0) {
+        setWidth(hand.offsetWidth);
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(hand);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(
     () => () => {
@@ -127,19 +138,41 @@ export function HandFan({
     });
   };
 
-  let cardIndex = 0;
+  const allowTwoRows =
+    width >= 901 ||
+    (typeof window !== 'undefined' && window.innerHeight >= 800);
+  const perRow = Math.max(
+    1,
+    Math.floor(width / (width >= 620 ? 62 : 46)),
+  );
+  const rows = cards.length === 0
+    ? 1
+    : Math.min(
+        allowTwoRows ? 2 : 1,
+        Math.max(
+          1,
+          Math.ceil(cards.length / (allowTwoRows ? perRow : cards.length)),
+        ),
+      );
+  const columns = Math.max(1, Math.ceil(cards.length / rows));
+  const orderedCards = sortHand(cards);
 
   return (
     <div
-      ref={scroll.ref}
+      ref={handRef}
       className={`gt-hand${cards.length === 0 ? ' gt-hand--empty' : ''}${waiting ? ' gt-hand--waiting' : ''}${shaken ? ' gt-hand--shake' : ''}`}
+      data-rows={rows}
       onContextMenu={(event) => event.preventDefault()}
-      onScroll={() => {
-        setHoverPreview(null);
-        scroll.update();
-      }}
     >
-      <div className="gt-hand__inner">
+      <div
+        className="gt-hand__inner"
+        style={
+          {
+            '--hand-columns': columns,
+            '--hand-intervals': Math.max(1, columns - 1),
+          } as CSSProperties
+        }
+      >
         {cards.length === 0 && (
           <div className="gt-hand__empty-slots" role="status">
             {Array.from({ length: 5 }, (_, index) => (
@@ -149,56 +182,50 @@ export function HandFan({
             ))}
           </div>
         )}
-        {groupHand(cards).map((group, groupIndex) => (
-          <div className="gt-hand__group" key={`${group[0]?.type ?? 'empty'}-${groupIndex}`}>
-            {group.map((card) => {
-              const index = cardIndex;
-              cardIndex += 1;
-              const scoreSource = scoreSources?.get(card.cardId);
-              const scoreLabel = scoreSource
-                ? `，+${scoreSource.points} 分，${describeCardScore(scoreSource).detail}`
-                : '';
-              return (
-              <button
-                key={card.cardId}
-                type="button"
-                data-card-id={card.cardId}
-                style={{ '--i': index } as CSSProperties}
-                className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}${flashId === card.cardId ? ' gt-hand__item--flash' : ''}`}
-                aria-pressed={selectedIds.includes(card.cardId)}
-                aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${scoreLabel}，${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
-                onClick={() => handleClick(card.cardId)}
-                onMouseEnter={(event) => showHoverPreview(card, event.currentTarget)}
-                onMouseLeave={() => setHoverPreview(null)}
-                onPointerDown={(event) => {
-                  setHoverPreview(null);
-                  handlePointerDown(card.cardId)(event);
-                }}
-                onPointerMove={handlePointerMove}
-                onPointerUp={cancelTimer}
-                onPointerCancel={cancelTimer}
-                onPointerLeave={cancelTimer}
-              >
-                <CardView
-                  type={card.type}
-                  color={card.color}
-                  size="hand"
-                  compact
-                  rule="short"
-                  showHandName
-                  num=""
-                  scoreSource={scoreSource}
-                />
-                {selectedIds.includes(card.cardId) && (
-                  <span className="gt-hand__check" aria-hidden="true">
-                    ✓
-                  </span>
-                )}
-              </button>
-              );
-            })}
-          </div>
-        ))}
+        {orderedCards.map((card, index) => {
+          const scoreSource = scoreSources?.get(card.cardId);
+          const scoreLabel = scoreSource
+            ? `，+${scoreSource.points} 分，${describeCardScore(scoreSource).detail}`
+            : '';
+          return (
+            <button
+              key={card.cardId}
+              type="button"
+              data-card-id={card.cardId}
+              style={{ '--i': index } as CSSProperties}
+              className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}${flashId === card.cardId ? ' gt-hand__item--flash' : ''}${selectedIds.includes(card.cardId) ? ' gt-hand__item--selected' : ''}`}
+              aria-pressed={selectedIds.includes(card.cardId)}
+              aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${scoreLabel}，${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
+              onClick={() => handleClick(card.cardId)}
+              onMouseEnter={(event) => showHoverPreview(card, event.currentTarget)}
+              onMouseLeave={() => setHoverPreview(null)}
+              onPointerDown={(event) => {
+                setHoverPreview(null);
+                handlePointerDown(card.cardId)(event);
+              }}
+              onPointerMove={handlePointerMove}
+              onPointerUp={cancelTimer}
+              onPointerCancel={cancelTimer}
+              onPointerLeave={cancelTimer}
+            >
+              <CardView
+                type={card.type}
+                color={card.color}
+                size="hand"
+                compact
+                rule="short"
+                showHandName
+                num=""
+                scoreSource={scoreSource}
+              />
+              {selectedIds.includes(card.cardId) && (
+                <span className="gt-hand__check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
       {drawDrop && (
         <button
@@ -215,16 +242,6 @@ export function HandFan({
               : '点这里放入手牌'
             : '先选一张牌'}
         </button>
-      )}
-      {cards.length > 0 && !stolenGap && (
-        <ScrollAffordance
-          state={scroll.state}
-          tone="hand"
-          showCount
-          countUnit="张"
-          onLeft={() => scroll.scrollByStep(-1)}
-          onRight={() => scroll.scrollByStep(1)}
-        />
       )}
       {stolenGap && (
         <div className="gt-hand-gap" key={stolenGap.id} aria-hidden="true">

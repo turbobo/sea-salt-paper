@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { ThemeSwitch } from '../theme/ThemeSwitch';
 import { CardView } from '../components/CardView';
 import { CardPreview } from '../components/CardPreview';
+import { getStarterColor } from '../../core/starter';
 import { CompassMark } from '../components/CompassMark';
 import { HandoffOverlay } from '../components/HandoffOverlay';
 import { TurnStamp } from '../components/TurnStamp';
@@ -2622,9 +2623,16 @@ export function GameTable({
 
           </div>
 
-          <div className="gt-bottom">
+          <div className="gt-bottom gt-player-panel gt-player-panel--self">
             <div className="gt-status">
               <span className="gt-myzone__id">
+                <span
+                  className="gt-self-pin"
+                  style={{ background: `var(--gc-${getStarterColor(viewSeat)})` }}
+                  aria-hidden="true"
+                >
+                  {(me?.name ?? '我').charAt(0)}
+                </span>
                 <b>我的牌</b>
                 <small>
                   桌面 {Math.ceil(myTable.length / 2)} 组 · 手牌 {myCards.length} 张 · 仅你可见

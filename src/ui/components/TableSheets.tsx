@@ -14,6 +14,7 @@ import { getDrawChoiceHint } from '../draw-choice-hints';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { sortHand } from '../hand-order';
 import { AnimatedScore } from './AnimatedScore';
+import { DetailHeading } from './DetailPanel';
 
 export function Sheet({
   children,
@@ -22,6 +23,10 @@ export function Sheet({
   initialFocus,
   footer,
   exiting = false,
+  className,
+  panelClassName,
+  onBackdrop,
+  ariaLabel,
 }: {
   children: ReactNode;
   wide?: boolean;
@@ -29,14 +34,28 @@ export function Sheet({
   initialFocus?: string;
   footer?: ReactNode;
   exiting?: boolean;
+  className?: string;
+  panelClassName?: string;
+  onBackdrop?: () => void;
+  ariaLabel?: string;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useModalFocus(panelRef, onEscape, initialFocus);
   return (
-    <div className="table-sheet" role="dialog" aria-modal="true">
+    <div
+      className={`table-sheet${className ? ` ${className}` : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ariaLabel}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onBackdrop?.();
+        }
+      }}
+    >
       <div
         ref={panelRef}
-        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}${exiting ? ' table-sheet__panel--closing' : ''}`}
+        className={`table-sheet__panel${wide ? ' table-sheet__panel--wide' : ''}${footer ? ' table-sheet__panel--with-footer' : ''}${exiting ? ' table-sheet__panel--closing' : ''}${panelClassName ? ` ${panelClassName}` : ''}`}
       >
         {footer ? <div className="table-sheet__scroll">{children}</div> : children}
         {footer ? <div className="table-sheet__footer">{footer}</div> : null}
@@ -666,11 +685,17 @@ export function PublicTableSheet({
   }
 
   return (
-    <Sheet wide onEscape={onClose}>
-      <h3>{player.name} 的桌面</h3>
-      <p className="sheet-hint">
-        已打出 {player.table.length} 张 · {pairs.length} 组；桌面牌始终公开并计分。
-      </p>
+    <Sheet
+      wide
+      onEscape={onClose}
+      initialFocus=".detail-heading__close"
+      ariaLabel={`${player.name} 的桌面`}
+    >
+      <DetailHeading
+        title={`${player.name} 的桌面`}
+        hint={`已打出 ${player.table.length} 张 · ${pairs.length} 组；桌面牌始终公开并计分。`}
+        onClose={onClose}
+      />
       {pairs.length === 0 ? (
         <p className="sheet-hint sheet-hint--muted">暂无桌面牌。</p>
       ) : (

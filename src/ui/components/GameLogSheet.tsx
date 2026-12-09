@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import type { GameLogEntry, PublicPlayer } from '../../core/types';
 import { formatLogEntry } from '../log-copy';
 import { CardView } from './CardView';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { Sheet } from './TableSheets';
+import { DetailHeading } from './DetailPanel';
 
 function LogRow({
   entry,
@@ -46,8 +47,6 @@ export function GameLogSheet({
   players: readonly PublicPlayer[];
   onClose: () => void;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(panelRef, onClose, '.sheet-close');
   const groups = useMemo(() => {
     const map = new Map<number, GameLogEntry[]>();
     for (const entry of log) {
@@ -59,18 +58,18 @@ export function GameLogSheet({
   }, [log]);
 
   return (
-    <div className="table-sheet" role="dialog" aria-modal="true" aria-label="对局日志">
-      <div ref={panelRef} className="table-sheet__panel table-sheet__panel--wide game-log">
-        <button
-          type="button"
-          className="sheet-close"
-          aria-label="关闭对局日志"
-          onClick={onClose}
-        >
-          ✕
-        </button>
-        <h3>对局日志</h3>
-        <p className="sheet-hint">公开动作流水 · 保留牌、偷牌与翻堆取牌牌面不记录</p>
+    <Sheet
+      wide
+      panelClassName="game-log"
+      onEscape={onClose}
+      initialFocus=".detail-heading__close"
+      ariaLabel="对局日志"
+    >
+        <DetailHeading
+          title="对局日志"
+          hint="公开动作流水 · 保留牌、偷牌与翻堆取牌牌面不记录"
+          onClose={onClose}
+        />
         {groups.length === 0 ? (
           <div className="game-log__empty">暂无公开记录。拿牌、打对子等公开动作会出现在这里。</div>
         ) : (
@@ -88,7 +87,6 @@ export function GameLogSheet({
             </section>
           ))
         )}
-      </div>
-    </div>
+    </Sheet>
   );
 }

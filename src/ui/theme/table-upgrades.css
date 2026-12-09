@@ -4,6 +4,87 @@
   border-radius: 7px;
 }
 
+.gt-self-pin {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fffdf6;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #26333a;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line);
+}
+
+.gt-player-panel--self .gt-hand {
+  --fan-card-w: 70px;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.gt-player-panel--self .gt-hand[data-rows='2'] {
+  --fan-card-w: 48px;
+}
+
+.gt-player-panel--self .gt-hand:not(.gt-hand--empty) .gt-hand__inner {
+  --fan-step: clamp(
+    20px,
+    calc((100cqw - var(--fan-card-w) - 20px) / var(--hand-intervals)),
+    calc(var(--fan-card-w) + 6px)
+  );
+  display: grid;
+  grid-template-columns: repeat(var(--hand-columns), var(--fan-step));
+  grid-auto-rows: calc(var(--fan-card-w) * 1.2);
+  align-content: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0 4px;
+}
+
+.gt-player-panel--self .gt-hand__item {
+  flex: 0 0 auto;
+  width: var(--fan-card-w);
+  margin: 0;
+}
+
+.gt-player-panel--self .gt-hand__item .card {
+  --w: var(--fan-card-w);
+}
+
+@media (min-width: 901px) {
+  .gt-myzone__id {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .gt-self-pin {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .gt-player-panel--self .gt-hand {
+    --fan-card-w: 72px;
+  }
+
+  .gt-player-panel--self .gt-hand[data-rows='2'] {
+    --fan-card-w: 52px;
+  }
+}
+
+@media (max-height: 599px) {
+  .gt-player-panel--self .gt-hand {
+    --fan-card-w: 34px;
+  }
+}
+
 .gt-log-trigger {
   display: inline-flex;
   align-items: center;
@@ -95,6 +176,49 @@
   .gt-log-trigger {
     display: none;
   }
+
+  .gt-self-pin {
+    display: none;
+  }
+}
+
+/* P1: shared detail sheet heading. */
+
+.detail-heading {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 46px;
+}
+
+.detail-heading__copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.detail-heading__copy h3 {
+  margin: 0;
+}
+
+.detail-heading__meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.detail-heading__copy .sheet-hint {
+  margin-top: 2px;
+}
+
+.detail-heading .detail-heading__close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  float: none;
+  flex: 0 0 auto;
 }
 
 /* P0: per-card scoring and the drag-to-target draw tray. */

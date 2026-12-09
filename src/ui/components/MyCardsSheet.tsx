@@ -1,5 +1,6 @@
-import { useRef } from 'react';
 import { CardView } from './CardView';
+import { Sheet } from './TableSheets';
+import { DetailHeading } from './DetailPanel';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { getCardDetail } from '../card-details';
 import { groupHand } from '../hand-order';
@@ -7,7 +8,6 @@ import type { CardRef } from '../../core/cards';
 import type { PrivateStealEvent, PublicPlayer } from '../../core/types';
 import type { CardScoreSource, ScoreBreakdown } from '../../core/scoring';
 import { DECLARE_THRESHOLD } from '../../core/engine';
-import { useModalFocus } from '../hooks/useModalFocus';
 
 function chunk<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
@@ -72,48 +72,28 @@ export function MyCardsSheet({
   onPreview: (cardId: string) => void;
   onClose: () => void;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
   const allCards = [...hand, ...table];
-  useModalFocus(
-    panelRef,
-    () => {
-      if (!document.querySelector('.gt-preview')) {
-        onClose();
-      }
-    },
-    '.my-cards__close',
-  );
-
   const handGroups = groupHand(hand);
   const tablePairs = chunk(table, 2);
 
   return (
-    <div
-      className="table-sheet my-cards"
-      role="dialog"
-      aria-modal="true"
-      aria-label="我的牌"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
+    <Sheet
+      className="my-cards"
+      panelClassName="my-cards__panel"
+      onEscape={() => {
+        if (!document.querySelector('.gt-preview')) {
           onClose();
         }
       }}
+      initialFocus=".detail-heading__close"
+      onBackdrop={onClose}
+      ariaLabel="我的牌"
     >
-      <div ref={panelRef} className="table-sheet__panel my-cards__panel">
-        <button
-          type="button"
-          className="my-cards__close"
-          aria-label="关闭我的牌"
-          onClick={onClose}
-        >
-          ✕
-        </button>
-        <div className="my-cards__head">
-          <h3>我的牌</h3>
-          <span>
-            手牌 {hand.length} 张 · 桌面 {table.length} 张
-          </span>
-        </div>
+        <DetailHeading
+          title="我的牌"
+          meta={`手牌 ${hand.length} 张 · 桌面 ${table.length} 张`}
+          onClose={onClose}
+        />
         <div className="my-cards__score">
           <div className="my-cards__score-top">
             <div>
@@ -272,7 +252,6 @@ export function MyCardsSheet({
         </section>
 
         <p className="my-cards__foot">点任意一行看 220px 大卡 · 长按手牌也能直接预览</p>
-      </div>
-    </div>
+    </Sheet>
   );
 }
