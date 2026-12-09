@@ -67,7 +67,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
-import { getForcedDiscardPile } from '../draw-choice-hints';
+import { getDrawChoiceHint, getForcedDiscardPile } from '../draw-choice-hints';
 import { findObtainedCard, resolveObtainedTag } from '../obtain-source';
 import type {
   Action,
@@ -592,6 +592,17 @@ export function GameTable({
     : null;
   const ownCards = [...myCards, ...myTable];
   const drawnChoices = privateState.drawnChoices ?? [];
+  const drawChoiceHints = new Map(
+    drawnChoices.map((card) => [
+      card.cardId,
+      getDrawChoiceHint(card, myCards, ownCards, {
+        rules: publicState.rules,
+        waterRodeo,
+        scoreOptions,
+        mermaidWinAt: pepperHas('dance-mermaids') ? 3 : 4,
+      }),
+    ]),
+  );
   const previewCard = previewCardId
     ? ([
         ...ownCards,
@@ -778,8 +789,8 @@ export function GameTable({
         });
         return;
       }
-      const top = piles.bottom + 4;
-      const maxHeight = Math.max(56, hand.top - top - 4);
+      const top = piles.bottom + 2;
+      const maxHeight = Math.max(56, hand.top - top - 2);
       setDrawTraySlot({ top, maxHeight });
     };
     measure();
@@ -2987,6 +2998,12 @@ export function GameTable({
           keptId={keepChoice?.cardId ?? null}
           selectedId={drawSelectedId}
           forcedPile={forcedPile}
+          hints={drawChoiceHints}
+          currentPoints={myScore.cardPoints}
+          colorCounts={myScore.colorCounts}
+          declareThreshold={declareThreshold}
+          totalScore={me?.score ?? 0}
+          targetScore={targetScore}
           top={drawTraySlot.top}
           maxHeight={drawTraySlot.maxHeight}
           left={drawTraySlot.left}

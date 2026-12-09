@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { CardRef } from '../../core/cards';
+import { CARD_COLORS, type CardColor, type CardRef } from '../../core/cards';
+import type { DrawChoiceHint } from '../draw-choice-hints';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
 import { CardView } from './CardView';
 
@@ -20,6 +21,12 @@ export function DrawTray({
   keptId,
   selectedId,
   forcedPile,
+  hints,
+  currentPoints,
+  colorCounts,
+  declareThreshold,
+  totalScore,
+  targetScore,
   top,
   maxHeight,
   left,
@@ -34,6 +41,12 @@ export function DrawTray({
   keptId: string | null;
   selectedId: string | null;
   forcedPile: 0 | 1 | null;
+  hints: ReadonlyMap<string, DrawChoiceHint>;
+  currentPoints: number;
+  colorCounts: Record<CardColor, number>;
+  declareThreshold: number;
+  totalScore: number;
+  targetScore: number;
   top: number;
   maxHeight: number;
   left?: number;
@@ -51,6 +64,13 @@ export function DrawTray({
   const visible = kept
     ? choices.filter((card) => card.cardId !== kept.cardId)
     : choices;
+  const focusCard =
+    choices.find((card) => card.cardId === (selectedId ?? keptId)) ?? null;
+  const focusHint = focusCard ? hints.get(focusCard.cardId) : undefined;
+  const focusDelta = focusHint?.scoreDelta ?? 0;
+  const previewPoints = currentPoints + focusDelta;
+  const declareGap = declareThreshold - previewPoints;
+  const candidateColors = new Set(choices.map((card) => card.color));
   const instruction = kept
     ? '已保留一张，把剩下的一张拖到弃牌堆'
     : forcedPile !== null
@@ -138,9 +158,49 @@ export function DrawTray({
         <b>{kept ? '选择弃牌堆' : '选一张牌'}</b>
         <span>{instruction}</span>
       </div>
+      <div className="gt-draw-tray__scoreline">
+        <span>
+          本轮 <b>{currentPoints}</b>
+          {focusDelta > 0 && (
+            <>
+              →<b>{previewPoints}</b>
+            </>
+          )}
+          /{declareThreshold}
+        </span>
+        <span className={declareGap <= 0 ? 'is-ready' : ''}>
+          {focusDelta > 0
+            ? declareGap > 0
+              ? `保留后差 ${declareGap}`
+              : '保留后可宣言'
+            : declareGap > 0
+              ? `宣言差 ${declareGap}`
+              : '可宣言'}
+        </span>
+        <span>
+          总分 {totalScore}/{targetScore}
+        </span>
+      </div>
       <div className="gt-draw-tray__cards">
         {visible.map((card) => {
           const selected = card.cardId === selectedId;
+          const hint = hints.get(card.cardId);
+          const badge = hint?.winNow
+            ? '即胜'
+            : hint?.canPair
+              ? '可成对'
+              : hint && hint.scoreDelta > 0
+                ? `+${hint.scoreDelta}分`
+                : null;
+          const hintLabel = hint
+            ? [
+                hint.winNow ? '凑齐美人鱼即胜' : '',
+                hint.canPair ? '可与手牌成对' : '',
+                hint.scoreDelta > 0 ? `保留后本轮加 ${hint.scoreDelta} 分` : '',
+              ]
+                .filter(Boolean)
+                .join('，')
+            : '';
           return (
             <button
               key={card.cardId}
@@ -150,7 +210,7 @@ export function DrawTray({
               data-dragging={ghost?.card.cardId === card.cardId || undefined}
               data-drag-cue={!kept && !selected ? 'down' : undefined}
               aria-pressed={selected}
-              aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），可拖动，也可先点选再点目标`}
+              aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${hintLabel ? `，${hintLabel}` : ''}，可拖动，也可先点选再点目标`}
               onPointerDown={(event) => startDrag(event, card)}
               onPointerMove={move}
               onPointerUp={(event) => finish(event)}
@@ -176,7 +236,34 @@ export function DrawTray({
                 showHandName
                 num=""
               />
+              {badge && (
+                <span
+                  className={`gt-draw-tray__badge${hint?.winNow ? ' is-win' : hint?.canPair ? ' is-pair' : ''}`}
+                  aria-hidden="true"
+                >
+                  {badge}
+                </span>
+              )}
             </button>
+          );
+        })}
+      </div>
+      <div className="gt-draw-tray__colors" role="group" aria-label="颜色收集">
+        {CARD_COLORS.map((color) => {
+          const count = colorCounts[color];
+          const candidate = candidateColors.has(color);
+          const selected = focusCard?.color === color;
+          return (
+            <span
+              key={color}
+              className={`gt-draw-tray__color${candidate ? ' is-candidate' : ''}${selected ? ' is-selected' : ''}`}
+              aria-label={`${COLOR_NAMES[color]} ${count} 张${candidate ? '，保留候选后 +1' : ''}`}
+              title={`${COLOR_NAMES[color]} ${count} 张${candidate ? ' · +1' : ''}`}
+            >
+              <i style={{ background: `var(--gc-${color})` }} aria-hidden="true" />
+              <b>{count}</b>
+              {candidate && <em aria-hidden="true">+1</em>}
+            </span>
           );
         })}
       </div>
