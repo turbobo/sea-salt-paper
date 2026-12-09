@@ -6,6 +6,8 @@ import { ScrollAffordance, useScrollAffordance } from './ScrollAffordance';
 import type { CardRef } from '../../core/cards';
 import { groupHand } from '../hand-order';
 import { CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
+import type { CardScoreSource } from '../../core/scoring';
+import { describeCardScore } from '../card-score';
 
 const LONG_PRESS_MS = 380;
 const MOVE_TOLERANCE_PX = 10;
@@ -20,6 +22,8 @@ export function HandFan({
   shaken = false,
   flashId = null,
   stolenGap = null,
+  scoreSources,
+  drawDrop,
 }: {
   cards: CardRef[];
   selectedIds: string[];
@@ -30,6 +34,8 @@ export function HandFan({
   shaken?: boolean;
   flashId?: string | null;
   stolenGap?: { id: number; card: CardRef; thiefName: string } | null;
+  scoreSources?: ReadonlyMap<string, CardScoreSource>;
+  drawDrop?: { over: boolean; canPlace: boolean; onClick: () => void };
 }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startPoint = useRef<{ x: number; y: number } | null>(null);
@@ -148,6 +154,10 @@ export function HandFan({
             {group.map((card) => {
               const index = cardIndex;
               cardIndex += 1;
+              const scoreSource = scoreSources?.get(card.cardId);
+              const scoreLabel = scoreSource
+                ? `，+${scoreSource.points} 分，${describeCardScore(scoreSource).detail}`
+                : '';
               return (
               <button
                 key={card.cardId}
@@ -156,7 +166,7 @@ export function HandFan({
                 style={{ '--i': index } as CSSProperties}
                 className={`gt-hand__item${suggestedIds.includes(card.cardId) ? ' gt-hand__item--suggest' : ''}${flashId === card.cardId ? ' gt-hand__item--flash' : ''}`}
                 aria-pressed={selectedIds.includes(card.cardId)}
-                aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}），${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
+                aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${scoreLabel}，${waiting ? '点击或长按查看详情' : '点击选择，长按查看详情'}`}
                 onClick={() => handleClick(card.cardId)}
                 onMouseEnter={(event) => showHoverPreview(card, event.currentTarget)}
                 onMouseLeave={() => setHoverPreview(null)}
@@ -177,6 +187,7 @@ export function HandFan({
                   rule="short"
                   showHandName
                   num=""
+                  scoreSource={scoreSource}
                 />
                 {selectedIds.includes(card.cardId) && (
                   <span className="gt-hand__check" aria-hidden="true">
@@ -189,6 +200,22 @@ export function HandFan({
           </div>
         ))}
       </div>
+      {drawDrop && (
+        <button
+          type="button"
+          className="gt-hand__draw-drop"
+          data-over={drawDrop.over || undefined}
+          disabled={!drawDrop.canPlace}
+          aria-label="把选中的牌放入手牌"
+          onClick={drawDrop.onClick}
+        >
+          {drawDrop.canPlace
+            ? drawDrop.over
+              ? '松手放入手牌'
+              : '点这里放入手牌'
+            : '先选一张牌'}
+        </button>
+      )}
       {cards.length > 0 && !stolenGap && (
         <ScrollAffordance
           state={scroll.state}

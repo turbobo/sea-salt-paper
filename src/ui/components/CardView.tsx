@@ -4,6 +4,8 @@ import { CARD_BADGES, CARD_EN_NAMES, CARD_NAMES, COLOR_NAMES, UI } from '../i18n
 import { ColorGlyphIcon } from '../icons/CardIcon';
 import { CardArtImage } from './CardArtImage';
 import { CARD_RULES } from '../card-rules';
+import type { CardScoreSource } from '../../core/scoring';
+import { describeCardScore } from '../card-score';
 
 const CARD_ART_ROOT = 'cards/v2';
 
@@ -23,6 +25,7 @@ export interface CardViewProps {
   rule?: 'short' | 'tag';
   showHandName?: boolean;
   className?: string;
+  scoreSource?: CardScoreSource;
 }
 
 export function CardView({
@@ -35,6 +38,7 @@ export function CardView({
   rule,
   showHandName = false,
   className,
+  scoreSource,
 }: CardViewProps) {
   const colorMeta = COLOR_META[color];
   const typeMeta = TYPE_META[type];
@@ -120,11 +124,13 @@ export function CardView({
     );
   }
 
+  const score = scoreSource ? describeCardScore(scoreSource) : null;
   const ariaLabel = [
     CARD_NAMES[type],
     COLOR_NAMES[color],
     cardNum,
     rule ? ruleMeta.band.join('，') : '',
+    score && scoreSource ? `卡牌分 +${scoreSource.points}，${score.detail}` : '',
   ]
     .filter(Boolean)
     .join('，');
@@ -236,11 +242,18 @@ export function CardView({
           <div className="card__badge">{CARD_BADGES[type]}</div>
         </>
       )}
-      {rule === 'short' && (
-        <span className={`card__rule-band is-${ruleMeta.tone}`}>
-          <b>{ruleMeta.band[0]}</b>
-          <span>{ruleMeta.band[1]}</span>
+      {score && scoreSource ? (
+        <span className="card__rule-band card__score-band" title={score.detail}>
+          <b>+{scoreSource.points}</b>
+          <span>{score.label}</span>
         </span>
+      ) : (
+        rule === 'short' && (
+          <span className={`card__rule-band is-${ruleMeta.tone}`}>
+            <b>{ruleMeta.band[0]}</b>
+            <span>{ruleMeta.band[1]}</span>
+          </span>
+        )
       )}
     </div>
   );

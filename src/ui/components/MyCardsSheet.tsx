@@ -5,7 +5,7 @@ import { getCardDetail } from '../card-details';
 import { groupHand } from '../hand-order';
 import type { CardRef } from '../../core/cards';
 import type { PrivateStealEvent, PublicPlayer } from '../../core/types';
-import type { ScoreBreakdown } from '../../core/scoring';
+import type { CardScoreSource, ScoreBreakdown } from '../../core/scoring';
 import { DECLARE_THRESHOLD } from '../../core/engine';
 import { useModalFocus } from '../hooks/useModalFocus';
 
@@ -17,7 +17,13 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return result;
 }
 
-function MiniCards({ cards }: { cards: readonly CardRef[] }) {
+function MiniCards({
+  cards,
+  scoreSources,
+}: {
+  cards: readonly CardRef[];
+  scoreSources?: ReadonlyMap<string, CardScoreSource>;
+}) {
   const visible = cards.slice(0, 4);
   return (
     <span className="my-cards__minis">
@@ -29,6 +35,7 @@ function MiniCards({ cards }: { cards: readonly CardRef[] }) {
           size="mini"
           compact
           num=""
+          scoreSource={scoreSources?.get(card.cardId)}
         />
       ))}
       {cards.length > visible.length && (
@@ -48,6 +55,7 @@ export function MyCardsSheet({
   seat,
   players,
   privateEvents,
+  scoreSources,
   onPreview,
   onClose,
 }: {
@@ -60,6 +68,7 @@ export function MyCardsSheet({
   seat: number;
   players: readonly PublicPlayer[];
   privateEvents: readonly PrivateStealEvent[];
+  scoreSources?: ReadonlyMap<string, CardScoreSource>;
   onPreview: (cardId: string) => void;
   onClose: () => void;
 }) {
@@ -214,7 +223,7 @@ export function MyCardsSheet({
                 className="my-cards__row"
                 onClick={() => onPreview(first.cardId)}
               >
-                <MiniCards cards={group} />
+                <MiniCards cards={group} scoreSources={scoreSources} />
                 <span className="my-cards__meta">
                   <b>
                     {CARD_NAMES[first.type]} ×{group.length}
@@ -251,7 +260,7 @@ export function MyCardsSheet({
                 className="my-cards__row"
                 onClick={() => onPreview(first.cardId)}
               >
-                <MiniCards cards={pair} />
+                <MiniCards cards={pair} scoreSources={scoreSources} />
                 <span className="my-cards__meta">
                   <b>{label}</b>
                   <small>{detail.short}</small>

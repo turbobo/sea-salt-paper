@@ -1,0 +1,218 @@
+/* P0: per-card scoring and the drag-to-target draw tray. */
+
+.card__score-band {
+  border-color: color-mix(in srgb, var(--turn-green, var(--accent)) 26%, var(--line));
+  border-left-color: var(--turn-green, var(--accent));
+  background: color-mix(in srgb, var(--turn-green, var(--accent)) 10%, var(--surface));
+  padding: clamp(1px, calc(var(--w) * 0.034), 3px) 1px;
+}
+
+.card__score-band b {
+  color: var(--turn-green, var(--accent));
+  font: 700 clamp(8px, calc(var(--w) * 0.17), 14px)/1 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+
+.card__score-band span {
+  font-size: clamp(7px, calc(var(--w) * 0.125), 11px);
+}
+
+.gt-preview__score {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.gt-preview__score b {
+  color: var(--turn-green, var(--accent));
+}
+
+.gt-hand {
+  position: relative;
+}
+
+.gt-hand__draw-drop {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px dashed color-mix(in srgb, var(--turn-green, var(--accent)) 50%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--turn-green, var(--accent));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.gt-hand__draw-drop[data-over] {
+  border-style: solid;
+  border-width: 2px;
+  background: color-mix(in srgb, var(--turn-green, var(--accent)) 12%, var(--surface));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--turn-green, var(--accent)) 35%, transparent);
+}
+
+.gt-hand__draw-drop:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.gt-draw-tray {
+  position: fixed;
+  z-index: 46;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: min(520px, calc(100vw - 20px));
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--turn-green, var(--accent)) 32%, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(38, 51, 58, 0.18);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.gt-draw-tray__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.gt-draw-tray__head b {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.gt-draw-tray__cards {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+}
+
+.gt-draw-tray__card {
+  position: relative;
+  display: block;
+  padding: 2px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.gt-draw-tray__card .card {
+  --w: clamp(38px, 8.5svh, 62px);
+  pointer-events: none;
+}
+
+.gt-draw-tray__card[data-dragging] {
+  cursor: grabbing;
+}
+
+.gt-draw-tray__card[data-dragging] .card {
+  visibility: hidden;
+}
+
+.gt-draw-tray__card[aria-pressed='true'] .card,
+.gt-draw-tray__card:focus-visible .card {
+  outline: 2px solid var(--turn-green, var(--accent));
+  outline-offset: 2px;
+}
+
+.gt-draw-tray__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.gt-draw-tray__kept {
+  color: var(--text);
+}
+
+.gt-draw-tray__kept button {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gt-draw-ghost {
+  position: fixed;
+  z-index: 65;
+  pointer-events: none;
+  transform: rotate(-4deg) scale(1.05);
+  filter: drop-shadow(0 8px 12px #1e2a3240);
+}
+
+.gt-draw-ghost .card {
+  --w: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gt-draw-tray__card[data-drag-cue] .card {
+    animation: gt-draw-cue 1700ms ease-in-out 350ms 2;
+  }
+
+  @keyframes gt-draw-cue {
+    0%,
+    10%,
+    62%,
+    100% {
+      transform: none;
+    }
+    31%,
+    42% {
+      transform: translateY(8px) rotate(-4deg);
+    }
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .gt-draw-tray {
+    width: calc(100vw - 16px);
+    padding: 5px 8px;
+  }
+
+  .gt-draw-tray__head span,
+  .gt-draw-tray__foot > span {
+    font-size: 8.5px;
+  }
+}
+
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 650px) {
+  .gt-draw-tray__foot > span {
+    display: none;
+  }
+
+  .gt-draw-tray__card .card {
+    --w: 44px;
+  }
+}

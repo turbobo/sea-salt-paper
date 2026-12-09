@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardColor, CardRef, CardType } from '../cards';
-import { scoreCards } from '../scoring';
+import { scoreCards, scoreCardsWithSources } from '../scoring';
 
 let seq = 0;
 
@@ -77,5 +77,38 @@ describe('scoring', () => {
   it('counts mermaids as white for colors', () => {
     const score = scoreCards([...cards('mermaid', 3, 'white'), card('fish', 'lightBlue')]);
     expect(score.colorCounts.white).toBe(3);
+  });
+
+  it('keeps score totals and attributes all card points', () => {
+    const allCards = [
+      ...cards('crab', 3, 'yellow'),
+      ...cards('boat', 2, 'deepBlue'),
+      ...cards('fish', 2, 'lightBlue'),
+      card('lighthouse'),
+      card('mermaid', 'white'),
+    ];
+    const plain = scoreCards(allCards);
+    const { breakdown, byCard } = scoreCardsWithSources(allCards);
+    expect(breakdown).toEqual(plain);
+    const attributed = [...byCard.values()].reduce(
+      (sum, source) => sum + source.points,
+      0,
+    );
+    expect(attributed).toBe(breakdown.cardPoints);
+    expect([...byCard.keys()].every((cardId) =>
+      allCards.some((item) => item.cardId === cardId),
+    )).toBe(true);
+  });
+
+  it('attributes a mixed pair to one of its cards', () => {
+    const shark = card('shark');
+    const swimmer = card('swimmer');
+    const { breakdown, byCard } = scoreCardsWithSources([shark, swimmer]);
+    expect(breakdown.pairs).toBe(1);
+    expect(byCard.get(shark.cardId)).toMatchObject({
+      kind: 'duo',
+      types: ['shark', 'swimmer'],
+      points: 1,
+    });
   });
 });

@@ -44,12 +44,12 @@ import {
   SharkTargetSheet,
   PublicTableSheet,
 } from '../components/TableSheets';
-import { DrawChoiceDock } from '../components/DrawChoiceDock';
+import { DrawTray, type DrawTarget } from '../components/DrawTray';
 import { useGameView } from '../hooks/useGameView';
 import { createHotseatSession, type GameSession } from '../../net/game-session';
 import { getDuoKind } from '../../core/engine';
 import { readExtraMode, readStealMode, rulesForMode } from '../game-mode';
-import { scoreCards } from '../../core/scoring';
+import { scoreCardsWithSources } from '../../core/scoring';
 import { getCardDetail } from '../card-details';
 import {
   duoEffectText,
@@ -151,7 +151,14 @@ export function GameTable({
   const [selected, setSelected] = useState<string[]>([]);
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   const [drawKeepId, setDrawKeepId] = useState('');
-  const [drawStep, setDrawStep] = useState<1 | 2>(1);
+  const [drawSelectedId, setDrawSelectedId] = useState<string | null>(null);
+  const [drawTarget, setDrawTarget] = useState<DrawTarget | null>(null);
+  const [drawTraySlot, setDrawTraySlot] = useState<{
+    top: number;
+    maxHeight: number;
+    left?: number;
+    width?: number;
+  } | null>(null);
   const [declareOpen, setDeclareOpen] = useState(false);
   const [coralOpen, setCoralOpen] = useState(false);
   const [myCardsOpen, setMyCardsOpen] = useState(false);
@@ -547,13 +554,17 @@ export function GameTable({
     mermaidsScore: !pepperHas('tornado'),
     waterRodeo,
   };
-  const myScore = scoreCards([...myCards, ...myTable], scoreOptions);
   const myTableGroups =
     me?.tableGroups?.map((group) =>
       group
         .map((cardId) => myTable.find((card) => card.cardId === cardId))
         .filter((card): card is CardRef => Boolean(card)),
     ).filter((group) => group.length > 0) ?? chunk(myTable, 2);
+  const { breakdown: myScore, byCard: myCardScores } = scoreCardsWithSources(
+    [...myCards, ...myTable],
+    scoreOptions,
+    myTableGroups,
+  );
   const pairSlots: Array<CardRef[] | null> = Array.from(
     { length: 4 },
     (_, index) => myTableGroups[index] ?? null,
@@ -738,12 +749,43 @@ export function GameTable({
   const forcedPile = getForcedDiscardPile(pilesEmpty);
   const keepChoice =
     drawnChoices.find((card) => card.cardId === drawKeepId) ?? null;
-  const drawChoiceStep: 1 | 2 = drawStep === 2 && keepChoice ? 2 : 1;
   const drawnChoiceKey = drawnChoices.map((card) => card.cardId).join('|');
   useEffect(() => {
-    setDrawStep(1);
     setDrawKeepId('');
+    setDrawSelectedId(null);
+    setDrawTarget(null);
   }, [drawnChoiceKey]);
+
+  useLayoutEffect(() => {
+    if (!choosing) {
+      setDrawTraySlot(null);
+      return undefined;
+    }
+    const measure = () => {
+      const piles = document.querySelector('.gt-piles__row')?.getBoundingClientRect();
+      const hand = document.querySelector('.gt-hand')?.getBoundingClientRect();
+      if (!piles || !hand) {
+        return;
+      }
+      if (hand.left >= piles.right - 4) {
+        const top = hand.bottom + 4;
+        const maxHeight = Math.max(56, window.innerHeight - top - 8);
+        setDrawTraySlot({
+          top,
+          maxHeight,
+          left: hand.left,
+          width: hand.width,
+        });
+        return;
+      }
+      const top = piles.bottom + 4;
+      const maxHeight = Math.max(56, hand.top - top - 4);
+      setDrawTraySlot({ top, maxHeight });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [choosing, drawnChoiceKey, publicState.players.length]);
 
   const [obtainedReveal, setObtainedReveal] = useState<{
     card: CardRef;
@@ -1411,7 +1453,7 @@ export function GameTable({
     }
     const pileEl =
       document.querySelectorAll('.gt-piles__discard-pair .gt-pile')[entry.pile ?? 0] ?? null;
-    const fromEl = document.querySelector('.gt-drawmodal__panel') ?? document.querySelector('.gt-center');
+    const fromEl = document.querySelector('.gt-draw-tray') ?? document.querySelector('.gt-center');
     launchFlight(entry.card, fromEl, pileEl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publicState.eventLog, viewSeat, publicState.round]);
@@ -1839,12 +1881,12 @@ export function GameTable({
       return '神仙鱼：两堆顶同色，拿走其中一张';
     }
     if (phase === 'turn-choice') {
-      if (drawChoiceStep === 1) {
-        return '第 1 步：点一张作为手牌 · 长按候选可看牌面';
+      if (!keepChoice) {
+        return '拖一张到手牌或弃牌堆 · 也可先点选再点目标';
       }
       return forcedPile !== null
-        ? '第 2 步：空弃牌堆必须先填 · 点「空堆 · 只能放这里」完成'
-        : '第 2 步：点一个点亮的弃牌堆完成';
+        ? `把剩下的一张拖到空堆「${forcedPile === 0 ? '壹' : '贰'}」完成`
+        : '把剩下的一张拖到点亮的弃牌堆完成';
     }
     return '';
   })();
@@ -1894,16 +1936,82 @@ export function GameTable({
       : '';
   const notice = connectionNotice || offlineNotice;
 
+  const canPlaceDrawOnPile = (pile: 0 | 1) =>
+    forcedPile === null || forcedPile === pile;
+
+  const getDrawTarget = (x: number, y: number): DrawTarget | null => {
+    if (!choosing) {
+      return null;
+    }
+    const inside = (element: Element | null) => {
+      const rect = element?.getBoundingClientRect();
+      return Boolean(
+        rect &&
+          x >= rect.left &&
+          x <= rect.right &&
+          y >= rect.top &&
+          y <= rect.bottom,
+      );
+    };
+    if (!keepChoice && inside(document.querySelector('.gt-hand'))) {
+      return 'hand';
+    }
+    const piles = document.querySelectorAll('.gt-piles__discard-pair .gt-pile');
+    for (const pile of [0, 1] as const) {
+      if (canPlaceDrawOnPile(pile) && inside(piles[pile] ?? null)) {
+        return pile;
+      }
+    }
+    return null;
+  };
+
+  const placeDrawCard = (cardId: string, target: DrawTarget) => {
+    if (
+      !choosing ||
+      cardId === keepChoice?.cardId ||
+      !drawnChoices.some((card) => card.cardId === cardId)
+    ) {
+      return;
+    }
+    setDrawTarget(null);
+    setDrawSelectedId(null);
+    if (target === 'hand') {
+      if (!keepChoice) {
+        setDrawKeepId(cardId);
+      }
+      return;
+    }
+    if (!canPlaceDrawOnPile(target)) {
+      return;
+    }
+    const retained =
+      keepChoice ?? drawnChoices.find((card) => card.cardId !== cardId);
+    if (!retained) {
+      return;
+    }
+    dispatch({ kind: 'choose-keep', cardId: retained.cardId, pile: target });
+  };
+
   const pileProps = (pile: 0 | 1) => {
     if (choosing) {
-      // 选牌弹窗打开时，背景牌堆保持原样（不缩放、不高亮），选择在弹窗内完成
+      const selected = drawSelectedId
+        ? (drawnChoices.find((card) => card.cardId === drawSelectedId) ?? null)
+        : null;
+      const canClick = Boolean(selected) && canPlaceDrawOnPile(pile);
+      const dragOver = drawTarget === pile;
       return {
-        clickable: false,
+        clickable: canClick,
         disabled: false,
         locked: false,
-        highlight: false,
-        tag: undefined,
-        onClick: undefined,
+        highlight: canClick || dragOver,
+        tag: dragOver
+          ? '松手弃这里'
+          : canClick
+            ? '点这里弃牌'
+            : forcedPile === pile
+              ? '空堆 · 先补'
+              : undefined,
+        onClick: canClick ? () => placeDrawCard(selected?.cardId ?? '', pile) : undefined,
       };
     }
     return {
@@ -2325,6 +2433,7 @@ export function GameTable({
                             compact
                             rule="tag"
                             num=""
+                            scoreSource={myCardScores.get(card.cardId)}
                           />
                         </button>
                       ))}
@@ -2557,6 +2666,20 @@ export function GameTable({
               shaken={stolenNotice}
               flashId={handFlashId}
               stolenGap={stolenGap}
+              scoreSources={myCardScores}
+              drawDrop={
+                choosing && !keepChoice
+                  ? {
+                      over: drawTarget === 'hand',
+                      canPlace: Boolean(drawSelectedId),
+                      onClick: () => {
+                        if (drawSelectedId) {
+                          placeDrawCard(drawSelectedId, 'hand');
+                        }
+                      },
+                    }
+                  : undefined
+              }
             />
             {selectedDetail && firstSelected && (
               <button
@@ -2858,34 +2981,27 @@ export function GameTable({
         />
       )}
 
-      {choosing && drawnChoices.length > 0 && (
-        <DrawChoiceDock
+      {choosing && drawnChoices.length > 0 && drawTraySlot && (
+        <DrawTray
           choices={drawnChoices}
-          keepId={drawKeepId}
-          step={drawChoiceStep}
+          keptId={keepChoice?.cardId ?? null}
+          selectedId={drawSelectedId}
           forcedPile={forcedPile}
-          hand={myCards}
-          ownCards={ownCards}
-          totalScore={me?.score ?? 0}
-          targetScore={targetScore}
-          rules={publicState.rules}
-          waterRodeo={waterRodeo}
-          scoreOptions={scoreOptions}
-          declareThreshold={declareThreshold}
-          mermaidWinAt={pepperHas('dance-mermaids') ? 3 : 4}
-          piles={publicState.discards}
-          pileCounts={publicState.discardCounts}
-          onSelect={(cardId) => {
-            setDrawKeepId(cardId);
-            setDrawStep(2);
+          top={drawTraySlot.top}
+          maxHeight={drawTraySlot.maxHeight}
+          left={drawTraySlot.left}
+          width={drawTraySlot.width}
+          onSelect={(cardId) =>
+            setDrawSelectedId((current) => (current === cardId ? null : cardId))
+          }
+          onResetKeep={() => {
+            setDrawKeepId('');
+            setDrawSelectedId(null);
+            setDrawTarget(null);
           }}
-          onBack={() => setDrawStep(1)}
-          onPile={(pile) => {
-            if (keepChoice) {
-              dispatch({ kind: 'choose-keep', cardId: keepChoice.cardId, pile });
-            }
-          }}
-          onPreview={setPreviewCardId}
+          getTarget={getDrawTarget}
+          onTargetChange={setDrawTarget}
+          onDrop={placeDrawCard}
         />
       )}
 
@@ -3015,6 +3131,7 @@ export function GameTable({
           seat={viewSeat}
           players={publicState.players}
           privateEvents={privateState.privateEvents}
+          scoreSources={myCardScores}
           onPreview={setPreviewCardId}
           onClose={() => setMyCardsOpen(false)}
         />
@@ -3023,6 +3140,7 @@ export function GameTable({
         <CardPreview
           card={previewCard}
           ownCards={ownCards}
+          scoreSource={myCardScores.get(previewCard.cardId)}
           onClose={() => setPreviewCardId(null)}
         />
       )}

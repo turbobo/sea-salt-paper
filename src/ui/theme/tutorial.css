@@ -16,7 +16,6 @@
   color: var(--seal);
 }
 
-body:has(.gt-drawmodal) .tutorial-coach,
 body:has(.table-sheet) .tutorial-coach {
   visibility: hidden;
   pointer-events: none;
