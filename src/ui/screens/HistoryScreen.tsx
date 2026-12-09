@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { readHistory, type HistoryEntry } from '../history';
+import { PageFrame } from '../components/PageFrame';
 
 function formatTime(timestamp: number): string {
   const date = new Date(timestamp);
@@ -29,21 +30,9 @@ export function HistoryScreen() {
   const [entries] = useState<HistoryEntry[]>(readHistory);
 
   return (
-    <div className="history-screen desk-scene">
-      <header className="gt-top">
-        <button
-          type="button"
-          className="gt-back gt-back--button"
-          onClick={() => {
-            window.location.hash = '#/';
-          }}
-        >
-          ← 返回大厅
-        </button>
-        <div className="gt-room">战绩回顾 · 最近 {entries.length} 局</div>
-        <span className="gt-tools" />
-      </header>
-      <main className="history__body">
+    <PageFrame title="战绩回顾">
+      <p className="screen-note">最近 {entries.length} 局</p>
+      <div className="history__body">
         {entries.length === 0 ? (
           <div className="history__empty">
             <p>暂无战绩。</p>
@@ -56,7 +45,7 @@ export function HistoryScreen() {
             ))}
           </ul>
         )}
-      </main>
-    </div>
+      </div>
+    </PageFrame>
   );
 }

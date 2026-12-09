@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { RoomPage } from '../components/RoomLobbyView';
 import { GameTable } from './GameTable';
 import {
   createOnlineClient,
@@ -2003,24 +2003,12 @@ export function OnlineLobby() {
     : '';
 
   return (
-    <div className="lan-page desk-scene">
-      <header className="gt-top">
-        <a className="gt-back" href="#/">
-          ← {UI.backHome}
-        </a>
-        <div className="gt-room">{UI.onlineTitle}</div>
-        <div className="gt-tools">
-          <ThemeSwitch />
-        </div>
-      </header>
-
-      <main className={`lan-paper${roomAccess === 'password' ? ' is-password-room' : ''}`}>
-        <div className="lan-head">
-          <div className="lan-eyebrow">ONLINE PLAY</div>
-          <h1>{UI.onlineTitle}</h1>
-          <p>房间码邀请，远程朋友也能一起玩。房主是权威，其他人只发送操作。</p>
-        </div>
-
+    <RoomPage
+      title={UI.onlineTitle}
+      eyebrow="ONLINE PLAY"
+      lead="房间码邀请，远程朋友也能一起玩。房主是权威，其他人只发送操作。"
+      paperClassName={roomAccess === 'password' ? 'is-password-room' : undefined}
+    >
         {status === 'unconfigured' && (
           <div className="lan-error">
             <p className="lan-error-text">未配置在线联机通道，在线联机不可用。</p>
@@ -2391,8 +2379,6 @@ export function OnlineLobby() {
             )}
           </div>
         )}
-      </main>
-
       {joinPrompt && status === 'lobby' && (
         <div
           className="table-sheet room-sheet"
@@ -2465,6 +2451,6 @@ export function OnlineLobby() {
           </div>
         </div>
       )}
-    </div>
+    </RoomPage>
   );
 }

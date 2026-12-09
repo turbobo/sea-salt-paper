@@ -2,6 +2,7 @@
 @import './ui/theme/rules.css';
 @import './ui/theme/tutorial.css';
 @import './ui/theme/table-upgrades.css';
+@import './ui/theme/hub-upgrades.css';
 
 @tailwind base;
 @tailwind components;

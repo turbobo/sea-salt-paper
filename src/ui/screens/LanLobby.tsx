@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { RoomPage } from '../components/RoomLobbyView';
 import { RoomListSection } from '../components/RoomList';
 import { CopyButton } from '../components/CopyButton';
 import { readEntryQuery } from '../entry-query';
@@ -864,24 +864,11 @@ export function LanLobby() {
     : '';
 
   return (
-    <div className="lan-page desk-scene">
-      <header className="gt-top">
-        <a className="gt-back" href="#/">
-          ← {UI.backHome}
-        </a>
-        <div className="gt-room">{UI.lanTitle}</div>
-        <div className="gt-tools">
-          <ThemeSwitch />
-        </div>
-      </header>
-
-      <main className="lan-paper">
-        <div className="lan-head">
-          <div className="lan-eyebrow">LAN PLAY</div>
-          <h1>{UI.lanTitle}</h1>
-          <p>同一 Wi-Fi 下，房主创建房间，朋友输入房间码加入。不需要外网。</p>
-        </div>
-
+    <RoomPage
+      title={UI.lanTitle}
+      eyebrow="LAN PLAY"
+      lead="同一 Wi-Fi 下，房主创建房间，朋友输入房间码加入。不需要外网。"
+    >
         {status === 'unsupported' && (
           <div className="lan-error lan-unavailable">
             <p className="lan-error-text">在线域名不能创建局域网房间</p>
@@ -1141,7 +1128,6 @@ export function LanLobby() {
             <p className="lan-note">如果长时间没有进入，请让房主重新开始。</p>
           </div>
         )}
-      </main>
-    </div>
+    </RoomPage>
   );
 }

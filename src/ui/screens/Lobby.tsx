@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ThemeSwitch } from '../theme/ThemeSwitch';
+import { HomeMenu } from './HomeMenu';
 import { CardView } from '../components/CardView';
 import { CompassMark } from '../components/CompassMark';
 import { readPlayerName, savePlayerName } from '../player-name';
@@ -42,7 +43,10 @@ export function Lobby() {
           <b>{UI.appName}</b>
           <span>SEA SALT &amp; PAPER</span>
         </div>
-        <ThemeSwitch />
+        <div className="lobby__top-actions">
+          <HomeMenu />
+          <ThemeSwitch />
+        </div>
       </header>
 
       <main className="lobby__main">
