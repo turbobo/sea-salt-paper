@@ -488,18 +488,26 @@
 }
 
 .gt-draw-tray[data-compact] {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head cards'
+    'score cards'
+    'colors cards';
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  column-gap: 10px;
+  row-gap: 1px;
   padding: 4px 10px;
 }
 
 .gt-draw-tray[data-compact] .gt-draw-tray__head {
-  flex: 0 1 180px;
+  position: relative;
+  grid-area: head;
+  flex: 0 1 auto;
   flex-direction: column;
   align-items: flex-start;
   gap: 1px;
+  padding-right: 38px;
   text-align: left;
 }
 
@@ -514,23 +522,40 @@
 }
 
 .gt-draw-tray[data-compact] .gt-draw-tray__reset {
+  position: absolute;
+  top: 0;
+  right: 0;
   margin-left: 0;
 }
 
-.gt-draw-tray[data-compact] .gt-draw-tray__scoreline,
-.gt-draw-tray[data-compact] .gt-draw-tray__colors,
+.gt-draw-tray[data-compact] .gt-draw-tray__scoreline {
+  grid-area: score;
+  justify-content: flex-start;
+  gap: 1px 6px;
+  font-size: 8.5px;
+  text-align: left;
+}
+
+.gt-draw-tray[data-compact] .gt-draw-tray__colors {
+  grid-area: colors;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 1px 4px;
+}
+
 .gt-draw-tray[data-compact] .gt-draw-tray__foot {
   display: none;
 }
 
 .gt-draw-tray[data-compact] .gt-draw-tray__cards {
+  grid-area: cards;
   flex: 0 0 auto;
   align-items: center;
   gap: 8px;
 }
 
 .gt-draw-tray[data-compact] .gt-draw-tray__card .card {
-  --w: 38px;
+  --w: 32px;
 }
 
 .gt-draw-ghost {
@@ -589,8 +614,7 @@
 
 @media (orientation: landscape) and (max-height: 360px) {
   .gt-draw-tray__head span,
-  .gt-draw-tray__foot,
-  .gt-draw-tray__colors {
+  .gt-draw-tray__foot {
     display: none;
   }
 
