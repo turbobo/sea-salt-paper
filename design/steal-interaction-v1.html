@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 偷牌交互强化设计 v1</title>
+<style>
+  :root {
+    --wood: #e6d9bd; --paper: #fbf6e9; --ink: #26333a; --muted: #6f6553;
+    --line: rgba(38,51,58,.22); --gold: #c9973f; --gold-ink: #a3832f; --seal: #b3542f;
+    --gc-deepBlue: #33586e; --gc-pink: #c98a8a; --gc-orange: #c98a4b; --gc-green: #6f8f6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #cfc4a8;
+    font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+    padding: 22px; color: var(--ink);
+  }
+  .page-title { font-family: "Songti SC", "STSong", serif; font-size: 18px; letter-spacing: 4px; color: #3c3423; margin-bottom: 4px; }
+  .page-sub { font-size: 12px; color: #6a604c; margin-bottom: 16px; letter-spacing: .5px; }
+  .grid { display: grid; grid-template-columns: 390px 390px; gap: 24px 26px; }
+  .shot { width: 390px; }
+  .shot__label { margin-bottom: 6px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .shot__label b { font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 1.5px; color: #2f2818; }
+  .shot__label span { font-size: 10.5px; color: #7a6f58; letter-spacing: .3px; }
+
+  .frame {
+    position: relative; width: 390px; height: 700px;
+    background: var(--wood);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(150,120,70,.05) 0 2px, transparent 2px 46px),
+      radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,.35), transparent 60%);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 10px 26px rgba(60,45,15,.32);
+  }
+
+  /* ---------- 顶栏 / 回合条 ---------- */
+  .top { display: flex; align-items: center; gap: 6px; padding: 8px 10px 4px; }
+  .back { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .room { flex: 1; background: rgba(251,246,233,.85); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; font-size: 9.5px; color: var(--muted); text-align: center; line-height: 1.35; }
+  .ico { width: 22px; height: 22px; border-radius: 50%; background: rgba(251,246,233,.9); border: 1px solid var(--line); font-size: 10px; display: flex; align-items: center; justify-content: center; color: #4a4232; }
+
+  .ribbon { display: flex; align-items: center; gap: 6px; margin: 2px 10px 5px; padding: 5px 9px; border-radius: 4px; background: rgba(251,246,233,.94); border: 1px solid var(--line); font-size: 10.5px; }
+  .ribbon__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--seal); flex: 0 0 auto; }
+  .ribbon__eyebrow { font-size: 8px; letter-spacing: 1.6px; color: var(--seal); font-weight: 700; white-space: nowrap; }
+  .ribbon__title { font-weight: 600; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ribbon--aim { border-color: color-mix(in srgb, var(--gold) 65%, transparent); background: linear-gradient(180deg, #fdf8ea, #f6ecd2); box-shadow: 0 0 0 3px rgba(201,151,63,.16); }
+  .ribbon--aim .ribbon__dot { background: var(--gold); }
+
+  /* ---------- 对手座位 ---------- */
+  .seats { display: flex; gap: 6px; padding: 0 10px; }
+  .seat {
+    flex: 1; min-width: 0; position: relative;
+    background: rgba(251,246,233,.95); border: 1px solid var(--line); border-radius: 5px;
+    padding: 6px 7px 6px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .seat__head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .seat__pin { width: 19px; height: 19px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 9.5px; font-weight: 700; flex: 0 0 auto; box-shadow: 0 0 0 2px var(--paper); }
+  .seat__name { font-size: 10.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat__meta { font-size: 8.5px; color: var(--muted); display: flex; gap: 3px; align-items: baseline; white-space: nowrap; }
+  .seat__meta b { font-family: "Songti SC", serif; font-size: 11px; color: var(--ink); }
+  .mini-backs { display: flex; gap: 2px; align-items: center; }
+  .mini-back { width: 10px; height: 14px; border-radius: 2px; background: linear-gradient(160deg,#33586e,#24455f); border: 1px solid #24455f; box-shadow: 0 1px 2px rgba(54,40,18,.25); }
+  .seat__stamp { position: absolute; top: -7px; right: 6px; font-size: 8px; line-height: 1.4; padding: 0 5px; border-radius: 2px; letter-spacing: 1px; color: #fff; background: #8a6a3a; }
+  .seat--lootable { border-color: var(--gold-ink); box-shadow: 0 0 0 3px rgba(201,151,63,.16); }
+  .seat--lootable::after {
+    content: ""; position: absolute; inset: -4px; border: 1.5px dashed var(--gold-ink); border-radius: 7px;
+    opacity: .85; animation: loot-breathe 2.4s ease-in-out infinite; pointer-events: none;
+  }
+  @keyframes loot-breathe { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+  .seat__loot { position: absolute; top: -8px; left: 50%; transform: translateX(-50%) rotate(-2deg); z-index: 2; font-family: "Songti SC", serif; font-size: 9px; letter-spacing: 2px; color: #fffdf6; background: var(--gold-ink); padding: 1px 7px; border-radius: 2px; box-shadow: 0 2px 4px rgba(84,63,30,.3); }
+  .seat--aim { transform: translateY(-3px) scale(1.02); border-color: var(--seal); box-shadow: 0 6px 16px rgba(84,63,30,.25), 0 0 0 3px rgba(179,84,47,.18); }
+  .seat__point { position: absolute; right: 5px; bottom: -9px; z-index: 2; font-size: 9px; color: #fffdf6; background: var(--seal); border-radius: 2px; padding: 1px 7px; letter-spacing: 1px; box-shadow: 0 2px 4px rgba(84,63,30,.28); white-space: nowrap; }
+  .seat--victim-stamp::before {
+    content: "被偷"; position: absolute; right: 6px; top: 20px; z-index: 3;
+    font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 3px; color: #a33f2c;
+    border: 2px solid #a33f2c; border-radius: 3px; padding: 1px 5px; transform: rotate(-7deg);
+    background: rgba(251,246,233,.9); box-shadow: 0 0 0 2px rgba(163,63,44,.12);
+  }
+
+  /* ---------- 中央牌堆 ---------- */
+  .center { margin: 9px 10px 0; display: flex; justify-content: center; gap: 12px; align-items: flex-start; }
+  .pile { width: 86px; text-align: center; }
+  .stack { position: relative; height: 82px; }
+  .card { width: 60px; height: 82px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 3px 7px rgba(84,63,30,.18); position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
+  .card--back { background: linear-gradient(160deg,#33586e,#24455f); border-color: #24455f; }
+  .card--back::after { content: "❋"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.35); font-size: 18px; }
+  .stack .card:nth-child(2) { transform: translateX(-50%) translate(2px, 2px) rotate(1.5deg); }
+  .stack .card:nth-child(3) { transform: translateX(-50%) translate(-2px, 3px) rotate(-1.5deg); }
+  .card__face { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Songti SC", serif; font-size: 15px; }
+  .pile__cap { font-size: 9px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+  .pile__count { position: absolute; right: 2px; top: -1px; font-size: 9px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 0 5px; color: var(--muted); }
+
+  /* ---------- 公开日志条 ---------- */
+  .ticker { margin: 8px 10px 0; background: rgba(251,246,233,.9); border: 1px solid var(--line); border-radius: 5px; padding: 6px 9px; }
+  .ticker__head { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); }
+  .ticker__head b { color: var(--ink); letter-spacing: .5px; }
+  .ticker__empty { font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 5px; }
+
+  /* ---------- 底部：我的桌面 / 色条 / 手牌 / 操作 ---------- */
+  .bottom-stack { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .pairs { display: flex; align-items: center; gap: 6px; background: rgba(251,246,233,.8); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; }
+  .pairs__label { font-size: 9px; color: var(--muted); white-space: nowrap; }
+  .pairs__slots { display: flex; gap: 4px; flex: 1; }
+  .pairs__slot { flex: 1; height: 22px; border: 1px dashed rgba(38,51,58,.25); border-radius: 3px; display: grid; place-items: center; font-size: 8px; color: rgba(38,51,58,.35); }
+  .colors { display: flex; gap: 3px; align-items: center; justify-content: space-between; padding: 0 2px; }
+  .color { display: flex; align-items: center; gap: 2px; font-size: 8px; color: var(--muted); }
+  .color i { width: 7px; height: 7px; border-radius: 50%; }
+  .colors__goal { font-size: 8px; color: var(--muted); white-space: nowrap; }
+
+  .hand { display: flex; justify-content: center; gap: 4px; padding: 8px 0 0; }
+  .hand__card { position: relative; width: 46px; height: 64px; border-radius: 3px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 5px rgba(84,63,30,.2); font-family: "Songti SC", serif; }
+  .hand__card .glyph { position: absolute; left: 0; right: 0; top: 15px; text-align: center; font-size: 15px; letter-spacing: 1px; }
+  .hand__card .band { position: absolute; left: 4px; right: 4px; bottom: 4px; text-align: center; font-size: 7px; color: var(--muted); border-top: 1px solid rgba(38,51,58,.16); padding-top: 2px; }
+  .hand__card .dot { position: absolute; left: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; }
+  .hand__card--sel { transform: translateY(-10px); box-shadow: 0 8px 16px rgba(84,63,30,.28), 0 0 0 2px var(--gold); }
+  .hand__check { position: absolute; right: -3px; top: -6px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold-ink); color: #fffdf6; font-size: 8px; display: grid; place-items: center; font-family: sans-serif; z-index: 2; }
+  .hand__check--new { background: var(--gold-ink); font-family: "Songti SC", serif; }
+  .hand__hint { text-align: center; font-size: 9.5px; color: var(--seal); letter-spacing: .4px; margin-top: 1px; }
+  .hand__hint--muted { color: var(--muted); }
+
+  .selfbar { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+  .selfbar__name { font-family: "Songti SC", serif; font-size: 11px; letter-spacing: 1px; }
+  .selfbar__meta { font-size: 8.5px; color: var(--muted); }
+  .selfbar__stamp { margin-left: auto; font-family: "Songti SC", serif; font-size: 12px; letter-spacing: 3px; color: var(--gold-ink); border: 2px solid var(--gold-ink); border-radius: 3px; padding: 0 5px; transform: rotate(6deg); background: rgba(251,246,233,.9); box-shadow: 0 0 0 2px rgba(163,131,47,.12); }
+
+  .bottomline { background: rgba(251,246,233,.94); border: 1px solid var(--line); border-radius: 5px; padding: 6px 9px; }
+  .bl-hint { font-size: 9.5px; color: var(--muted); margin-bottom: 5px; line-height: 1.4; }
+  .bl-hint b { color: var(--seal); }
+  .bl-actions { display: flex; gap: 6px; }
+  .btn { flex: 1; text-align: center; border-radius: 4px; border: 1px solid var(--line); padding: 6px 4px; font-size: 11px; letter-spacing: 1.5px; background: var(--paper); color: var(--ink); font-family: "Songti SC", serif; position: relative; }
+  .btn--ghost { background: transparent; color: var(--muted); }
+  .btn--primary { background: #f3e8cf; border-color: var(--gold-ink); }
+  .btn__sub { display: block; font-family: "PingFang SC", sans-serif; font-size: 8px; letter-spacing: .3px; color: var(--muted); margin-top: 1px; }
+  .btn__steal { position: absolute; top: -9px; right: -4px; font-family: "Songti SC", serif; font-size: 10px; color: #fffdf6; background: var(--seal); border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; box-shadow: 0 2px 4px rgba(84,63,30,.32); transform: rotate(8deg); }
+  .btn__cancel { flex: 0 0 auto; padding: 6px 12px; }
+
+  /* ---------- C 弹窗 ---------- */
+  .scrim { position: absolute; inset: 0; background: rgba(40,32,18,.42); }
+  .sheet { position: absolute; left: 12px; right: 12px; bottom: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 18px 40px rgba(40,30,10,.4); padding: 13px 13px 11px; }
+  .sheet__eyebrow { font-size: 8px; letter-spacing: 2px; color: var(--seal); font-weight: 700; }
+  .sheet h3 { font-family: "Songti SC", serif; font-size: 17px; letter-spacing: 2px; margin: 2px 0 4px; }
+  .sheet__hint { font-size: 10px; color: var(--muted); line-height: 1.5; margin-bottom: 9px; }
+  .target { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.42); padding: 8px 9px; margin-bottom: 7px; position: relative; }
+  .target--best { border-color: var(--gold-ink); box-shadow: 0 0 0 3px rgba(201,151,63,.14); }
+  .target--disabled { opacity: .55; background: rgba(38,51,58,.04); }
+  .target__pin { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: 0 0 auto; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--line); }
+  .target__body { flex: 1; min-width: 0; }
+  .target__name { font-size: 12px; font-weight: 700; display: flex; align-items: baseline; gap: 5px; }
+  .target__name small { font-size: 9px; color: var(--muted); font-weight: 400; }
+  .target__meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 9px; color: var(--muted); }
+  .target__meta b { font-family: "Songti SC", serif; font-size: 11px; color: var(--ink); }
+  .target__go { flex: 0 0 auto; font-size: 9.5px; color: #fffdf6; background: var(--seal); border-radius: 3px; padding: 3px 8px; letter-spacing: 1px; }
+  .target__why { flex: 0 0 auto; font-size: 9px; color: var(--seal); border: 1px solid color-mix(in srgb, var(--seal) 45%, transparent); border-radius: 3px; padding: 2px 6px; background: rgba(179,84,47,.06); }
+  .sheet__cancel { display: block; width: 100%; margin-top: 2px; padding: 8px; background: transparent; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 11px; letter-spacing: 2px; font-family: "Songti SC", serif; }
+
+  /* ---------- D 结算 ---------- */
+  .fxstrip { position: absolute; left: 10px; right: 10px; top: 152px; display: flex; align-items: center; gap: 9px; background: var(--paper); border: 1px solid var(--seal); border-left: 5px solid var(--seal); border-radius: 7px; padding: 8px 10px; box-shadow: 0 8px 22px rgba(84,63,30,.28); }
+  .fxstrip--gold { border-color: var(--gold-ink); border-left-color: var(--gold-ink); }
+  .fxstrip__stamp { font-family: "Songti SC", serif; font-size: 11px; letter-spacing: 2px; color: #fffdf6; background: var(--seal); border-radius: 2px; padding: 2px 6px; flex: 0 0 auto; }
+  .fxstrip--gold .fxstrip__stamp { background: var(--gold-ink); }
+  .fxstrip__card { width: 34px; height: 47px; border-radius: 3px; background: var(--paper); border: 1px solid var(--line); position: relative; flex: 0 0 auto; box-shadow: 0 2px 5px rgba(54,40,18,.22); }
+  .fxstrip__card .glyph { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Songti SC", serif; font-size: 15px; }
+  .fxstrip__card .dot { position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; }
+  .fxstrip__body { min-width: 0; }
+  .fxstrip__body b { display: block; font-size: 11px; line-height: 1.35; }
+  .fxstrip__body span { font-size: 9px; color: var(--muted); }
+  .fxstrip__time { margin-left: auto; font-size: 8px; color: var(--muted); flex: 0 0 auto; }
+
+  /* ---------- 术语对照 ---------- */
+  .term-card { width: 802px; background: rgba(251,246,233,.94); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; display: flex; gap: 26px; align-items: center; box-shadow: 0 8px 20px rgba(60,45,15,.18); }
+  .term-card h4 { font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 2px; color: #3c3423; }
+  .term-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .term-old { color: #9a8f78; text-decoration: line-through; }
+  .term-arrow { color: var(--seal); }
+  .term-new { color: var(--ink); font-weight: 700; }
+  .term-card p { font-size: 10px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+  <div class="page-title">偷牌交互强化 · 设计图 v1</div>
+  <div class="page-sub">沿用纸感桌面；只重排偷牌入口、选人与结算；规则与牌面隐私不变</div>
+
+  <div class="grid">
+
+    <!-- A 触发信号 -->
+    <div class="shot" id="shot-a">
+      <div class="shot__label"><b>A · 触发信号</b><span>凑成偷类对子时，可偷座位亮「可偷」章</span></div>
+      <div class="frame">
+        <div class="top">
+          <span class="back">← 返回大厅</span>
+          <span class="room">本地试玩<br>第 1 轮 · 30 分 · 4 人</span>
+          <span class="ico">?</span><span class="ico">⋯</span><span class="ico">◐</span>
+        </div>
+        <div class="ribbon"><span class="ribbon__dot"></span><span class="ribbon__eyebrow">轮到你 · 行动</span><span class="ribbon__title">选中「鲨鱼 + 游泳者」</span></div>
+
+        <div class="seats">
+          <div class="seat seat--lootable">
+            <span class="seat__loot">可偷</span>
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-orange)">阿</span><span class="seat__name">阿福</span></div>
+            <div class="seat__meta">手 3 · 总分 <b>12</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+          <div class="seat">
+            <span class="seat__stamp">珊瑚 ×1</span>
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-green)">大</span><span class="seat__name">大壮</span></div>
+            <div class="seat__meta">手 4 · 总分 <b>16</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+          <div class="seat seat--lootable">
+            <span class="seat__loot">可偷</span>
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-pink)">小</span><span class="seat__name">小美</span></div>
+            <div class="seat__meta">手 2 · 总分 <b>8</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+        </div>
+
+        <div class="center">
+          <div class="pile">
+            <div class="stack"><div class="card card--back"></div><div class="card"></div><div class="card"></div><span class="pile__count">30</span></div>
+            <div class="pile__cap">牌库</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">蟹</span></div></div>
+            <div class="pile__cap">壹 · 螃蟹 · 浅蓝</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">船</span></div></div>
+            <div class="pile__cap">贰 · 船 · 紫</div>
+          </div>
+        </div>
+
+        <div class="ticker">
+          <div class="ticker__head"><b>公开日志</b><span>0 条</span></div>
+          <div class="ticker__empty">等第一手 · 偷到/被偷会记在这里</div>
+        </div>
+
+        <div class="bottom-stack">
+          <div class="pairs">
+            <span class="pairs__label">我的桌面</span>
+            <span class="pairs__slots"><span class="pairs__slot">空</span><span class="pairs__slot">空</span><span class="pairs__slot">空</span><span class="pairs__slot">空</span></span>
+          </div>
+          <div class="colors">
+            <span class="color"><i style="background:var(--gc-deepBlue)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-pink)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-orange)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-green)"></i>0</span>
+            <span class="color"><i style="background:#8a6a3a"></i>0</span>
+            <span class="color"><i style="background:#3f6d5c"></i>0</span>
+            <span class="colors__goal">宣言进度 4/7</span>
+          </div>
+          <div class="hand">
+            <div class="hand__card"><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">贝</span><span class="band">收集</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-orange)"></span><span class="glyph">鱼</span><span class="band">对子 +1</span></div>
+            <div class="hand__card hand__card--sel"><span class="hand__check">✓</span><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">鲨</span><span class="band">偷 1 张</span></div>
+            <div class="hand__card hand__card--sel"><span class="hand__check">✓</span><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">泳</span><span class="band">与鲨成对</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-green)"></span><span class="glyph">蟹</span><span class="band">对子 +1</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">贝</span><span class="band">收集</span></div>
+          </div>
+          <div class="hand__hint">可偷牌 · 从亮「可偷」的对手里选一名</div>
+          <div class="bottomline">
+            <div class="bl-hint">选中两张 · 打「鲨+泳者」进入选人；<b>珊瑚护盾与空手牌不能偷</b></div>
+            <div class="bl-actions">
+              <button class="btn btn--primary">打对子<span class="btn__steal">偷</span><span class="btn__sub">鲨+泳者 · 偷 1 张</span></button>
+              <button class="btn btn--ghost">结束回合</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- B 点名瞄准 -->
+    <div class="shot" id="shot-b">
+      <div class="shot__label"><b>B · 点名瞄准</b><span>按下「打对子」后，直接点对手座位</span></div>
+      <div class="frame">
+        <div class="top">
+          <span class="back">← 返回大厅</span>
+          <span class="room">本地试玩<br>第 1 轮 · 30 分 · 4 人</span>
+          <span class="ico">?</span><span class="ico">⋯</span><span class="ico">◐</span>
+        </div>
+        <div class="ribbon ribbon--aim"><span class="ribbon__dot"></span><span class="ribbon__eyebrow">偷牌 · 选择对象</span><span class="ribbon__title">点一名对手的座位</span></div>
+
+        <div class="seats">
+          <div class="seat seat--lootable seat--aim">
+            <span class="seat__point">点这里</span>
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-orange)">阿</span><span class="seat__name">阿福</span></div>
+            <div class="seat__meta">手 3 · 总分 <b>12</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+          <div class="seat">
+            <span class="seat__stamp">珊瑚 ×1</span>
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-green)">大</span><span class="seat__name">大壮</span></div>
+            <div class="seat__meta">受保护 · 不可偷</div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+          <div class="seat seat--lootable">
+            <span class="seat__loot">可偷</span>
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-pink)">小</span><span class="seat__name">小美</span></div>
+            <div class="seat__meta">手 2 · 总分 <b>8</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+        </div>
+
+        <div class="center">
+          <div class="pile">
+            <div class="stack"><div class="card card--back"></div><div class="card"></div><div class="card"></div><span class="pile__count">30</span></div>
+            <div class="pile__cap">牌库</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">蟹</span></div></div>
+            <div class="pile__cap">壹 · 螃蟹 · 浅蓝</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">船</span></div></div>
+            <div class="pile__cap">贰 · 船 · 紫</div>
+          </div>
+        </div>
+
+        <div class="ticker">
+          <div class="ticker__head"><b>公开日志</b><span>0 条</span></div>
+          <div class="ticker__empty">瞄准中 · 不会记录未完成的选择</div>
+        </div>
+
+        <div class="bottom-stack">
+          <div class="pairs">
+            <span class="pairs__label">我的桌面</span>
+            <span class="pairs__slots"><span class="pairs__slot">空</span><span class="pairs__slot">空</span><span class="pairs__slot">空</span><span class="pairs__slot">空</span></span>
+          </div>
+          <div class="colors">
+            <span class="color"><i style="background:var(--gc-deepBlue)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-pink)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-orange)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-green)"></i>0</span>
+            <span class="color"><i style="background:#8a6a3a"></i>0</span>
+            <span class="color"><i style="background:#3f6d5c"></i>0</span>
+            <span class="colors__goal">宣言进度 4/7</span>
+          </div>
+          <div class="hand">
+            <div class="hand__card"><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">贝</span><span class="band">收集</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-orange)"></span><span class="glyph">鱼</span><span class="band">对子 +1</span></div>
+            <div class="hand__card hand__card--sel"><span class="hand__check">✓</span><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">鲨</span><span class="band">偷 1 张</span></div>
+            <div class="hand__card hand__card--sel"><span class="hand__check">✓</span><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">泳</span><span class="band">与鲨成对</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-green)"></span><span class="glyph">蟹</span><span class="band">对子 +1</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">贝</span><span class="band">收集</span></div>
+          </div>
+          <div class="hand__hint hand__hint--muted">Esc 或「取消瞄准」退出，牌仍在手里</div>
+          <div class="bottomline">
+            <div class="bl-hint"><b>瞄准中</b> · 点「阿福」或「小美」的座位；键盘 Tab 到座位后 Enter</div>
+            <div class="bl-actions">
+              <button class="btn btn--ghost btn__cancel">取消瞄准</button>
+              <button class="btn btn--ghost">结束回合</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- C 选人弹窗 -->
+    <div class="shot" id="shot-c">
+      <div class="shot__label"><b>C · 选人弹窗</b><span>座位不可见 / 键盘 / 读屏时的兜底</span></div>
+      <div class="frame">
+        <div class="top">
+          <span class="back">← 返回大厅</span>
+          <span class="room">本地试玩<br>第 1 轮 · 30 分 · 4 人</span>
+          <span class="ico">?</span><span class="ico">⋯</span><span class="ico">◐</span>
+        </div>
+        <div class="ribbon"><span class="ribbon__dot"></span><span class="ribbon__eyebrow">轮到你 · 行动</span><span class="ribbon__title">鲨鱼 + 游泳者</span></div>
+
+        <div class="seats">
+          <div class="seat">
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-orange)">阿</span><span class="seat__name">阿福</span></div>
+            <div class="seat__meta">手 3 · 总分 <b>12</b></div>
+          </div>
+          <div class="seat">
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-green)">大</span><span class="seat__name">大壮</span></div>
+            <div class="seat__meta">手 4 · 总分 <b>16</b></div>
+          </div>
+          <div class="seat">
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-pink)">小</span><span class="seat__name">小美</span></div>
+            <div class="seat__meta">手 2 · 总分 <b>8</b></div>
+          </div>
+        </div>
+
+        <div class="center">
+          <div class="pile">
+            <div class="stack"><div class="card card--back"></div><div class="card"></div><div class="card"></div><span class="pile__count">30</span></div>
+            <div class="pile__cap">牌库</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">蟹</span></div></div>
+            <div class="pile__cap">壹 · 螃蟹 · 浅蓝</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">船</span></div></div>
+            <div class="pile__cap">贰 · 船 · 紫</div>
+          </div>
+        </div>
+
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="sheet__eyebrow">SHARK · STEAL</div>
+          <h3>选择偷牌对象</h3>
+          <p class="sheet__hint">点一名对手，偷走 1 张；牌面只有你们两人知道。空手牌、珊瑚护盾、已摊牌的对手不能选。</p>
+
+          <div class="target target--best">
+            <span class="target__pin" style="background: var(--gc-orange)">阿</span>
+            <span class="target__body">
+              <span class="target__name">阿福 <small>手牌最多</small></span>
+              <span class="target__meta"><span class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></span> 3 张 · 总分 <b>12</b></span>
+            </span>
+            <span class="target__go">偷这张</span>
+          </div>
+
+          <div class="target">
+            <span class="target__pin" style="background: var(--gc-pink)">小</span>
+            <span class="target__body">
+              <span class="target__name">小美</span>
+              <span class="target__meta"><span class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span></span> 2 张 · 总分 <b>8</b></span>
+            </span>
+            <span class="target__go">偷这张</span>
+          </div>
+
+          <div class="target target--disabled">
+            <span class="target__pin" style="background: var(--gc-green)">大</span>
+            <span class="target__body">
+              <span class="target__name">大壮</span>
+              <span class="target__meta"><span class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span></span> 4 张 · 总分 <b>16</b></span>
+            </span>
+            <span class="target__why">珊瑚护盾</span>
+          </div>
+
+          <button class="sheet__cancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- D 结算定格 -->
+    <div class="shot" id="shot-d">
+      <div class="shot__label"><b>D · 结算定格</b><span>「被偷」红章 + 「得手」金章，结果条 3.2 秒</span></div>
+      <div class="frame">
+        <div class="top">
+          <span class="back">← 返回大厅</span>
+          <span class="room">本地试玩<br>第 1 轮 · 30 分 · 4 人</span>
+          <span class="ico">?</span><span class="ico">⋯</span><span class="ico">◐</span>
+        </div>
+        <div class="ribbon"><span class="ribbon__dot"></span><span class="ribbon__eyebrow">轮到你 · 行动</span><span class="ribbon__title">小美 的手牌 -1</span></div>
+
+        <div class="seats">
+          <div class="seat">
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-orange)">阿</span><span class="seat__name">阿福</span></div>
+            <div class="seat__meta">手 3 · 总分 <b>12</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+          <div class="seat">
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-green)">大</span><span class="seat__name">大壮</span></div>
+            <div class="seat__meta">手 4 · 总分 <b>16</b></div>
+            <div class="mini-backs"><span class="mini-back"></span><span class="mini-back"></span><span class="mini-back"></span></div>
+          </div>
+          <div class="seat seat--victim-stamp">
+            <div class="seat__head"><span class="seat__pin" style="background: var(--gc-pink)">小</span><span class="seat__name">小美</span></div>
+            <div class="seat__meta">手 1 · 总分 <b>8</b></div>
+            <div class="mini-backs"><span class="mini-back"></span></div>
+          </div>
+        </div>
+
+        <div class="fxstrip fxstrip--gold">
+          <span class="fxstrip__stamp">偷到</span>
+          <span class="fxstrip__card"><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">蟹</span></span>
+          <span class="fxstrip__body">
+            <b>从小美手中偷到「螃蟹 · 浅粉」</b>
+            <span>已加入手牌 · 手牌 +1</span>
+          </span>
+          <span class="fxstrip__time">3.2s</span>
+        </div>
+
+        <div class="center" style="margin-top: 92px;">
+          <div class="pile">
+            <div class="stack"><div class="card card--back"></div><div class="card"></div><div class="card"></div><span class="pile__count">30</span></div>
+            <div class="pile__cap">牌库</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">蟹</span></div></div>
+            <div class="pile__cap">壹 · 螃蟹 · 浅蓝</div>
+          </div>
+          <div class="pile">
+            <div class="stack"><div class="card"><span class="card__face">船</span></div></div>
+            <div class="pile__cap">贰 · 船 · 紫</div>
+          </div>
+        </div>
+
+        <div class="ticker">
+          <div class="ticker__head"><b>公开日志</b><span>1 条</span></div>
+          <div class="ticker__empty">你从小美手中偷走 1 张 · 牌面不公开</div>
+        </div>
+
+        <div class="bottom-stack">
+          <div class="pairs">
+            <span class="pairs__label">我的桌面</span>
+            <span class="pairs__slots"><span class="pairs__slot">空</span><span class="pairs__slot">空</span><span class="pairs__slot">空</span><span class="pairs__slot">空</span></span>
+          </div>
+          <div class="colors">
+            <span class="color"><i style="background:var(--gc-deepBlue)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-pink)"></i>2</span>
+            <span class="color"><i style="background:var(--gc-orange)"></i>1</span>
+            <span class="color"><i style="background:var(--gc-green)"></i>0</span>
+            <span class="color"><i style="background:#8a6a3a"></i>0</span>
+            <span class="color"><i style="background:#3f6d5c"></i>0</span>
+            <span class="colors__goal">宣言进度 5/7</span>
+          </div>
+          <div class="selfbar">
+            <span class="selfbar__name">我的牌</span>
+            <span class="selfbar__meta">手牌 6 张 · 仅你可见</span>
+            <span class="selfbar__stamp">得手</span>
+          </div>
+          <div class="hand">
+            <div class="hand__card"><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">贝</span><span class="band">收集</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-orange)"></span><span class="glyph">鱼</span><span class="band">对子 +1</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">鲨</span><span class="band">偷 1 张</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">泳</span><span class="band">与鲨成对</span></div>
+            <div class="hand__card" style="box-shadow:0 0 0 2px var(--gold-ink), 0 6px 14px rgba(84,63,30,.3)"><span class="hand__check hand__check--new">新</span><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">蟹</span><span class="band">偷到的牌</span></div>
+            <div class="hand__card"><span class="dot" style="background:var(--gc-green)"></span><span class="glyph">蟹</span><span class="band">对子 +1</span></div>
+          </div>
+          <div class="hand__hint">偷到的牌 1.2 秒金色高亮 · 受害者侧手牌 -1 并盖红章</div>
+          <div class="bottomline">
+            <div class="bl-hint">受害者视角：<b>「小美被偷，手牌 -1」</b>；旁观者只看到「鲨鱼得手」，牌面不公开</div>
+            <div class="bl-actions">
+              <button class="btn btn--primary">继续行动<span class="btn__sub">打对子 / 宣言 / 结束回合</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="term-card" style="margin-top: 22px;">
+    <h4>术语统一</h4>
+    <div>
+      <div class="term-row"><span class="term-old">偷谁的手牌？</span><span class="term-arrow">→</span><span class="term-new">选择偷牌对象</span></div>
+      <div class="term-row" style="margin-top:4px"><span class="term-old">借一张</span><span class="term-arrow">→</span><span class="term-new">偷一张 · 整理 / 封牌 / 悬牌</span></div>
+    </div>
+    <div>
+      <p>入口、仪式、结算、日志、教学统一动词「偷」；「借」只保留为仪式里的氛围词。</p>
+      <p>仪式步骤名不变；新手说明从四条文字改为「整理 → 封牌 → 悬牌」三步图示。</p>
+    </div>
+  </div>
+</body>
+</html>
