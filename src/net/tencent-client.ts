@@ -82,7 +82,7 @@ function guestClientId(): string {
   } catch (error) {
     // sessionStorage 不可用时退回一次性 ID
   }
-  const generated = `seasp-p-${Math.random().toString(36).slice(2, 12)}`;
+  const generated = `seasp-p-${Math.random().toString(36).slice(2, 12).padEnd(10, '0')}`;
   try {
     globalThis.sessionStorage?.setItem(TENCENT_GUEST_ID_KEY, generated);
   } catch (error) {
