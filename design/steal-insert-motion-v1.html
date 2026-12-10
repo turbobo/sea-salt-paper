@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 偷牌换位动画 Demo v1</title>
+<style>
+  :root {
+    --paper: #fbf5e7; --ink: #1d2a30; --muted: #6f6553;
+    --line: rgba(38,51,58,.22); --gold: #c9973f; --gold-deep: #b08a3e; --seal: #b3542f;
+    --teal: #2d5e6b;
+    --gc-deepBlue: #33586e; --gc-pink: #c98a8a; --gc-orange: #c98a4b; --gc-green: #6f8f6a;
+    --spring: cubic-bezier(.34,1.56,.64,1);
+    --flight: cubic-bezier(.25,.7,.3,1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #cfc4a8;
+    font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+    color: var(--ink); padding: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .page-title { font-family: "Songti SC", "STSong", serif; font-size: 17px; letter-spacing: 3px; color: #3c3423; }
+  .page-sub { font-size: 11px; color: #6a604c; letter-spacing: .4px; margin-top: -8px; }
+
+  .stage {
+    width: 390px; position: relative;
+    background:
+      radial-gradient(100% 74% at 12% 0%, rgba(255,253,245,.96), transparent 62%),
+      radial-gradient(45% 70% at 94% 88%, rgba(226,205,170,.55), transparent 72%),
+      linear-gradient(148deg, #fbf5e7 0%, #f3e9d6 56%, #eaddc8 100%);
+    border-radius: 10px; box-shadow: 0 10px 26px rgba(60,45,15,.32);
+    padding: 16px 16px 14px;
+  }
+  .stage::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .3; border-radius: inherit;
+    background-image:
+      repeating-linear-gradient(87deg, rgba(112,87,52,.08) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(3deg, rgba(112,87,52,.04) 0 1px, transparent 1px 23px);
+    mix-blend-mode: multiply;
+  }
+  .stage > * { position: relative; z-index: 1; }
+
+  .eyebrow { display: flex; align-items: center; gap: 7px; color: #9c3f26; font-size: 8px; letter-spacing: 1.4px; text-transform: uppercase; }
+  .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--seal); opacity: .65; }
+  h2 { font-family: "Songti SC", serif; font-size: 26px; font-weight: 500; letter-spacing: 2px; margin: 4px 0 2px; }
+  .lede { font-size: 10px; color: var(--muted); line-height: 1.55; }
+
+  .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 8.5px; letter-spacing: .6px; color: rgba(98,84,62,.75); }
+  .caption b { color: #4a4232; }
+  .count { color: #9c3f26; display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .count__now { padding: 1px 6px; border: 1px solid rgba(176,138,62,.5); border-radius: 3px; background: rgba(201,151,63,.14); color: #7d5c14; font-weight: 700; opacity: 0; transition: opacity 160ms ease; }
+  .count__now.on { opacity: 1; }
+
+  .row { position: relative; height: 132px; margin-top: 4px; }
+  .slots { position: absolute; inset: 0; pointer-events: none; }
+  .slotno { position: absolute; top: 16px; font-size: 8px; letter-spacing: .5px; color: rgba(92,80,59,.55); transform: translateX(-50%); }
+
+  .card {
+    position: absolute; top: 30px; left: 0;
+    width: 52px; height: 77px; border-radius: 4px;
+    background: var(--paper); border: 1px solid var(--line);
+    box-shadow: 0 3px 7px rgba(84,63,30,.22);
+    will-change: transform; z-index: 2;
+  }
+  .card--back { background: linear-gradient(160deg,#33586e,#24455f); border-color: #24455f; }
+  .card--back .glyph { display: none; }
+  .card--back::after { content: "❋"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.32); font-size: 17px; }
+  .card .glyph { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Songti SC", serif; font-size: 16px; }
+  .card .dot { position: absolute; left: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; }
+  .card.lifted { z-index: 6; box-shadow: 0 12px 20px rgba(84,63,30,.3), 0 0 0 2px var(--gold-deep); }
+  .card.ghosted { opacity: .35; }
+  .card.ringed { box-shadow: 0 3px 7px rgba(84,63,30,.22), 0 0 0 2px var(--gold-deep); }
+  .card.dashed { box-shadow: 0 3px 7px rgba(84,63,30,.15); outline: 1.5px dashed rgba(176,138,62,.85); outline-offset: 3px; }
+
+  .seal {
+    position: absolute; top: -8px; right: -6px; z-index: 8;
+    width: 20px; height: 20px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--gold); color: #fffdf6;
+    font-family: "Songti SC", serif; font-size: 10px;
+    box-shadow: 0 2px 6px rgba(80,57,14,.3);
+    transform: rotate(8deg) scale(0); transition: transform 220ms var(--spring);
+  }
+  .seal.on { transform: rotate(8deg) scale(1); }
+
+  .arrow-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 7; }
+  .arrow-path { fill: none; stroke: #b08a3e; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 5 4; opacity: .95; }
+  .arrow-head { fill: #b08a3e; opacity: .95; }
+  .order-chip { fill: #fdf8ea; stroke: #b08a3e; stroke-width: 1.2; }
+  .order-text { font-family: "PingFang SC", sans-serif; font-size: 9px; font-weight: 700; fill: #7d5c14; }
+
+  .chevron { position: absolute; top: 96px; z-index: 7; font-size: 15px; color: var(--gold-deep); opacity: 0; transition: opacity 160ms ease, transform 160ms var(--spring); }
+  .chevron.on { opacity: 1; }
+  .chevron small { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-size: 8px; font-weight: 700; color: #7d5c14; }
+
+  .legend { margin-top: 6px; font-size: 8.5px; color: rgba(98,84,62,.7); display: flex; gap: 10px; flex-wrap: wrap; }
+  .legend b { color: #7d5c14; font-weight: 700; }
+
+  .logrow { display: flex; align-items: center; gap: 5px; margin-top: 8px; min-height: 18px; }
+  .logrow__label { font-size: 8px; color: rgba(98,84,62,.6); letter-spacing: 1px; }
+  .logchip { font-size: 8.5px; padding: 1px 6px; border-radius: 3px; border: 1px solid rgba(176,138,62,.55); background: rgba(201,151,63,.14); color: #7d5c14; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(3px); transition: opacity 180ms ease, transform 180ms var(--spring); }
+  .logchip.on { opacity: 1; transform: none; }
+
+  .tip { margin-top: 10px; padding: 6px 8px; border: 1px dashed rgba(45,94,107,.24); border-radius: 4px; background: rgba(45,94,107,.045); font-size: 8.5px; color: var(--muted); line-height: 1.5; }
+  .tip b { color: #9c3f26; }
+
+  /* ---------- 控制区 ---------- */
+  .controls { width: 390px; display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    flex: 1; min-height: 38px; padding: 0 10px;
+    border-radius: 5px; border: 1px solid var(--line);
+    background: rgba(251,246,233,.9); color: #4a4232;
+    font: inherit; font-size: 11px; letter-spacing: .5px; cursor: pointer;
+  }
+  button.primary { background: #f3e8cf; border-color: var(--gold-deep); color: #5c4413; font-weight: 700; }
+  button.active { border-color: var(--seal); color: var(--seal); background: rgba(179,84,47,.08); }
+  .hintbar { width: 390px; font-size: 10px; color: #6a604c; line-height: 1.6; }
+  .hintbar b { color: #3c3423; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seal, .logchip, .chevron { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="page-title">偷牌换位 · 箭头顺序与补位动画</div>
+  <div class="page-sub">纸感 Playful：lift 260ms 弹簧 · 飞行 380ms 弧线 · 补位 30ms 错峰</div>
+
+  <div class="stage">
+    <div class="eyebrow">STEP 01 · THE VICTIM ARRANGES</div>
+    <h2>换牌演示</h2>
+    <p class="lede">偷牌者视角：编号箭头按操作顺序出现，其余牌自动补位，落位后盖「换」章。</p>
+
+    <div class="caption">
+      <span><b id="modeName">抽出插入</b> · 6 张</span>
+      <span class="count">换牌 <span id="countNum">1</span> 次 · <span class="count__now" id="countNow">03→05</span></span>
+    </div>
+
+    <div class="row" id="row">
+      <div class="slots" id="slots"></div>
+      <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 358 132" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="legend" id="legend">
+      <span><b>①</b> 被移动的牌 → 目标位</span>
+      <span><b>②③</b> 其他牌按顺序补位</span>
+    </div>
+
+    <div class="logrow">
+      <span class="logrow__label">换牌记录</span>
+      <span class="logchip" id="logChip">#1 03→05</span>
+    </div>
+
+    <div class="tip" id="tip"><b>当前语义</b>：抽出插入——第 3 张移到第 5 位，04/05 依次左移补位。</div>
+  </div>
+
+  <div class="controls">
+    <button id="btnInsert" class="primary active">抽出插入</button>
+    <button id="btnSwap">真交换</button>
+    <button id="btnBack">牌背模式</button>
+    <button id="btnReplay">重播</button>
+    <button id="btnInstant">减弱动效(切换)</button>
+  </div>
+
+  <div class="hintbar" id="timeline">
+    <b>时间轴</b>：0ms 抬牌（260ms 弹簧）→ 200ms 画箭头 ①（260ms）→ 520ms 主牌弧线飞行 380ms，同时 ②③ 补位（30ms 错峰、320ms）→ 900ms 落位盖「换」章并记入换牌记录。
+    <br><b>说明</b>：箭头与编号只表达顺序，不暴露牌面；牌背模式同样可读；落位 600ms 后箭头淡出。
+  </div>
+
+<script>
+(() => {
+  const W = 52, G = 6, STEP = W + G;
+  const N = 6;
+  const row = document.getElementById('row');
+  const slots = document.getElementById('slots');
+  const layer = document.getElementById('arrowLayer');
+  const logChip = document.getElementById('logChip');
+  const countNow = document.getElementById('countNow');
+  const countNum = document.getElementById('countNum');
+  const modeName = document.getElementById('modeName');
+  const tip = document.getElementById('tip');
+
+  const FACES = [
+    { g: '贝', c: 'var(--gc-deepBlue)' },
+    { g: '鱼', c: 'var(--gc-orange)' },
+    { g: '蟹', c: 'var(--gc-green)' },
+    { g: '贝', c: 'var(--gc-pink)' },
+    { g: '鲨', c: 'var(--gc-deepBlue)' },
+    { g: '船', c: 'var(--gc-orange)' }
+  ];
+
+  let mode = 'insert';
+  let backs = false;
+  let instant = false;
+  let running = false;
+  let gen = 0;
+  let order = [0, 1, 2, 3, 4, 5];
+  const cards = [];
+  const arrowEls = [];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const reduced = () => instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const xOf = (slot) => slot * STEP;
+  const centerOf = (slot) => xOf(slot) + W / 2;
+
+  for (let i = 0; i < N; i += 1) {
+    const no = document.createElement('span');
+    no.className = 'slotno';
+    no.style.left = `${centerOf(i)}px`;
+    no.textContent = String(i + 1).padStart(2, '0');
+    slots.appendChild(no);
+  }
+
+  function makeCard(id) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = FACES[id].c;
+    const glyph = document.createElement('span');
+    glyph.className = 'glyph';
+    glyph.textContent = FACES[id].g;
+    const seal = document.createElement('span');
+    seal.className = 'seal';
+    seal.textContent = '换';
+    el.append(dot, glyph, seal);
+    row.appendChild(el);
+    return { id, el, seal };
+  }
+
+  function applyBacks() {
+    cards.forEach((c) => {
+      c.el.classList.toggle('card--back', backs);
+    });
+  }
+
+  function resetCards() {
+    gen += 1;
+    order = [0, 1, 2, 3, 4, 5];
+    cards.forEach((c, i) => {
+      c.el.style.transform = `translateX(${xOf(i)}px)`;
+      c.el.classList.remove('lifted', 'ghosted', 'ringed', 'dashed');
+      c.seal.classList.remove('on');
+      c.el.style.zIndex = 2;
+    });
+    layer.innerHTML = '';
+    arrowEls.length = 0;
+    logChip.classList.remove('on');
+    countNow.classList.remove('on');
+    countNum.textContent = '1';
+  }
+
+  function init() {
+    cards.length = 0;
+    [...row.querySelectorAll('.card')].forEach((n) => n.remove());
+    for (let i = 0; i < N; i += 1) cards.push(makeCard(i));
+    applyBacks();
+    resetCards();
+  }
+
+  function drawArrow(fromSlot, toSlot, label, lift = -22) {
+    const x1 = centerOf(fromSlot), x2 = centerOf(toSlot);
+    const y = 34;
+    const midX = (x1 + x2) / 2;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const d = `M ${x1} ${y} C ${midX} ${y + lift}, ${midX} ${y + lift}, ${x2} ${y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'arrow-path');
+    const len = 220;
+    path.style.strokeDasharray = '5 4';
+    path.style.opacity = '0';
+    layer.appendChild(path);
+
+    const head = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const dir = x2 >= x1 ? 1 : -1;
+    head.setAttribute('d', `M ${x2} ${y} l ${-8 * dir} -3 l 1.5 6 z`);
+    head.setAttribute('class', 'arrow-head');
+    head.style.opacity = '0';
+    layer.appendChild(head);
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const chip = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    chip.setAttribute('cx', midX); chip.setAttribute('cy', y + lift / 2); chip.setAttribute('r', 8);
+    chip.setAttribute('class', 'order-chip');
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', midX); text.setAttribute('y', y + lift / 2 + 3);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('class', 'order-text');
+    text.textContent = label;
+    g.append(chip, text);
+    g.style.opacity = '0';
+    layer.appendChild(g);
+    arrowEls.push(path, head, g);
+
+    if (reduced()) {
+      path.style.opacity = '1'; head.style.opacity = '1'; g.style.opacity = '1';
+      return;
+    }
+    path.animate([{ opacity: 0, strokeDashoffset: 0 }, { opacity: 1, strokeDashoffset: -len }], {
+      duration: 260, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards',
+    });
+    head.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 180, fill: 'forwards' });
+    g.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], {
+      duration: 220, delay: 60, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards',
+    });
+  }
+
+  function fadeArrows(delay = 0) {
+    const items = [...arrowEls];
+    arrowEls.length = 0;
+    items.forEach((el) => {
+      if (reduced()) { el.style.opacity = '0'; setTimeout(() => el.remove(), delay); return; }
+      const anim = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay, easing: 'ease-out', fill: 'forwards' });
+      anim.finished.catch(() => {}).then(() => el.remove());
+    });
+  }
+
+  function chevron(slot, num, dir = 'left') {
+    const el = document.createElement('span');
+    el.className = 'chevron';
+    el.style.left = `${centerOf(slot) - 4}px`;
+    el.innerHTML = `${dir === 'left' ? '‹' : '›'}<small>${num}</small>`;
+    row.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('on'));
+    return el;
+  }
+
+  function fly(card, fromSlot, toSlot, lift, ms) {
+    const from = xOf(fromSlot), to = xOf(toSlot);
+    const el = card.el;
+    el.classList.add('lifted');
+    el.style.zIndex = 6;
+    if (reduced()) {
+      el.style.transform = `translateX(${to}px)`;
+      return Promise.resolve();
+    }
+    const anim = el.animate(
+      [
+        { transform: `translate(${from}px, 0) rotate(0deg) scale(1)`, offset: 0 },
+        { transform: `translate(${from - 4 * Math.sign(to - from)}px, -14px) rotate(${-3 * Math.sign(to - from)}deg) scale(1.04)`, offset: 0.25 },
+        { transform: `translate(${(from + to) / 2}px, ${lift}px) rotate(${4 * Math.sign(to - from)}deg) scale(1.04)`, offset: 0.65 },
+        { transform: `translate(${to}px, 0) rotate(0deg) scale(1)`, offset: 1 }
+      ],
+      { duration: ms, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' }
+    );
+    return anim.finished.catch(() => {}).then(() => {
+      el.style.transform = `translateX(${to}px)`;
+      el.classList.remove('lifted');
+      el.style.zIndex = 2;
+      anim.cancel();
+    });
+  }
+
+  function slide(card, fromSlot, toSlot, ms, delay = 0) {
+    const from = xOf(fromSlot), to = xOf(toSlot);
+    if (reduced()) {
+      card.el.style.transform = `translateX(${to}px)`;
+      return Promise.resolve();
+    }
+    const anim = card.el.animate(
+      [
+        { transform: `translateX(${from}px)`, offset: 0 },
+        { transform: `translateX(${to}px)`, offset: 1 }
+      ],
+      { duration: ms, delay, easing: 'cubic-bezier(.34,1.2,.64,1)', fill: 'forwards' }
+    );
+    return anim.finished.catch(() => {}).then(() => {
+      card.el.style.transform = `translateX(${to}px)`;
+      anim.cancel();
+    });
+  }
+
+  function sealAt(slot, dashed = false) {
+    const card = cards[order[slot]];
+    if (!card) return;
+    card.el.classList.add(dashed ? 'dashed' : 'ringed');
+    card.seal.classList.add('on');
+  }
+
+  async function runInsert(myGen) {
+    resetCards();
+    gen = myGen;
+    const from = 2, to = 4;
+    const mover = cards[order[from]];
+    await sleep(420);
+    if (gen !== myGen) return;
+    mover.el.classList.add('lifted');
+    if (!reduced()) mover.el.animate(
+      [{ transform: `translate(${xOf(from)}px, 0)` }, { transform: `translate(${xOf(from)}px, -12px) rotate(-2deg)` }],
+      { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' }
+    );
+    await sleep(220);
+    if (gen !== myGen) return;
+    drawArrow(from, to, '1', -24);
+    await sleep(180);
+    if (gen !== myGen) return;
+    const c1 = chevron(3, '2');
+    await sleep(90);
+    if (gen !== myGen) return;
+    const c2 = chevron(4, '3');
+    await sleep(110);
+    if (gen !== myGen) return;
+
+    const moverEl = mover.el;
+    moverEl.style.zIndex = 6;
+    // 主牌：从 03 飞到 05（上方弧线）
+    const p1 = fly(mover, from, to, -30, 380);
+    // 补位：04→03、05→04，30ms 错峰
+    const a = cards[order[3]], b = cards[order[4]];
+    const p2 = slide(a, 3, 2, 320, 30);
+    const p3 = slide(b, 4, 3, 320, 60);
+    if (!reduced()) {
+      // 飞行期间旧位置留一条虚线影
+      a.el.classList.add('ghosted');
+      b.el.classList.add('ghosted');
+      setTimeout(() => { a.el.classList.remove('ghosted'); b.el.classList.remove('ghosted'); }, 200);
+    }
+    await Promise.all([p1, p2, p3]);
+    if (gen !== myGen) return;
+
+    order = [0, 1, 3, 4, 2, 5];
+    cards.forEach((c, i) => { c.el.style.transform = `translateX(${xOf(order.indexOf(c.id))}px)`; });
+    // 以槽位为准重新落位
+    for (let slot = 0; slot < N; slot += 1) {
+      const c = cards[order[slot]];
+      c.el.style.transform = `translateX(${xOf(slot)}px)`;
+    }
+    mover.el.classList.remove('lifted');
+    sealAt(4, false);
+    sealAt(2, true);
+    sealAt(3, true);
+    c1.classList.remove('on');
+    c2.classList.remove('on');
+    setTimeout(() => { c1.remove(); c2.remove(); }, 200);
+    countNow.textContent = '03→05';
+    countNow.classList.add('on');
+    logChip.textContent = '#1 03→05';
+    logChip.classList.add('on');
+    fadeArrows(600);
+    await sleep(1900);
+  }
+
+  async function runSwap(myGen) {
+    resetCards();
+    gen = myGen;
+    const aSlot = 2, bSlot = 4;
+    const a = cards[order[aSlot]], b = cards[order[bSlot]];
+    await sleep(420);
+    if (gen !== myGen) return;
+    a.el.classList.add('lifted'); b.el.classList.add('lifted');
+    if (!reduced()) {
+      a.el.animate([{ transform: `translate(${xOf(aSlot)}px,0)` }, { transform: `translate(${xOf(aSlot)}px,-12px) rotate(-2deg)` }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
+      b.el.animate([{ transform: `translate(${xOf(bSlot)}px,0)` }, { transform: `translate(${xOf(bSlot)}px,-12px) rotate(2deg)` }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'forwards' });
+    }
+    await sleep(240);
+    if (gen !== myGen) return;
+    drawArrow(aSlot, bSlot, '1', -26);
+    await sleep(140);
+    if (gen !== myGen) return;
+    drawArrow(bSlot, aSlot, '2', 30);
+    await sleep(180);
+    if (gen !== myGen) return;
+
+    const p1 = fly(a, aSlot, bSlot, -34, 380);
+    const p2 = fly(b, bSlot, aSlot, 26, 380);
+    await Promise.all([p1, p2]);
+    if (gen !== myGen) return;
+
+    order = [0, 1, 4, 3, 2, 5];
+    for (let slot = 0; slot < N; slot += 1) {
+      const c = cards[order[slot]];
+      c.el.style.transform = `translateX(${xOf(slot)}px)`;
+    }
+    sealAt(2, false); sealAt(4, false);
+    countNow.textContent = '03↔05';
+    countNow.classList.add('on');
+    logChip.textContent = '#1 03↔05';
+    logChip.classList.add('on');
+    fadeArrows(600);
+    await sleep(1900);
+  }
+
+  async function loop(myGen) {
+    if (running) return;
+    running = true;
+    try {
+      while (gen === myGen) {
+        if (mode === 'insert') await runInsert(myGen);
+        else await runSwap(myGen);
+        if (gen !== myGen) break;
+        await sleep(500);
+        if (gen !== myGen) break;
+        // 复位到起始顺序，淡出章
+        resetCards();
+        await sleep(700);
+      }
+    } finally {
+      running = false;
+    }
+  }
+
+  function restart() {
+    gen += 1;
+    running = false;
+    resetCards();
+    applyBacks();
+    const g = gen;
+    loop(g);
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.getElementById('btnInsert').classList.toggle('active', mode === 'insert');
+    document.getElementById('btnSwap').classList.toggle('active', mode === 'swap');
+    document.getElementById('btnInsert').classList.toggle('primary', mode === 'insert');
+    document.getElementById('btnSwap').classList.toggle('primary', mode === 'swap');
+    modeName.textContent = mode === 'insert' ? '抽出插入' : '真交换';
+    tip.innerHTML = mode === 'insert'
+      ? '<b>当前语义</b>：抽出插入——第 3 张移到第 5 位，04/05 依次左移补位。'
+      : '<b>当前语义</b>：真交换——03 与 05 互换，两张同时飞，其他牌不动。';
+    document.getElementById('legend').innerHTML = mode === 'insert'
+      ? '<span><b>①</b> 被移动的牌 → 目标位</span><span><b>②③</b> 其他牌按顺序补位</span>'
+      : '<span><b>①</b> 03 的牌 → 05</span><span><b>②</b> 05 的牌 → 03</span>';
+    document.getElementById('timeline').innerHTML = mode === 'insert'
+      ? '<b>时间轴</b>：0ms 抬牌（260ms 弹簧）→ 200ms 画箭头 ①（260ms）→ 520ms 主牌弧线飞行 380ms，同时 ②③ 补位（30ms 错峰、320ms）→ 900ms 落位盖「换」章并记入换牌记录。<br><b>说明</b>：箭头与编号只表达顺序，不暴露牌面；牌背模式同样可读；落位 600ms 后箭头淡出。'
+      : '<b>时间轴</b>：0ms 两张同时抬起（260ms 弹簧）→ 200ms 依次画箭头 ①②（间隔 140ms）→ 520ms 两张交叉飞行 380ms（一上一下）→ 900ms 同时落位盖「换」章。<br><b>说明</b>：只换位置，其他牌不动；箭头与编号只表达方向，不暴露牌面。';
+    restart();
+  }
+
+  document.getElementById('btnInsert').addEventListener('click', () => setMode('insert'));
+  document.getElementById('btnSwap').addEventListener('click', () => setMode('swap'));
+  document.getElementById('btnBack').addEventListener('click', () => { backs = !backs; applyBacks(); restart(); });
+  document.getElementById('btnReplay').addEventListener('click', () => restart());
+  document.getElementById('btnInstant').addEventListener('click', () => {
+    instant = !instant;
+    document.getElementById('btnInstant').classList.toggle('active', instant);
+    restart();
+  });
+
+  init();
+  restart();
+  window.demo = { setMode, restart, setInstant: (v) => { instant = v; restart(); } };
+})();
+</script>
+</body>
+</html>
