@@ -72,10 +72,10 @@ export function DrawTray({
   const declareGap = declareThreshold - previewPoints;
   const candidateColors = new Set(choices.map((card) => card.color));
   const instruction = kept
-    ? '已保留一张，把剩下的一张拖到弃牌堆'
+    ? '已保留一张：点剩下的一张，再点弃牌堆；也可以拖动'
     : forcedPile !== null
-      ? `先补空堆（${forcedPile === 0 ? '壹' : '贰'}），拖一张牌到弃牌堆`
-      : '拖一张牌到手牌或弃牌堆；也可点选，再点目标';
+      ? `先补空堆（${forcedPile === 0 ? '壹' : '贰'}）：点一张，再点空堆`
+      : '点一张，再点手牌或弃牌堆；也可以拖动';
 
   const position = (drag: Drag, event: PointerEvent<HTMLButtonElement>) =>
     new DOMRect(
@@ -208,9 +208,9 @@ export function DrawTray({
               className="gt-draw-tray__card"
               data-draw-card={card.cardId}
               data-dragging={ghost?.card.cardId === card.cardId || undefined}
-              data-drag-cue={!kept && !selected ? 'down' : undefined}
+              data-select-cue={!kept && !selected ? true : undefined}
               aria-pressed={selected}
-              aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${hintLabel ? `，${hintLabel}` : ''}，可拖动，也可先点选再点目标`}
+              aria-label={`${CARD_NAMES[card.type]}（${COLOR_NAMES[card.color]}）${hintLabel ? `，${hintLabel}` : ''}，点选后点目标，也可拖动`}
               onPointerDown={(event) => startDrag(event, card)}
               onPointerMove={move}
               onPointerUp={(event) => finish(event)}
@@ -279,7 +279,7 @@ export function DrawTray({
         <span>
           {kept
             ? '点亮的弃牌堆可以直接点'
-            : '手牌与弃牌堆会亮起，拖到目标即可'}
+            : '手牌与弃牌堆会亮起，先点牌，再点目标'}
         </span>
       </div>
       {ghost &&

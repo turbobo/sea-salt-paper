@@ -500,20 +500,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .gt-draw-tray__card[data-drag-cue] .card {
-    animation: gt-draw-cue 1700ms ease-in-out 350ms 2;
+  .gt-draw-tray__card[data-select-cue] .card {
+    animation: gt-draw-select-cue 1500ms ease-in-out 400ms 2;
   }
 
-  @keyframes gt-draw-cue {
+  @keyframes gt-draw-select-cue {
     0%,
-    10%,
-    62%,
     100% {
       transform: none;
     }
-    31%,
-    42% {
-      transform: translateY(8px) rotate(-4deg);
+    50% {
+      transform: translateY(-3px) scale(1.02);
     }
   }
 }

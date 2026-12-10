@@ -1894,11 +1894,11 @@ export function GameTable({
     }
     if (phase === 'turn-choice') {
       if (!keepChoice) {
-        return '拖一张到手牌或弃牌堆 · 也可先点选再点目标';
+        return '点一张，再点手牌或弃牌堆 · 也可以拖动';
       }
       return forcedPile !== null
-        ? `把剩下的一张拖到空堆「${forcedPile === 0 ? '壹' : '贰'}」完成`
-        : '把剩下的一张拖到点亮的弃牌堆完成';
+        ? `点剩下的一张，再点空堆「${forcedPile === 0 ? '壹' : '贰'}」完成`
+        : '点剩下的一张，再点亮的弃牌堆完成';
     }
     return '';
   })();
