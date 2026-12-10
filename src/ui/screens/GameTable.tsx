@@ -60,7 +60,7 @@ import {
   findDuo,
   isMixedDuo,
 } from '../duo-hints';
-import { getStealTargets, getPairStealTargets } from '../shark-targets';
+import { getStealTargets, getPairStealTargets, hasTablePair } from '../shark-targets';
 import { PEPPER_EVENTS } from '../../core/pepper';
 import { toUserError } from '../error-copy';
 import { formatPrivateEffect } from '../effect-copy';
@@ -79,6 +79,7 @@ import type {
   Phase,
   PublicPickNotice,
   PublicPlayEvent,
+  PublicPlayer,
 } from '../../core/types';
 import { CARD_COLORS, type CardRef } from '../../core/cards';
 import { UI, CARD_NAMES, COLOR_NAMES } from '../i18n/strings.zh';
@@ -167,6 +168,7 @@ export function GameTable({
   const endTurnArmedAtRef = useRef(0);
   const [sharkTargetOpen, setSharkTargetOpen] = useState(false);
   const [pendingSharkDuo, setPendingSharkDuo] = useState<[string, string] | null>(null);
+  const [sharkTargeting, setSharkTargeting] = useState(false);
   const [publicPlayQueue, setPublicPlayQueue] = useState<PublicPlayEvent[]>([]);
   const [activePublicPlay, setActivePublicPlay] = useState<PublicPlayEvent | null>(null);
   const [opponentTableSeat, setOpponentTableSeat] = useState<number | null>(null);
@@ -662,6 +664,60 @@ export function GameTable({
   const availableDuoTargetNotice = availableDuo
     ? duoTargetNotice(availableDuo.kind, publicState.players, viewSeat)
     : null;
+  const stealDuoKind =
+    duo === 'shark-swimmer' || duo === 'swimmer-pair' || duo === 'shark-pair' ? duo : null;
+  const stealDuoHint =
+    stealDuoKind === 'shark-swimmer'
+      ? '偷 1 张'
+      : stealDuoKind === 'swimmer-pair'
+        ? '换 1 张'
+        : stealDuoKind === 'shark-pair'
+          ? '夺 1 组'
+          : '';
+  const stealTargets = sharkTargeting
+    ? undefined
+    : duo === 'shark-pair'
+      ? getPairStealTargets(publicState.players, viewSeat)
+      : stealDuoKind
+        ? getStealTargets(publicState.players, viewSeat)
+        : [];
+  const stealTargetSeats = new Set((stealTargets ?? []).map((player) => player.seat));
+  const targetingTargets = sharkTargeting
+    ? duo === 'shark-pair'
+      ? getPairStealTargets(publicState.players, viewSeat)
+      : getStealTargets(publicState.players, viewSeat)
+    : [];
+  const targetingSeats = new Set(targetingTargets.map((player) => player.seat));
+  const targetBlockedLabel = (target: PublicPlayer): string | undefined => {
+    if (target.seat === viewSeat) {
+      return undefined;
+    }
+    if ((target.coralShells ?? 0) > 0) {
+      return '珊瑚护盾';
+    }
+    if (target.handCount === 0) {
+      return '手牌为空';
+    }
+    if (target.revealedHand !== null) {
+      return '已摊牌';
+    }
+    if (target.protected) {
+      return '受保护';
+    }
+    if (duo === 'shark-pair' && !hasTablePair(target)) {
+      return '无对子';
+    }
+    return undefined;
+  };
+  const sharkTargetRows = publicState.players
+    .filter((player) => player.seat !== viewSeat)
+    .map((player) => ({
+      player,
+      reason:
+        duo && targetingSeats.has(player.seat)
+          ? undefined
+          : (targetBlockedLabel(player) ?? '不可选'),
+    }));
   const endTurnReason = availableDuo
     ? `还有可打对子「${availableDuoName}」`
     : canDeclare
@@ -689,6 +745,26 @@ export function GameTable({
     opponentTableSeat,
     handoffSeat,
   ]);
+
+  useEffect(() => {
+    if (!sharkTargeting) {
+      return undefined;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cancelSharkTargeting();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharkTargeting]);
+
+  useEffect(() => {
+    setSharkTargeting(false);
+    setPendingSharkDuo(null);
+  }, [phase, publicState.currentSeat]);
 
   const myLastChance = publicState.lastChancePendingSeats.includes(viewSeat);
   const lastChanceRemaining = getLastChanceRemaining(
@@ -819,6 +895,8 @@ export function GameTable({
     card: CardRef;
     thiefName: string;
     victimName: string;
+    thiefSeat: number;
+    victimSeat?: number;
   } | null>(null);
   const [stolenGap, setStolenGap] = useState<{
     id: number;
@@ -1069,6 +1147,8 @@ export function GameTable({
       card: stealEffect.card,
       thiefName: thief?.name ?? '对手',
       victimName: victim?.name ?? '对手',
+      thiefSeat: stealEffect.seat,
+      victimSeat: stealEffect.fromSeat,
     });
     if (viewSeat === stealEffect.fromSeat) {
       playSound('steal');
@@ -1640,7 +1720,8 @@ export function GameTable({
           : getStealTargets(publicState.players, viewSeat);
       if (targets.length > 1) {
         setPendingSharkDuo([first, second]);
-        setSharkTargetOpen(true);
+        setSharkTargeting(true);
+        setSharkTargetOpen(false);
         return;
       }
       const onlyTarget = targets[0];
@@ -1652,9 +1733,16 @@ export function GameTable({
     dispatch({ kind: 'play-duo', cardIds: [first, second] });
   };
 
+  const cancelSharkTargeting = () => {
+    setSharkTargeting(false);
+    setSharkTargetOpen(false);
+    setPendingSharkDuo(null);
+  };
+
   const chooseSharkTarget = (seat: number) => {
     const pair = pendingSharkDuo;
     setSharkTargetOpen(false);
+    setSharkTargeting(false);
     setPendingSharkDuo(null);
     if (pair) {
       dispatch({ kind: 'play-duo', cardIds: pair, targetSeat: seat });
@@ -1804,6 +1892,9 @@ export function GameTable({
     if (!isMyTurn) {
       return getWaitingHint(publicState.players, publicState.currentSeat, viewSeat, phase);
     }
+    if (sharkTargeting) {
+      return '瞄准中 · 点一名亮「可偷」的对手座位；Esc 或「取消瞄准」退出';
+    }
     if (phase === 'turn-action' && endTurnArmed) {
       return `确认结束？${endTurnReason} · 3.5 秒内再点一次确认`;
     }
@@ -1836,6 +1927,11 @@ export function GameTable({
         const effect =
           selectedDuoTargetNotice ??
           duoEffectText(duo, publicState.rules?.stealMode);
+        if (stealDuoKind) {
+          return selectedDuoTargetNotice
+            ? `${selectedDuoTargetNotice} · 仍可打出，偷牌效果跳过`
+            : `可偷牌 · 打「${selectedDuoName}」后点一名对手`;
+        }
         return `可打「${selectedDuoName}」 · ${effect}，或结束回合`;
       }
       if (selected.length === 1 && firstSelected) {
@@ -2165,36 +2261,63 @@ export function GameTable({
       {phase !== 'round-end' && phase !== 'game-over' && (
       <div className="gt-status-stack">
         <div
-          className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}`}
-          aria-label={`第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : currentBotThinking ? `${currentPlayer?.name ?? '电脑'} 正在思考` : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`}
+          className={`gt-turn-ribbon${isMyTurn ? ' is-mine' : ''}${lastChanceActive ? ' is-last' : ''}${sharkTargeting ? ' is-targeting' : ''}`}
+          aria-label={
+            sharkTargeting
+              ? '偷牌：点一名对手的座位，或按 Esc 取消'
+              : `第 ${publicState.round} 轮，${isMyTurn ? '你的回合' : currentBotThinking ? `${currentPlayer?.name ?? '电脑'} 正在思考` : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}，${phaseLabel}${lastChanceActive ? `，最后机会补回合剩余 ${lastChanceRemaining} 人` : ''}`
+          }
         >
-          {turnWave > 0 && !sheetOpen && !choosing && (
+          {!sharkTargeting && turnWave > 0 && !sheetOpen && !choosing && (
             <span key={turnWave} className="gt-turn-ribbon__sweep" aria-hidden="true" />
           )}
           <span className="gt-turn-ribbon__dot" />
-          <span className="gt-turn-ribbon__eyebrow">
-            {lastChanceActive
-              ? '最后机会'
-              : isMyTurn
-                ? '轮到你'
-                : currentBotThinking
-                  ? '电脑思考中'
-                  : '等待'}
-          </span>
-          <span className="gt-turn-ribbon__title">
-            {myLastChance
-              ? '你的回合'
-              : isMyTurn
-                ? phaseLabel
-                : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
-          </span>
-          {lastChanceActive && (
-            <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
-          )}
-          {!isMyTurn && (
-            <span className="gt-turn-ribbon__next">
-              {iAmNext ? '下一个：你' : `下一个：${publicState.players[nextSeat]?.name ?? ''}`}
-            </span>
+          {sharkTargeting ? (
+            <>
+              <span className="gt-turn-ribbon__eyebrow">偷牌 · 选择对象</span>
+              <span className="gt-turn-ribbon__title">点一名对手的座位</span>
+              <button
+                type="button"
+                className="gt-turn-ribbon__cancel"
+                onClick={() => setSharkTargetOpen(true)}
+              >
+                列表
+              </button>
+              <button
+                type="button"
+                className="gt-turn-ribbon__cancel"
+                onClick={cancelSharkTargeting}
+              >
+                取消
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="gt-turn-ribbon__eyebrow">
+                {lastChanceActive
+                  ? '最后机会'
+                  : isMyTurn
+                    ? '轮到你'
+                    : currentBotThinking
+                      ? '电脑思考中'
+                      : '等待'}
+              </span>
+              <span className="gt-turn-ribbon__title">
+                {myLastChance
+                  ? '你的回合'
+                  : isMyTurn
+                    ? phaseLabel
+                    : `${currentPlayer?.name ?? '对手'} 正在${phaseLabel}`}
+              </span>
+              {lastChanceActive && (
+                <span className="gt-turn-ribbon__last">剩 {lastChanceRemaining} 人</span>
+              )}
+              {!isMyTurn && (
+                <span className="gt-turn-ribbon__next">
+                  {iAmNext ? '下一个：你' : `下一个：${publicState.players[nextSeat]?.name ?? ''}`}
+                </span>
+              )}
+            </>
           )}
         </div>
 
@@ -2295,6 +2418,11 @@ export function GameTable({
           <span className="public-play__stamp">
             {stealResult.role === 'thief' ? '偷到' : '被偷'}
           </span>
+          {stealResult.role === 'thief' && (
+            <span className="gt-self-steal-stamp" role="status" aria-label="偷牌得手">
+              得手
+            </span>
+          )}
           <div className="public-play__cards">
             <CardView
               type={stealResult.card.type}
@@ -2405,12 +2533,23 @@ export function GameTable({
                 thinking={botThinkingSeat === player.seat}
                 alert={
                   activePublicPlay?.targetSeat !== undefined &&
-                  activePublicPlay.targetSeat === player.seat
+                  activePublicPlay.targetSeat === player.seat &&
+                  stealResult?.victimSeat !== player.seat
                 }
                 boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
                 pairLanding={publicPairSeat === player.seat}
                 jellyfishLocked={player.jellyfishLocked}
                 emoji={activeEmojis[player.seat]?.emoji}
+                lootable={stealTargetSeats.has(player.seat) || targetingSeats.has(player.seat)}
+                lootLabel={stealDuoKind === 'shark-pair' ? '可夺' : stealDuoKind === 'swimmer-pair' ? '可换' : '可偷'}
+                targeting={sharkTargeting}
+                blockedLabel={sharkTargeting ? targetBlockedLabel(player) : undefined}
+                onPickTarget={
+                  sharkTargeting && targetingSeats.has(player.seat)
+                    ? () => chooseSharkTarget(player.seat)
+                    : undefined
+                }
+                stealVictim={stealResult?.victimSeat === player.seat}
                 onOpenTable={
                   player.table.length > 0
                     ? () => setOpponentTableSeat(player.seat)
@@ -2796,7 +2935,7 @@ export function GameTable({
               <div className="gt-actions">
                 {isMyTurn && phase === 'turn-action' && (
                   <>
-                    {duo && !lockedByJellyfish && (
+                    {!sharkTargeting && duo && !lockedByJellyfish && (
                       <button
                         type="button"
                         className="paper-btn gt-act gt-act--duo"
@@ -2808,10 +2947,20 @@ export function GameTable({
                         onClick={playDuo}
                       >
                         <span className="gt-act__main">打对子</span>
-                        {selectedDuoName && <span className="gt-act__sub">{selectedDuoName}</span>}
+                        {selectedDuoName && (
+                          <span className="gt-act__sub">
+                            {selectedDuoName}
+                            {stealDuoHint ? ` · ${stealDuoHint}` : ''}
+                          </span>
+                        )}
+                        {stealDuoKind && (
+                          <span className="gt-act__steal-seal" aria-hidden="true">
+                            {stealDuoKind === 'shark-pair' ? '夺' : stealDuoKind === 'swimmer-pair' ? '换' : '偷'}
+                          </span>
+                        )}
                       </button>
                     )}
-                    {duo && publicState.rules?.extraSalt && !lockedByJellyfish && myCards.some((card) => card.type === 'starfish') && (
+                    {!sharkTargeting && duo && publicState.rules?.extraSalt && !lockedByJellyfish && myCards.some((card) => card.type === 'starfish') && (
                       <button
                         type="button"
                         className="paper-btn paper-btn--ghost gt-act gt-act--trio"
@@ -2828,7 +2977,7 @@ export function GameTable({
                         <span className="gt-act__sub">+2 分 · 取消效果</span>
                       </button>
                     )}
-                    {privateState.legalActions.includes('coral-shell') && (
+                    {!sharkTargeting && privateState.legalActions.includes('coral-shell') && (
                       <button
                         type="button"
                         className="paper-btn paper-btn--ghost gt-act gt-act--coral"
@@ -2839,7 +2988,7 @@ export function GameTable({
                         <span className="gt-act__sub">免偷 · 不计分</span>
                       </button>
                     )}
-                    {privateState.legalActions.includes('declare') && (
+                    {!sharkTargeting && privateState.legalActions.includes('declare') && (
                       <button
                         type="button"
                         className="paper-btn paper-btn--seal gt-act gt-act--declare"
@@ -2851,18 +3000,28 @@ export function GameTable({
                         宣言 {myScore.cardPoints} 分
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className={`paper-btn paper-btn--ghost gt-act gt-act--end${endTurnArmed ? ' is-confirm' : ''}`}
-                      aria-label={
-                        endTurnArmed
-                          ? `再次点击确认结束回合；${endTurnReason}`
-                          : '结束回合'
-                      }
-                      onClick={requestEndTurn}
-                    >
-                      {endTurnArmed ? '确认结束' : '结束回合'}
-                    </button>
+                    {sharkTargeting ? (
+                      <button
+                        type="button"
+                        className="paper-btn gt-act gt-act--cancel"
+                        onClick={cancelSharkTargeting}
+                      >
+                        取消瞄准
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`paper-btn paper-btn--ghost gt-act gt-act--end${endTurnArmed ? ' is-confirm' : ''}`}
+                        aria-label={
+                          endTurnArmed
+                            ? `再次点击确认结束回合；${endTurnReason}`
+                            : '结束回合'
+                        }
+                        onClick={requestEndTurn}
+                      >
+                        {endTurnArmed ? '确认结束' : '结束回合'}
+                      </button>
+                    )}
                   </>
                 )}
                 {isMyTurn &&
@@ -3104,16 +3263,9 @@ export function GameTable({
         <SharkTargetSheet
           mode={duo === 'swimmer-pair' ? 'swap' : duo === 'shark-pair' ? 'pair' : 'steal'}
           stealMode={publicState.rules?.stealMode ?? 'random'}
-          targets={
-            duo === 'shark-pair'
-              ? getPairStealTargets(publicState.players, viewSeat)
-              : getStealTargets(publicState.players, viewSeat)
-          }
+          rows={sharkTargetRows}
           onPick={chooseSharkTarget}
-          onCancel={() => {
-            setSharkTargetOpen(false);
-            setPendingSharkDuo(null);
-          }}
+          onCancel={() => setSharkTargetOpen(false)}
         />
       )}
       {opponentTablePlayer && (

@@ -214,22 +214,26 @@ describe('Extra UI sheets', () => {
   });
 
   it('adapts shark target copy to random and ritual steal modes', () => {
-    const targets = [publicPlayer(1, '阿福'), publicPlayer(2, '小美')];
+    const rows = [
+      { player: publicPlayer(1, '阿福') },
+      { player: publicPlayer(2, '小美'), reason: '珊瑚护盾' },
+    ];
     const random = renderToStaticMarkup(
-      <SharkTargetSheet targets={targets} stealMode="random" onPick={() => {}} onCancel={() => {}} />,
+      <SharkTargetSheet rows={rows} stealMode="random" onPick={() => {}} onCancel={() => {}} />,
     );
     expect(random).toContain('随机偷 1 张');
-    expect(random).toContain('未出现的对手');
+    expect(random).toContain('珊瑚护盾');
+    expect(random).toContain('不可选');
 
     const veil = renderToStaticMarkup(
-      <SharkTargetSheet targets={targets} stealMode="veil" onPick={() => {}} onCancel={() => {}} />,
+      <SharkTargetSheet rows={rows} stealMode="veil" onPick={() => {}} onCancel={() => {}} />,
     );
     expect(veil).toContain('进入偷牌仪式');
     expect(veil).toContain('只看牌背');
     expect(veil).not.toContain('随机偷 1 张');
 
     const open = renderToStaticMarkup(
-      <SharkTargetSheet targets={targets} stealMode="open" onPick={() => {}} onCancel={() => {}} />,
+      <SharkTargetSheet rows={rows} stealMode="open" onPick={() => {}} onCancel={() => {}} />,
     );
     expect(open).toContain('双方可见牌面');
   });

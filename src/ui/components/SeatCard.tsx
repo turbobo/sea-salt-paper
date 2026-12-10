@@ -13,6 +13,12 @@ export function SeatCard({
   bot = false,
   thinking = false,
   emoji,
+  lootable = false,
+  lootLabel,
+  targeting = false,
+  blockedLabel,
+  onPickTarget,
+  stealVictim = false,
   onOpenTable,
 }: {
   player: PublicPlayer;
@@ -25,6 +31,12 @@ export function SeatCard({
   bot?: boolean;
   thinking?: boolean;
   emoji?: string;
+  lootable?: boolean;
+  lootLabel?: string;
+  targeting?: boolean;
+  blockedLabel?: string;
+  onPickTarget?: () => void;
+  stealVictim?: boolean;
   onOpenTable?: () => void;
 }) {
   const shown = player.revealedHand !== null;
@@ -33,29 +45,52 @@ export function SeatCard({
   const tableGroups = Math.ceil(player.table.length / 2);
   const tablePreview = player.table.slice(0, 4);
   const tableExtra = Math.max(0, player.table.length - tablePreview.length);
+  const interactive = Boolean(onPickTarget || onOpenTable);
 
   return (
     <div
       data-seat={player.seat}
-      className={`gt-seat gt-player-panel${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}`}
-      role={onOpenTable ? 'button' : undefined}
-      tabIndex={onOpenTable ? 0 : undefined}
-      onClick={onOpenTable}
+      className={`gt-seat gt-player-panel${isTurn ? ' gt-seat--turn' : ''}${isNext ? ' gt-seat--next' : ''}${alert ? ' gt-seat--alert' : ''}${shown ? ' gt-seat--shown' : ''}${pairLanding ? ' gt-seat--pair-landing' : ''}${player.connected ? '' : ' gt-seat--offline'}${lootable ? ' gt-seat--lootable' : ''}${targeting ? ' gt-seat--targeting' : ''}${stealVictim ? ' gt-seat--victim' : ''}`}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={onPickTarget ?? onOpenTable}
       onKeyDown={(event) => {
-        if (!onOpenTable) {
+        if (!interactive) {
           return;
         }
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onOpenTable();
+          (onPickTarget ?? onOpenTable)?.();
         }
       }}
       aria-label={
-        onOpenTable
-          ? `${player.name}${bot ? '，电脑' : ''}，总分 ${player.score}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
-          : undefined
+        onPickTarget
+          ? `选择向 ${player.name} 偷 1 张（手牌 ${player.handCount} 张）`
+          : onOpenTable
+            ? `${player.name}${bot ? '，电脑' : ''}，总分 ${player.score}，${player.handCount} 张手牌，桌面 ${player.table.length} 张，查看桌面`
+            : undefined
       }
     >
+      {lootable && (
+        <span className="gt-seat__loot" aria-hidden="true">
+          {lootLabel ?? '可偷'}
+        </span>
+      )}
+      {targeting && onPickTarget && (
+        <span className="gt-seat__point" aria-hidden="true">
+          点这里
+        </span>
+      )}
+      {targeting && !onPickTarget && blockedLabel && (
+        <span className="gt-seat__blocked" aria-hidden="true">
+          {blockedLabel}
+        </span>
+      )}
+      {stealVictim && (
+        <span className="gt-seat__victim-stamp" aria-hidden="true">
+          被偷
+        </span>
+      )}
       {boatWake && <span className="gt-seat__wake" aria-hidden="true" />}
       {pairLanding && (
         <span className="gt-seat__pair-stamp" aria-hidden="true">

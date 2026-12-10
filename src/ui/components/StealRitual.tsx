@@ -6,6 +6,7 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import type { Action, PrivateState, PublicState } from '../../core/types';
 import { CARD_NAMES } from '../i18n/strings.zh';
 import { prefersReducedMotion } from '../motion';
+import { describeOrderChange } from '../steal-move';
 
 const EMOTE_OPTIONS = [
   { emoji: '😅', label: '看这边' },
@@ -65,6 +66,17 @@ export function StealRitual({
   );
   const [sealing, setSealing] = useState(false);
   const [sealNotice, setSealNotice] = useState('');
+  const [moveMarks, setMoveMarks] = useState<{
+    moved: number;
+    changed: number[];
+    label: string;
+    seq: number;
+  } | null>(null);
+  const [moveLog, setMoveLog] = useState<{ id: number; label: string }[]>([]);
+  const moveSeqRef = useRef(0);
+  const moveTimerRef = useRef<number | null>(null);
+  const prevOrderRef = useRef<number[] | null>(null);
+  const moveOverlayRef = useRef<HTMLDivElement>(null);
   const sealTimerRef = useRef<number | null>(null);
   const emojiSeenRef = useRef<number | null>(publicState.emojiEvent?.id ?? null);
 
@@ -117,6 +129,28 @@ export function StealRitual({
       if (sealTimerRef.current !== null) {
         window.clearTimeout(sealTimerRef.current);
         sealTimerRef.current = null;
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (pending?.stage === 'arrange') {
+      return;
+    }
+    setMoveMarks(null);
+    setMoveLog([]);
+    prevOrderRef.current = null;
+    if (moveOverlayRef.current) {
+      moveOverlayRef.current.innerHTML = '';
+    }
+  }, [pending?.stage]);
+
+  useEffect(
+    () => () => {
+      if (moveTimerRef.current !== null) {
+        window.clearTimeout(moveTimerRef.current);
+        moveTimerRef.current = null;
       }
     },
     [],
@@ -207,15 +241,100 @@ export function StealRitual({
     return Math.max(50, Math.min(68, fit));
   }, [pending?.order.length, viewportWidth]);
 
+  const drawMoveOverlay = (
+    elements: HTMLButtonElement[],
+    beforeMap: Map<string, DOMRect>,
+    afterMap: Map<string, DOMRect>,
+    movedSlot: number,
+    changedSlots: number[],
+  ) => {
+    const layer = moveOverlayRef.current;
+    if (!layer) {
+      return;
+    }
+    layer.innerHTML = '';
+    const base = layer.getBoundingClientRect();
+    const movedEl = elements[movedSlot];
+    const movedKey = movedEl?.dataset.cardKey;
+    const from = movedKey ? beforeMap.get(movedKey) : undefined;
+    const to = movedKey ? afterMap.get(movedKey) : undefined;
+    if (from && to) {
+      const x1 = from.left + from.width / 2 - base.left;
+      const y1 = from.top + from.height / 2 - base.top;
+      const x2 = to.left + to.width / 2 - base.left;
+      const y2 = to.top + to.height / 2 - base.top;
+      const midX = (x1 + x2) / 2;
+      const lift = Math.min(y1, y2) - 24;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'sr-move-svg');
+      svg.setAttribute('viewBox', `0 0 ${base.width} ${base.height}`);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${lift}, ${midX} ${lift}, ${x2} ${y2}`);
+      path.setAttribute('class', 'sr-move-path');
+      svg.appendChild(path);
+      const chip = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', String(midX));
+      circle.setAttribute('cy', String(lift + 10));
+      circle.setAttribute('r', '8');
+      circle.setAttribute('class', 'sr-move-chip');
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', String(midX));
+      text.setAttribute('y', String(lift + 13));
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('class', 'sr-move-chip-text');
+      text.textContent = '1';
+      chip.append(circle, text);
+      svg.appendChild(chip);
+      layer.appendChild(svg);
+    }
+    let num = 2;
+    changedSlots
+      .filter((slot) => slot !== movedSlot)
+      .sort((a, b) => a - b)
+      .forEach((slot) => {
+        const el = elements[slot];
+        const key = el?.dataset.cardKey;
+        const before = key ? beforeMap.get(key) : undefined;
+        const after = key ? afterMap.get(key) : undefined;
+        if (!before || !after) {
+          return;
+        }
+        const dx = after.left - before.left;
+        if (Math.abs(dx) < 1) {
+          return;
+        }
+        const chip = document.createElement('span');
+        chip.className = 'sr-move-chevron';
+        chip.style.left = `${after.left + after.width / 2 - base.left}px`;
+        chip.style.top = `${after.bottom - base.top + 2}px`;
+        chip.innerHTML = `${dx < 0 ? '‹' : '›'}<small>${num}</small>`;
+        num += 1;
+        layer.appendChild(chip);
+      });
+    if (moveTimerRef.current !== null) {
+      window.clearTimeout(moveTimerRef.current);
+    }
+    moveTimerRef.current = window.setTimeout(() => {
+      moveTimerRef.current = null;
+      setMoveMarks(null);
+      if (moveOverlayRef.current) {
+        moveOverlayRef.current.innerHTML = '';
+      }
+    }, 1800);
+  };
+
   useLayoutEffect(() => {
     if (!pending) {
       cardPositionsRef.current.clear();
       previousOrderVersionRef.current = null;
+      prevOrderRef.current = null;
       return;
     }
     const elements = cardRefs.current.filter((element): element is HTMLButtonElement =>
       Boolean(element),
     );
+    const beforeMap = new Map(cardPositionsRef.current);
     const next = new Map<string, DOMRect>();
     elements.forEach((element) => {
       const key = element.dataset.cardKey;
@@ -224,18 +343,50 @@ export function StealRitual({
       }
     });
     const version = pending.orderVersion;
-    if (
+    if (!prevOrderRef.current) {
+      prevOrderRef.current = [...pending.order];
+    }
+    const orderChanged =
       isWatch &&
       previousOrderVersionRef.current !== null &&
-      previousOrderVersionRef.current !== version &&
-      !prefersReducedMotion()
-    ) {
+      previousOrderVersionRef.current !== version;
+    if (orderChanged) {
+      const prevOrder = prevOrderRef.current ?? pending.order;
+      const nextOrder = pending.order;
+      prevOrderRef.current = [...nextOrder];
+      const change = describeOrderChange(prevOrder, nextOrder);
+      if (change) {
+        moveSeqRef.current += 1;
+        const seq = moveSeqRef.current;
+        setMoveMarks({
+          moved: change.moved,
+          changed: change.changed,
+          label: change.label,
+          seq,
+        });
+        setMoveLog((log) => [{ id: seq, label: change.label }, ...log].slice(0, 3));
+        drawMoveOverlay(elements, beforeMap, next, change.moved, change.changed);
+      }
+    }
+    if (orderChanged && !prefersReducedMotion()) {
+      let maxDx = 0;
       elements.forEach((element) => {
         const key = element.dataset.cardKey;
         if (!key) {
           return;
         }
-        const before = cardPositionsRef.current.get(key);
+        const before = beforeMap.get(key);
+        const after = next.get(key);
+        if (before && after) {
+          maxDx = Math.max(maxDx, Math.abs(before.left - after.left));
+        }
+      });
+      elements.forEach((element) => {
+        const key = element.dataset.cardKey;
+        if (!key) {
+          return;
+        }
+        const before = beforeMap.get(key);
         const after = next.get(key);
         if (!before || !after) {
           return;
@@ -245,13 +396,25 @@ export function StealRitual({
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
           return;
         }
-        element.animate(
-          [
-            { transform: `translate(${dx}px, ${dy}px)` },
-            { transform: 'translate(0, 0)' },
-          ],
-          { duration: 260, easing: 'cubic-bezier(.34,1.2,.64,1)' },
-        );
+        const isMoved = Math.abs(Math.abs(before.left - after.left) - maxDx) < 1;
+        if (isMoved) {
+          element.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px)` },
+              { transform: `translate(${dx / 2}px, ${dy / 2 - 10}px) rotate(2deg) scale(1.03)`, offset: 0.6 },
+              { transform: 'translate(0, 0)' },
+            ],
+            { duration: 320, easing: 'cubic-bezier(.25,.7,.3,1)' },
+          );
+        } else {
+          element.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px)` },
+              { transform: 'translate(0, 0)' },
+            ],
+            { duration: 300, easing: 'cubic-bezier(.34,1.2,.64,1)' },
+          );
+        }
       });
     }
     previousOrderVersionRef.current = version;
@@ -293,7 +456,7 @@ export function StealRitual({
     }
     if (isVictim) {
       return {
-        eyebrow: 'STEP 02 · 被借 / THE THIEF CHOOSES',
+        eyebrow: 'STEP 02 · 被偷 / THE THIEF CHOOSES',
         lede: `你已封牌。${thiefName} 正在悬起一张；你可以发表情。`,
         caption: '你的手牌',
         hint: pending.selectedSlot === null
@@ -477,6 +640,8 @@ export function StealRitual({
     const swapping = isVictim && isArrange && swapIndex === slot;
     const dragging = dragIndex === slot;
     const drop = dropIndex === slot;
+    const changed = moveMarks?.changed.includes(slot) ?? false;
+    const moved = moveMarks?.moved === slot;
     return (
       <button
         key={cardKey}
@@ -485,7 +650,7 @@ export function StealRitual({
           cardRefs.current[slot] = element;
         }}
         type="button"
-        className={`sr-card${selected ? ' is-selected' : ''}${swapping ? ' is-swapping' : ''}${dragging ? ' is-dragging' : ''}${drop ? ' is-drop' : ''}`}
+        className={`sr-card${selected ? ' is-selected' : ''}${swapping ? ' is-swapping' : ''}${dragging ? ' is-dragging' : ''}${drop ? ' is-drop' : ''}${moved ? ' is-moved' : ''}${changed && !moved ? ' is-shifted' : ''}`}
         style={
           dragging
             ? { transform: `translate(${dragDx}px, -14px) rotate(1.2deg) scale(1.035)`, zIndex: 9 }
@@ -531,6 +696,7 @@ export function StealRitual({
         </span>
         {selected && <span className="sr-card__seal">悬</span>}
         {swapping && <span className="sr-card__swap">移</span>}
+        {changed && <span className="sr-card__change">换</span>}
       </button>
     );
   });
@@ -541,11 +707,11 @@ export function StealRitual({
         className="sr-watch"
         role="status"
         aria-live="polite"
-        title={`${thief?.name ?? '偷牌者'} 正向 ${victim?.name ?? '对手'} 借一张 · 旁观者看不到牌面`}
+        title={`${thief?.name ?? '偷牌者'} 正从 ${victim?.name ?? '对手'} 偷一张 · 旁观者看不到牌面`}
       >
         <span className="sr-watch__dot" aria-hidden="true" />
         <span className="sr-watch__text">
-          {thief?.name ?? '偷牌者'} 正向 {victim?.name ?? '对手'} 借一张 ·{' '}
+          {thief?.name ?? '偷牌者'} 正从 {victim?.name ?? '对手'} 偷一张 ·{' '}
           {pending.stage === 'arrange' ? `整理 · 换牌 ${pending.orderVersion} 次` : '悬牌'} ·{' '}
           {pending.reveal === 'veil' ? '牌背 · 牌面不公开' : '明牌 · 双方可见'}
         </span>
@@ -562,12 +728,12 @@ export function StealRitual({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`偷牌仪式：${thief?.name ?? '偷牌者'} 向 ${victim?.name ?? '对手'} 借一张`}
+        aria-label={`偷牌仪式：${thief?.name ?? '偷牌者'} 从 ${victim?.name ?? '对手'} 偷一张`}
       >
         <header className="sr-head">
           <div className="sr-eyebrow">{stageCopy.eyebrow}</div>
           <div className="sr-title-row">
-            <h2>借一张</h2>
+            <h2>偷一张</h2>
             <div>
               <p className="sr-lede">{stageCopy.lede}</p>
               <span className="sr-privacy">
@@ -634,8 +800,15 @@ export function StealRitual({
               <b>{stageCopy.caption}</b> · {cardCount} 张
             </span>
             {isArrange ? (
-              <span key={pending.orderVersion} className="sr-swap-count" aria-live="polite">
-                换牌 {pending.orderVersion} 次
+              <span className="sr-caption__count">
+                <span key={pending.orderVersion} className="sr-swap-count" aria-live="polite">
+                  换牌 {pending.orderVersion} 次
+                </span>
+                {isWatch && moveMarks && (
+                  <span key={moveMarks.seq} className="sr-move-label">
+                    {moveMarks.label}
+                  </span>
+                )}
               </span>
             ) : (
               <span>悬牌 / CHOOSE</span>
@@ -653,6 +826,17 @@ export function StealRitual({
           >
             {cards}
           </div>
+          <div ref={moveOverlayRef} className="sr-move-overlay" aria-hidden="true" />
+          {isWatch && moveLog.length > 0 && (
+            <div className="sr-movelog">
+              <span className="sr-movelog__label">换牌记录</span>
+              {moveLog.map((entry) => (
+                <span key={entry.id} className="sr-movelog__chip">
+                  #{entry.id} {entry.label}
+                </span>
+              ))}
+            </div>
+          )}
           {waveKey > 0 && <span key={waveKey} className="sr-wave" aria-hidden="true" />}
         </div>
 

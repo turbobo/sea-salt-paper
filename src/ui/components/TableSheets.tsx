@@ -612,14 +612,19 @@ export function CoralShellSheet({
   );
 }
 
+export interface SharkTargetRow {
+  player: PublicPlayer;
+  reason?: string;
+}
+
 export function SharkTargetSheet({
-  targets,
+  rows,
   mode = 'steal',
   stealMode = 'random',
   onPick,
   onCancel,
 }: {
-  targets: readonly PublicPlayer[];
+  rows: readonly SharkTargetRow[];
   mode?: 'steal' | 'swap' | 'pair';
   stealMode?: StealMode;
   onPick: (seat: number) => void;
@@ -628,40 +633,72 @@ export function SharkTargetSheet({
   const copy =
     mode === 'swap'
       ? {
-          title: '和谁交换手牌？',
-          hint: '先看对方手牌，再各选 1 张交换；有珊瑚护盾的对手不可选。',
+          title: '选择交换对象',
+          hint: '双方各选 1 张交换；有珊瑚护盾、空手牌或已摊牌的对手不能选。',
         }
       : mode === 'pair'
         ? {
-            title: '夺取谁的对子？',
-            hint: '把对方桌面上一组两张对子拿到自己桌面，不触发效果；有珊瑚护盾的对手不可选。',
+            title: '选择夺取对象',
+            hint: '把对方桌面上一组两张对子拿到自己桌面，不触发效果；有珊瑚护盾或没有对子的对手不能选。',
           }
         : {
-            title: '偷谁的手牌？',
+            title: '选择偷牌对象',
             hint:
               stealMode === 'veil'
-                ? '选一名对手后进入偷牌仪式：对方先整理并封牌，你只看牌背，再悬起并确认。未出现的对手 = 手牌为空、已摊牌或受保护。'
+                ? '选一名对手后进入偷牌仪式：对方先整理并封牌，你只看牌背，再悬起并确认。空手牌、珊瑚护盾、已摊牌的对手不能选。'
                 : stealMode === 'open'
-                  ? '选一名对手后进入偷牌仪式：双方可见牌面，再悬起并确认。未出现的对手 = 手牌为空、已摊牌或受保护。'
-                  : '随机偷 1 张；牌面只有双方知道。未出现的对手 = 手牌为空、已摊牌或受保护。',
+                  ? '选一名对手后进入偷牌仪式：双方可见牌面，再悬起并确认。空手牌、珊瑚护盾、已摊牌的对手不能选。'
+                  : '随机偷 1 张；牌面只有双方知道。空手牌、珊瑚护盾、已摊牌的对手不能选。',
           };
   return (
     <Sheet onEscape={onCancel}>
       <h3>{copy.title}</h3>
       <p className="sheet-hint">{copy.hint}</p>
       <div className="sheet-options">
-        {targets.map((target) => (
+        {rows.map(({ player, reason }) => (
           <button
-            key={target.seat}
+            key={player.seat}
             type="button"
-            className="sheet-option"
-            onClick={() => onPick(target.seat)}
+            className={`sheet-option sheet-option--target${reason ? ' is-disabled' : ''}${reason ? '' : ' is-pickable'}`}
+            onClick={() => {
+              if (!reason) {
+                onPick(player.seat);
+              }
+            }}
+            aria-disabled={reason ? true : undefined}
+            aria-label={
+              reason
+                ? `${player.name}，不可选：${reason}`
+                : `向 ${player.name} 偷 1 张（手牌 ${player.handCount} 张）`
+            }
           >
-            <b>{target.name}</b>
-            <span>
-              {mode === 'pair' ? '桌面可夺取' : `手牌 ${target.handCount} 张`}
-              {target.connected ? '' : ' · 离线'}
+            <span
+              className="sheet-option__pin"
+              style={{ background: `var(--gc-${getStarterColor(player.seat)})` }}
+              aria-hidden="true"
+            >
+              {player.name.charAt(0)}
             </span>
+            <span className="sheet-option__body">
+              <b>{player.name}</b>
+              <span className="sheet-option__meta">
+                <span className="sheet-option__backs" aria-hidden="true">
+                  {Array.from({ length: Math.min(player.handCount, 3) }, (_, index) => (
+                    <i key={index} />
+                  ))}
+                </span>
+                {mode === 'pair' ? '桌面可夺取' : `手牌 ${player.handCount} 张`} · 总分{' '}
+                {player.score}
+                {player.connected ? '' : ' · 离线'}
+              </span>
+            </span>
+            {reason ? (
+              <span className="sheet-option__why">{reason}</span>
+            ) : (
+              <span className="sheet-option__go">
+                {mode === 'pair' ? '夺取' : mode === 'swap' ? '交换' : '偷这张'}
+              </span>
+            )}
           </button>
         ))}
       </div>
