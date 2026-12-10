@@ -3,6 +3,7 @@ import { getStarterColor } from '../../core/starter';
 import type { PublicPlayer, StarterReveal } from '../../core/types';
 import { COLOR_NAMES } from '../i18n/strings.zh';
 import { prefersReducedMotion } from '../motion';
+import { useModalFocus } from '../hooks/useModalFocus';
 
 const REVEAL_DELAY_MS = 900;
 const CONFIRM_DELAY_MS = 1200;
@@ -26,6 +27,8 @@ export function StarterDraw({
   const [autoStarting, setAutoStarting] = useState(false);
   const doneRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  useModalFocus(stageRef, undefined, '.starter-draw__start', confirmReady);
 
   const reduced = prefersReducedMotion();
   const revealDelay = reduced ? 0 : REVEAL_DELAY_MS;
@@ -76,7 +79,7 @@ export function StarterDraw({
       aria-modal="true"
       aria-label={`开局抽签：${winner?.name ?? '玩家'} 先手`}
     >
-      <div className="starter-draw__stage">
+      <div ref={stageRef} className="starter-draw__stage" tabIndex={-1}>
         <div className="starter-draw__eyebrow">第 1 轮 · 抽签定先手</div>
         <h2 className="starter-draw__title">翻牌定先手</h2>
         <p className="starter-draw__sub">翻到谁的代表色，谁第一轮先拿牌</p>

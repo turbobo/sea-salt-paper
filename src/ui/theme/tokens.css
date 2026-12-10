@@ -3700,9 +3700,8 @@
   gap: 8px;
 }
 
-/* 桌面与移动统一：主操作在左，结束回合永远最右，并与主动作留一道细分隔 */
+/* 桌面与移动统一：DOM 顺序即视觉顺序（主操作在前，结束回合永远最右），不再用 order 二次排序 */
 .gt-act--duo {
-  order: 1;
   flex-direction: column;
   gap: 1px;
   line-height: 1.1;
@@ -3761,12 +3760,7 @@
   }
 }
 
-.gt-act--declare {
-  order: 2;
-}
-
 .gt-act--end {
-  order: 3;
   position: relative;
 }
 

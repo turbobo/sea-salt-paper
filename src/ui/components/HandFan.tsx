@@ -41,6 +41,8 @@ export function HandFan({
   const suppressClickId = useRef<string | null>(null);
   const handRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
+  const [height, setHeight] = useState(128);
+  const [cardWidth, setCardWidth] = useState(70);
   const [hoverPreview, setHoverPreview] = useState<{
     card: CardRef;
     left: number;
@@ -55,6 +57,13 @@ export function HandFan({
     const measure = () => {
       if (hand.offsetWidth > 0) {
         setWidth(hand.offsetWidth);
+        setHeight(hand.offsetHeight);
+        const fanCard = parseFloat(
+          getComputedStyle(hand).getPropertyValue('--fan-card-w'),
+        );
+        if (Number.isFinite(fanCard) && fanCard > 0) {
+          setCardWidth(fanCard);
+        }
       }
     };
     measure();
@@ -138,22 +147,13 @@ export function HandFan({
     });
   };
 
-  const allowTwoRows =
-    width >= 901 ||
-    (typeof window !== 'undefined' && window.innerHeight >= 800);
-  const perRow = Math.max(
-    1,
-    Math.floor(width / (width >= 620 ? 62 : 46)),
-  );
-  const rows = cards.length === 0
-    ? 1
-    : Math.min(
-        allowTwoRows ? 2 : 1,
-        Math.max(
-          1,
-          Math.ceil(cards.length / (allowTwoRows ? perRow : cards.length)),
-        ),
-      );
+  // 单行可见条宽低于 50px 时改两行；两行高度必须落在手牌槽内，否则保持单行
+  const singleRowStep =
+    (width - cardWidth - 20) / Math.max(1, cards.length - 1);
+  const twoRowCardWidth = width >= 901 ? 52 : 48;
+  const canTwoRows = 2 * twoRowCardWidth * 1.4 <= height;
+  const rows =
+    cards.length === 0 ? 1 : canTwoRows && singleRowStep < 50 ? 2 : 1;
   const columns = Math.max(1, Math.ceil(cards.length / rows));
   const orderedCards = sortHand(cards);
 

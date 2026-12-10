@@ -24,9 +24,12 @@ export function useModalFocus(
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
         (element) => element.getClientRects().length > 0,
       );
-    const initial = initialFocusRef.current
-      ? container.querySelector<HTMLElement>(initialFocusRef.current)
-      : getFocusable()[0];
+    const initial =
+      (initialFocusRef.current
+        ? container.querySelector<HTMLElement>(initialFocusRef.current)
+        : null) ??
+      getFocusable()[0] ??
+      (container.hasAttribute('tabindex') ? container : null);
     initial?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -40,6 +43,8 @@ export function useModalFocus(
       }
       const items = getFocusable();
       if (items.length === 0) {
+        event.preventDefault();
+        container.focus();
         return;
       }
       const first = items[0];

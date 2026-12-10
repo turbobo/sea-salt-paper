@@ -709,3 +709,95 @@ body:has(.table-sheet) .tutorial-coach {
     margin-top: 10px;
   }
 }
+
+/* ---------- P0：横屏教学教练条（原横屏被 display:none 吞成 0×0） ---------- */
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1100px) {
+  .game-table.is-tutorial .gt-main {
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+
+  .game-table.is-tutorial .gt-rail {
+    display: block;
+    min-height: 0;
+  }
+
+  .game-table.is-tutorial .gt-tutorial-slot {
+    width: 100%;
+  }
+
+  .game-table.is-tutorial .tutorial-coach {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(32, 25, 14, 0.2);
+  }
+
+  .game-table.is-tutorial .tutorial-coach::before {
+    display: none;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__head {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__head b {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__why,
+  .game-table.is-tutorial .tutorial-coach__foot > span {
+    display: none;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__foot {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__skip {
+    min-height: 34px;
+    padding: 0 6px;
+  }
+
+  .game-table.is-tutorial .tutorial-coach__primary {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* 教练条接管底部一行：日志条让位，牌堆收窄以保住竖向预算 */
+  .game-table.is-tutorial .gt-center > .gt-log-ticker--mobile,
+  .game-table.is-tutorial .gt-main .gt-piles .gt-pile-log {
+    display: none !important;
+  }
+
+  .game-table.is-tutorial .gt-pile .card {
+    --w: 52px;
+  }
+
+  .game-table.is-tutorial .gt-pile__empty {
+    width: 52px;
+    height: 73px;
+  }
+}
+
+/* 抽牌托盘打开时教练条不与托盘抢位（托盘自带操作说明） */
+body:has(.gt-draw-tray) .tutorial-coach {
+  visibility: hidden;
+  pointer-events: none;
+}

@@ -2671,6 +2671,9 @@ export function GameTable({
                     <small>/{targetScore}</small>
                   </em>
                 </span>
+                <span className="gt-score__goal" aria-hidden="true">
+                  宣言 <span className="gt-score__goal-num">{myScore.cardPoints}</span>/7
+                </span>
                 <span className="gt-score__detail">明细 ›</span>
                 {activeEmojis[viewSeat] && (
                   <span
@@ -2793,18 +2796,6 @@ export function GameTable({
               <div className="gt-actions">
                 {isMyTurn && phase === 'turn-action' && (
                   <>
-                    <button
-                      type="button"
-                      className={`paper-btn paper-btn--ghost gt-act gt-act--end${endTurnArmed ? ' is-confirm' : ''}`}
-                      aria-label={
-                        endTurnArmed
-                          ? `再次点击确认结束回合；${endTurnReason}`
-                          : '结束回合'
-                      }
-                      onClick={requestEndTurn}
-                    >
-                      {endTurnArmed ? '确认结束' : '结束回合'}
-                    </button>
                     {duo && !lockedByJellyfish && (
                       <button
                         type="button"
@@ -2860,6 +2851,18 @@ export function GameTable({
                         宣言 {myScore.cardPoints} 分
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className={`paper-btn paper-btn--ghost gt-act gt-act--end${endTurnArmed ? ' is-confirm' : ''}`}
+                      aria-label={
+                        endTurnArmed
+                          ? `再次点击确认结束回合；${endTurnReason}`
+                          : '结束回合'
+                      }
+                      onClick={requestEndTurn}
+                    >
+                      {endTurnArmed ? '确认结束' : '结束回合'}
+                    </button>
                   </>
                 )}
                 {isMyTurn &&
@@ -3064,6 +3067,7 @@ export function GameTable({
       )}
 
       {requiresHandoff &&
+        !starterDrawVisible &&
         handoffSeat !== null &&
         phase !== 'round-end' &&
         phase !== 'game-over' && (
