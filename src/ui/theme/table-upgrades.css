@@ -556,13 +556,7 @@
 }
 
 .gt-draw-tray[data-compact] .gt-draw-tray__card .card {
-  --w: 32px;
-}
-
-@media (orientation: portrait) {
-  .gt-draw-tray[data-compact] .gt-draw-tray__card .card {
-    --w: 40px;
-  }
+  --w: var(--compact-card-w, 32px);
 }
 
 .gt-draw-ghost {

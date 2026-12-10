@@ -72,6 +72,9 @@ export function DrawTray({
   const declareGap = declareThreshold - previewPoints;
   const candidateColors = new Set(choices.map((card) => card.color));
   const compact = maxHeight < 170;
+  const compactCardWidth = compact
+    ? Math.max(30, Math.min(60, Math.floor(maxHeight * 0.55)))
+    : null;
   const instruction = kept
     ? '点剩下的一张，再点弃牌堆；也可以拖动'
     : forcedPile !== null
@@ -149,6 +152,9 @@ export function DrawTray({
       style={{
         top,
         maxHeight,
+        ...(compactCardWidth === null
+          ? {}
+          : { '--compact-card-w': `${compactCardWidth}px` }),
         ...(left === undefined
           ? {}
           : { left, width, transform: 'none' }),
