@@ -538,6 +538,7 @@
 
 .gt-draw-tray[data-compact] .gt-draw-tray__colors {
   grid-area: colors;
+  display: flex;
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: 1px 4px;
@@ -556,6 +557,12 @@
 
 .gt-draw-tray[data-compact] .gt-draw-tray__card .card {
   --w: 32px;
+}
+
+@media (orientation: portrait) {
+  .gt-draw-tray[data-compact] .gt-draw-tray__card .card {
+    --w: 40px;
+  }
 }
 
 .gt-draw-ghost {

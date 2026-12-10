@@ -71,6 +71,7 @@ export function DrawTray({
   const previewPoints = currentPoints + focusDelta;
   const declareGap = declareThreshold - previewPoints;
   const candidateColors = new Set(choices.map((card) => card.color));
+  const compact = maxHeight < 170;
   const instruction = kept
     ? '点剩下的一张，再点弃牌堆；也可以拖动'
     : forcedPile !== null
@@ -144,7 +145,7 @@ export function DrawTray({
   return createPortal(
     <div
       className="gt-draw-tray"
-      data-compact={maxHeight < 100 || undefined}
+      data-compact={compact || undefined}
       style={{
         top,
         maxHeight,
