@@ -72,7 +72,7 @@ export function DrawTray({
   const declareGap = declareThreshold - previewPoints;
   const candidateColors = new Set(choices.map((card) => card.color));
   const instruction = kept
-    ? '已保留一张：点剩下的一张，再点弃牌堆；也可以拖动'
+    ? '点剩下的一张，再点弃牌堆；也可以拖动'
     : forcedPile !== null
       ? `先补空堆（${forcedPile === 0 ? '壹' : '贰'}）：点一张，再点空堆`
       : '点一张，再点手牌或弃牌堆；也可以拖动';
@@ -144,6 +144,7 @@ export function DrawTray({
   return createPortal(
     <div
       className="gt-draw-tray"
+      data-compact={maxHeight < 100 || undefined}
       style={{
         top,
         maxHeight,
@@ -157,6 +158,11 @@ export function DrawTray({
       <div className="gt-draw-tray__head">
         <b>{kept ? '选择弃牌堆' : '选一张牌'}</b>
         <span>{instruction}</span>
+        {kept && (
+          <button type="button" className="gt-draw-tray__reset" onClick={onResetKeep}>
+            重选
+          </button>
+        )}
       </div>
       <div className="gt-draw-tray__scoreline">
         <span>
@@ -271,9 +277,6 @@ export function DrawTray({
         {kept && (
           <span className="gt-draw-tray__kept">
             已保留 · {CARD_NAMES[kept.type]}（{COLOR_NAMES[kept.color]}）
-            <button type="button" onClick={onResetKeep}>
-              重选
-            </button>
           </span>
         )}
         <span>
