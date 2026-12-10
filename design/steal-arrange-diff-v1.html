@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 偷牌整理阶段差异可视化 v1</title>
+<style>
+  :root {
+    --paper: #fbf5e7; --ink: #1d2a30; --muted: #6f6553;
+    --line: rgba(38,51,58,.22); --gold: #c9973f; --gold-deep: #b08a3e; --seal: #b3542f;
+    --teal: #2d5e6b;
+    --gc-deepBlue: #33586e; --gc-pink: #c98a8a; --gc-orange: #c98a4b; --gc-green: #6f8f6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #cfc4a8;
+    font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+    padding: 22px; color: var(--ink);
+  }
+  .page-title { font-family: "Songti SC", "STSong", serif; font-size: 18px; letter-spacing: 4px; color: #3c3423; margin-bottom: 4px; }
+  .page-sub { font-size: 12px; color: #6a604c; margin-bottom: 16px; letter-spacing: .5px; }
+  .grid { display: grid; grid-template-columns: 390px 390px; gap: 24px 26px; }
+  .shot { width: 390px; }
+  .shot__label { margin-bottom: 6px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .shot__label b { font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 1.5px; color: #2f2818; }
+  .shot__label span { font-size: 10.5px; color: #7a6f58; }
+
+  /* ---------- 仪式面板（偷牌者视角，手机全屏形态） ---------- */
+  .frame {
+    width: 390px; height: 660px; position: relative;
+    background:
+      radial-gradient(100% 74% at 12% 0%, rgba(255,253,245,.96), transparent 62%),
+      radial-gradient(45% 70% at 94% 88%, rgba(226,205,170,.55), transparent 72%),
+      linear-gradient(148deg, #fbf5e7 0%, #f3e9d6 56%, #eaddc8 100%);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 10px 26px rgba(60,45,15,.32);
+    padding: 16px 16px 13px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .frame::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .3;
+    background-image:
+      repeating-linear-gradient(87deg, rgba(112,87,52,.08) 0 1px, transparent 1px 9px),
+      repeating-linear-gradient(3deg, rgba(112,87,52,.04) 0 1px, transparent 1px 23px);
+    mix-blend-mode: multiply;
+  }
+  .frame > * { position: relative; z-index: 1; }
+
+  .sr-eyebrow { display: flex; align-items: center; gap: 7px; color: #9c3f26; font-size: 8px; letter-spacing: 1.4px; text-transform: uppercase; }
+  .sr-eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--seal); opacity: .65; }
+
+  .sr-title h2 { font-family: "Songti SC", serif; font-size: 34px; font-weight: 500; line-height: 1; letter-spacing: 3px; margin: 4px 0 5px; color: #1d2c31; }
+  .sr-lede { font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+  .privacy { display: inline-flex; align-items: center; gap: 5px; margin-top: 5px; padding: 2px 8px; border: 1px solid rgba(45,94,107,.24); border-radius: 999px; color: var(--teal); background: rgba(45,94,107,.06); font-size: 8.5px; letter-spacing: .4px; }
+  .privacy i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); }
+
+  .sr-cast { display: flex; align-items: center; gap: 7px; margin-top: 3px; }
+  .actor { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 3px 7px 3px 4px; border: 1px solid rgba(50,51,44,.16); border-radius: 4px; background: rgba(255,252,244,.5); }
+  .actor.is-live { border-color: rgba(185,92,62,.44); background: rgba(255,253,247,.92); box-shadow: 0 5px 14px rgba(68,54,30,.1); }
+  .actor__pin { width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: "Songti SC", serif; font-size: 10.5px; flex: 0 0 auto; }
+  .actor__pin--thief { background: #c86f8f; }
+  .actor__pin--victim { background: #2f5a7a; }
+  .actor b { display: block; font-family: "Songti SC", serif; font-size: 11px; font-weight: 500; letter-spacing: .4px; white-space: nowrap; }
+  .actor small { display: block; margin-top: 1px; font-size: 8.5px; color: var(--muted); white-space: nowrap; }
+  .thread { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(196,85,59,.55) 18%, rgba(196,85,59,.55) 82%, transparent); position: relative; }
+  .thread::after { content: ""; position: absolute; left: 50%; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--seal); }
+
+  .sr-guide { display: flex; flex-wrap: wrap; gap: 2px 7px; padding: 4px 7px; border: 1px dashed rgba(45,94,107,.24); border-radius: 4px; background: rgba(45,94,107,.045); color: var(--muted); font-size: 8.5px; line-height: 1.5; }
+  .sr-guide b { color: #9c3f26; font-weight: 600; }
+
+  .stage { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 8.5px; letter-spacing: .8px; color: rgba(98,84,62,.72); }
+  .caption b { color: #4a4232; font-weight: 600; }
+  .count { color: #9c3f26; font-variant-numeric: tabular-nums; letter-spacing: .4px; display: inline-flex; align-items: center; gap: 5px; }
+  .count__now { padding: 1px 6px; border: 1px solid rgba(176,138,62,.5); border-radius: 3px; background: rgba(201,151,63,.14); color: #7d5c14; font-weight: 700; animation: pop 220ms ease-out; }
+  @keyframes pop { from { opacity: .3; transform: translateY(2px) scale(.94); } to { opacity: 1; transform: none; } }
+
+  .cards { position: relative; display: flex; justify-content: center; gap: 6px; padding: 26px 0 30px; }
+  .slot { position: relative; width: 52px; flex: 0 0 52px; }
+  .slot__no { position: absolute; left: 2px; top: -16px; font-size: 8px; letter-spacing: .5px; color: rgba(92,80,59,.55); font-variant-numeric: tabular-nums; }
+  .card { display: block; width: 52px; height: 77px; border-radius: 4px; position: relative; background: linear-gradient(160deg,#33586e,#24455f); border: 1px solid #24455f; box-shadow: 0 3px 7px rgba(84,63,30,.22); }
+  .card::after { content: "❋"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.32); font-size: 17px; }
+  .card--face { background: var(--paper); border: 1px solid var(--line); }
+  .card--face::after { content: none; }
+  .card--face .glyph { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Songti SC", serif; font-size: 16px; letter-spacing: 1px; color: var(--ink); }
+  .card--face .dot { position: absolute; left: 4px; top: 4px; width: 7px; height: 7px; border-radius: 50%; }
+  .slot--changed .card { outline: 2px solid var(--gold-deep); outline-offset: 3px; }
+  .slot--changed .slot__no { color: #7d5c14; font-weight: 700; }
+  .ghost { position: absolute; left: 0; top: 0; width: 52px; height: 77px; border: 1.5px dashed rgba(176,138,62,.75); border-radius: 4px; background: rgba(201,151,63,.06); transform: translate(-7px, 8px) rotate(-2deg); pointer-events: none; }
+  .ghost::after { content: "原位"; position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); font-size: 7.5px; color: #8a6a2a; letter-spacing: 1px; white-space: nowrap; }
+  .seal-swap { position: absolute; right: -6px; top: -7px; z-index: 3; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #fffdf6; font-family: "Songti SC", serif; font-size: 10px; box-shadow: 0 2px 6px rgba(80,57,14,.3); transform: rotate(8deg); }
+  .trace { position: absolute; left: 0; right: 0; top: -2px; height: 28px; pointer-events: none; }
+
+  .logrow { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+  .logrow__label { font-size: 8px; color: rgba(98,84,62,.6); letter-spacing: 1px; white-space: nowrap; }
+  .logchip { font-size: 8.5px; letter-spacing: .3px; padding: 1px 6px; border-radius: 3px; border: 1px solid rgba(38,51,58,.16); background: rgba(255,253,246,.7); color: #5a5140; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .logchip:first-of-type { border-color: rgba(176,138,62,.55); background: rgba(201,151,63,.14); color: #7d5c14; font-weight: 700; }
+  .logrow--done { font-size: 8.5px; color: rgba(98,84,62,.62); letter-spacing: .3px; }
+
+  .sr-actions { border-top: 1px dashed rgba(60,59,47,.2); padding-top: 6px; display: flex; align-items: center; gap: 8px; }
+  .sr-hint { flex: 1; font-size: 9px; line-height: 1.5; color: var(--muted); }
+  .sr-waiting { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; color: var(--muted); white-space: nowrap; }
+  .sr-waiting i { width: 14px; height: 2px; border-radius: 2px; background: var(--gold); display: inline-block; }
+  .sr-btn { min-height: 36px; padding: 0 14px; border-radius: 4px; border: 1px solid transparent; font-size: 9.5px; letter-spacing: .8px; font-family: "Songti SC", serif; }
+  .sr-btn--gold { background: linear-gradient(180deg,#e4c98d,#c8a75d); border-color: #b08a3e; color: #2a2114; box-shadow: 0 4px 10px rgba(125,90,28,.16); }
+  .sr-btn--disabled { opacity: .45; }
+
+  .tide { display: flex; align-items: center; gap: 7px; margin-top: 1px; }
+  .tide__track { flex: 1; height: 4px; border-radius: 2px; background: rgba(38,51,58,.12); overflow: hidden; }
+  .tide__fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg,#c8a75d,#b08a3e); }
+  .tide span { font-size: 8.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 语义对照卡（整幅） ---------- */
+  .semantic { width: 806px; margin-top: 22px; background: rgba(251,246,233,.96); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; box-shadow: 0 8px 20px rgba(60,45,15,.18); display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .semantic h4 { font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 2px; color: #3c3423; margin-bottom: 10px; }
+  .semantic h4 small { font-size: 10px; letter-spacing: .5px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .sem-row { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+  .sem-label { width: 34px; font-size: 9px; color: var(--muted); letter-spacing: 1px; flex: 0 0 34px; }
+  .sem-card { width: 36px; height: 50px; border-radius: 3px; border: 1px solid var(--line); background: var(--paper); display: grid; place-items: center; font-family: "Songti SC", serif; font-size: 13px; position: relative; }
+  .sem-card i { position: absolute; top: 2px; left: 3px; font-style: normal; font-family: "PingFang SC", sans-serif; font-size: 7px; color: rgba(92,80,59,.55); letter-spacing: .3px; }
+  .sem-card--move { outline: 2px solid var(--gold-deep); outline-offset: 2px; }
+  .sem-card--shift { border-style: dashed; color: #8a7b5e; }
+  .sem-note { font-size: 9.5px; color: var(--muted); line-height: 1.55; }
+  .sem-note b { color: #7d5c14; }
+
+  .footnotes { width: 806px; margin-top: 18px; background: rgba(251,246,233,.9); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; font-size: 10px; color: var(--muted); line-height: 1.7; }
+  .footnotes b { color: #3c3423; }
+</style>
+</head>
+<body>
+  <div class="page-title">偷牌整理阶段 · 差异可视化设计图 v1</div>
+  <div class="page-sub">偷牌者视角：看得见「哪两张换了」；只增加位置信息，不碰牌面</div>
+
+  <div class="grid">
+
+    <!-- A 一次交换 -->
+    <div class="shot" id="shot-a">
+      <div class="shot__label"><b>A · 一次交换</b><span>落点章 + 轨迹残影 + 记录条</span></div>
+      <div class="frame">
+        <div class="sr-eyebrow">STEP 01 · 等待 / THE VICTIM ARRANGES</div>
+        <div class="sr-title">
+          <h2>偷一张</h2>
+          <p class="sr-lede">小美 正在整理手牌。潮水停住之前，你只能等。</p>
+          <span class="privacy"><i></i>牌背 · 只有被偷者看牌面</span>
+        </div>
+
+        <div class="sr-cast">
+          <div class="actor">
+            <span class="actor__pin actor__pin--thief">你</span>
+            <span><b>你</b><small>等待封牌</small></span>
+          </div>
+          <span class="thread"></span>
+          <div class="actor is-live">
+            <span class="actor__pin actor__pin--victim">美</span>
+            <span><b>小美</b><small>整理手牌 · 换牌 3 次</small></span>
+          </div>
+        </div>
+
+        <div class="sr-guide"><b>新手提示</b><span>封牌 = 锁定顺序；封牌后你才能悬起一张。金色 = 对方刚换的位置。</span></div>
+
+        <div class="stage">
+          <div class="caption">
+            <span><b>对方的牌背</b> · 6 张</span>
+            <span class="count">换牌 3 次 · <span class="count__now">01↔03</span></span>
+          </div>
+
+          <div class="cards">
+            <svg class="trace" viewBox="0 0 376 28" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M 169 22 C 130 2, 90 2, 52 20" fill="none" stroke="#b08a3e" stroke-width="1.4" stroke-dasharray="4 4" stroke-linecap="round"/>
+              <path d="M 52 20 l 8 -2.5 l -2 6 z" fill="#b08a3e"/>
+            </svg>
+            <div class="slot slot--changed">
+              <span class="ghost"></span>
+              <span class="slot__no">01</span>
+              <span class="seal-swap">换</span>
+              <span class="card"></span>
+            </div>
+            <div class="slot"><span class="slot__no">02</span><span class="card"></span></div>
+            <div class="slot slot--changed">
+              <span class="ghost"></span>
+              <span class="slot__no">03</span>
+              <span class="seal-swap">换</span>
+              <span class="card"></span>
+            </div>
+            <div class="slot"><span class="slot__no">04</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">05</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">06</span><span class="card"></span></div>
+          </div>
+
+          <div class="logrow">
+            <span class="logrow__label">换牌记录</span>
+            <span class="logchip">#3 01↔03</span>
+            <span class="logchip">#2 02↔05</span>
+            <span class="logchip">#1 02↔04</span>
+          </div>
+        </div>
+
+        <div class="sr-actions">
+          <span class="sr-hint">对方封牌后，你才能悬起一张。</span>
+          <span class="sr-waiting"><i></i>等待对方封牌…</span>
+        </div>
+
+        <div class="tide"><div class="tide__track"><div class="tide__fill" style="width:66%"></div></div><span>12s</span></div>
+      </div>
+    </div>
+
+    <!-- B 快速连换 -->
+    <div class="shot" id="shot-b">
+      <div class="shot__label"><b>B · 快速连换</b><span>只标最新一次，历史收进记录条</span></div>
+      <div class="frame">
+        <div class="sr-eyebrow">STEP 01 · 等待 / THE VICTIM ARRANGES</div>
+        <div class="sr-title">
+          <h2>偷一张</h2>
+          <p class="sr-lede">小美 又换了一次。刚落下的位置优先，旧记录留在下方。</p>
+          <span class="privacy"><i></i>牌背 · 只有被偷者看牌面</span>
+        </div>
+
+        <div class="sr-cast">
+          <div class="actor">
+            <span class="actor__pin actor__pin--thief">你</span>
+            <span><b>你</b><small>等待封牌</small></span>
+          </div>
+          <span class="thread"></span>
+          <div class="actor is-live">
+            <span class="actor__pin actor__pin--victim">美</span>
+            <span><b>小美</b><small>整理手牌 · 换牌 4 次</small></span>
+          </div>
+        </div>
+
+        <div class="sr-guide"><b>规则</b><span>连换时只高亮最近一次；记录条最多 3 条，第 4 条起自动顶掉最旧。</span></div>
+
+        <div class="stage">
+          <div class="caption">
+            <span><b>对方的牌背</b> · 6 张</span>
+            <span class="count">换牌 4 次 · <span class="count__now">04↔06</span></span>
+          </div>
+
+          <div class="cards">
+            <div class="slot"><span class="slot__no">01</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">02</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">03</span><span class="card"></span></div>
+            <div class="slot slot--changed">
+              <span class="ghost"></span>
+              <span class="slot__no">04</span>
+              <span class="seal-swap">换</span>
+              <span class="card"></span>
+            </div>
+            <div class="slot"><span class="slot__no">05</span><span class="card"></span></div>
+            <div class="slot slot--changed">
+              <span class="ghost"></span>
+              <span class="slot__no">06</span>
+              <span class="seal-swap">换</span>
+              <span class="card"></span>
+            </div>
+          </div>
+
+          <div class="logrow">
+            <span class="logrow__label">换牌记录</span>
+            <span class="logchip">#4 04↔06</span>
+            <span class="logchip">#3 01↔03</span>
+            <span class="logchip">#2 02↔05</span>
+          </div>
+        </div>
+
+        <div class="sr-actions">
+          <span class="sr-hint">金色只亮最近一次；之前的换位从记录条回看。</span>
+          <span class="sr-waiting"><i></i>等待对方封牌…</span>
+        </div>
+
+        <div class="tide"><div class="tide__track"><div class="tide__fill" style="width:47%"></div></div><span>8s</span></div>
+      </div>
+    </div>
+
+    <!-- C 封牌瞬间 -->
+    <div class="shot" id="shot-c">
+      <div class="shot__label"><b>C · 封牌瞬间</b><span>记录收起，只留「共换 N 次」，进入悬牌</span></div>
+      <div class="frame">
+        <div class="sr-eyebrow">STEP 02 · 悬牌 / THE THIEF CHOOSES</div>
+        <div class="sr-title">
+          <h2>偷一张</h2>
+          <p class="sr-lede">牌背已经封好。点一张悬起，再确认偷走；对方可以发表情。</p>
+          <span class="privacy"><i></i>牌背 · 只有被偷者看牌面</span>
+        </div>
+
+        <div class="sr-cast">
+          <div class="actor is-live">
+            <span class="actor__pin actor__pin--thief">你</span>
+            <span><b>你</b><small>正在挑</small></span>
+          </div>
+          <span class="thread"></span>
+          <div class="actor">
+            <span class="actor__pin actor__pin--victim">美</span>
+            <span><b>小美</b><small>可以发表情</small></span>
+          </div>
+        </div>
+
+        <div class="sr-guide"><b>定序</b><span>封牌 = 顺序锁定；之前的高亮与记录已收起，只保留次数。</span></div>
+
+        <div class="stage">
+          <div class="caption">
+            <span><b>对方的牌背</b> · 6 张</span>
+            <span class="count">封牌 · 共换 3 次</span>
+          </div>
+
+          <div class="cards">
+            <div class="slot"><span class="slot__no">01</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">02</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">03</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">04</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">05</span><span class="card"></span></div>
+            <div class="slot"><span class="slot__no">06</span><span class="card"></span></div>
+          </div>
+
+          <div class="logrow logrow--done">换牌记录已收起 · 封牌后不再追加</div>
+        </div>
+
+        <div class="sr-actions">
+          <span class="sr-hint">点一张牌，它会浮起来；再确认才会真的拿走。</span>
+          <button class="sr-btn sr-btn--gold sr-btn--disabled">先悬起一张</button>
+        </div>
+
+        <div class="tide"><div class="tide__track"><div class="tide__fill" style="width:78%"></div></div><span>14s</span></div>
+      </div>
+    </div>
+
+    <!-- D 明牌模式 -->
+    <div class="shot" id="shot-d">
+      <div class="shot__label"><b>D · 明牌模式</b><span>同一套落点章，牌面可见时也成立</span></div>
+      <div class="frame">
+        <div class="sr-eyebrow">STEP 01 · 等待 / THE VICTIM ARRANGES</div>
+        <div class="sr-title">
+          <h2>偷一张</h2>
+          <p class="sr-lede">明牌模式：双方都能看到牌面。谁被挪到哪里，一眼可对。</p>
+          <span class="privacy"><i></i>明牌 · 双方可见</span>
+        </div>
+
+        <div class="sr-cast">
+          <div class="actor">
+            <span class="actor__pin actor__pin--thief">你</span>
+            <span><b>你</b><small>等待封牌</small></span>
+          </div>
+          <span class="thread"></span>
+          <div class="actor is-live">
+            <span class="actor__pin actor__pin--victim">美</span>
+            <span><b>小美</b><small>整理手牌 · 换牌 2 次</small></span>
+          </div>
+        </div>
+
+        <div class="sr-guide"><b>新手提示</b><span>明牌下更容易读；金色仍是「刚换的位置」，记录条照常保留。</span></div>
+
+        <div class="stage">
+          <div class="caption">
+            <span><b>对方的明牌</b> · 6 张</span>
+            <span class="count">换牌 2 次 · <span class="count__now">02↔05</span></span>
+          </div>
+
+          <div class="cards">
+            <svg class="trace" viewBox="0 0 376 28" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M 82 20 C 140 0, 200 0, 258 20" fill="none" stroke="#b08a3e" stroke-width="1.4" stroke-dasharray="4 4" stroke-linecap="round"/>
+              <path d="M 258 20 l -8 -2.5 l 2 6 z" fill="#b08a3e"/>
+            </svg>
+            <div class="slot"><span class="slot__no">01</span><span class="card card--face"><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">贝</span></span></div>
+            <div class="slot slot--changed">
+              <span class="ghost"></span>
+              <span class="slot__no">02</span>
+              <span class="seal-swap">换</span>
+              <span class="card card--face"><span class="dot" style="background:var(--gc-deepBlue)"></span><span class="glyph">鲨</span></span>
+            </div>
+            <div class="slot"><span class="slot__no">03</span><span class="card card--face"><span class="dot" style="background:var(--gc-green)"></span><span class="glyph">蟹</span></span></div>
+            <div class="slot"><span class="slot__no">04</span><span class="card card--face"><span class="dot" style="background:var(--gc-pink)"></span><span class="glyph">贝</span></span></div>
+            <div class="slot slot--changed">
+              <span class="ghost"></span>
+              <span class="slot__no">05</span>
+              <span class="seal-swap">换</span>
+              <span class="card card--face"><span class="dot" style="background:var(--gc-orange)"></span><span class="glyph">鱼</span></span>
+            </div>
+            <div class="slot"><span class="slot__no">06</span><span class="card card--face"><span class="dot" style="background:var(--gc-orange)"></span><span class="glyph">船</span></span></div>
+          </div>
+
+          <div class="logrow">
+            <span class="logrow__label">换牌记录</span>
+            <span class="logchip">#2 02↔05</span>
+            <span class="logchip">#1 01↔04</span>
+          </div>
+        </div>
+
+        <div class="sr-actions">
+          <span class="sr-hint">明牌时位置与牌面一起变，确认后按明牌结算。</span>
+          <span class="sr-waiting"><i></i>等待对方封牌…</span>
+        </div>
+
+        <div class="tide"><div class="tide__track"><div class="tide__fill" style="width:58%"></div></div><span>10s</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 语义对照（整幅） -->
+  <div class="semantic" id="semantic">
+    <div>
+      <h4>真交换<small>推荐：点两张互换，文案「03↔01」</small></h4>
+      <div class="sem-row">
+        <span class="sem-label">之前</span>
+        <span class="sem-card"><i>01</i>A</span>
+        <span class="sem-card"><i>02</i>B</span>
+        <span class="sem-card sem-card--move"><i>03</i>C</span>
+        <span class="sem-card"><i>04</i>D</span>
+        <span class="sem-card sem-card--move"><i>05</i>E</span>
+        <span class="sem-card"><i>06</i>F</span>
+      </div>
+      <div class="sem-row">
+        <span class="sem-label">之后</span>
+        <span class="sem-card"><i>01</i>A</span>
+        <span class="sem-card"><i>02</i>B</span>
+        <span class="sem-card sem-card--move"><i>03</i>E</span>
+        <span class="sem-card"><i>04</i>D</span>
+        <span class="sem-card sem-card--move"><i>05</i>C</span>
+        <span class="sem-card"><i>06</i>F</span>
+      </div>
+      <p class="sem-note">只有两张动，偷牌者一眼能对上；<b>03↔05</b> 就是全部差异。</p>
+    </div>
+    <div>
+      <h4>抽出插入<small>现状：点两张是「移到该位置」，中间整体平移</small></h4>
+      <div class="sem-row">
+        <span class="sem-label">之前</span>
+        <span class="sem-card"><i>01</i>A</span>
+        <span class="sem-card"><i>02</i>B</span>
+        <span class="sem-card sem-card--move"><i>03</i>C</span>
+        <span class="sem-card sem-card--shift"><i>04</i>D</span>
+        <span class="sem-card sem-card--shift"><i>05</i>E</span>
+        <span class="sem-card"><i>06</i>F</span>
+      </div>
+      <div class="sem-row">
+        <span class="sem-label">之后</span>
+        <span class="sem-card"><i>01</i>A</span>
+        <span class="sem-card"><i>02</i>B</span>
+        <span class="sem-card sem-card--shift"><i>03</i>D</span>
+        <span class="sem-card sem-card--shift"><i>04</i>E</span>
+        <span class="sem-card sem-card--move"><i>05</i>C</span>
+        <span class="sem-card"><i>06</i>F</span>
+      </div>
+      <p class="sem-note">四张牌变了位置，提示必须写<b>「第 3 张 → 第 5 位」</b>，否则偷牌者会以为是 C 和 E 交换。</p>
+    </div>
+  </div>
+
+  <div class="footnotes">
+    <b>实现口径</b>：差异全部在偷牌者客户端计算（对比上一版 `pending.order` 与新 `pending.order`），不改引擎与协议；veil 下只公开位置，不碰牌面。<br>
+    <b>动效分级</b>：弧线轨迹与虚线残影只在 `prefers-reduced-motion: no-preference` 播放；落点章与记录条在减弱动效下仍然显示。<br>
+    <b>无障碍</b>：每次换位向读屏播报「对方把第 3 张移到第 1 位，共换 2 次」，与记录条一致。
+  </div>
+</body>
+</html>
