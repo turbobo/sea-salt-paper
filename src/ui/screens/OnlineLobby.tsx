@@ -91,7 +91,6 @@ import {
   type OnlineEntryAction,
 } from '../online-entry';
 import { rulesForMode } from '../game-mode';
-import type { StealMode } from '../../core/cards';
 
 type Status =
   | 'unconfigured'
@@ -151,11 +150,8 @@ export function OnlineLobby() {
   });
   const [code, setCode] = useState('');
   const [extraMode, setExtraMode] = useState(false);
-  const [stealMode, setStealMode] = useState<StealMode>('veil');
   const extraModeRef = useRef(extraMode);
   extraModeRef.current = extraMode;
-  const stealModeRef = useRef(stealMode);
-  stealModeRef.current = stealMode;
   const [players, setPlayers] = useState<OnlinePlayer[]>([]);
   const [isHost, setIsHost] = useState(false);
   const [session, setSession] = useState<GameSession | null>(null);
@@ -1619,7 +1615,7 @@ export function OnlineLobby() {
     client.send('start', { players: ordered });
     const host = createHostSession({
       names: ordered.map((player) => player.name),
-      rules: { ...rulesForMode(extraModeRef.current), stealMode: stealModeRef.current },
+      rules: { ...rulesForMode(extraModeRef.current), stealMode: 'veil' },
       sendToSeat: (seat, data) => {
         if (data.kind !== 'view') {
           return;
@@ -2325,20 +2321,6 @@ export function OnlineLobby() {
                     Extra 扩展
                     <small>追加 Extra Salt 卡牌 + Extra Pepper 事件（仅本局）</small>
                   </span>
-                </label>
-                <label className="lan-extra lan-extra--select">
-                  <span>
-                    偷牌仪式
-                    <small>牌背保留随机；明牌会公开整手给偷牌者</small>
-                  </span>
-                  <select
-                    value={stealMode}
-                    onChange={(event) => setStealMode(event.target.value as StealMode)}
-                  >
-                    <option value="random">关闭 · 快速随机</option>
-                    <option value="veil">牌背 · 竞技推荐</option>
-                    <option value="open">明牌 · 社交玩法</option>
-                  </select>
                 </label>
                 <button
                   type="button"
