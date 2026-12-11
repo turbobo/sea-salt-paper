@@ -1357,3 +1357,112 @@
     animation: none;
   }
 }
+
+/* ---------- 偷牌：箭头指向 / 悬停微抬 / 明牌检视光 / 手牌 -1 ---------- */
+
+.sr-move-origin {
+  fill: #fdf8ea;
+  stroke: #b08a3e;
+  stroke-width: 1.4;
+}
+
+.sr-move-head {
+  fill: #b08a3e;
+}
+
+.sr-card:not(.is-selected):not(.is-swapping):not(.is-dragging):hover {
+  transform: translateY(-6px);
+  filter: drop-shadow(0 10px 14px rgba(72, 50, 20, 0.18));
+}
+
+.sr-cards--watch .sr-card:not(.is-selected):hover {
+  transform: translateY(-4px);
+}
+
+.sr-card:focus-visible {
+  outline: 2px solid var(--gold-deep);
+  outline-offset: 3px;
+}
+
+.sr-cards--inspect {
+  position: relative;
+}
+
+.sr-cards--inspect::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 10%,
+    rgba(255, 252, 237, 0.55) 46%,
+    rgba(228, 201, 141, 0.35) 56%,
+    transparent 88%
+  );
+  transform: translateX(-60%) skewX(-8deg);
+  animation: sr-inspect-sweep 360ms var(--ease-out) 80ms both;
+}
+
+@keyframes sr-inspect-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%) skewX(-8deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%) skewX(-8deg);
+  }
+}
+
+.gt-seat__hand-delta {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  z-index: 3;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: rgba(179, 84, 47, 0.12);
+  border: 1px solid color-mix(in srgb, var(--seal) 45%, transparent);
+  color: var(--seal);
+  font-size: 8.5px;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  animation: gt-hand-delta-float 1.4s var(--ease-out) both;
+}
+
+@keyframes gt-hand-delta-float {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-card:not(.is-selected):not(.is-swapping):not(.is-dragging):hover {
+    transform: none;
+    filter: none;
+  }
+
+  .sr-cards--inspect::after,
+  .gt-seat__hand-delta {
+    animation: none;
+  }
+}

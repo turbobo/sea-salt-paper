@@ -262,7 +262,7 @@ export function StealRitual({
       const x1 = from.left + from.width / 2 - base.left;
       const y1 = from.top + from.height / 2 - base.top;
       const x2 = to.left + to.width / 2 - base.left;
-      const y2 = to.top + to.height / 2 - base.top;
+      const y2 = to.top - base.top - 3;
       const midX = (x1 + x2) / 2;
       const lift = Math.min(y1, y2) - 24;
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -272,6 +272,21 @@ export function StealRitual({
       path.setAttribute('d', `M ${x1} ${y1} C ${midX} ${lift}, ${midX} ${lift}, ${x2} ${y2}`);
       path.setAttribute('class', 'sr-move-path');
       svg.appendChild(path);
+      const origin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      origin.setAttribute('cx', String(x1));
+      origin.setAttribute('cy', String(y1));
+      origin.setAttribute('r', '3');
+      origin.setAttribute('class', 'sr-move-origin');
+      svg.appendChild(origin);
+      const angle = Math.atan2(y2 - lift, x2 - midX);
+      const head = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      head.setAttribute('d', 'M 0 0 L -8 -3.6 L -8 3.6 Z');
+      head.setAttribute(
+        'transform',
+        `translate(${x2} ${y2}) rotate(${(angle * 180) / Math.PI})`,
+      );
+      head.setAttribute('class', 'sr-move-head');
+      svg.appendChild(head);
       const chip = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('cx', String(midX));
@@ -815,7 +830,7 @@ export function StealRitual({
             )}
           </div>
           <div
-            className={`sr-cards${isArrange ? ' is-arrange' : ''}${isWatch ? ' sr-cards--watch' : ''}`}
+            className={`sr-cards${isArrange ? ' is-arrange' : ''}${isWatch ? ' sr-cards--watch' : ''}${!isArrange && isThief && pending.reveal === 'open' ? ' sr-cards--inspect' : ''}`}
             style={
               isWatch
                 ? ({ '--sr-watch-w': `${watchWidth}px` } as CSSProperties)

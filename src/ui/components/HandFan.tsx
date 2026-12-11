@@ -256,7 +256,7 @@ export function HandFan({
               num=""
             />
           </span>
-          <span className="gt-hand-gap__label">被 {stolenGap.thiefName} 拿走</span>
+          <span className="gt-hand-gap__label">被 {stolenGap.thiefName} 拿走 · 手牌 -1</span>
         </div>
       )}
       {hoverPreview &&

@@ -87,9 +87,14 @@ export function SeatCard({
         </span>
       )}
       {stealVictim && (
-        <span className="gt-seat__victim-stamp" aria-hidden="true">
-          被偷
-        </span>
+        <>
+          <span className="gt-seat__victim-stamp" aria-hidden="true">
+            被偷
+          </span>
+          <span className="gt-seat__hand-delta" aria-hidden="true">
+            手牌 -1
+          </span>
+        </>
       )}
       {boatWake && <span className="gt-seat__wake" aria-hidden="true" />}
       {pairLanding && (
