@@ -703,3 +703,165 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Extra 扩展图鉴：卡牌与事件卡完整展示 */
+.rules-extra__lead {
+  margin: 6px 0 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.rules-cardgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 9px;
+}
+
+.rules-carditem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rules-carditem .card {
+  flex: 0 0 auto;
+}
+
+.rules-carditem__copy {
+  min-width: 0;
+}
+
+.rules-carditem__copy b {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+}
+
+.rules-carditem__copy b span {
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.rules-carditem__copy > span {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.rules-peppergrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  gap: 8px;
+}
+
+.rules-pepper {
+  position: relative;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rules-pepper.is-plus {
+  border-left: 3px solid var(--gold-ink, #a3832f);
+}
+
+.rules-pepper.is-minus {
+  border-left: 3px solid var(--seal);
+}
+
+.rules-pepper__sign {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold-ink, #a3832f);
+  color: #fffdf6;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rules-pepper.is-minus .rules-pepper__sign {
+  background: var(--seal);
+}
+
+.rules-pepper b {
+  display: block;
+  padding-right: 20px;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+}
+
+.rules-pepper p {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 420px) {
+  .rules-cardgrid,
+  .rules-peppergrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Extra 卡牌图鉴小卡：无官方美术时用字形卡面，避免空白牌 */
+.rules-mini-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 54px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper-sheet, #fbf6e9);
+  box-shadow: 0 2px 5px rgba(84, 63, 30, 0.18);
+  overflow: hidden;
+}
+
+.rules-mini-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: var(--mini-color, var(--gold));
+}
+
+.rules-mini-card b {
+  font-family: var(--serif);
+  font-size: 22px;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.rules-mini-card small {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 6.5px;
+  letter-spacing: 1.2px;
+}

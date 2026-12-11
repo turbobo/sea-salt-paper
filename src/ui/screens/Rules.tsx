@@ -10,7 +10,7 @@ export function Rules() {
           <div className="rules-paper__eyebrow">HOW TO PLAY</div>
           <p className="rules-paper__sub">2–4 人 · 一局 3–8 分钟 · 房间码联机</p>
         </div>
-        <RulesContent />
+        <RulesContent catalog />
       </div>
     </PageFrame>
   );

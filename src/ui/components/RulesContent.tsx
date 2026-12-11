@@ -1,5 +1,8 @@
 import { CardView } from './CardView';
 import type { CardColor, CardType, GameRules } from '../../core/cards';
+import { EXTRA_SALT_CARDS } from '../../core/cards';
+import { PEPPER_EVENTS, PEPPER_EVENT_IDS } from '../../core/pepper';
+import { CARD_NAMES } from '../i18n/strings.zh';
 
 function Mini({ type, color }: { type: CardType; color: CardColor }) {
   return <CardView type={type} color={color} size="mini" compact num="" />;
@@ -21,7 +24,23 @@ function MermaidExample() {
   );
 }
 
-export function RulesContent({ rules }: { rules?: GameRules } = {}) {
+const EXTRA_GLYPHS: Partial<Record<CardType, string>> = {
+  jellyfish: '水',
+  lobster: '龙',
+  castOfCrabs: '蟹',
+  starfish: '星',
+  seahorse: '马',
+};
+
+const EXTRA_SALT_GUIDE: Array<{ type: CardType; effect: string }> = [
+  { type: 'jellyfish', effect: '与游泳者成对：对手下回合只能抽 1 张，且不能打对子或宣言。' },
+  { type: 'lobster', effect: '与螃蟹成对：从牌库顶 5 张中选 1 张，其余放回牌库。' },
+  { type: 'castOfCrabs', effect: '每张螃蟹额外 +1 分；自身不计作螃蟹。' },
+  { type: 'starfish', effect: '与任意对子组成三人组：+2 分，并取消该对子效果。' },
+  { type: 'seahorse', effect: '当作一张已有收集卡计分（需已有至少 1 张真实收集卡）。' },
+];
+
+export function RulesContent({ rules, catalog = false }: { rules?: GameRules; catalog?: boolean } = {}) {
   const cardCount = rules?.extraSalt ? 66 : 58;
   const mermaidWin = rules?.extraPepper
     ? '常规 4 张；「美人鱼之舞」生效时 3 张即胜'
@@ -508,29 +527,64 @@ export function RulesContent({ rules }: { rules?: GameRules } = {}) {
         </section>
       )}
 
-      {rules?.extraSalt && (
+      {(rules?.extraSalt || catalog) && (
         <section className="rules-section">
-          <h2>Extra Salt · 新增卡牌</h2>
-          <ul className="rules-tips">
-            <li>水母 + 游泳者：其他玩家下回合只能从牌库抽 1 张，不能打对子或宣言。</li>
-            <li>龙虾 + 螃蟹：从牌库顶 5 张中选 1 张，其余放回牌库。</li>
-            <li>螃蟹群：每张螃蟹额外 +1 分，但自身不计作螃蟹。</li>
-            <li>海星：可与任意对子组成三人组，+2 分并取消该对子效果。</li>
-            <li>海马：作为一张现有收集卡（贝壳/章鱼/企鹅/水手）计分，需已有至少 1 张真实收集卡。</li>
-          </ul>
+          <h2>Extra Salt · 扩展卡牌</h2>
+          <p className="rules-extra__lead">
+            Extra Salt 追加 8 张牌，洗入牌库后基础牌组变为 66 张。它们与基础牌一样可以凑对子、计分与被打出；{rules?.extraSalt ? '本局已启用。' : '启用方式：建房或人机设置里选择 Extra 扩展。'}
+          </p>
+          <div className="rules-cardgrid">
+            {EXTRA_SALT_GUIDE.map(({ type, effect }) => {
+              const cards = EXTRA_SALT_CARDS.filter((card) => card.type === type);
+              const color = cards[0]?.color ?? 'white';
+              return (
+                <div className="rules-carditem" key={type}>
+                  <span
+                    className="rules-mini-card"
+                    style={{ '--mini-color': `var(--gc-${color})` } as React.CSSProperties}
+                    aria-hidden="true"
+                  >
+                    <b>{EXTRA_GLYPHS[type]}</b>
+                    <small>EXTRA</small>
+                  </span>
+                  <div className="rules-carditem__copy">
+                    <b>
+                      {CARD_NAMES[type]}
+                      <span>× {cards.length}</span>
+                    </b>
+                    <span>{effect}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
 
-      {rules?.extraPepper && (
+      {(rules?.extraPepper || catalog) && (
         <section className="rules-section">
           <h2>Extra Pepper · 事件卡</h2>
-          <ul className="rules-tips">
-            <li>每轮翻开 1 张事件，本轮对所有人生效；轮末按总分最高（＋）或最低（－）归属。</li>
-            <li>并列时事件卡弃掉；持有者下轮独享效果，未保住排名则弃掉；每人最多持有 1 张。</li>
-            <li>事件会修改对子效果、计分、宣言门槛或回合结束方式；顶部事件条与本页说明可随时核对。</li>
-            <li>美人鱼之舞：3 张美人鱼即胜；龙卷风：美人鱼不计分但 4 张仍胜；河豚：本轮不能 STOP。</li>
-            <li>珊瑚礁：可把一张贝壳面朝下放作护盾，免疫偷牌/水母封锁/水上竞技；该贝壳不计分。</li>
-          </ul>
+          <p className="rules-extra__lead">
+            Extra Pepper 追加 12 张事件卡。每轮翻开 1 张，本轮对所有人生效；轮末按总分最高（＋）或最低（－）归属。
+            并列时弃掉；持有者下轮独享效果，未保住排名则弃掉；每人最多持有 1 张。{rules?.extraPepper ? '本局已启用。' : ''}
+          </p>
+          <div className="rules-peppergrid">
+            {PEPPER_EVENT_IDS.map((id) => {
+              const event = PEPPER_EVENTS[id];
+              return (
+                <article
+                  key={id}
+                  className={`rules-pepper${event.sign === '+' ? ' is-plus' : ' is-minus'}`}
+                >
+                  <span className="rules-pepper__sign" aria-label={event.sign === '+' ? '高分得' : '低分得'}>
+                    {event.sign}
+                  </span>
+                  <b>{event.name}</b>
+                  <p>{event.description}</p>
+                </article>
+              );
+            })}
+          </div>
         </section>
       )}
     </div>

@@ -208,7 +208,7 @@ describe('Extra UI sheets', () => {
     const markup = renderToStaticMarkup(
       <RulesContent rules={{ extraSalt: true, extraPepper: true }} />,
     );
-    expect(markup).toContain('Extra Salt · 新增卡牌');
+    expect(markup).toContain('Extra Salt · 扩展卡牌');
     expect(markup).toContain('Extra Pepper · 事件卡');
     expect(markup).toContain('66 张');
   });
