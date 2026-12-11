@@ -3,6 +3,7 @@ import { createGame, getLegalActions, reduce } from '../core/engine';
 import { createRng } from '../core/rng';
 import { rollStarterSeat } from '../core/starter';
 import type { Action, GameState } from '../core/types';
+import type { GameRules } from '../core/cards';
 import type { BotLevel } from '../bot/types';
 import { chooseBotAction } from '../bot/policy';
 import { buildBotObservation } from './bot-observation';
@@ -23,6 +24,7 @@ export interface SoloSessionOptions {
   humanName: string;
   botCount: number;
   level?: BotLevel;
+  rules?: GameRules;
   seed?: number;
   starterSeat?: number;
   initialState?: GameState;
@@ -40,6 +42,7 @@ function createSoloGame(
   botCount: number,
   seed: number,
   starterSeat?: number,
+  rules?: GameRules,
 ): GameState {
   const botNames = SOLO_BOT_NAMES.slice(0, Math.max(1, Math.min(3, botCount))).map(
     (name) => (name === humanName ? `${name}·电脑` : name),
@@ -49,6 +52,7 @@ function createSoloGame(
     names,
     seed,
     starterSeat: starterSeat ?? rollStarterSeat(names.length, seed),
+    rules,
   });
 }
 
@@ -58,7 +62,7 @@ export function createSoloSession(options: SoloSessionOptions): GameSession {
   const seed = options.seed ?? Date.now();
   let state = options.initialState
     ? cloneState(options.initialState)
-    : createSoloGame(options.humanName, options.botCount, seed, options.starterSeat);
+    : createSoloGame(options.humanName, options.botCount, seed, options.starterSeat, options.rules);
 
   const botSeats = new Set(
     state.players.map((player) => player.seat).filter((seat) => seat !== humanSeat),
@@ -238,7 +242,7 @@ export function createSoloSession(options: SoloSessionOptions): GameSession {
   function restart(): void {
     clearTimer();
     const nextSeed = Date.now();
-    state = createSoloGame(options.humanName, options.botCount, nextSeed);
+    state = createSoloGame(options.humanName, options.botCount, nextSeed, undefined, options.rules);
     publish();
     scheduleAfterState();
   }

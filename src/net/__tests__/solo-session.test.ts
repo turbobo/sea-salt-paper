@@ -18,6 +18,14 @@ describe('solo session', () => {
     vi.useRealTimers();
   });
 
+  it('applies Extra rules and keeps them across restarts', () => {
+    const rules = { extraSalt: true, extraPepper: true, stealMode: 'veil' as const };
+    const session = createSoloSession({ humanName: '你', botCount: 1, rules });
+    expect(session.getView().publicState.rules).toMatchObject(rules);
+    session.restart?.();
+    expect(session.getView().publicState.rules).toMatchObject(rules);
+  });
+
   it('keeps the human seat fixed while bots take their turn', () => {
     const state = createGame({
       names: ['你', '阿福'],

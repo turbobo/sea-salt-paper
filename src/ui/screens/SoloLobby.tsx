@@ -13,6 +13,7 @@ import {
   savePlayerName,
 } from '../player-name';
 import { canCreateRoom } from '../lobby-validation';
+import { rulesForMode } from '../game-mode';
 import { UI } from '../i18n/strings.zh';
 
 const PLAYER_COUNTS = [2, 3, 4] as const;
@@ -26,6 +27,7 @@ export function SoloLobby() {
   const [name, setName] = useState(readPlayerName);
   const [playerCount, setPlayerCount] = useState<(typeof PLAYER_COUNTS)[number]>(3);
   const [level, setLevel] = useState<BotLevel>('normal');
+  const [extraMode, setExtraMode] = useState(false);
   const [session, setSession] = useState<GameSession | null>(null);
 
   if (session) {
@@ -59,6 +61,7 @@ export function SoloLobby() {
         humanName: savedName,
         botCount: playerCount - 1,
         level,
+        rules: rulesForMode(extraMode),
       }),
     );
   };
@@ -132,6 +135,33 @@ export function SoloLobby() {
                     {item.label}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="solo-setup__field">
+              <div className="solo-setup__field-title">
+                <b>{UI.soloRules}</b>
+                <span>
+                  {extraMode ? UI.soloRulesExtraHint : UI.soloRulesStandardHint}
+                </span>
+              </div>
+              <div className="solo-setup__choices" role="group" aria-label={UI.soloRules}>
+                <button
+                  type="button"
+                  className={`solo-setup__choice${extraMode ? '' : ' is-active'}`}
+                  aria-pressed={!extraMode}
+                  onClick={() => setExtraMode(false)}
+                >
+                  {UI.soloRulesStandard}
+                </button>
+                <button
+                  type="button"
+                  className={`solo-setup__choice${extraMode ? ' is-active' : ''}`}
+                  aria-pressed={extraMode}
+                  onClick={() => setExtraMode(true)}
+                >
+                  {UI.soloRulesExtra}
+                </button>
               </div>
             </div>
 
