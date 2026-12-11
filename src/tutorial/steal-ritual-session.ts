@@ -16,6 +16,7 @@ export function createRitualLessonSession(
   const botSeats = state.players.map((player) => player.seat).filter((seat) => seat !== 0);
   let subscribers = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let demoTimers: ReturnType<typeof setTimeout>[] = [];
   let autoSealed = false;
   let autoPicked = false;
   let autoConfirmed = false;
@@ -43,6 +44,11 @@ export function createRitualLessonSession(
     }
   }
 
+  function clearDemoTimers() {
+    demoTimers.forEach((item) => clearTimeout(item));
+    demoTimers = [];
+  }
+
   function apply(action: Action) {
     const result = reduce(state, action);
     if (result.error) {
@@ -64,11 +70,54 @@ export function createRitualLessonSession(
       return;
     }
     if (role === 'thief' && pending.stage === 'arrange' && !autoSealed) {
+      // 教学：机器人被偷者先演示两次换位，让偷牌者看清箭头、落点章与记录，再封牌
       autoSealed = true;
-      timer = setTimeout(() => {
-        timer = null;
-        apply({ kind: 'steal-ready', seat: pending.victimSeat, order: [...pending.order] });
-      }, 850);
+      const preview = (transform: (order: number[]) => number[]) => {
+        const current = state.pendingSteal;
+        if (!current) {
+          return;
+        }
+        apply({
+          kind: 'steal-preview',
+          seat: current.victimSeat,
+          order: transform([...current.order]),
+        });
+      };
+      demoTimers.push(
+        setTimeout(() => {
+          preview((order) => {
+            const [first, ...rest] = order;
+            return first === undefined ? order : [...rest, first];
+          });
+        }, 700),
+      );
+      demoTimers.push(
+        setTimeout(() => {
+          preview((order) => {
+            if (order.length < 3) {
+              return order;
+            }
+            const next = [...order];
+            const last = next.pop();
+            if (last !== undefined) {
+              next.splice(1, 0, last);
+            }
+            return next;
+          });
+        }, 1600),
+      );
+      demoTimers.push(
+        setTimeout(() => {
+          const current = state.pendingSteal;
+          if (current) {
+            apply({
+              kind: 'steal-ready',
+              seat: current.victimSeat,
+              order: [...current.order],
+            });
+          }
+        }, 2500),
+      );
       return;
     }
     if (role === 'victim' && pending.stage === 'choose' && !autoPicked) {
@@ -103,6 +152,7 @@ export function createRitualLessonSession(
         subscribers = Math.max(0, subscribers - 1);
         if (subscribers === 0) {
           clearTimer();
+          clearDemoTimers();
         }
       };
     },

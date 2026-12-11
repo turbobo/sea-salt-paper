@@ -133,7 +133,7 @@ export function SeatCard({
             </span>
           )}
           {isNext && <span className="gt-stamp gt-stamp--next">下一个</span>}
-          {alert && <span className="gt-stamp gt-stamp--stolen">被偷</span>}
+          {alert && !stealVictim && <span className="gt-stamp gt-stamp--stolen">被偷</span>}
           {jellyfishLocked && <span className="gt-stamp gt-stamp--locked">锁 1 抽</span>}
           {(player.coralShells ?? 0) > 0 && (
             <span className="gt-stamp gt-stamp--coral">珊瑚 ×{player.coralShells}</span>

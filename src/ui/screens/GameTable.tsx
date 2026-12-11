@@ -2534,7 +2534,7 @@ export function GameTable({
                 alert={
                   activePublicPlay?.targetSeat !== undefined &&
                   activePublicPlay.targetSeat === player.seat &&
-                  stealResult?.victimSeat !== player.seat
+                  activePublicPlay.effect !== 'steal'
                 }
                 boatWake={activePublicPlay?.effect === 'boat' && activePublicPlay.seat === player.seat}
                 pairLanding={publicPairSeat === player.seat}

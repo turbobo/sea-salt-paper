@@ -146,8 +146,11 @@ describe('tutorial fixed state', () => {
         targetSeat: 1,
       });
       expect(played.error).toBeUndefined();
-      vi.advanceTimersByTime(900);
+      vi.advanceTimersByTime(2600);
       expect(thiefSession.getView().publicState.pendingSteal?.stage).toBe('choose');
+      expect(
+        thiefSession.getView().publicState.pendingSteal?.orderVersion,
+      ).toBeGreaterThanOrEqual(2);
       const slot = 0;
       expect(thiefSession.dispatch({ kind: 'steal-pick', seat: 0, slot }).error).toBeUndefined();
       expect(thiefSession.dispatch({ kind: 'steal-confirm', seat: 0, slot }).error).toBeUndefined();
