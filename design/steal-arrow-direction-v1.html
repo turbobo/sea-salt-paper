@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>海盐折纸 · 偷牌箭头指向设计 v1</title>
+<style>
+  :root {
+    --paper: #fbf5e7; --ink: #1d2a30; --muted: #6f6553;
+    --line: rgba(38,51,58,.22); --gold: #c9973f; --gold-deep: #b08a3e; --seal: #b3542f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #cfc4a8; font-family: "PingFang SC", "Hiragino Sans GB", sans-serif; color: var(--ink); padding: 22px; }
+  .page-title { font-family: "Songti SC", serif; font-size: 18px; letter-spacing: 4px; color: #3c3423; }
+  .page-sub { font-size: 12px; color: #6a604c; margin: 4px 0 16px; letter-spacing: .5px; }
+  .grid { display: grid; grid-template-columns: 390px 390px; gap: 24px 26px; }
+  .shot__label { margin-bottom: 6px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .shot__label b { font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 1.5px; color: #2f2818; }
+  .shot__label span { font-size: 10.5px; color: #7a6f58; }
+
+  .frame {
+    width: 390px; height: 420px; position: relative;
+    background:
+      radial-gradient(100% 74% at 12% 0%, rgba(255,253,245,.96), transparent 62%),
+      linear-gradient(148deg, #fbf5e7 0%, #f3e9d6 56%, #eaddc8 100%);
+    border-radius: 10px; box-shadow: 0 10px 26px rgba(60,45,15,.32);
+    padding: 16px; overflow: hidden;
+  }
+  .eyebrow { display: flex; align-items: center; gap: 7px; color: #9c3f26; font-size: 8px; letter-spacing: 1.4px; text-transform: uppercase; }
+  .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--seal); opacity: .65; }
+  .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 9px; letter-spacing: .6px; color: rgba(98,84,62,.75); }
+  .caption b { color: #4a4232; }
+  .count { display: inline-flex; align-items: center; gap: 6px; color: #9c3f26; }
+  .count__chip { padding: 0 6px; border: 1px solid rgba(176,138,62,.5); border-radius: 3px; background: rgba(201,151,63,.14); color: #7d5c14; font-weight: 700; }
+
+  .row { position: relative; height: 150px; margin-top: 8px; }
+  .slot { position: absolute; top: 40px; width: 52px; height: 77px; border-radius: 4px; background: linear-gradient(160deg,#33586e,#24455f); border: 1px solid #24455f; box-shadow: 0 3px 7px rgba(84,63,30,.22); }
+  .slot::after { content: "❋"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.32); font-size: 17px; }
+  .slot__no { position: absolute; top: -16px; left: 2px; font-size: 8px; color: rgba(92,80,59,.55); letter-spacing: .5px; }
+  .slot--moved { outline: 2px solid var(--gold-deep); outline-offset: 3px; }
+  .slot--shifted { outline: 1.5px dashed rgba(176,138,62,.85); outline-offset: 3px; }
+  .slot__seal { position: absolute; right: -6px; top: -7px; z-index: 3; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #fffdf6; display: grid; place-items: center; font-family: "Songti SC", serif; font-size: 10px; box-shadow: 0 2px 6px rgba(80,57,14,.3); transform: rotate(8deg); }
+
+  .overlay { position: absolute; inset: 0; pointer-events: none; }
+  .chip { fill: #fdf8ea; stroke: #b08a3e; stroke-width: 1.2; }
+  .chip-text { fill: #7d5c14; font-size: 9px; font-weight: 700; font-family: "PingFang SC", sans-serif; }
+  .head { fill: #b08a3e; }
+  .origin { fill: #fdf8ea; stroke: #b08a3e; stroke-width: 1.4; }
+  .chev { position: absolute; color: var(--gold-deep); font-size: 15px; transform: translateX(-50%); }
+  .chev small { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: 8px; font-weight: 700; color: #7d5c14; }
+
+  .log { margin-top: 8px; display: flex; gap: 5px; align-items: center; font-size: 8.5px; color: rgba(98,84,62,.7); }
+  .log span { padding: 0 6px; border: 1px solid rgba(176,138,62,.55); border-radius: 3px; background: rgba(201,151,63,.14); color: #7d5c14; font-weight: 700; }
+
+  /* 对照卡 */
+  .compare { width: 806px; margin-top: 22px; background: rgba(251,246,233,.96); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; box-shadow: 0 8px 20px rgba(60,45,15,.18); }
+  .compare h4 { font-family: "Songti SC", serif; font-size: 13px; letter-spacing: 2px; color: #3c3423; margin-bottom: 10px; }
+  .compare-row { display: flex; gap: 24px; align-items: flex-start; }
+  .compare-col { flex: 1; }
+  .compare-col b { display: block; font-size: 11px; margin-bottom: 6px; color: #4a4232; }
+  .compare-col p { font-size: 10px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+  .zoom { width: 100%; height: 130px; background: #f6ecd6; border: 1px solid var(--line); border-radius: 6px; }
+  .notes { width: 806px; margin-top: 18px; background: rgba(251,246,233,.9); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; font-size: 10px; color: var(--muted); line-height: 1.7; }
+  .notes b { color: #3c3423; }
+</style>
+</head>
+<body>
+  <div class="page-title">偷牌箭头指向 · 设计图 v1</div>
+  <div class="page-sub">给虚线补一个终点箭头与起点圆点，方向不再靠编号猜</div>
+
+  <div class="grid">
+    <!-- A 前向移动 -->
+    <div class="shot" id="shot-a">
+      <div class="shot__label"><b>A · 前向移动</b><span>03→05：箭头落在目标牌上沿，起点留小圆点</span></div>
+      <div class="frame">
+        <div class="eyebrow">STEP 01 · 等待 / THE VICTIM ARRANGES</div>
+        <div class="caption">
+          <span><b>对方的牌背</b> · 6 张</span>
+          <span class="count">换牌 2 次 · <span class="count__chip">03→05</span></span>
+        </div>
+        <div class="row">
+          <div class="slot" style="left:0"><span class="slot__no">01</span></div>
+          <div class="slot slot--shifted" style="left:58px"><span class="slot__no">02</span></div>
+          <div class="slot slot--shifted" style="left:116px"><span class="slot__no">03</span></div>
+          <div class="slot slot--shifted" style="left:174px"><span class="slot__no">04</span></div>
+          <div class="slot slot--moved" style="left:232px"><span class="slot__no">05</span><span class="slot__seal">换</span></div>
+          <div class="slot" style="left:290px"><span class="slot__no">06</span></div>
+
+          <svg class="overlay" viewBox="0 0 358 150" preserveAspectRatio="none">
+            <path d="M 142 88 C 180 34, 206 34, 246 50" fill="none" stroke="#b08a3e" stroke-width="1.7" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <circle cx="142" cy="88" r="3.2" class="origin"/>
+            <path d="M 246 50 l -10 -1 l 6 8 z" class="head"/>
+            <g><circle cx="194" cy="42" r="8" class="chip"/><text x="194" y="45" text-anchor="middle" class="chip-text">1</text></g>
+          </svg>
+          <span class="chev" style="left:204px;top:140px">‹<small>2</small></span>
+          <span class="chev" style="left:262px;top:140px">‹<small>3</small></span>
+        </div>
+        <div class="log">换牌记录 <span>#2 03→05</span></div>
+      </div>
+    </div>
+
+    <!-- B 反向移动 -->
+    <div class="shot" id="shot-b">
+      <div class="shot__label"><b>B · 反向移动</b><span>05→01：箭头自动翻转，指向左侧目标</span></div>
+      <div class="frame">
+        <div class="eyebrow">STEP 01 · 等待 / THE VICTIM ARRANGES</div>
+        <div class="caption">
+          <span><b>对方的牌背</b> · 6 张</span>
+          <span class="count">换牌 3 次 · <span class="count__chip">05→01</span></span>
+        </div>
+        <div class="row">
+          <div class="slot slot--moved" style="left:0"><span class="slot__no">01</span><span class="slot__seal">换</span></div>
+          <div class="slot slot--shifted" style="left:58px"><span class="slot__no">02</span></div>
+          <div class="slot slot--shifted" style="left:116px"><span class="slot__no">03</span></div>
+          <div class="slot slot--shifted" style="left:174px"><span class="slot__no">04</span></div>
+          <div class="slot slot--shifted" style="left:232px"><span class="slot__no">05</span></div>
+          <div class="slot" style="left:290px"><span class="slot__no">06</span></div>
+
+          <svg class="overlay" viewBox="0 0 358 150" preserveAspectRatio="none">
+            <path d="M 258 88 C 220 24, 128 24, 58 64" fill="none" stroke="#b08a3e" stroke-width="1.7" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <circle cx="258" cy="88" r="3.2" class="origin"/>
+            <path d="M 58 64 l 10 -3 l -4 9 z" class="head"/>
+            <g><circle cx="150" cy="34" r="8" class="chip"/><text x="150" y="37" text-anchor="middle" class="chip-text">1</text></g>
+          </svg>
+          <span class="chev" style="left:204px;top:140px">›<small>2</small></span>
+          <span class="chev" style="left:146px;top:140px">›<small>3</small></span>
+          <span class="chev" style="left:88px;top:140px">›<small>4</small></span>
+        </div>
+        <div class="log">换牌记录 <span>#3 05→01</span></div>
+      </div>
+    </div>
+
+    <!-- C 相邻交换 -->
+    <div class="shot" id="shot-c">
+      <div class="shot__label"><b>C · 相邻交换</b><span>02↔03：两条短弧各自带箭头，编号 1/2</span></div>
+      <div class="frame">
+        <div class="eyebrow">STEP 01 · 等待 / THE VICTIM ARRANGES</div>
+        <div class="caption">
+          <span><b>对方的牌背</b> · 6 张</span>
+          <span class="count">换牌 1 次 · <span class="count__chip">02↔03</span></span>
+        </div>
+        <div class="row">
+          <div class="slot" style="left:0"><span class="slot__no">01</span></div>
+          <div class="slot slot--moved" style="left:58px"><span class="slot__no">02</span><span class="slot__seal">换</span></div>
+          <div class="slot slot--moved" style="left:116px"><span class="slot__no">03</span><span class="slot__seal">换</span></div>
+          <div class="slot" style="left:174px"><span class="slot__no">04</span></div>
+          <div class="slot" style="left:232px"><span class="slot__no">05</span></div>
+          <div class="slot" style="left:290px"><span class="slot__no">06</span></div>
+
+          <svg class="overlay" viewBox="0 0 358 150" preserveAspectRatio="none">
+            <path d="M 84 84 C 96 46, 120 44, 134 52" fill="none" stroke="#b08a3e" stroke-width="1.7" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <circle cx="84" cy="84" r="3" class="origin"/>
+            <path d="M 134 52 l -9 -2 l 4 8 z" class="head"/>
+            <path d="M 142 96 C 130 132, 106 132, 92 120" fill="none" stroke="#b08a3e" stroke-width="1.7" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <circle cx="142" cy="96" r="3" class="origin"/>
+            <path d="M 92 120 l 9 2 l -4 -8 z" class="head"/>
+            <g><circle cx="108" cy="30" r="8" class="chip"/><text x="108" y="33" text-anchor="middle" class="chip-text">1</text></g>
+            <g><circle cx="114" cy="138" r="8" class="chip"/><text x="114" y="141" text-anchor="middle" class="chip-text">2</text></g>
+          </svg>
+        </div>
+        <div class="log">换牌记录 <span>#1 02↔03</span></div>
+      </div>
+    </div>
+
+    <!-- D 放大对照 -->
+    <div class="shot" id="shot-d">
+      <div class="shot__label"><b>D · 放大对照</b><span>现状只有虚线；方案补箭头 + 起点点</span></div>
+      <div class="frame" style="height: 420px; display: flex; flex-direction: column; justify-content: center; gap: 12px;">
+        <div class="compare" style="width:100%; margin:0; padding:0; background:transparent; border:0; box-shadow:none;">
+          <div class="compare-row" style="flex-direction: column; gap: 10px;">
+            <div class="compare-col">
+              <b>现状 · 只有虚线</b>
+              <svg class="zoom" viewBox="0 0 340 120">
+                <path d="M 40 96 C 120 20, 220 20, 300 62" fill="none" stroke="#b08a3e" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round"/>
+              </svg>
+              <p>线条像「连接线」，方向只能靠编号 ① 与补位 chevron 反推。</p>
+            </div>
+            <div class="compare-col">
+              <b>方案 · 终点箭头 + 起点圆点</b>
+              <svg class="zoom" viewBox="0 0 340 120">
+                <path d="M 40 96 C 120 20, 220 20, 300 62" fill="none" stroke="#b08a3e" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round"/>
+                <circle cx="40" cy="96" r="4.2" fill="#fdf8ea" stroke="#b08a3e" stroke-width="1.8"/>
+                <path d="M 300 62 l -14 -1 l 7 12 z" fill="#b08a3e"/>
+              </svg>
+              <p>一眼看出「从哪来、到哪去」；箭头贴合曲线切线，不盖住目标牌。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <b>落地口径</b>：箭头 7×6px、与终点切线对齐、距目标牌沿 3px；起点 3px 空心圆点；编号 chip 保持在弧顶，不随箭头移动。<br>
+    <b>交换</b>：相邻/真交换画两条短弧，各自带箭头与编号；区间移动只画主牌一条箭头，补位牌继续用 chevron ②③。<br>
+    <b>降级</b>：`prefers-reduced-motion` 下不播绘制动画，但箭头与圆点仍然静态显示；牌背模式不变。
+  </div>
+</body>
+</html>
