@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   clearNetLog,
+  clearNetLogIncident,
   formatNetLog,
+  getLastIncidentReport,
   getNetLogEntries,
+  markNetLogIncident,
   netLog,
+  setNetLogContext,
 } from '../net-log';
 
 describe('net-log', () => {
   beforeEach(() => {
     clearNetLog();
+    clearNetLogIncident();
   });
 
   it('记录作用域、事件与结构化详情', () => {
@@ -41,5 +46,30 @@ describe('net-log', () => {
     const text = formatNetLog();
     expect(text).toContain('login:fail');
     expect(text).toContain('连接超时');
+  });
+
+  it('异常自动生成快照并附加到导出日志', () => {
+    setNetLogContext({ room: '123456', role: 'guest' });
+    netLog('room', 'ack:recv', { ok: false });
+    expect(
+      markNetLogIncident('action-rejected', { error: 'stale turn' }),
+    ).toBe(true);
+
+    const report = getLastIncidentReport();
+    expect(report).toContain('action-rejected');
+    expect(report).toContain('stale turn');
+    expect(report).toContain('123456');
+    expect(report).toContain('ack:recv');
+    expect(formatNetLog()).toContain('上次异常自动快照');
+  });
+
+  it('同类异常在去重窗口内只记录一次', () => {
+    expect(markNetLogIncident('dedupe-test', { attempt: 1 })).toBe(true);
+    expect(markNetLogIncident('dedupe-test', { attempt: 2 })).toBe(false);
+    const incidents = getNetLogEntries().filter(
+      (entry) => entry.scope === 'incident',
+    );
+    expect(incidents).toHaveLength(1);
+    expect(incidents[0]?.detail).toEqual({ attempt: 1 });
   });
 });

@@ -11,7 +11,7 @@ import {
 } from './online-protocol';
 import type { OnlineViewPayload } from './online-protocol';
 import { roomChannelName } from './room-access';
-import { netLog } from './net-log';
+import { markNetLogIncident, netLog } from './net-log';
 import type {
   OnlineClient,
   OnlineClientOptions,
@@ -625,6 +625,11 @@ export async function createTencentClient(
             { type: envelope.type, to: peerId, bytes, reason: 'too-large' },
             'warn',
           );
+          markNetLogIncident('send-too-large', {
+            type: envelope.type,
+            to: peerId,
+            bytes,
+          });
           if (envelope.type !== 'view') {
             setStatus('failed', '腾讯云 IM 单条消息超过 12KB，请重试');
           }

@@ -68,7 +68,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
-import { netLog } from '../../net/net-log';
+import { markNetLogIncident, netLog } from '../../net/net-log';
 import { getDrawChoiceHint, getForcedDiscardPile } from '../draw-choice-hints';
 import { findObtainedCard, resolveObtainedTag } from '../obtain-source';
 import type {
@@ -1653,6 +1653,12 @@ export function GameTable({
         },
         'warn',
       );
+      markNetLogIncident('game-action-error', {
+        kind: action.kind,
+        error: result.error,
+        phase,
+        isMyTurn,
+      });
       setError(toUserError(result.error));
       return;
     }

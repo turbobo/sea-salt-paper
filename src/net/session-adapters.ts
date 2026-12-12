@@ -21,7 +21,7 @@ import {
 import { toPrivateState, toPublicState } from './protocol';
 import type { GameRelay } from './lan-protocol';
 import type { GameSession, GameView } from './game-session';
-import { netLog } from './net-log';
+import { markNetLogIncident, netLog } from './net-log';
 
 export interface HostSession extends GameSession {
   receiveAction(seat: number, action: Action): { error?: string };
@@ -134,6 +134,12 @@ export function createHostSession(options: {
         { seat, turnId, phase: state.phase, timeoutMs: timeout },
         'warn',
       );
+      markNetLogIncident('turn-timeout', {
+        seat,
+        turnId,
+        phase: state.phase,
+        timeoutMs: timeout,
+      });
       if (!getAutoAction(state)) {
         netLog(
           'host',
@@ -141,6 +147,11 @@ export function createHostSession(options: {
           { seat, turnId, phase: state.phase },
           'error',
         );
+        markNetLogIncident('turn-stuck', {
+          seat,
+          turnId,
+          phase: state.phase,
+        });
         return;
       }
       runAutoPilot(seat, true);

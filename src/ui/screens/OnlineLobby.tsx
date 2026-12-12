@@ -71,7 +71,7 @@ import {
   type HostSnapshot,
 } from '../../net/host-snapshot';
 import { PRESENCE_PING_MS, isPresenceOnline } from '../../net/presence';
-import { formatNetLog, netLog } from '../../net/net-log';
+import { formatNetLog, markNetLogIncident, netLog, setNetLogContext } from '../../net/net-log';
 import {
   clearPlayerName,
   makeGuestName,
@@ -193,6 +193,21 @@ export function OnlineLobby() {
   const [joinPromptPassword, setJoinPromptPassword] = useState('');
   const [joinPromptError, setJoinPromptError] = useState('');
 
+  useEffect(() => {
+    const onIncident = (event: Event) => {
+      const detail = (event as CustomEvent<{ kind?: string }>).detail;
+      const text =
+        '检测到联机异常，诊断日志已自动记录。如仍卡住，请点右上角 ⋯ 复制日志反馈。';
+      setGameNotice((previous) => ({
+        id: (previous?.id ?? 0) + 1,
+        text,
+      }));
+      netLog('room', 'incident:notice', { kind: detail?.kind });
+    };
+    window.addEventListener('ssap:incident', onIncident);
+    return () => window.removeEventListener('ssap:incident', onIncident);
+  }, []);
+
   const clientRef = useRef<OnlineClient | null>(null);
   const hostRef = useRef<HostSession | null>(null);
   const guestRef = useRef<GuestSession | null>(null);
@@ -243,6 +258,7 @@ export function OnlineLobby() {
     >(),
   );
   const ackSyncTimerRef = useRef<number | null>(null);
+  const viewSilenceIncidentRef = useRef(false);
 
   const setHostOnlineState = (value: boolean, reason: string) => {
     if (hostOnlineRef.current === value) {
@@ -255,6 +271,9 @@ export function OnlineLobby() {
       { reason },
       value ? 'info' : 'warn',
     );
+    if (!value) {
+      markNetLogIncident('host-offline', { reason });
+    }
     setHostOnline(value);
   };
 
@@ -544,6 +563,14 @@ export function OnlineLobby() {
     guestHostSeenRef.current = Date.now();
     setHostOnlineState(true, 'view');
     lastViewAtRef.current = Date.now();
+    viewSilenceIncidentRef.current = false;
+    setNetLogContext({
+      role: isHostRef.current ? 'host' : 'guest',
+      room: code,
+      provider: providerRef.current ?? undefined,
+      rev: payload.rev,
+      turnId: payload.turnId,
+    });
     if (guestRef.current) {
       const previousRev = guestRef.current.getView().rev;
       const applied = guestRef.current.applyView(
@@ -556,20 +583,27 @@ export function OnlineLobby() {
           mode: payload.mode,
         },
       );
-      if (!applied) {
-        netLog(
-          'room',
-          'view:drop',
-          {
-            reason: 'stale',
-            rev: payload.rev,
-            epoch: payload.epoch,
-            localRev: previousRev,
-            localEpoch: guestRef.current.getView().epoch,
-          },
-          'warn',
-        );
-      } else if (payload.mode === 'snapshot' && payload.rev === previousRev) {
+          if (!applied) {
+            netLog(
+              'room',
+              'view:drop',
+              {
+                reason: 'stale',
+                rev: payload.rev,
+                epoch: payload.epoch,
+                localRev: previousRev,
+                localEpoch: guestRef.current.getView().epoch,
+              },
+              'warn',
+            );
+            if (payload.mode === 'snapshot') {
+              markNetLogIncident('view-stale', {
+                rev: payload.rev,
+                localRev: previousRev,
+                epoch: payload.epoch,
+              });
+            }
+          } else if (payload.mode === 'snapshot' && payload.rev === previousRev) {
         // 同版本强制快照说明本地 UI 可能已经跑偏，重挂载以清空抽牌等临时状态。
         netLog(
           'room',
@@ -1106,6 +1140,12 @@ export function OnlineLobby() {
             },
             'warn',
           );
+          markNetLogIncident('stale-action', {
+            actionId,
+            kind: payload.action.kind,
+            turnId: incomingTurnId,
+            expectedTurnId,
+          });
           if (actionId) {
             sendToGuest(
               client,
@@ -1210,6 +1250,12 @@ export function OnlineLobby() {
             payload.rev > (view.rev ?? Number.NEGATIVE_INFINITY));
         if (!payload.ok) {
           const text = '操作未生效，正在重新同步对局…';
+          markNetLogIncident('action-rejected', {
+            actionId: payload.actionId,
+            error: payload.error,
+            rev: payload.rev,
+            turnId: payload.turnId,
+          });
           setError(text);
           setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
           requestSync(true, 'action-rejected');
@@ -1588,6 +1634,12 @@ export function OnlineLobby() {
             },
           });
           hostRef.current = restored;
+          setNetLogContext({
+            role: 'host',
+            room: roomCode,
+            provider: client.provider,
+            clientId: client.clientId,
+          });
           setSession(restored);
           setStatus('game');
           setHostOnlineState(true, 'restore-host');
@@ -2004,6 +2056,12 @@ export function OnlineLobby() {
       },
     });
     hostRef.current = host;
+    setNetLogContext({
+      role: 'host',
+      room: client.roomId,
+      provider: client.provider,
+      clientId: client.clientId,
+    });
     setSession(host);
     setStatus('game');
     setHostOnlineState(true, 'start');
@@ -2223,9 +2281,16 @@ export function OnlineLobby() {
         return;
       }
       if (Date.now() - lastViewAtRef.current > VIEW_SILENCE_MS) {
-        netLog('room', 'view:silence', {
-          silentMs: Date.now() - lastViewAtRef.current,
-        });
+        const silentMs = Date.now() - lastViewAtRef.current;
+        netLog('room', 'view:silence', { silentMs });
+        if (!viewSilenceIncidentRef.current) {
+          viewSilenceIncidentRef.current = true;
+          markNetLogIncident('view-silence', {
+            silentMs,
+            rev: guestRef.current?.getView().rev,
+            turnId: guestRef.current?.getView().turnId,
+          });
+        }
         requestSync(false, 'view-silence');
       }
     }, 3000);
@@ -2251,6 +2316,11 @@ export function OnlineLobby() {
           );
           setError(text);
           setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
+          markNetLogIncident('action-timeout', {
+            actionId,
+            kind: pending.action.kind,
+            attempts: pending.attempts,
+          });
           requestSync(true, 'action-timeout');
           continue;
         }

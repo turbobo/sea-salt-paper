@@ -17,11 +17,48 @@ export interface NetLogEntry {
 
 const MAX_ENTRIES = 800;
 const CONSOLE_FLAG_KEY = 'ssap.netlog.console';
+const INCIDENT_KEY = 'ssap.netlog.incident.v1';
+const INCIDENT_MAX_ENTRIES = 160;
+const INCIDENT_MAX_PER_SESSION = 12;
+const INCIDENT_DEDUPE_MS = 6_000;
 const SESSION_START = Date.now();
 
 const entries: NetLogEntry[] = [];
 let nextSeq = 1;
 let consoleEnabled = readConsoleFlag();
+let logContext: Record<string, unknown> = {};
+let lastIncident: StoredIncident | null = readStoredIncident();
+let lastIncidentKind = '';
+let lastIncidentAt = 0;
+let incidentCount = 0;
+
+interface StoredIncident {
+  at: number;
+  kind: string;
+  report: string;
+}
+
+function readStoredIncident(): StoredIncident | null {
+  try {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+    const raw = window.localStorage.getItem(INCIDENT_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as StoredIncident;
+    if (
+      typeof parsed?.at !== 'number' ||
+      typeof parsed.report !== 'string'
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch (error) {
+    return null;
+  }
+}
 
 function readConsoleFlag(): boolean {
   try {
@@ -95,9 +132,7 @@ function emitToConsole(entry: NetLogEntry): void {
   if (!consoleEnabled) {
     return;
   }
-  const elapsed = entry.at - SESSION_START;
-  const detail = formatDetail(entry.detail);
-  const line = `[ssap-net] ${clockOf(entry.at)} (+${elapsed}ms) ${entry.level.toUpperCase()} ${entry.scope} · ${entry.event}${detail ? ` ${detail}` : ''}`;
+  const line = `[ssap-net] ${formatEntryLine(entry)}`;
   if (entry.level === 'error') {
     console.error(line);
   } else if (entry.level === 'warn') {
@@ -107,6 +142,14 @@ function emitToConsole(entry: NetLogEntry): void {
   } else {
     console.info(line);
   }
+}
+
+function formatEntryLine(entry: NetLogEntry): string {
+  const elapsed = entry.at - SESSION_START;
+  const detail = formatDetail(entry.detail);
+  return `${clockOf(entry.at)} (+${elapsed}ms) ${entry.level
+    .toUpperCase()
+    .padEnd(5)} ${entry.scope} · ${entry.event}${detail ? ` ${detail}` : ''}`;
 }
 
 export function netLog(
@@ -137,6 +180,89 @@ export function getNetLogEntries(): NetLogEntry[] {
 
 export function clearNetLog(): void {
   entries.length = 0;
+}
+
+/** 补充房间、角色、客户端等上下文，异常快照会自动带上。 */
+export function setNetLogContext(next: Record<string, unknown>): void {
+  logContext = { ...logContext, ...next };
+}
+
+function buildIncidentReport(
+  kind: string,
+  at: number,
+  detail: unknown,
+  context: Record<string, unknown>,
+  list: NetLogEntry[],
+): string {
+  const header = [
+    '海盐折纸 · 联机异常自动快照',
+    `异常类型: ${kind}`,
+    `发生时间: ${new Date(at).toLocaleString()}`,
+    `会话起点: ${new Date(SESSION_START).toLocaleString()}`,
+    ...pageInfo(),
+    `上下文: ${formatDetail(context) || '(空)'}`,
+    `异常详情: ${formatDetail(detail) || '(无)'}`,
+    `快照日志: ${list.length} 条`,
+    '----------------------------------------',
+  ];
+  return [...header, ...list.map(formatEntryLine)].join('\n');
+}
+
+/**
+ * 记录一次联机异常：自动打印到控制台，并持久化最近一次快照。
+ * 刷新页面后仍可通过“复制诊断日志”导出上一次异常。
+ */
+export function markNetLogIncident(
+  kind: string,
+  detail?: unknown,
+): boolean {
+  const now = Date.now();
+  if (kind === lastIncidentKind && now - lastIncidentAt < INCIDENT_DEDUPE_MS) {
+    return false;
+  }
+  if (incidentCount >= INCIDENT_MAX_PER_SESSION) {
+    return false;
+  }
+  lastIncidentKind = kind;
+  lastIncidentAt = now;
+  incidentCount += 1;
+  // 先写入标记，确保手动导出的日志里也能看到异常点。
+  netLog('incident', kind, detail, 'error');
+  const snapshot = entries.slice(-INCIDENT_MAX_ENTRIES);
+  const report = buildIncidentReport(kind, now, detail, logContext, snapshot);
+  lastIncident = { at: now, kind, report };
+  try {
+    window.localStorage?.setItem(INCIDENT_KEY, JSON.stringify(lastIncident));
+  } catch (error) {
+    // 隐私模式或存储已满时忽略，控制台输出仍然保留
+  }
+  try {
+    if (typeof window !== 'undefined') {
+      // 异常日志不受 ?netlog 开关影响，确保用户反馈时一定能拿到。
+      console.error(`[ssap-net][INCIDENT] ${kind}\n${report}`);
+      window.dispatchEvent(
+        new CustomEvent('ssap:incident', { detail: { kind, at: now } }),
+      );
+    }
+  } catch (error) {
+    // 控制台或事件不可用时忽略
+  }
+  return true;
+}
+
+export function getLastIncidentReport(): string {
+  return lastIncident?.report ?? '(无异常快照)';
+}
+
+export function clearNetLogIncident(): void {
+  lastIncident = null;
+  lastIncidentKind = '';
+  lastIncidentAt = 0;
+  try {
+    window.localStorage?.removeItem(INCIDENT_KEY);
+  } catch (error) {
+    // 忽略
+  }
 }
 
 export function setNetLogConsoleEnabled(enabled: boolean): void {
@@ -175,14 +301,17 @@ export function formatNetLog(): string {
     `日志条数: ${list.length}（最多保留 ${MAX_ENTRIES} 条）`,
     '----------------------------------------',
   ];
-  const lines = list.map((entry) => {
-    const elapsed = entry.at - SESSION_START;
-    const detail = formatDetail(entry.detail);
-    return `${clockOf(entry.at)} (+${elapsed}ms) ${entry.level
-      .toUpperCase()
-      .padEnd(5)} ${entry.scope} · ${entry.event}${detail ? ` ${detail}` : ''}`;
-  });
-  return [...header, ...lines].join('\n');
+  const lines = list.map(formatEntryLine);
+  const incident = lastIncident
+    ? [
+        '',
+        '========================================',
+        '上次异常自动快照（刷新后仍保留）',
+        '========================================',
+        lastIncident.report,
+      ]
+    : [];
+  return [...header, ...lines, ...incident].join('\n');
 }
 
 interface NetLogConsoleApi {
@@ -190,6 +319,9 @@ interface NetLogConsoleApi {
   dump: () => string;
   clear: () => void;
   setConsole: (enabled: boolean) => void;
+  incident: (kind: string, detail?: unknown) => boolean;
+  lastIncident: () => string;
+  clearIncident: () => void;
 }
 
 declare global {
@@ -204,31 +336,28 @@ if (typeof window !== 'undefined') {
     dump: formatNetLog,
     clear: clearNetLog,
     setConsole: setNetLogConsoleEnabled,
+    incident: markNetLogIncident,
+    lastIncident: getLastIncidentReport,
+    clearIncident: clearNetLogIncident,
   };
   window.addEventListener('error', (event) => {
-    netLog(
-      'window',
-      'error',
-      {
-        message: event.message,
-        source: event.filename,
-        line: event.lineno,
-        column: event.colno,
-        stack:
-          event.error instanceof Error ? event.error.stack : undefined,
-      },
-      'error',
-    );
+    const detail = {
+      message: event.message,
+      source: event.filename,
+      line: event.lineno,
+      column: event.colno,
+      stack: event.error instanceof Error ? event.error.stack : undefined,
+    };
+    netLog('window', 'error', detail, 'error');
+    markNetLogIncident('runtime-error', detail);
   });
   window.addEventListener('unhandledrejection', (event) => {
     const reason: unknown = event.reason;
-    netLog(
-      'window',
-      'unhandled-rejection',
+    const detail =
       reason instanceof Error
         ? { message: reason.message, stack: reason.stack }
-        : { reason: String(reason) },
-      'error',
-    );
+        : { reason: String(reason) };
+    netLog('window', 'unhandled-rejection', detail, 'error');
+    markNetLogIncident('unhandled-rejection', detail);
   });
 }
