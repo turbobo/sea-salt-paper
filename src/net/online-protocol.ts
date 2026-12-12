@@ -44,6 +44,8 @@ export interface OnlineViewPayload {
   privateState: PrivateState;
   rev?: number;
   epoch?: string;
+  turnId?: number;
+  mode?: 'update' | 'snapshot';
 }
 
 export interface OnlineViewChunkPayload {
@@ -54,6 +56,8 @@ export interface OnlineViewChunkPayload {
   chunk: string;
   rev?: number;
   epoch?: string;
+  turnId?: number;
+  mode?: 'update' | 'snapshot';
 }
 
 const textEncoder = new TextEncoder();
@@ -97,6 +101,8 @@ export function splitOnlineView(
       ),
       rev: payload.rev,
       epoch: payload.epoch,
+      turnId: payload.turnId,
+      mode: payload.mode,
     });
   }
   return chunks;
@@ -151,7 +157,17 @@ export function joinOnlineViewChunks(
   }
   try {
     const payload = JSON.parse(textDecoder.decode(bytes)) as OnlineViewPayload;
-    return payload && payload.kind === 'view' ? payload : null;
+    if (!payload || payload.kind !== 'view') {
+      return null;
+    }
+    const first = chunks[0];
+    return {
+      ...payload,
+      rev: payload.rev ?? first?.rev,
+      epoch: payload.epoch ?? first?.epoch,
+      turnId: payload.turnId ?? first?.turnId,
+      mode: payload.mode ?? first?.mode,
+    };
   } catch (error) {
     return null;
   }
@@ -161,6 +177,7 @@ export interface OnlineActionPayload {
   kind: 'action';
   action: Action;
   actionId?: string;
+  turnId?: number;
 }
 
 export interface OnlineAckPayload {
@@ -170,6 +187,7 @@ export interface OnlineAckPayload {
   error?: string;
   rev?: number;
   epoch?: string;
+  turnId?: number;
 }
 
 export type OnlineRelay = OnlineViewPayload | OnlineActionPayload;
@@ -177,7 +195,12 @@ export type OnlineRelay = OnlineViewPayload | OnlineActionPayload;
 export function makeOnlineViewPayload(
   publicState: PublicState,
   privateState: PrivateState,
-  meta?: { rev?: number; epoch?: string },
+  meta?: {
+    rev?: number;
+    epoch?: string;
+    turnId?: number;
+    mode?: 'update' | 'snapshot';
+  },
 ): OnlineViewPayload {
   const eventLog =
     publicState.eventLog.length > ONLINE_EVENT_LOG_LIMIT
@@ -192,6 +215,8 @@ export function makeOnlineViewPayload(
     privateState,
     rev: meta?.rev,
     epoch: meta?.epoch,
+    turnId: meta?.turnId,
+    mode: meta?.mode,
   };
 }
 

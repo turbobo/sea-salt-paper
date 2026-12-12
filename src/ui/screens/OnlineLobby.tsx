@@ -71,6 +71,7 @@ import {
   type HostSnapshot,
 } from '../../net/host-snapshot';
 import { PRESENCE_PING_MS, isPresenceOnline } from '../../net/presence';
+import { formatNetLog, netLog } from '../../net/net-log';
 import {
   clearPlayerName,
   makeGuestName,
@@ -104,6 +105,8 @@ type Status =
 const VIEW_SILENCE_MS = 10_000;
 const SYNC_COOLDOWN_MS = 3000;
 const ACTION_RETRY_MS = 1200;
+/** 在线房间回合超时：超时后房主强制代打，保证牌局继续推进。 */
+const ONLINE_TURN_TIMEOUT_MS = 60_000;
 const ACTION_MAX_ATTEMPTS = 4;
 const MAX_TRACKED_ACTIONS = 80;
 const JOIN_FAIL_WINDOW_MS = 30_000;
@@ -155,6 +158,7 @@ export function OnlineLobby() {
   const [players, setPlayers] = useState<OnlinePlayer[]>([]);
   const [isHost, setIsHost] = useState(false);
   const [session, setSession] = useState<GameSession | null>(null);
+  const [recoveryKey, setRecoveryKey] = useState(0);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [connectingNotice, setConnectingNotice] = useState('正在连接在线服务…');
@@ -219,13 +223,17 @@ export function OnlineLobby() {
   const hostPingTimerRef = useRef<number | null>(null);
   const presenceTimerRef = useRef<number | null>(null);
   const guestHostSeenRef = useRef(0);
+  const hostOnlineRef = useRef(true);
   const heartbeatRef = useRef<number | null>(null);
   const autoRestoreRef = useRef(false);
   const lastViewAtRef = useRef(0);
   const lastSyncAtRef = useRef(0);
   const actionSeqRef = useRef(0);
   const pendingActionsRef = useRef(
-    new Map<string, { action: Action; attempts: number; lastSentAt: number }>(),
+    new Map<
+      string,
+      { action: Action; attempts: number; lastSentAt: number; turnId?: number }
+    >(),
   );
   const processedActionsRef = useRef(new Map<string, string[]>());
   const viewChunksRef = useRef(
@@ -235,6 +243,20 @@ export function OnlineLobby() {
     >(),
   );
   const ackSyncTimerRef = useRef<number | null>(null);
+
+  const setHostOnlineState = (value: boolean, reason: string) => {
+    if (hostOnlineRef.current === value) {
+      return;
+    }
+    hostOnlineRef.current = value;
+    netLog(
+      'room',
+      value ? 'host:online' : 'host:offline',
+      { reason },
+      value ? 'info' : 'warn',
+    );
+    setHostOnline(value);
+  };
 
   const closeJoinPrompt = useCallback(() => {
     joinPromptRef.current = null;
@@ -323,6 +345,12 @@ export function OnlineLobby() {
     const ping = () => {
       if (isHostRef.current && startedRef.current) {
         const hostView = hostRef.current?.getView();
+        netLog(
+          'room',
+          'ping:send',
+          { rev: hostView?.rev, epoch: hostView?.epoch, peers: presenceRef.current.size },
+          'debug',
+        );
         clientRef.current?.send('ping', {
           t: Date.now(),
           rev: hostView?.rev,
@@ -331,18 +359,28 @@ export function OnlineLobby() {
       }
     };
     ping();
-    const pingInterval =
-      clientRef.current?.provider === 'tencent' ? 15_000 : PRESENCE_PING_MS;
+    const pingInterval = clientRef.current?.provider === 'tencent' ? 15_000 : PRESENCE_PING_MS;
     hostPingTimerRef.current = window.setInterval(ping, pingInterval);
     presenceTimerRef.current = window.setInterval(() => {
       if (!isHostRef.current || !startedRef.current) {
         return;
       }
       const timestamp = Date.now();
-      for (const info of presenceRef.current.values()) {
+      for (const [clientId, info] of presenceRef.current) {
         const online = isPresenceOnline(info.lastSeen, timestamp);
         if (online !== info.connected) {
           info.connected = online;
+          netLog(
+            'room',
+            'presence:change',
+            {
+              clientId,
+              seat: info.seat,
+              connected: online,
+              silentMs: timestamp - info.lastSeen,
+            },
+            online ? 'info' : 'warn',
+          );
           hostRef.current?.setConnected(info.seat, online);
         }
       }
@@ -409,11 +447,13 @@ export function OnlineLobby() {
     clientId: string,
     payload: OnlineViewPayload,
     qos: 0 | 1 = 1,
+    mode: 'update' | 'snapshot' = 'update',
   ) => {
     const targetChannel = guestChannelFor(client, clientId);
-    const chunks = splitOnlineView(payload);
+    const outgoing: OnlineViewPayload = { ...payload, mode };
+    const chunks = splitOnlineView(outgoing);
     if (!chunks) {
-      client.sendOn(targetChannel, 'view', payload, clientId, { qos });
+      client.sendOn(targetChannel, 'view', outgoing, clientId, { qos });
       return;
     }
     for (const [index, chunk] of chunks.entries()) {
@@ -433,6 +473,7 @@ export function OnlineLobby() {
     clientId: string,
     seat: number,
     qos: 0 | 1 = 1,
+    mode: 'update' | 'snapshot' = 'update',
   ) => {
     const seatView = hostRef.current?.getSeatView(seat);
     if (!seatView) {
@@ -444,41 +485,100 @@ export function OnlineLobby() {
       makeOnlineViewPayload(seatView.publicState, seatView.privateState, {
         rev: seatView.rev,
         epoch: seatView.epoch,
+        turnId: seatView.turnId,
       }),
       qos,
+      mode,
     );
   };
 
-  const requestSync = (force = false) => {
+  const requestSync = (force = false, reason = 'manual') => {
     if (!startedRef.current || isHostRef.current) {
       return;
     }
     const client = clientRef.current;
     const hostId = hostIdRef.current;
     if (!client || !hostId) {
+      netLog(
+        'room',
+        'sync:skip',
+        {
+          reason: 'not-ready',
+          cause: reason,
+          hasClient: Boolean(client),
+          hasHost: Boolean(hostId),
+        },
+        'warn',
+      );
       return;
     }
     const now = Date.now();
     if (!force && now - lastSyncAtRef.current < SYNC_COOLDOWN_MS) {
+      netLog('room', 'sync:skip', { reason: 'cooldown', cause: reason }, 'debug');
       return;
     }
     lastSyncAtRef.current = now;
+    netLog('room', 'sync:send', { cause: reason, force });
     client.send('sync', {}, hostId, { qos: 1 });
   };
 
   const applyViewPayload = (payload: OnlineViewPayload, from: string) => {
+    netLog(
+      'room',
+      'view:apply',
+      {
+        from,
+        rev: payload.rev,
+        epoch: payload.epoch,
+        turnId: payload.turnId,
+        mode: payload.mode,
+        round: payload.publicState.round,
+        currentSeat: payload.publicState.currentSeat,
+      },
+      'debug',
+    );
     if (!hostIdRef.current) {
       hostIdRef.current = from;
     }
     startedRef.current = true;
     guestHostSeenRef.current = Date.now();
-    setHostOnline(true);
+    setHostOnlineState(true, 'view');
     lastViewAtRef.current = Date.now();
     if (guestRef.current) {
-      guestRef.current.applyView(payload.publicState, payload.privateState, {
-        rev: payload.rev,
-        epoch: payload.epoch,
-      });
+      const previousRev = guestRef.current.getView().rev;
+      const applied = guestRef.current.applyView(
+        payload.publicState,
+        payload.privateState,
+        {
+          rev: payload.rev,
+          epoch: payload.epoch,
+          turnId: payload.turnId,
+          mode: payload.mode,
+        },
+      );
+      if (!applied) {
+        netLog(
+          'room',
+          'view:drop',
+          {
+            reason: 'stale',
+            rev: payload.rev,
+            epoch: payload.epoch,
+            localRev: previousRev,
+            localEpoch: guestRef.current.getView().epoch,
+          },
+          'warn',
+        );
+      } else if (payload.mode === 'snapshot' && payload.rev === previousRev) {
+        // 同版本强制快照说明本地 UI 可能已经跑偏，重挂载以清空抽牌等临时状态。
+        netLog(
+          'room',
+          'view:recover',
+          { rev: payload.rev, turnId: payload.turnId },
+          'info',
+        );
+        setRecoveryKey((value) => value + 1);
+      }
       if (!isHostRef.current) {
         setStatus('game');
       }
@@ -490,6 +590,7 @@ export function OnlineLobby() {
         privateState: payload.privateState,
         rev: payload.rev,
         epoch: payload.epoch,
+        turnId: payload.turnId,
       },
       sendAction: sendGuestAction,
     });
@@ -502,16 +603,40 @@ export function OnlineLobby() {
     const client = clientRef.current;
     const hostId = hostIdRef.current;
     if (!client || !hostId) {
+      netLog(
+        'room',
+        'action:drop',
+        {
+          reason: 'not-ready',
+          kind: action.kind,
+          hasClient: Boolean(client),
+          hasHost: Boolean(hostId),
+        },
+        'warn',
+      );
       return;
     }
     actionSeqRef.current += 1;
     const actionId = `${client.clientId}-${Date.now().toString(36)}-${actionSeqRef.current}`;
+    const turnId = guestRef.current?.getView().turnId;
     pendingActionsRef.current.set(actionId, {
       action,
       attempts: 1,
       lastSentAt: Date.now(),
+      turnId,
     });
-    client.send('action', { kind: 'action', action, actionId }, hostId, { qos: 1 });
+    netLog('room', 'action:send', {
+      actionId,
+      kind: action.kind,
+      hostId,
+      turnId,
+    });
+    client.send(
+      'action',
+      { kind: 'action', action, actionId, turnId },
+      hostId,
+      { qos: 1 },
+    );
   };
 
   const closeDirectory = () => {
@@ -644,11 +769,18 @@ export function OnlineLobby() {
           direct?: boolean;
           channelKey?: string;
         };
+        netLog('room', 'hello:recv', {
+          from: msg.from,
+          direct: Boolean(payload.direct),
+          started: startedRef.current,
+          players: playersRef.current.length,
+        });
         if (
           client.provider === 'tencent' &&
           channelKeyRef.current &&
           payload.channelKey !== channelKeyRef.current
         ) {
+          netLog('room', 'hello:reject', { from: msg.from, reason: 'password' }, 'warn');
           sendToGuest(
             client,
             msg.from,
@@ -682,13 +814,18 @@ export function OnlineLobby() {
               },
               1,
             );
-            sendSeatView(client, msg.from, existing.seat);
+            sendSeatView(client, msg.from, existing.seat, 1, 'snapshot');
             return;
           }
+          netLog('room', 'hello:reject', { from: msg.from, reason: 'started' }, 'warn');
           sendToGuest(client, msg.from, 'reject', { message: '房间已开局' }, 1);
           return;
         }
         if (existing) {
+          netLog('room', 'hello:reconnect', {
+            from: msg.from,
+            seat: existing.seat,
+          });
           sendToGuest(
             client,
             msg.from,
@@ -707,9 +844,11 @@ export function OnlineLobby() {
         }
         const seat = nextSeat(playersRef.current);
         if (seat < 0) {
+          netLog('room', 'hello:reject', { from: msg.from, reason: 'full' }, 'warn');
           sendToGuest(client, msg.from, 'reject', { message: '房间已满' }, 1);
           return;
         }
+        netLog('room', 'hello:join', { from: msg.from, seat });
         const next = [
           ...playersRef.current,
           { clientId: msg.from, name: payload.name || '玩家', seat },
@@ -743,6 +882,12 @@ export function OnlineLobby() {
           hostId: string;
           access?: RoomAccess;
         };
+        netLog('room', 'welcome:recv', {
+          from: msg.from,
+          started: payload.started,
+          players: payload.players.length,
+          hostId: payload.hostId,
+        });
         welcomeRef.current = true;
         startedRef.current = payload.started;
         hostIdRef.current = payload.hostId;
@@ -754,7 +899,7 @@ export function OnlineLobby() {
         accessRef.current = isRoomAccess(payload.access) ? payload.access : 'public';
         setCurrentAccess(accessRef.current);
         guestHostSeenRef.current = Date.now();
-        setHostOnline(true);
+        setHostOnlineState(true, 'welcome');
         try {
           const self = payload.players.find(
             (player) => player.clientId === client.clientId,
@@ -861,7 +1006,7 @@ export function OnlineLobby() {
                 current.repairTimer = undefined;
               }
               viewChunksRef.current.delete(payload.viewId);
-              requestSync(true);
+              requestSync(true, 'chunk-timeout');
             }, 1500);
           }
           return;
@@ -886,12 +1031,27 @@ export function OnlineLobby() {
           typeof payload !== 'object' ||
           payload.kind !== 'action'
         ) {
+          if (isHostRef.current) {
+            netLog('room', 'action:drop', {
+              from: msg.from,
+              reason: 'invalid-payload',
+            }, 'warn');
+          }
           return;
         }
         const sender = hostPlayersRef.current.find(
           (player) => player.clientId === msg.from,
         );
         if (!sender || !hostRef.current) {
+          netLog(
+            'room',
+            'action:drop',
+            {
+              from: msg.from,
+              reason: !sender ? 'unknown-sender' : 'host-not-ready',
+            },
+            'warn',
+          );
           return;
         }
         markPresence(msg.from);
@@ -900,6 +1060,11 @@ export function OnlineLobby() {
         if (actionId) {
           const processed = processedActionsRef.current.get(msg.from) ?? [];
           if (processed.includes(actionId)) {
+            netLog('room', 'action:duplicate', {
+              from: msg.from,
+              actionId,
+              seat: sender.seat,
+            });
             const seatView = hostRef.current?.getSeatView(sender.seat);
             sendToGuest(
               client,
@@ -911,13 +1076,58 @@ export function OnlineLobby() {
                 ok: true,
                 rev: seatView?.rev,
                 epoch: seatView?.epoch,
+                turnId: seatView?.turnId,
               },
               1,
             );
-            // 重试说明上一次视图可能丢了，补发该座位当前视图。
-            sendSeatView(client, msg.from, sender.seat, 1);
+            // 重试说明上一次视图可能丢了，补发该座位当前快照。
+            sendSeatView(client, msg.from, sender.seat, 1, 'snapshot');
             return;
           }
+        }
+        const expectedTurnId = hostRef.current.getView().turnId;
+        const incomingTurnId = payload.turnId;
+        if (
+          typeof incomingTurnId === 'number' &&
+          typeof expectedTurnId === 'number' &&
+          incomingTurnId !== expectedTurnId
+        ) {
+          const seatView = hostRef.current.getSeatView(sender.seat);
+          netLog(
+            'room',
+            'action:stale',
+            {
+              from: msg.from,
+              seat: sender.seat,
+              actionId,
+              kind: payload.action.kind,
+              turnId: incomingTurnId,
+              expectedTurnId,
+            },
+            'warn',
+          );
+          if (actionId) {
+            sendToGuest(
+              client,
+              msg.from,
+              'ack',
+              {
+                kind: 'ack',
+                actionId,
+                ok: false,
+                error: 'stale turn',
+                rev: seatView?.rev,
+                epoch: seatView?.epoch,
+                turnId: expectedTurnId,
+              },
+              1,
+            );
+          }
+          sendSeatView(client, msg.from, sender.seat, 1, 'snapshot');
+          return;
+        }
+        if (actionId) {
+          const processed = processedActionsRef.current.get(msg.from) ?? [];
           processed.push(actionId);
           if (processed.length > MAX_TRACKED_ACTIONS) {
             processed.shift();
@@ -925,6 +1135,19 @@ export function OnlineLobby() {
           processedActionsRef.current.set(msg.from, processed);
         }
         const result = hostRef.current.receiveAction(sender.seat, payload.action);
+        netLog(
+          'room',
+          'action:apply',
+          {
+            from: msg.from,
+            seat: sender.seat,
+            actionId,
+            kind: payload.action.kind,
+            ok: !result?.error,
+            error: result?.error,
+          },
+          result?.error ? 'warn' : 'info',
+        );
         if (actionId) {
           const seatView = hostRef.current.getSeatView(sender.seat);
           sendToGuest(
@@ -938,23 +1161,46 @@ export function OnlineLobby() {
               error: result?.error,
               rev: seatView?.rev,
               epoch: seatView?.epoch,
+              turnId: seatView?.turnId,
             },
             1,
           );
         }
         if (result?.error) {
-          sendSeatView(client, msg.from, sender.seat, 1);
+          sendSeatView(client, msg.from, sender.seat, 1, 'snapshot');
         }
         return;
       }
       case 'ack': {
         if (!fromKnownHost) {
+          netLog(
+            'room',
+            'ack:drop',
+            { from: msg.from, reason: 'unknown-host' },
+            'warn',
+          );
           return;
         }
         const payload = msg.payload as OnlineAckPayload | null;
         if (!payload || typeof payload.actionId !== 'string') {
+          netLog('room', 'ack:drop', { from: msg.from, reason: 'invalid' }, 'warn');
           return;
         }
+        const known = pendingActionsRef.current.has(payload.actionId);
+        netLog(
+          'room',
+          'ack:recv',
+          {
+            actionId: payload.actionId,
+            ok: payload.ok,
+            error: payload.error,
+            rev: payload.rev,
+            epoch: payload.epoch,
+            turnId: payload.turnId,
+            known,
+          },
+          payload.ok ? 'debug' : 'warn',
+        );
         pendingActionsRef.current.delete(payload.actionId);
         const view = guestRef.current?.getView();
         const behind =
@@ -966,7 +1212,7 @@ export function OnlineLobby() {
           const text = '操作未生效，正在重新同步对局…';
           setError(text);
           setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
-          requestSync();
+          requestSync(true, 'action-rejected');
           return;
         }
         if (!behind) {
@@ -986,7 +1232,7 @@ export function OnlineLobby() {
             ackEpoch !== current.epoch ||
             ackRev > (current.rev ?? Number.NEGATIVE_INFINITY);
           if (stillBehind) {
-            requestSync();
+            requestSync(false, 'ack-behind');
           }
         }, 500);
         return;
@@ -999,18 +1245,34 @@ export function OnlineLobby() {
           (player) => player.clientId === msg.from,
         );
         if (!sender) {
+          netLog(
+            'room',
+            'sync:drop',
+            { from: msg.from, reason: 'unknown-sender' },
+            'warn',
+          );
           return;
         }
+        netLog('room', 'sync:recv', { from: msg.from, seat: sender.seat });
         markPresence(msg.from);
-        sendSeatView(client, msg.from, sender.seat, 1);
+        sendSeatView(client, msg.from, sender.seat, 1, 'snapshot');
         return;
       }
       case 'ping': {
         if (isHostRef.current || !fromKnownHost) {
+          if (!isHostRef.current) {
+            netLog(
+              'room',
+              'ping:drop',
+              { from: msg.from, reason: 'unknown-host' },
+              'warn',
+            );
+          }
           return;
         }
+        netLog('room', 'ping:recv', { rev: (msg.payload as { rev?: number } | null)?.rev }, 'debug');
         guestHostSeenRef.current = Date.now();
-        setHostOnline(true);
+        setHostOnlineState(true, 'ping');
         lastViewAtRef.current = Date.now();
         const guestView = guestRef.current?.getView();
         const payload = msg.payload as { rev?: number; epoch?: string } | null;
@@ -1019,7 +1281,7 @@ export function OnlineLobby() {
           (payload.epoch !== guestView?.epoch ||
             payload.rev > (guestView?.rev ?? Number.NEGATIVE_INFINITY));
         if (behind) {
-          requestSync();
+          requestSync(false, 'ping-behind');
         }
         client.send(
           'pong',
@@ -1052,8 +1314,14 @@ export function OnlineLobby() {
           !payload ||
           payload.epoch !== seatView.epoch ||
           (payload.rev ?? -1) < (seatView.rev ?? 0);
+        netLog(
+          'room',
+          'pong:recv',
+          { from: msg.from, seat: sender.seat, behind },
+          'debug',
+        );
         if (behind) {
-          sendSeatView(client, msg.from, sender.seat, 1);
+          sendSeatView(client, msg.from, sender.seat, 1, 'snapshot');
         }
         return;
       }
@@ -1062,6 +1330,7 @@ export function OnlineLobby() {
           return;
         }
         const payload = msg.payload as { message: string };
+        netLog('room', 'reject:recv', { from: msg.from, message: payload.message }, 'warn');
         setError(payload.message);
         return;
       }
@@ -1070,6 +1339,11 @@ export function OnlineLobby() {
           return;
         }
         const existing = playersRef.current.find((player) => player.clientId === msg.from);
+        netLog('room', 'leave:recv', {
+          from: msg.from,
+          started: startedRef.current,
+          seat: existing?.seat,
+        });
         if (startedRef.current) {
           if (existing) {
             presenceRef.current.delete(msg.from);
@@ -1092,6 +1366,7 @@ export function OnlineLobby() {
         if (isHostRef.current || !fromKnownHost) {
           return;
         }
+        netLog('room', 'host-left', { from: msg.from }, 'warn');
         setError('房主已离开，房间结束');
         setStatus('lobby');
         stopHostPresence();
@@ -1106,6 +1381,7 @@ export function OnlineLobby() {
         viewChunksRef.current.clear();
         startedRef.current = false;
         guestRef.current = null;
+        hostRef.current?.dispose();
         hostRef.current = null;
         directGuestsRef.current.clear();
         setSession(null);
@@ -1169,6 +1445,17 @@ export function OnlineLobby() {
       setStatus('lobby');
       return;
     }
+    netLog('room', 'connect:start', {
+      roomCode,
+      host,
+      provider: selectedProvider,
+      reconnect: Boolean(options?.reconnect),
+      restoreHost: Boolean(options?.restoreHost),
+      access: nextAccess,
+      hasPassword: Boolean(password),
+      hasClientId: Boolean(options?.clientId),
+      hostClientId,
+    });
     setStatus('connecting');
     setConnectingNotice('正在连接在线服务…');
     setError('');
@@ -1194,6 +1481,12 @@ export function OnlineLobby() {
       let client: OnlineClient | null = null;
       let lastError: unknown = null;
       for (let attempt = 1; attempt <= reconnectAttempts; attempt += 1) {
+        netLog('room', 'connect:attempt', {
+          attempt,
+          maxAttempts: reconnectAttempts,
+          provider: selectedProvider,
+          role: host ? 'host' : 'guest',
+        });
         try {
           client = await createOnlineClient({
             name: nextName || (host ? '房主' : '玩家'),
@@ -1213,14 +1506,34 @@ export function OnlineLobby() {
               : (id) => onlineGuestChannel(controlChannel, id),
             onMessage: handleMessage,
             onStatus: (state, detail) => {
+              netLog(
+                'room',
+                'net:status',
+                { state, detail, provider: selectedProvider },
+                state === 'failed' ? 'warn' : 'info',
+              );
               if (state === 'failed') {
                 setError(detail ? `网络异常：${detail}` : '网络连接异常');
               }
             },
           });
+          netLog('room', 'connect:ok', {
+            provider: client.provider,
+            clientId: client.clientId,
+            channel: client.channel,
+          });
           break;
         } catch (error) {
           lastError = error;
+          netLog(
+            'room',
+            'connect:attempt-fail',
+            {
+              attempt,
+              message: error instanceof Error ? error.message : String(error),
+            },
+            'warn',
+          );
           if (attempt < reconnectAttempts) {
             await new Promise((resolve) =>
               window.setTimeout(resolve, 700 * attempt),
@@ -1254,6 +1567,7 @@ export function OnlineLobby() {
           const restored = createHostSession({
             names: ordered.map((player) => player.name),
             initialState: snapshot.gameState,
+            turnTimeoutMs: ONLINE_TURN_TIMEOUT_MS,
             sendToSeat: (seat, data) => {
               if (data.kind !== 'view') {
                 return;
@@ -1266,6 +1580,7 @@ export function OnlineLobby() {
                   makeOnlineViewPayload(data.publicState, data.privateState, {
                     rev: data.rev,
                     epoch: data.epoch,
+                    turnId: data.turnId,
                   }),
                   1,
                 );
@@ -1275,7 +1590,7 @@ export function OnlineLobby() {
           hostRef.current = restored;
           setSession(restored);
           setStatus('game');
-          setHostOnline(true);
+          setHostOnlineState(true, 'restore-host');
           setSavedHost(null);
           setCreatedPassword('');
           attachHostPersistence(restored, ordered, {
@@ -1300,7 +1615,7 @@ export function OnlineLobby() {
               },
               1,
             );
-            sendSeatView(client, guest.clientId, guest.seat);
+            sendSeatView(client, guest.clientId, guest.seat, 1, 'snapshot');
           }
           startHostPresence(ordered);
           return;
@@ -1356,6 +1671,12 @@ export function OnlineLobby() {
           }
           const fallback = options?.fallbackProvider;
           if (fallback) {
+            netLog(
+              'room',
+              'join:timeout',
+              { roomCode, action: 'fallback', fallback },
+              'warn',
+            );
             client.leave();
             clientRef.current = null;
             setConnectingNotice('主通道未找到房间，正在尝试备用通道腾讯云 IM…');
@@ -1371,6 +1692,17 @@ export function OnlineLobby() {
             });
             return;
           }
+          netLog(
+            'room',
+            'join:timeout',
+            {
+              roomCode,
+              action: 'fail',
+              provider: client.provider,
+              access: nextAccess,
+            },
+            'warn',
+          );
           recordJoinFailure(roomCode);
           client.leave();
           clientRef.current = null;
@@ -1392,6 +1724,19 @@ export function OnlineLobby() {
         }, 3000);
       }
     } catch (connectionError) {
+      netLog(
+        'room',
+        'connect:error',
+        {
+          roomCode,
+          host,
+          message:
+            connectionError instanceof Error
+              ? connectionError.message
+              : String(connectionError),
+        },
+        'error',
+      );
       setError(String(connectionError));
       setStatus('error');
     }
@@ -1406,6 +1751,10 @@ export function OnlineLobby() {
   };
 
   const createRoom = async () => {
+    netLog('room', 'ui:create-room', {
+      hasName: canCreateRoom(name),
+      access: roomAccess,
+    });
     if (!canCreateRoom(name)) {
       setError('请先填写昵称');
       return;
@@ -1454,6 +1803,13 @@ export function OnlineLobby() {
     hostHint: string | null = null,
   ) => {
     const target = targetValue.trim();
+    netLog('room', 'ui:join', {
+      target,
+      hasName: canCreateRoom(name),
+      hasPassword: Boolean(passwordValue.trim()),
+      providerHint,
+      hostHint: Boolean(hostHint),
+    });
     if (!canJoinRoom(name, target)) {
       setError(
         canCreateRoom(name) ? `请输入 ${ROOM_CODE_LENGTH} 位房间码` : '请先填写昵称',
@@ -1509,6 +1865,13 @@ export function OnlineLobby() {
   };
 
   const requestJoinRoom = (room: RoomSummary) => {
+    netLog('room', 'ui:room-click', {
+      roomId: room.roomId,
+      access: room.access,
+      joinable: room.joinable,
+      players: room.players,
+      started: room.started,
+    });
     if (!canCreateRoom(name)) {
       setError('请先填写昵称');
       return;
@@ -1603,6 +1966,10 @@ export function OnlineLobby() {
 
   const startGame = () => {
     const client = clientRef.current;
+    netLog('room', 'ui:start-game', {
+      players: playersRef.current.length,
+      hasClient: Boolean(client),
+    });
     if (!client || playersRef.current.length < 2) {
       return;
     }
@@ -1616,6 +1983,7 @@ export function OnlineLobby() {
     const host = createHostSession({
       names: ordered.map((player) => player.name),
       rules: { ...rulesForMode(extraModeRef.current), stealMode: 'veil' },
+      turnTimeoutMs: ONLINE_TURN_TIMEOUT_MS,
       sendToSeat: (seat, data) => {
         if (data.kind !== 'view') {
           return;
@@ -1628,6 +1996,7 @@ export function OnlineLobby() {
             makeOnlineViewPayload(data.publicState, data.privateState, {
               rev: data.rev,
               epoch: data.epoch,
+              turnId: data.turnId,
             }),
             1,
           );
@@ -1637,7 +2006,7 @@ export function OnlineLobby() {
     hostRef.current = host;
     setSession(host);
     setStatus('game');
-    setHostOnline(true);
+    setHostOnlineState(true, 'start');
     setSavedHost(null);
     attachHostPersistence(host, ordered, {
       roomId: client.roomId,
@@ -1651,6 +2020,11 @@ export function OnlineLobby() {
   };
 
   const leave = () => {
+    netLog('room', 'ui:leave', {
+      roomId: code,
+      isHost: isHostRef.current,
+      started: startedRef.current,
+    });
     try {
       sessionStorage.removeItem('ssap.online');
     } catch (error) {
@@ -1690,6 +2064,7 @@ export function OnlineLobby() {
     }
     clientRef.current?.leave();
     clientRef.current = null;
+    hostRef.current?.dispose();
     hostRef.current = null;
     guestRef.current = null;
     setSession(null);
@@ -1699,11 +2074,17 @@ export function OnlineLobby() {
     hostPlayersRef.current = [];
     isHostRef.current = false;
     startedRef.current = false;
-    setHostOnline(true);
+    setHostOnlineState(true, 'leave');
     window.location.hash = '#/';
   };
 
   useEffect(() => {
+    netLog('room', 'online:init', {
+      goeasy: isGoEasyConfigured,
+      tencent: isTencentConfigured,
+      href: window.location.href,
+      visibility: document.visibilityState,
+    });
     try {
       const raw = sessionStorage.getItem('ssap.online');
       if (raw) {
@@ -1799,7 +2180,10 @@ export function OnlineLobby() {
       if (isHostRef.current || !startedRef.current || !guestRef.current) {
         return;
       }
-      setHostOnline(isPresenceOnline(guestHostSeenRef.current));
+      setHostOnlineState(
+        isPresenceOnline(guestHostSeenRef.current),
+        'heartbeat',
+      );
     }, 5000);
     return () => {
       if (heartbeatRef.current !== null) {
@@ -1839,7 +2223,10 @@ export function OnlineLobby() {
         return;
       }
       if (Date.now() - lastViewAtRef.current > VIEW_SILENCE_MS) {
-        requestSync();
+        netLog('room', 'view:silence', {
+          silentMs: Date.now() - lastViewAtRef.current,
+        });
+        requestSync(false, 'view-silence');
       }
     }, 3000);
     const retry = window.setInterval(() => {
@@ -1856,34 +2243,62 @@ export function OnlineLobby() {
         if (pending.attempts >= ACTION_MAX_ATTEMPTS) {
           pendingActionsRef.current.delete(actionId);
           const text = '操作未确认，正在重新同步对局…';
+          netLog(
+            'room',
+            'action:timeout',
+            { actionId, kind: pending.action.kind, attempts: pending.attempts },
+            'warn',
+          );
           setError(text);
           setGameNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text }));
-          requestSync();
+          requestSync(true, 'action-timeout');
           continue;
         }
         pending.attempts += 1;
         pending.lastSentAt = now;
+        netLog(
+          'room',
+          'action:retry',
+          {
+            actionId,
+            kind: pending.action.kind,
+            attempts: pending.attempts,
+          },
+          'warn',
+        );
         client.send(
           'action',
-          { kind: 'action', action: pending.action, actionId },
+          {
+            kind: 'action',
+            action: pending.action,
+            actionId,
+            turnId: pending.turnId,
+          },
           hostId,
           { qos: 1 },
         );
       }
     }, 600);
     const onVisible = () => {
+      netLog('room', 'visibility', { state: document.visibilityState });
       if (document.visibilityState === 'visible') {
-        requestSync();
+        requestSync(false, 'visible');
       }
     };
-    const onOnline = () => requestSync();
+    const onOnline = () => {
+      netLog('room', 'network:online');
+      requestSync(false, 'network-online');
+    };
+    const onOffline = () => netLog('room', 'network:offline', undefined, 'warn');
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     return () => {
       window.clearInterval(watchdog);
       window.clearInterval(retry);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, []);
 
@@ -1974,11 +2389,13 @@ export function OnlineLobby() {
   if (status === 'game' && session) {
     return (
       <GameTable
+        key={recoveryKey}
         session={session}
         title={`在线 · 房间 ${code}${provider === 'tencent' ? ' · 备用通道' : ''}`}
         onExit={leave}
         connectionNotice={!hostOnline ? '房主连接中断，正在等待恢复…' : ''}
         remoteNotice={gameNotice ?? undefined}
+        diagnostics
       />
     );
   }
@@ -2245,6 +2662,12 @@ export function OnlineLobby() {
               emptyText="暂无公开或密码房，创建一个或用房间码加入"
               mode="online"
             />
+            <CopyButton
+              text={() => formatNetLog()}
+              successMessage="诊断日志已复制，可发给开发者排查"
+            >
+              复制在线诊断日志
+            </CopyButton>
             </div>
           </div>
         )}
@@ -2338,6 +2761,12 @@ export function OnlineLobby() {
             <button type="button" className="paper-btn paper-btn--ghost" onClick={leave}>
               退出房间
             </button>
+            <CopyButton
+              text={() => formatNetLog()}
+              successMessage="诊断日志已复制，可发给开发者排查"
+            >
+              复制诊断日志
+            </CopyButton>
             {message && <p className="lan-note">{message}</p>}
             {error && <p className="lan-error-text">{error}</p>}
             {provider && (
@@ -2359,6 +2788,12 @@ export function OnlineLobby() {
                 {provider === 'tencent' ? '（GoEasy 不可用时自动启用）' : ''}
               </p>
             )}
+            <CopyButton
+              text={() => formatNetLog()}
+              successMessage="诊断日志已复制，可发给开发者排查"
+            >
+              复制诊断日志
+            </CopyButton>
           </div>
         )}
       {joinPrompt && status === 'lobby' && (

@@ -21,12 +21,14 @@ import {
 import { toPrivateState, toPublicState } from './protocol';
 import type { GameRelay } from './lan-protocol';
 import type { GameSession, GameView } from './game-session';
+import { netLog } from './net-log';
 
 export interface HostSession extends GameSession {
   receiveAction(seat: number, action: Action): { error?: string };
   getSeatView(seat: number): GameView | null;
   exportState(): GameState;
   setConnected(seat: number, connected: boolean): void;
+  dispose(): void;
 }
 
 export const READY_OFFLINE_MS = 5_000;
@@ -42,6 +44,8 @@ export function createHostSession(options: {
   sendToSeat: (seat: number, data: GameRelay) => void;
   initialState?: GameState;
   rules?: GameRules;
+  /** 在线房间的回合超时；超时后由房主强制代打，避免整桌无限等待。 */
+  turnTimeoutMs?: number;
 }): HostSession {
   let state = options.initialState
     ? cloneState(options.initialState)
@@ -57,12 +61,14 @@ export function createHostSession(options: {
   const configuredRules = options.initialState?.rules ?? options.rules;
   const epoch = String(Date.now() * 1000 + (hostSessionSeq++ % 1000));
   let rev = 0;
+  let turnId = 1;
   let view = buildView(state, 0);
   const listeners = new Set<() => void>();
   let autoTimer: ReturnType<typeof setTimeout> | null = null;
   let autoSeat: number | null = null;
   let readyTimer: ReturnType<typeof setTimeout> | null = null;
   let stealTimer: ReturnType<typeof setTimeout> | null = null;
+  let turnTimer: ReturnType<typeof setTimeout> | null = null;
 
   function clearAutoTimer(): void {
     if (autoTimer !== null) {
@@ -83,6 +89,62 @@ export function createHostSession(options: {
       clearTimeout(stealTimer);
       stealTimer = null;
     }
+  }
+
+  function clearTurnTimer(): void {
+    if (turnTimer !== null) {
+      clearTimeout(turnTimer);
+      turnTimer = null;
+    }
+  }
+
+  /**
+   * 在线房间的回合兜底：当前行动座位在线但长时间没有推进时，由房主强制代打。
+   * 掉线座位仍交给 auto-pilot 的离线流程，避免两套计时器互相抢动作。
+   */
+  function scheduleTurnTimer(): void {
+    clearTurnTimer();
+    const timeout = options.turnTimeoutMs ?? 0;
+    if (
+      timeout <= 0 ||
+      state.phase === 'game-over' ||
+      (state.phase === 'round-end' && !state.pepper?.pendingChoice)
+    ) {
+      return;
+    }
+    const seat = getAutoPilotSeat(state);
+    const player = state.players[seat];
+    if (!player || !player.connected) {
+      return;
+    }
+    const expectedTurn = turnId;
+    const expectedPhase = state.phase;
+    turnTimer = setTimeout(() => {
+      turnTimer = null;
+      if (state.phase === 'game-over') {
+        return;
+      }
+      if (turnId !== expectedTurn || state.phase !== expectedPhase) {
+        scheduleTurnTimer();
+        return;
+      }
+      netLog(
+        'host',
+        'turn:timeout',
+        { seat, turnId, phase: state.phase, timeoutMs: timeout },
+        'warn',
+      );
+      if (!getAutoAction(state)) {
+        netLog(
+          'host',
+          'turn:stuck',
+          { seat, turnId, phase: state.phase },
+          'error',
+        );
+        return;
+      }
+      runAutoPilot(seat, true);
+    }, timeout);
   }
 
   function syncStealTimer(): void {
@@ -118,6 +180,7 @@ export function createHostSession(options: {
           return;
         }
         state = result.state;
+        turnId += 1;
         publish();
         syncAutoTimer();
         syncReadyTimer();
@@ -155,6 +218,7 @@ export function createHostSession(options: {
         nextReady.add(seat);
       }
       state = { ...state, readySeats: [...nextReady] };
+      turnId += 1;
       publish();
       syncAutoTimer();
       syncReadyTimer();
@@ -167,6 +231,7 @@ export function createHostSession(options: {
       privateState: toPrivateState(current, seat),
       rev,
       epoch,
+      turnId,
     };
   }
 
@@ -184,11 +249,12 @@ export function createHostSession(options: {
         privateState: toPrivateState(state, seat),
         rev,
         epoch,
+        turnId,
       });
     }
   }
 
-  function runAutoPilot(seat: number): void {
+  function runAutoPilot(seat: number, force = false): void {
     autoTimer = null;
     autoSeat = null;
     const log = state.eventLog ?? [];
@@ -205,7 +271,7 @@ export function createHostSession(options: {
     while (
       steps < AUTO_PILOT_MAX_STEPS &&
       getAutoPilotSeat(state) === seat &&
-      needsAutoPilot(state)
+      (force || needsAutoPilot(state))
     ) {
       steps += 1;
       const action = getAutoAction(state);
@@ -217,11 +283,19 @@ export function createHostSession(options: {
         break;
       }
       state = result.state;
+      turnId += 1;
       publish();
     }
-    if (getAutoPilotSeat(state) === seat && needsAutoPilot(state)) {
+    if (
+      getAutoPilotSeat(state) === seat &&
+      (force || needsAutoPilot(state)) &&
+      getAutoAction(state)
+    ) {
       autoSeat = seat;
-      autoTimer = setTimeout(() => runAutoPilot(seat), AUTO_PILOT_STEP_DELAY_MS);
+      autoTimer = setTimeout(
+        () => runAutoPilot(seat, force),
+        AUTO_PILOT_STEP_DELAY_MS,
+      );
       return;
     }
     syncAutoTimer();
@@ -233,15 +307,18 @@ export function createHostSession(options: {
     if (!needsAutoPilot(state)) {
       clearAutoTimer();
       autoSeat = null;
+      scheduleTurnTimer();
       return;
     }
     const seat = getAutoPilotSeat(state);
     if (autoSeat === seat && autoTimer !== null) {
+      scheduleTurnTimer();
       return;
     }
     clearAutoTimer();
     autoSeat = seat;
     autoTimer = setTimeout(() => runAutoPilot(seat), AUTO_PILOT_TIMEOUT_MS);
+    scheduleTurnTimer();
   }
 
   publish();
@@ -285,6 +362,7 @@ export function createHostSession(options: {
         return { error: result.error };
       }
       state = result.state;
+      turnId += 1;
       publish();
       syncAutoTimer();
       syncReadyTimer();
@@ -307,6 +385,7 @@ export function createHostSession(options: {
           connected: connections[index] ?? true,
         })),
       };
+      turnId += 1;
       publish();
       syncAutoTimer();
       syncReadyTimer();
@@ -349,6 +428,7 @@ export function createHostSession(options: {
         return { error: result.error };
       }
       state = result.state;
+      turnId += 1;
       publish();
       syncAutoTimer();
       syncReadyTimer();
@@ -380,6 +460,13 @@ export function createHostSession(options: {
       syncReadyTimer();
       syncStealTimer();
     },
+    dispose() {
+      clearAutoTimer();
+      clearReadyTimer();
+      clearStealTimer();
+      clearTurnTimer();
+      listeners.clear();
+    },
   };
 }
 
@@ -387,7 +474,12 @@ export interface GuestSession extends GameSession {
   applyView(
     publicState: PublicState,
     privateState: PrivateState,
-    meta?: { rev?: number; epoch?: string },
+    meta?: {
+      rev?: number;
+      epoch?: string;
+      turnId?: number;
+      mode?: 'update' | 'snapshot';
+    },
   ): boolean;
 }
 
@@ -442,8 +534,14 @@ export function createGuestSession(options: {
     applyView(
       publicState: PublicState,
       privateState: PrivateState,
-      meta?: { rev?: number; epoch?: string },
+      meta?: {
+        rev?: number;
+        epoch?: string;
+        turnId?: number;
+        mode?: 'update' | 'snapshot';
+      },
     ) {
+      const force = meta?.mode === 'snapshot';
       let epochChanged = false;
       if (meta?.epoch !== undefined) {
         const incomingValue = Number(meta.epoch);
@@ -471,7 +569,11 @@ export function createGuestSession(options: {
         }
       }
       if (meta?.rev !== undefined) {
-        if (!epochChanged && meta.rev <= lastRev) {
+        if (!epochChanged && meta.rev < lastRev) {
+          return false;
+        }
+        // 强制快照允许同版本覆盖，用于 ack 失败/同步请求后的 UI 恢复。
+        if (!epochChanged && meta.rev === lastRev && !force) {
           return false;
         }
         lastRev = meta.rev;
@@ -485,6 +587,7 @@ export function createGuestSession(options: {
         privateState,
         rev: meta?.rev ?? view.rev,
         epoch: meta?.epoch ?? view.epoch,
+        turnId: meta?.turnId ?? view.turnId,
       };
       for (const listener of listeners) {
         listener();

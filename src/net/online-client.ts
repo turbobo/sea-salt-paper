@@ -18,6 +18,7 @@ import {
   type OnlineLobbyMessage,
 } from './online-protocol';
 import { roomChannelName } from './room-access';
+import { netLog } from './net-log';
 import type {
   OnlineClient,
   OnlineClientOptions,
@@ -213,6 +214,8 @@ export async function probeGoEasy(options: {
   const probeId = `probe-${Math.random().toString(36).slice(2, 10)}`;
   const channel = `seasp-probe-${probeId}`;
   let stage: OnlineProbeCode = 'connect';
+  const startedAt = Date.now();
+  netLog('goeasy', 'probe:start', { probeId, timeoutMs });
   try {
     await withTimeout(
       new Promise<void>((resolve, reject) => {
@@ -226,6 +229,9 @@ export async function probeGoEasy(options: {
       timeoutMs,
       '连接 GoEasy 超时',
     );
+    netLog('goeasy', 'probe:connect', {
+      elapsedMs: Date.now() - startedAt,
+    });
     stage = 'subscribe';
     await withTimeout(
       new Promise<void>((resolve, reject) => {
@@ -239,6 +245,10 @@ export async function probeGoEasy(options: {
       timeoutMs,
       '订阅 GoEasy 探测频道超时',
     );
+    netLog('goeasy', 'probe:subscribe', {
+      channel,
+      elapsedMs: Date.now() - startedAt,
+    });
     stage = 'publish';
     await withTimeout(
       new Promise<void>((resolve, reject) => {
@@ -253,8 +263,21 @@ export async function probeGoEasy(options: {
       timeoutMs,
       'GoEasy 探测消息发送超时',
     );
+    netLog('goeasy', 'probe:ok', {
+      elapsedMs: Date.now() - startedAt,
+    });
     return { ok: true, provider: 'goeasy' };
   } catch (error) {
+    netLog(
+      'goeasy',
+      'probe:fail',
+      {
+        stage,
+        message: rawErrorText(error),
+        elapsedMs: Date.now() - startedAt,
+      },
+      'warn',
+    );
     return goEasyProbeFailure(error, stage);
   } finally {
     unsubscribeSdk(sdk, channel);
@@ -267,11 +290,17 @@ export async function selectHostOnlineProvider(options: {
   timeoutMs?: number;
   onProgress?: (message: string) => void;
 }): Promise<OnlineProviderSelection> {
+  netLog('online', 'select:host', {
+    roomId: options.roomId,
+    goeasy: isGoEasyConfigured,
+    tencent: isTencentConfigured,
+  });
   let goEasyFailure: OnlineProbeResult | null = null;
   if (isGoEasyConfigured) {
     options.onProgress?.('正在检测主通道 GoEasy…');
     const result = await probeGoEasy({ timeoutMs: options.timeoutMs });
     if (result.ok) {
+      netLog('online', 'select:host-result', { provider: 'goeasy' });
       return { provider: 'goeasy' };
     }
     goEasyFailure = result;
@@ -289,6 +318,10 @@ export async function selectHostOnlineProvider(options: {
       timeoutMs: options.timeoutMs,
     });
     if (result.ok) {
+      netLog('online', 'select:host-result', {
+        provider: 'tencent',
+        fallback: isGoEasyConfigured,
+      });
       return {
         provider: 'tencent',
         notice: isGoEasyConfigured
@@ -296,11 +329,23 @@ export async function selectHostOnlineProvider(options: {
           : '未配置 GoEasy，已使用备用通道腾讯云 IM。',
       };
     }
+    netLog(
+      'online',
+      'select:host-fail',
+      { goeasy: goEasyFailure?.message, tencent: result.message },
+      'error',
+    );
     throw new Error(
       `主通道和备用通道都不可用：${goEasyFailure?.message ?? 'GoEasy 未配置'}；${result.message ?? '腾讯云 IM 连接失败'}`,
     );
   }
 
+  netLog(
+    'online',
+    'select:host-fail',
+    { goeasy: goEasyFailure?.message, tencent: 'unconfigured' },
+    'error',
+  );
   throw new Error(
     goEasyFailure?.message
       ? `在线主通道不可用：${goEasyFailure.message}`
@@ -313,6 +358,11 @@ export async function selectGuestOnlineProvider(options: {
   timeoutMs?: number;
   onProgress?: (message: string) => void;
 } = {}): Promise<OnlineProviderSelection> {
+  netLog('online', 'select:guest', {
+    preferred: options.preferred ?? null,
+    goeasy: isGoEasyConfigured,
+    tencent: isTencentConfigured,
+  });
   if (options.preferred) {
     return { provider: options.preferred };
   }
@@ -320,22 +370,36 @@ export async function selectGuestOnlineProvider(options: {
     options.onProgress?.('正在检测主通道 GoEasy…');
     const result = await probeGoEasy({ timeoutMs: options.timeoutMs });
     if (result.ok) {
+      netLog('online', 'select:guest-result', { provider: 'goeasy' });
       return { provider: 'goeasy' };
     }
     if (isTencentConfigured) {
+      netLog('online', 'select:guest-result', {
+        provider: 'tencent',
+        fallback: true,
+        goeasy: result.message,
+      });
       return {
         provider: 'tencent',
         notice: '主通道不可用，正在尝试备用通道腾讯云 IM。',
       };
     }
+    netLog(
+      'online',
+      'select:guest-fail',
+      { message: result.message },
+      'error',
+    );
     throw new Error(`在线主通道不可用：${result.message ?? '连接失败'}`);
   }
   if (isTencentConfigured) {
+    netLog('online', 'select:guest-result', { provider: 'tencent' });
     return {
       provider: 'tencent',
       notice: '未配置 GoEasy，正在使用备用通道腾讯云 IM。',
     };
   }
+  netLog('online', 'select:guest-fail', { reason: 'unconfigured' }, 'error');
   throw new Error('未配置在线联机通道');
 }
 
@@ -348,6 +412,12 @@ export async function createOnlineClient(
   if (!provider) {
     throw new Error('未配置在线联机通道');
   }
+  netLog('online', 'client:provider', {
+    requested: options.provider ?? null,
+    selected: provider,
+    roomId: options.roomId,
+    role: options.role ?? null,
+  });
   if (provider === 'tencent') {
     return createTencentClient(options);
   }
@@ -373,22 +443,62 @@ async function createGoEasyClient(
   const channels = extraChannel && extraChannel !== channel
     ? [channel, extraChannel]
     : [channel];
-  options.onStatus?.('connecting');
+  const setStatus: NonNullable<OnlineClientOptions['onStatus']> = (
+    status,
+    detail,
+  ) => {
+    netLog(
+      'goeasy',
+      'status',
+      { status, detail },
+      status === 'failed' ? 'warn' : 'info',
+    );
+    options.onStatus?.(status, detail);
+  };
+  netLog('goeasy', 'client:create', {
+    clientId,
+    roomId,
+    channel,
+    channels,
+    timeoutMs,
+    role: options.role ?? null,
+  });
+  setStatus('connecting');
 
   const handleMessage = (message: { content: string }) => {
     let envelope: unknown;
     try {
       envelope = JSON.parse(message.content);
     } catch (error) {
+      netLog('goeasy', 'recv:drop', { reason: 'bad-json' }, 'debug');
       return;
     }
     if (!isOnlineEnvelope(envelope) || !shouldHandle(envelope, clientId)) {
+      netLog(
+        'goeasy',
+        'recv:drop',
+        { reason: 'filtered', type: (envelope as { type?: unknown })?.type },
+        'debug',
+      );
       return;
     }
+    netLog(
+      'goeasy',
+      'recv',
+      {
+        type: envelope.type,
+        from: envelope.from,
+        to: envelope.to,
+        bytes: message.content.length,
+      },
+      'debug',
+    );
     options.onMessage(envelope);
   };
 
   const subscribed: string[] = [];
+  const connectStartedAt = Date.now();
+  netLog('goeasy', 'connect:start', { clientId, timeoutMs });
   try {
     await new Promise<void>((resolve, reject) => {
       let settled = false;
@@ -405,20 +515,34 @@ async function createGoEasyClient(
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          options.onStatus?.('connected');
+          netLog('goeasy', 'connect:ok', {
+            elapsedMs: Date.now() - connectStartedAt,
+          });
+          setStatus('connected');
           resolve();
         },
         onFailed: (error) => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          options.onStatus?.('failed', String(error));
+          netLog(
+            'goeasy',
+            'connect:fail',
+            {
+              message: errorDetail(error),
+              elapsedMs: Date.now() - connectStartedAt,
+            },
+            'warn',
+          );
+          setStatus('failed', String(error));
           reject(new Error('连接 GoEasy 失败'));
         },
       });
     });
 
     for (const targetChannel of channels) {
+      const subscribeStartedAt = Date.now();
+      netLog('goeasy', 'subscribe:start', { channel: targetChannel });
       await new Promise<void>((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
@@ -435,20 +559,41 @@ async function createGoEasyClient(
             settled = true;
             clearTimeout(timer);
             subscribed.push(targetChannel);
+            netLog('goeasy', 'subscribe:ok', {
+              channel: targetChannel,
+              elapsedMs: Date.now() - subscribeStartedAt,
+            });
             resolve();
           },
           onFailed: (error) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
-            options.onStatus?.('failed', String(error));
+            netLog(
+              'goeasy',
+              'subscribe:fail',
+              {
+                channel: targetChannel,
+                message: errorDetail(error),
+                elapsedMs: Date.now() - subscribeStartedAt,
+              },
+              'warn',
+            );
+            setStatus('failed', String(error));
             reject(new Error('订阅房间失败'));
           },
         });
       });
     }
+    netLog('goeasy', 'client:ready', { clientId, channels });
   } catch (error) {
     // 连接/订阅失败时释放全局 SDK，避免下一次重连撞上残留连接。
+    netLog(
+      'goeasy',
+      'client:fail',
+      { message: errorDetail(error), elapsedMs: Date.now() - connectStartedAt },
+      'error',
+    );
     for (const targetChannel of subscribed) {
       unsubscribeSdk(sdk, targetChannel);
     }
@@ -470,20 +615,58 @@ async function createGoEasyClient(
     to?: string,
     sendOptions?: { qos?: 0 | 1 },
   ) => {
-    if (closed) return;
+    if (closed) {
+      netLog(
+        'goeasy',
+        'send:drop',
+        { type, channel: targetChannel, reason: 'closed' },
+        'debug',
+      );
+      return;
+    }
     const envelope = createEnvelope(roomId, clientId, type, payload, to);
+    const serialized = JSON.stringify(envelope);
+    netLog(
+      'goeasy',
+      'send',
+      {
+        type,
+        channel: targetChannel,
+        to,
+        qos: sendOptions?.qos ?? 0,
+        bytes: serialized.length,
+      },
+      'debug',
+    );
     try {
       sdk.pubsub.publish({
         channel: targetChannel,
-        message: JSON.stringify(envelope),
+        message: serialized,
         qos: sendOptions?.qos ?? 0,
         onFailed: (error) => {
-          options.onStatus?.('failed', `消息发送失败：${errorDetail(error)}`);
+          netLog(
+            'goeasy',
+            'send:fail',
+            {
+              type,
+              channel: targetChannel,
+              to,
+              message: errorDetail(error),
+            },
+            'warn',
+          );
+          setStatus('failed', `消息发送失败：${errorDetail(error)}`);
         },
       });
     } catch (error) {
       // 单条消息发送异常不应中断同一轮其它座位/分片发送。
-      options.onStatus?.('failed', `消息发送失败：${errorDetail(error)}`);
+      netLog(
+        'goeasy',
+        'send:fail',
+        { type, channel: targetChannel, to, message: errorDetail(error) },
+        'warn',
+      );
+      setStatus('failed', `消息发送失败：${errorDetail(error)}`);
     }
   };
 
@@ -505,17 +688,33 @@ async function createGoEasyClient(
     sendOn,
     publishLobby(message) {
       if (closed) return;
+      netLog(
+        'goeasy',
+        'lobby:publish',
+        { kind: message.kind, roomId: message.roomId },
+        'debug',
+      );
       sdk.pubsub.publish({
         channel: LOBBY_CHANNEL,
         message: JSON.stringify(message),
         qos: 0,
         onFailed: (error) => {
-          options.onStatus?.('failed', `房间列表广播失败：${errorDetail(error)}`);
+          netLog(
+            'goeasy',
+            'lobby:fail',
+            { kind: message.kind, message: errorDetail(error) },
+            'warn',
+          );
+          setStatus(
+            'failed',
+            `房间列表广播失败：${errorDetail(error)}`,
+          );
         },
       });
     },
     leave() {
       if (closed) return;
+      netLog('goeasy', 'leave', { clientId, channels });
       send('leave', {}, undefined, { qos: 1 });
       closed = true;
       setTimeout(() => {
@@ -538,7 +737,18 @@ export async function createOnlineDirectory(options: {
   const sdk = GoEasySDK as unknown as GoEasySdk;
   ensureSdk(sdk);
   const directoryId = `d-${Math.random().toString(36).slice(2, 10)}`;
-  options.onStatus?.('connecting');
+  const setStatus: NonNullable<typeof options.onStatus> = (status, detail) => {
+    netLog(
+      'goeasy',
+      'directory:status',
+      { status, detail },
+      status === 'failed' ? 'warn' : 'info',
+    );
+    options.onStatus?.(status, detail);
+  };
+  const startedAt = Date.now();
+  netLog('goeasy', 'directory:connect:start', { directoryId });
+  setStatus('connecting');
   await new Promise<void>((resolve, reject) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -554,19 +764,32 @@ export async function createOnlineDirectory(options: {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        options.onStatus?.('connected');
+        netLog('goeasy', 'directory:connect:ok', {
+          elapsedMs: Date.now() - startedAt,
+        });
+        setStatus('connected');
         resolve();
       },
       onFailed: (error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        options.onStatus?.('failed', String(error));
+        netLog(
+          'goeasy',
+          'directory:connect:fail',
+          { message: errorDetail(error), elapsedMs: Date.now() - startedAt },
+          'warn',
+        );
+        setStatus('failed', String(error));
         reject(new Error('连接 GoEasy 失败'));
       },
     });
   });
   try {
+    const subscribeStartedAt = Date.now();
+    netLog('goeasy', 'directory:subscribe:start', {
+      channel: LOBBY_CHANNEL,
+    });
     await new Promise<void>((resolve, reject) => {
       let settled = false;
       const timer = setTimeout(() => {
@@ -582,28 +805,54 @@ export async function createOnlineDirectory(options: {
           try {
             parsed = JSON.parse(message.content);
           } catch (error) {
+            netLog('goeasy', 'directory:recv:drop', { reason: 'bad-json' }, 'debug');
             return;
           }
           if (isOnlineLobbyMessage(parsed)) {
             options.onMessage(parsed);
+          } else {
+            netLog(
+              'goeasy',
+              'directory:recv:drop',
+              { reason: 'invalid' },
+              'debug',
+            );
           }
         },
         onSuccess: () => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
+          netLog('goeasy', 'directory:subscribe:ok', {
+            elapsedMs: Date.now() - subscribeStartedAt,
+          });
           resolve();
         },
         onFailed: (error) => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          options.onStatus?.('failed', String(error));
+          netLog(
+            'goeasy',
+            'directory:subscribe:fail',
+            {
+              message: errorDetail(error),
+              elapsedMs: Date.now() - subscribeStartedAt,
+            },
+            'warn',
+          );
+          setStatus('failed', String(error));
           reject(new Error('订阅房间列表失败'));
         },
       });
     });
   } catch (error) {
+    netLog(
+      'goeasy',
+      'directory:fail',
+      { message: errorDetail(error) },
+      'error',
+    );
     unsubscribeSdk(sdk, LOBBY_CHANNEL);
     disconnectSdk(sdk);
     throw error;
@@ -614,6 +863,7 @@ export async function createOnlineDirectory(options: {
     if (closePromise) {
       return closePromise;
     }
+    netLog('goeasy', 'directory:close', undefined, 'debug');
     closePromise = new Promise((resolve) => {
       let settled = false;
       const finish = () => {

@@ -9,6 +9,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalFocus } from '../hooks/useModalFocus';
+import { formatNetLog } from '../../net/net-log';
+import { CopyButton } from './CopyButton';
 
 export function ToolsMenu({
   canRestart,
@@ -17,6 +19,7 @@ export function ToolsMenu({
   onOpenLog,
   onOpenEmoji,
   onToggleSound,
+  diagnostics = false,
 }: {
   canRestart: boolean;
   soundEnabled: boolean;
@@ -24,6 +27,7 @@ export function ToolsMenu({
   onOpenLog: () => void;
   onOpenEmoji: () => void;
   onToggleSound: () => void;
+  diagnostics?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -51,6 +55,7 @@ export function ToolsMenu({
           onOpenLog={onOpenLog}
           onOpenEmoji={onOpenEmoji}
           onToggleSound={onToggleSound}
+          diagnostics={diagnostics}
           onClose={() => setOpen(false)}
         />
       )}
@@ -66,6 +71,7 @@ function ToolsMenuDialog({
   onOpenLog,
   onOpenEmoji,
   onToggleSound,
+  diagnostics,
   onClose,
 }: {
   anchorRef: RefObject<HTMLButtonElement>;
@@ -75,6 +81,7 @@ function ToolsMenuDialog({
   onOpenLog: () => void;
   onOpenEmoji: () => void;
   onToggleSound: () => void;
+  diagnostics: boolean;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -176,6 +183,15 @@ function ToolsMenuDialog({
             >
               {soundEnabled ? '♪ 音效：开' : '♪ 音效：关'}
             </button>
+            {diagnostics && (
+              <CopyButton
+                className="tools-menu__item"
+                text={() => formatNetLog()}
+                successMessage="诊断日志已复制，可发给开发者排查"
+              >
+                复制诊断日志
+              </CopyButton>
+            )}
             <button
               type="button"
               className="tools-menu__item"

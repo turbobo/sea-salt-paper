@@ -9,7 +9,9 @@ import {
   isOnlineEnvelope,
   shouldHandle,
 } from './online-protocol';
+import type { OnlineViewPayload } from './online-protocol';
 import { roomChannelName } from './room-access';
+import { netLog } from './net-log';
 import type {
   OnlineClient,
   OnlineClientOptions,
@@ -67,6 +69,54 @@ interface TencentSdkLike {
 }
 
 const textEncoder = new TextEncoder();
+
+/**
+ * 腾讯单条消息超限时的兜底：优先裁剪视图尾部的战报日志。
+ * 视图本身仍是完整快照，裁剪日志不影响牌局状态，只是少看几条历史。
+ */
+export function shrinkTencentViewEnvelope(
+  envelope: ReturnType<typeof createEnvelope>,
+  maxBytes = TENCENT_MESSAGE_BYTE_LIMIT,
+): {
+  envelope: ReturnType<typeof createEnvelope>;
+  serialized: string;
+  bytes: number;
+} | null {
+  const original = JSON.stringify(envelope);
+  const originalBytes = textEncoder.encode(original).byteLength;
+  if (originalBytes <= maxBytes) {
+    return { envelope, serialized: original, bytes: originalBytes };
+  }
+  if (envelope.type !== 'view') {
+    return null;
+  }
+  const payload = envelope.payload as OnlineViewPayload;
+  if (!payload || payload.kind !== 'view') {
+    return null;
+  }
+  const eventLog = payload.publicState.eventLog ?? [];
+  for (const keep of [5, 0]) {
+    if (keep >= eventLog.length) {
+      continue;
+    }
+    const candidate = {
+      ...envelope,
+      payload: {
+        ...payload,
+        publicState: {
+          ...payload.publicState,
+          eventLog: keep === 0 ? [] : eventLog.slice(-keep),
+        },
+      },
+    } as ReturnType<typeof createEnvelope>;
+    const serialized = JSON.stringify(candidate);
+    const bytes = textEncoder.encode(serialized).byteLength;
+    if (bytes <= maxBytes) {
+      return { envelope: candidate, serialized, bytes };
+    }
+  }
+  return null;
+}
 const TENCENT_MESSAGE_BYTE_LIMIT = 11_500;
 const TENCENT_SEND_TIMEOUT_MS = 10_000;
 const TENCENT_GUEST_ID_KEY = 'ssap.tencent.guest';
@@ -253,12 +303,21 @@ async function openTencentChat(
   if (!isTencentConfigured) {
     throw new Error('未配置腾讯云 IM');
   }
+  netLog('tencent', 'login:start', {
+    userId: options.userId,
+    roomId: options.roomId,
+  });
+  const sigStartedAt = Date.now();
   const sig = await fetchTencentUserSig({
     userId: options.userId,
     roomId: options.roomId,
     timeoutMs: options.timeoutMs,
   });
+  netLog('tencent', 'auth:ok', {
+    elapsedMs: Date.now() - sigStartedAt,
+  });
   const sdk = await loadTencentSdk();
+  netLog('tencent', 'sdk:loaded', { SDKAppID: TENCENT_IM_SDK_APP_ID });
   const chat = sdk.create({ SDKAppID: TENCENT_IM_SDK_APP_ID });
   chat.setLogLevel(1);
   // 连接对象必须在 login 前交给调用方，否则 SDK_READY 后立刻到达的首批消息会被丢弃。
@@ -271,13 +330,21 @@ async function openTencentChat(
   });
   const handleReady = () => {
     ready = true;
+    netLog('tencent', 'sdk:ready');
     readyResolve?.();
     options.onReady?.();
   };
   const handleNotReady = () => {
+    netLog('tencent', 'sdk:not-ready', undefined, 'warn');
     options.onNotReady?.();
   };
   const handleKickedOut = (event: TencentEventLike) => {
+    netLog(
+      'tencent',
+      'sdk:kicked-out',
+      { type: typeof event.type === 'string' ? event.type : undefined },
+      'warn',
+    );
     options.onKickedOut?.(event);
   };
 
@@ -290,11 +357,15 @@ async function openTencentChat(
   }
 
   try {
+    const loginStartedAt = Date.now();
     await withTimeout(
       chat.login({ userID: options.userId, userSig: sig.userSig }),
       options.timeoutMs,
       '登录腾讯云 IM 超时',
     );
+    netLog('tencent', 'login:ok', {
+      elapsedMs: Date.now() - loginStartedAt,
+    });
     if (!ready) {
       await withTimeout(
         readyPromise,
@@ -304,6 +375,12 @@ async function openTencentChat(
     }
     return { chat, sdk };
   } catch (error) {
+    netLog(
+      'tencent',
+      'login:fail',
+      { message: errorText(error) },
+      'error',
+    );
     await destroyChat(chat);
     throw error;
   }
@@ -324,6 +401,11 @@ export async function probeTencent(options: {
   }
   const timeoutMs = options.timeoutMs ?? 8000;
   let chat: TencentChatLike | null = null;
+  netLog('tencent', 'probe:start', {
+    userId: options.userId,
+    roomId: options.roomId,
+    timeoutMs,
+  });
   try {
     const connection = await openTencentChat({
       userId: options.userId,
@@ -331,9 +413,16 @@ export async function probeTencent(options: {
       timeoutMs,
     });
     chat = connection.chat;
+    netLog('tencent', 'probe:ok');
     return { ok: true, provider: 'tencent' };
   } catch (error) {
     const failure = classifyTencentError(error);
+    netLog(
+      'tencent',
+      'probe:fail',
+      { code: failure.code, message: failure.message },
+      'warn',
+    );
     return {
       ok: false,
       provider: 'tencent',
@@ -377,30 +466,73 @@ export async function createTencentClient(
   let chat: TencentChatLike | null = null;
   let sdk: TencentSdkLike | null = null;
 
-  options.onStatus?.('connecting');
+  const setStatus: NonNullable<OnlineClientOptions['onStatus']> = (
+    status,
+    detail,
+  ) => {
+    netLog(
+      'tencent',
+      'status',
+      { status, detail },
+      status === 'failed' ? 'warn' : 'info',
+    );
+    options.onStatus?.(status, detail);
+  };
+
+  netLog('tencent', 'client:create', {
+    role,
+    clientId,
+    roomId: options.roomId,
+    channel,
+    hostClientId,
+    timeoutMs,
+  });
+  setStatus('connecting');
+
+  const dropMessage = (reason: string, message?: TencentMessageLike) => {
+    netLog(
+      'tencent',
+      'recv:drop',
+      {
+        reason,
+        from: typeof message?.from === 'string' ? message.from : undefined,
+        conversationType:
+          typeof message?.conversationType === 'string'
+            ? message.conversationType
+            : undefined,
+      },
+      'debug',
+    );
+  };
 
   const handleMessage = (event: TencentEventLike) => {
     if (closed || !sdk) {
+      dropMessage('closed');
       return;
     }
     for (const message of event.data ?? []) {
       if (message.conversationType !== sdk.TYPES.CONV_C2C) {
+        dropMessage('not-c2c', message);
         continue;
       }
       if (typeof message.from !== 'string' || message.from === clientId) {
+        dropMessage('self-or-invalid', message);
         continue;
       }
       if (role === 'guest' && message.from !== hostClientId) {
+        dropMessage('not-host', message);
         continue;
       }
       const text = message.payload?.text;
       if (typeof text !== 'string') {
+        dropMessage('empty-text', message);
         continue;
       }
       let envelope: unknown;
       try {
         envelope = JSON.parse(text);
       } catch (error) {
+        dropMessage('bad-json', message);
         continue;
       }
       if (
@@ -408,8 +540,19 @@ export async function createTencentClient(
         envelope.roomId !== options.roomId ||
         !shouldHandle(envelope, clientId)
       ) {
+        dropMessage('filtered', message);
         continue;
       }
+      netLog(
+        'tencent',
+        'recv',
+        {
+          type: envelope.type,
+          from: message.from,
+          bytes: text.length,
+        },
+        'debug',
+      );
       if (role === 'host') {
         if (envelope.type === 'leave') {
           peers.delete(message.from);
@@ -426,6 +569,12 @@ export async function createTencentClient(
     envelope: ReturnType<typeof createEnvelope>,
   ) => {
     if (closed || !chat || !sdk) {
+      netLog(
+        'tencent',
+        'send:drop',
+        { type: envelope.type, to: peerId, reason: 'closed' },
+        'debug',
+      );
       return;
     }
     if (role === 'host') {
@@ -435,28 +584,98 @@ export async function createTencentClient(
     const next = previous
       .then(async () => {
         if (closed || !chat || !sdk) {
+          netLog(
+            'tencent',
+            'send:drop',
+            { type: envelope.type, to: peerId, reason: 'closed-before-send' },
+            'debug',
+          );
           return;
         }
-        const serialized = JSON.stringify(envelope);
-        if (
-          textEncoder.encode(serialized).byteLength > TENCENT_MESSAGE_BYTE_LIMIT
-        ) {
-          options.onStatus?.('failed', '腾讯云 IM 单条消息超过 12KB，请重试');
+        const startedAt = Date.now();
+        let outgoing = envelope;
+        let serialized = JSON.stringify(outgoing);
+        let bytes = textEncoder.encode(serialized).byteLength;
+        if (bytes > TENCENT_MESSAGE_BYTE_LIMIT) {
+          const shrunk = shrinkTencentViewEnvelope(
+            outgoing,
+            TENCENT_MESSAGE_BYTE_LIMIT,
+          );
+          if (shrunk) {
+            netLog(
+              'tencent',
+              'send:shrink',
+              {
+                type: envelope.type,
+                to: peerId,
+                before: bytes,
+                after: shrunk.bytes,
+              },
+              'warn',
+            );
+            outgoing = shrunk.envelope;
+            serialized = shrunk.serialized;
+            bytes = shrunk.bytes;
+          }
+        }
+        if (bytes > TENCENT_MESSAGE_BYTE_LIMIT) {
+          netLog(
+            'tencent',
+            'send:fail',
+            { type: envelope.type, to: peerId, bytes, reason: 'too-large' },
+            'warn',
+          );
+          if (envelope.type !== 'view') {
+            setStatus('failed', '腾讯云 IM 单条消息超过 12KB，请重试');
+          }
           return;
         }
+        netLog(
+          'tencent',
+          'send:start',
+          { type: outgoing.type, to: peerId, bytes },
+          'debug',
+        );
         const message = chat.createTextMessage({
           to: peerId,
           conversationType: sdk.TYPES.CONV_C2C,
           payload: { text: serialized },
         });
-        await withTimeout(
-          chat.sendMessage(message),
-          TENCENT_SEND_TIMEOUT_MS,
-          '腾讯云 IM 消息发送超时',
-        );
+        try {
+          await withTimeout(
+            chat.sendMessage(message),
+            TENCENT_SEND_TIMEOUT_MS,
+            '腾讯云 IM 消息发送超时',
+          );
+          netLog(
+            'tencent',
+            'send:ok',
+            {
+              type: envelope.type,
+              to: peerId,
+              bytes,
+              elapsedMs: Date.now() - startedAt,
+            },
+            'debug',
+          );
+        } catch (error) {
+          netLog(
+            'tencent',
+            'send:fail',
+            {
+              type: envelope.type,
+              to: peerId,
+              bytes,
+              elapsedMs: Date.now() - startedAt,
+              message: tencentErrorText(error),
+            },
+            'warn',
+          );
+          throw error;
+        }
       })
       .catch((error) => {
-        options.onStatus?.(
+        setStatus(
           'failed',
           `腾讯云 IM 消息发送失败：${tencentErrorText(error)}`,
         );
@@ -489,6 +708,14 @@ export async function createTencentClient(
       enqueue(to, envelope);
       return;
     }
+    if (peers.size === 0) {
+      netLog(
+        'tencent',
+        'send:skip',
+        { type, reason: 'no-peers' },
+        'debug',
+      );
+    }
     for (const peerId of peers) {
       enqueue(peerId, envelope);
     }
@@ -507,12 +734,12 @@ export async function createTencentClient(
       },
       onReady: () => {
         if (!closed) {
-          options.onStatus?.('connected');
+          setStatus('connected');
         }
       },
       onNotReady: () => {
         if (!closed) {
-          options.onStatus?.('connecting', '腾讯云 IM 连接中断，正在重连…');
+          setStatus('connecting', '腾讯云 IM 连接中断，正在重连…');
         }
       },
       onKickedOut: (event) => {
@@ -527,16 +754,23 @@ export async function createTencentClient(
             : reason === 'REST_API_Kick'
               ? '腾讯云 IM 连接已被服务端终止'
               : '腾讯云 IM 账号已在其他页面登录';
-        options.onStatus?.('failed', detail);
+        setStatus('failed', detail);
         void destroyChat(chat);
       },
     });
   } catch (error) {
+    netLog(
+      'tencent',
+      'client:fail',
+      { message: tencentErrorText(error) },
+      'error',
+    );
     throw new Error(tencentErrorText(error));
   }
   chat = connection.chat;
   sdk = connection.sdk;
-  options.onStatus?.('connected');
+  setStatus('connected');
+  netLog('tencent', 'client:ready', { clientId, channel });
 
   return {
     provider: 'tencent',
@@ -579,6 +813,7 @@ export async function createTencentClient(
       if (closed) {
         return;
       }
+      netLog('tencent', 'leave', { role, clientId });
       const envelope = createEnvelope(options.roomId, clientId, 'leave', {});
       if (role === 'guest') {
         enqueue(hostClientId, envelope);

@@ -64,6 +64,7 @@ export type GameRelay =
       privateState: PrivateState;
       rev?: number;
       epoch?: string;
+      turnId?: number;
     }
   | { kind: 'action'; action: Action }
   | { kind: 'error'; message: string };

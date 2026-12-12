@@ -68,6 +68,7 @@ import { playSound, readSoundEnabled, writeSoundEnabled } from '../sound';
 import { getGoalProgress, getNextStarterName } from '../round-goal';
 import { getTurnNotice, type TurnNoticeMode, type TurnSnapshot } from '../turn-notice-state';
 import { getLastChanceRemaining, getWaitingHint, isNextSeat, needsEndTurnConfirmation } from '../turn-actions';
+import { netLog } from '../../net/net-log';
 import { getDrawChoiceHint, getForcedDiscardPile } from '../draw-choice-hints';
 import { findObtainedCard, resolveObtainedTag } from '../obtain-source';
 import type {
@@ -125,6 +126,7 @@ export function GameTable({
   declareHint,
   tutorialMode = false,
   tutorialCoach,
+  diagnostics = false,
 }: {
   session: GameSession;
   title?: string;
@@ -135,6 +137,7 @@ export function GameTable({
   declareHint?: string;
   tutorialMode?: boolean;
   tutorialCoach?: ReactNode;
+  diagnostics?: boolean;
 }) {
   const view = useGameView(session);
   const { publicState, privateState } = view;
@@ -166,6 +169,7 @@ export function GameTable({
   const [myCardsOpen, setMyCardsOpen] = useState(false);
   const [endTurnArmed, setEndTurnArmed] = useState(false);
   const endTurnArmedAtRef = useRef(0);
+  const drawCommitAtRef = useRef(0);
   const [sharkTargetOpen, setSharkTargetOpen] = useState(false);
   const [pendingSharkDuo, setPendingSharkDuo] = useState<[string, string] | null>(null);
   const [sharkTargeting, setSharkTargeting] = useState(false);
@@ -839,6 +843,7 @@ export function GameTable({
     drawnChoices.find((card) => card.cardId === drawKeepId) ?? null;
   const drawnChoiceKey = drawnChoices.map((card) => card.cardId).join('|');
   useEffect(() => {
+    drawCommitAtRef.current = 0;
     setDrawKeepId('');
     setDrawSelectedId(null);
     setDrawTarget(null);
@@ -1625,9 +1630,29 @@ export function GameTable({
       }
       pairOriginsRef.current = origins;
     }
+    netLog(
+      'game',
+      'action:dispatch',
+      { kind: action.kind, phase, isMyTurn },
+      'debug',
+    );
     const result = session.dispatch(action);
     if (result.error) {
+      drawCommitAtRef.current = 0;
       pairOriginsRef.current.clear();
+      netLog(
+        'game',
+        'action:error',
+        {
+          kind: action.kind,
+          error: result.error,
+          phase,
+          isMyTurn,
+          drawn: privateState.drawnChoices?.length ?? 0,
+          legal: privateState.legalActions,
+        },
+        'warn',
+      );
       setError(toUserError(result.error));
       return;
     }
@@ -2079,24 +2104,75 @@ export function GameTable({
       cardId === keepChoice?.cardId ||
       !drawnChoices.some((card) => card.cardId === cardId)
     ) {
+      netLog(
+        'game',
+        'draw:ignore',
+        {
+          reason: !choosing
+            ? 'not-choosing'
+            : cardId === keepChoice?.cardId
+              ? 'kept-card'
+              : 'not-in-choices',
+          cardId,
+          target,
+          phase,
+        },
+        'debug',
+      );
       return;
     }
     setDrawTarget(null);
     setDrawSelectedId(null);
     if (target === 'hand') {
       if (!keepChoice) {
+        netLog('game', 'draw:keep', { cardId, phase }, 'debug');
         setDrawKeepId(cardId);
       }
       return;
     }
     if (!canPlaceDrawOnPile(target)) {
+      netLog(
+        'game',
+        'draw:ignore',
+        { reason: 'forced-pile', cardId, target, forcedPile },
+        'debug',
+      );
       return;
     }
     const retained =
       keepChoice ?? drawnChoices.find((card) => card.cardId !== cardId);
     if (!retained) {
+      netLog('game', 'draw:ignore', { reason: 'no-kept-card', cardId }, 'warn');
       return;
     }
+    const now = Date.now();
+    if (now - drawCommitAtRef.current < 1200) {
+      netLog(
+        'game',
+        'draw:ignore',
+        {
+          reason: 'commit-pending',
+          cardId,
+          target,
+          elapsedMs: now - drawCommitAtRef.current,
+        },
+        'warn',
+      );
+      return;
+    }
+    drawCommitAtRef.current = now;
+    netLog(
+      'game',
+      'draw:place',
+      {
+        keepId: retained.cardId,
+        discardId: cardId,
+        target,
+        phase,
+        drawn: drawnChoices.map((card) => card.cardId),
+      },
+      'info',
+    );
     dispatch({ kind: 'choose-keep', cardId: retained.cardId, pile: target });
   };
 
@@ -2187,6 +2263,7 @@ export function GameTable({
             }}
             onOpenLog={() => setLogOpen(true)}
             onOpenEmoji={() => setEmojiOpen(true)}
+            diagnostics={diagnostics}
             onToggleSound={() => {
               const next = !soundEnabled;
               setSoundEnabled(next);

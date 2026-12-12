@@ -9,13 +9,14 @@ export function CopyButton({
   className = 'paper-btn paper-btn--ghost',
   ariaLabel,
 }: {
-  text: string;
+  text: string | (() => string);
   children: ReactNode;
   successMessage?: string;
   className?: string;
   ariaLabel?: string;
 }) {
   const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const [manualText, setManualText] = useState('');
   const timerRef = useRef<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -39,9 +40,11 @@ export function CopyButton({
   }, []);
 
   const handleCopy = async () => {
-    const result = await copyText(text);
+    const value = typeof text === 'function' ? text() : text;
+    const result = await copyText(value);
     clearTimer();
     if (result === 'manual') {
+      setManualText(value);
       setState('manual');
       return;
     }
@@ -95,7 +98,7 @@ export function CopyButton({
             <textarea
               id="manual-copy-text"
               className="copy-manual__text"
-              value={text}
+              value={manualText}
               readOnly
               rows={4}
               onFocus={(event) => event.currentTarget.select()}

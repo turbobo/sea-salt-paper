@@ -15,6 +15,7 @@ export interface GameView {
   privateState: PrivateState;
   rev?: number;
   epoch?: string;
+  turnId?: number;
   local?: LocalViewMeta;
 }
 
